@@ -61,13 +61,14 @@ export class DesktopBinding {
         }
     }
 
-    destroy() {
+    destroy({writeStatus = true} = {}) {
         if (this._signal)
             this.settings.disconnect(this._signal);
         this._signal = 0;
         if (this._registered)
             this.remove();
         this._registered = false;
-        this.settings.set_strv(STATUS, ['disabled', ...this.settings.get_strv(SHORTCUT)]);
+        if (writeStatus)
+            this.settings.set_strv(STATUS, ['disabled', ...this.settings.get_strv(SHORTCUT)]);
     }
 }

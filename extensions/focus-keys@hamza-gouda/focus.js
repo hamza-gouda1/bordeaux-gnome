@@ -146,6 +146,8 @@ export class FocusKeys {
             if (res.window.minimized)
                 res.window.unminimize();
             this._d.activateWindow(res.window, timestamp);
+        } else if (res.action === 'focused') {
+            this._d.onFocused?.();
         }
         return res.action;
     }

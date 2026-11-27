@@ -45,21 +45,29 @@ export default class FocusKeysExtension extends Extension {
                 Main.overview.hide();
                 // Launched by the shell, the app gets an activation token and
                 // therefore the focus.
-                if (app.get_state() === Shell.AppState.RUNNING)
+                const canOpenNew = typeof app.can_open_new_window === 'function'
+                    ? app.can_open_new_window() : true;
+                if (app.get_state() === Shell.AppState.RUNNING && canOpenNew)
                     app.open_new_window(-1);
                 else
                     app.activate_full(-1, time || global.get_current_time());
             },
+            onFocused: () => Main.overview.hide(),
             missing: id => {
                 console.warn(`[focus-keys] ${id} is not installed`);
-                Main.osdWindowManager.show(-1, Gio.ThemedIcon.new('dialog-warning-symbolic'),
-                    `${id.replace(/\.desktop$/, '')} is not installed`, null);
+                const icon = Gio.ThemedIcon.new('dialog-warning-symbolic');
+                const label = `${id.replace(/\.desktop$/, '')} is not installed`;
+                if (typeof Main.osdWindowManager.showAll === 'function')
+                    Main.osdWindowManager.showAll(icon, label, null, null);
+                else
+                    Main.osdWindowManager.show(-1, icon, label, null);
             },
             log: msg => console.warn(`[focus-keys] ${msg}`),
         });
         this._core.enable();
         this._desktop = new ShowDesktop({
             focus: () => global.display.focus_window,
+            workspace: () => global.workspace_manager.get_active_workspace(),
             windows: () => global.display.get_tab_list(Meta.TabList.NORMAL_ALL,
                 global.workspace_manager.get_active_workspace()),
             eligible: w => SWITCHABLE.has(w.get_window_type()) && !w.skip_taskbar && w.can_minimize(),
@@ -70,19 +78,35 @@ export default class FocusKeysExtension extends Extension {
                     done();
                     return;
                 }
-                actor.ease({opacity: 0, delay, duration: 160,
-                    mode: Clutter.AnimationMode.EASE_OUT_CUBIC, onComplete: done});
+                actor.ease({
+                    opacity: 0,
+                    delay,
+                    duration: 160,
+                    mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
+                    onStopped: finished => {
+                        if (finished)
+                            done();
+                    },
+                });
             },
             minimize: w => {
-                Main.wm.skipNextEffect(w.get_compositor_private());
+                const actor = w.get_compositor_private();
+                if (actor)
+                    Main.wm.skipNextEffect(actor);
                 w.minimize();
             },
             unminimize: w => {
-                Main.wm.skipNextEffect(w.get_compositor_private());
+                const actor = w.get_compositor_private();
+                if (actor)
+                    Main.wm.skipNextEffect(actor);
                 w.unminimize();
             },
-            reset: w => { w.get_compositor_private().opacity = 255; },
-            cancel: w => w.get_compositor_private().remove_transition('opacity'),
+            reset: w => {
+                const actor = w.get_compositor_private();
+                if (actor)
+                    actor.opacity = 255;
+            },
+            cancel: w => w.get_compositor_private()?.remove_transition('opacity'),
             activate: w => Main.activateWindow(w, global.get_current_time()),
         });
         this._desktopBinding = new DesktopBinding({
@@ -97,9 +121,10 @@ export default class FocusKeysExtension extends Extension {
     }
 
     disable() {
-        this._desktopBinding?.destroy();
+        const unlocked = !Main.sessionMode?.isLocked;
+        this._desktopBinding?.destroy({writeStatus: unlocked});
         this._desktopBinding = null;
-        this._desktop?.destroy();
+        this._desktop?.destroy({restore: unlocked});
         this._desktop = null;
         this._core?.destroy();
         this._core = null;

@@ -45,8 +45,11 @@ function chooseApp(parent, done) {
     const apps = Gio.AppInfo.get_all().filter(a => a.should_show() && a.get_id())
         .sort((a, b) => a.get_display_name().localeCompare(b.get_display_name()));
     for (const a of apps) {
-        const row = new Adw.ActionRow({title: GLib.markup_escape_text(a.get_display_name(), -1),
-            subtitle: a.get_id(), activatable: true});
+        const row = new Adw.ActionRow({
+            title: GLib.markup_escape_text(a.get_display_name(), -1),
+            subtitle: GLib.markup_escape_text(a.get_id(), -1),
+            activatable: true,
+        });
         const icon = a.get_icon();
         if (icon)
             row.add_prefix(new Gtk.Image({gicon: icon, pixel_size: 32}));
@@ -83,6 +86,7 @@ function captureAccel(parent, appName, done) {
     });
     const entry = new Gtk.Entry({placeholder_text: 'or type it, then Enter', width_chars: 28,
         halign: Gtk.Align.CENTER});
+    entry.connect('changed', () => entry.remove_css_class('error'));
     entry.connect('activate', () => {
         const accel = validAccel(entry.text);
         if (accel) {
@@ -131,7 +135,10 @@ export default class FocusKeysPreferences extends ExtensionPreferences {
         window._settings = settings;
         window.set_default_size(620, 640);
 
-        const page = new Adw.PreferencesPage({icon_name: 'preferences-desktop-keyboard-shortcuts-symbolic'});
+        const page = new Adw.PreferencesPage({
+            title: 'Focus Keys',
+            icon_name: 'preferences-desktop-keyboard-shortcuts-symbolic',
+        });
         window.add(page);
 
         const group = new Adw.PreferencesGroup({
@@ -190,7 +197,7 @@ export default class FocusKeysPreferences extends ExtensionPreferences {
         const rebuild = () => {
             rows.forEach(r => group.remove(r));
             rows = [];
-            for (const text of list()) {
+            for (const [idx, text] of list().entries()) {
                 const e = parseEntry(text);
                 const info = e ? appInfo(e.appId) : null;
                 const row = new Adw.ActionRow({
@@ -211,7 +218,7 @@ export default class FocusKeysPreferences extends ExtensionPreferences {
                 }
                 const del = new Gtk.Button({icon_name: 'user-trash-symbolic', valign: Gtk.Align.CENTER,
                     tooltip_text: 'Remove', css_classes: ['flat']});
-                del.connect('clicked', () => write(list().filter(t => t !== text)));
+                del.connect('clicked', () => write(list().filter((_t, i) => i !== idx)));
                 row.add_suffix(del);
                 group.add(row);
                 rows.push(row);
@@ -228,7 +235,7 @@ export default class FocusKeysPreferences extends ExtensionPreferences {
             settings.connect('changed::show-desktop-grab-status', desktopUpdate)];
         add.connect('clicked', () => chooseApp(window, appId => edit(null, appId)));
 
-        window.connect('close-request', () => {
+        window.connect('destroy', () => {
             ids.forEach(id => settings.disconnect(id));
             window._settings = null;
         });
