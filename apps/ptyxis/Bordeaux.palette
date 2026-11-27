@@ -1,0 +1,29 @@
+# Copyright (C) Hamza Gouda
+# SPDX-License-Identifier: GPL-3.0-or-later
+[Palette]
+Name=Bordeaux
+Primary=true
+UseSystemAccent=false
+
+[Dark]
+Foreground=#ddd3d0
+Background=#110d0e
+TitlebarForeground=#eee7e4
+TitlebarBackground=#1c1718
+Cursor=#c9ae86
+Color0=#3b3335
+Color1=#e07a86
+Color2=#8cc2a1
+Color3=#e2b06a
+Color4=#8faad6
+Color5=#d99ac4
+Color6=#7fc0bc
+Color7=#e6deda
+Color8=#877a7d
+Color9=#f0949c
+Color10=#a6d6b8
+Color11=#eec689
+Color12=#a9bfe4
+Color13=#e8b4d6
+Color14=#99d3cf
+Color15=#f5efec

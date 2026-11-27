@@ -1,0 +1,20 @@
+/* Copyright (C) Hamza Gouda — Bordeaux Atelier Firefox chrome */
+:root {
+  --lwt-accent-color: #0e0b0c !important;
+  --lwt-text-color: #eee7e4 !important;
+  --toolbar-bgcolor: #151112 !important;
+  --toolbar-color: #eee7e4 !important;
+  --toolbar-field-background-color: #1c1718 !important;
+  --toolbar-field-color: #eee7e4 !important;
+  --toolbar-field-border-color: #736468 !important;
+  --toolbar-field-focus-background-color: #1c1718 !important;
+  --tab-selected-bgcolor: #231d1e !important;
+  --tab-selected-textcolor: #eee7e4 !important;
+  --arrowpanel-background: #181314 !important;
+  --arrowpanel-color: #eee7e4 !important;
+  --arrowpanel-border-color: #332a2c !important;
+  --focus-outline-color: #c9ae86 !important;
+}
+#TabsToolbar .tab-background[selected] {
+  border-top: 2px solid #c9ae86 !important;
+}

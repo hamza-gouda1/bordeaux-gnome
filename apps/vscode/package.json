@@ -1,0 +1,31 @@
+{
+  "name": "bordeaux-atelier-themes",
+  "displayName": "Bordeaux Atelier Themes",
+  "publisher": "hamza-gouda",
+  "version": "1.0.0",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Themes"
+  ],
+  "contributes": {
+    "themes": [
+      {
+        "label": "Bordeaux Atelier \u2014 Bordeaux",
+        "uiTheme": "vs-dark",
+        "path": "./themes/Bordeaux-color-theme.json"
+      },
+      {
+        "label": "Bordeaux Atelier \u2014 Oxblood Noir",
+        "uiTheme": "vs-dark",
+        "path": "./themes/Oxblood-Noir-color-theme.json"
+      },
+      {
+        "label": "Bordeaux Atelier \u2014 Merlot Day",
+        "uiTheme": "vs",
+        "path": "./themes/Merlot-Day-color-theme.json"
+      }
+    ]
+  }
+}

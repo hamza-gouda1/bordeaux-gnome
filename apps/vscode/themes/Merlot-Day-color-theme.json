@@ -1,0 +1,128 @@
+{
+  "$schema": "vscode://schemas/color-theme",
+  "name": "Bordeaux Atelier \u2014 Merlot Day",
+  "type": "light",
+  "colors": {
+    "focusBorder": "#8c6b33",
+    "foreground": "#2b1a1e",
+    "errorForeground": "#a3232e",
+    "editor.background": "#fbf8f3",
+    "editor.foreground": "#2b1a1e",
+    "editorCursor.foreground": "#7a1c34",
+    "editor.lineHighlightBackground": "#fdfbf7",
+    "editor.selectionBackground": "#ead9d6",
+    "editorLineNumber.foreground": "#6b575b",
+    "editorLineNumber.activeForeground": "#6f5218",
+    "sideBar.background": "#efe8dd",
+    "sideBar.foreground": "#5a454a",
+    "sideBar.border": "#d6cab9",
+    "activityBar.background": "#e8dfd3",
+    "activityBar.foreground": "#2b1a1e",
+    "activityBarBadge.background": "#7a1c34",
+    "activityBarBadge.foreground": "#fff7f2",
+    "titleBar.activeBackground": "#f8f4ee",
+    "titleBar.activeForeground": "#2b1a1e",
+    "titleBar.border": "#d6cab9",
+    "statusBar.background": "#e8dfd3",
+    "statusBar.foreground": "#5a454a",
+    "statusBar.border": "#d6cab9",
+    "tab.activeBackground": "#fdfbf7",
+    "tab.activeForeground": "#2b1a1e",
+    "tab.activeBorderTop": "#936e38",
+    "tab.inactiveBackground": "#f8f4ee",
+    "tab.inactiveForeground": "#6b575b",
+    "button.background": "#7a1c34",
+    "button.foreground": "#fff7f2",
+    "button.hoverBackground": "#8e2a44",
+    "input.background": "#fdfbf7",
+    "input.border": "#8d7e71",
+    "list.activeSelectionBackground": "#ead9d6",
+    "list.activeSelectionForeground": "#2b1a1e",
+    "terminal.background": "#fbf8f3",
+    "terminal.foreground": "#2b1a1e",
+    "terminal.ansiBlack": "#4a3a3e",
+    "terminal.ansiRed": "#a3232e",
+    "terminal.ansiGreen": "#2e6b44",
+    "terminal.ansiYellow": "#7a4a0a",
+    "terminal.ansiBlue": "#2f558c",
+    "terminal.ansiMagenta": "#7b2c6e",
+    "terminal.ansiCyan": "#1f6a66",
+    "terminal.ansiWhite": "#5a494d",
+    "terminal.ansiBrightBlack": "#6e5a5e",
+    "terminal.ansiBrightRed": "#c0343f",
+    "terminal.ansiBrightGreen": "#296c44",
+    "terminal.ansiBrightYellow": "#946016",
+    "terminal.ansiBrightBlue": "#3f6caa",
+    "terminal.ansiBrightMagenta": "#963f87",
+    "terminal.ansiBrightCyan": "#1d6d68",
+    "terminal.ansiBrightWhite": "#2b1a1e"
+  },
+  "tokenColors": [
+    {
+      "scope": [
+        "comment",
+        "punctuation.definition.comment"
+      ],
+      "settings": {
+        "foreground": "#6b575b",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "scope": [
+        "string",
+        "constant.other.symbol"
+      ],
+      "settings": {
+        "foreground": "#2e6b44"
+      }
+    },
+    {
+      "scope": [
+        "constant.numeric",
+        "constant.language"
+      ],
+      "settings": {
+        "foreground": "#7a4a0a"
+      }
+    },
+    {
+      "scope": [
+        "keyword",
+        "storage.type",
+        "storage.modifier"
+      ],
+      "settings": {
+        "foreground": "#a3232e"
+      }
+    },
+    {
+      "scope": [
+        "entity.name.function",
+        "support.function"
+      ],
+      "settings": {
+        "foreground": "#2f558c"
+      }
+    },
+    {
+      "scope": [
+        "entity.name.type",
+        "entity.name.class",
+        "support.type"
+      ],
+      "settings": {
+        "foreground": "#6f5218"
+      }
+    },
+    {
+      "scope": [
+        "variable",
+        "meta.definition.variable"
+      ],
+      "settings": {
+        "foreground": "#2b1a1e"
+      }
+    }
+  ]
+}

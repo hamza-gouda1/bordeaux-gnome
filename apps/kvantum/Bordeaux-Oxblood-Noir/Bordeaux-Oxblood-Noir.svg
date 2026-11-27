@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <rect id="panel-normal" x="8" y="8" width="64" height="64" rx="12" fill="#141011" stroke="#2e2829"/>
+  <rect id="button-normal" x="80" y="8" width="64" height="32" rx="8" fill="#201b1c" stroke="#2e2829"/>
+  <rect id="button-focused" x="80" y="48" width="64" height="32" rx="8" fill="#221e1f" stroke="#c6a06e"/>
+  <rect id="button-pressed" x="80" y="88" width="64" height="32" rx="8" fill="#a3283a" stroke="#b83348"/>
+  <rect id="focus-frame" x="8" y="80" width="64" height="40" rx="8" fill="none" stroke="#c6a06e" stroke-width="2"/>
+  <rect id="menu-normal" x="152" y="8" width="88" height="88" rx="14" fill="#171314" stroke="#2e2829"/>
+  <rect id="scrollbar-slider" x="152" y="104" width="12" height="48" rx="6" fill="#9a908e"/>
+</svg>

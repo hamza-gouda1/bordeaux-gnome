@@ -1,0 +1,65 @@
+{
+  "manifest_version": 3,
+  "name": "Bordeaux Atelier \u2014 Oxblood-Noir",
+  "version": "1.0",
+  "description": "Neutral carbon with oxblood Chrome/Chromium theme generated from Bordeaux tokens.",
+  "theme": {
+    "colors": {
+      "frame": [
+        10,
+        9,
+        9
+      ],
+      "frame_inactive": [
+        14,
+        13,
+        13
+      ],
+      "toolbar": [
+        20,
+        16,
+        17
+      ],
+      "tab_text": [
+        236,
+        230,
+        228
+      ],
+      "tab_background_text": [
+        189,
+        180,
+        178
+      ],
+      "bookmark_text": [
+        189,
+        180,
+        178
+      ],
+      "omnibox_background": [
+        26,
+        22,
+        23
+      ],
+      "omnibox_text": [
+        236,
+        230,
+        228
+      ],
+      "ntp_background": [
+        10,
+        9,
+        9
+      ],
+      "ntp_text": [
+        236,
+        230,
+        228
+      ],
+      "toolbar_button_icon": [
+        236,
+        230,
+        228
+      ]
+    }
+  }
+}

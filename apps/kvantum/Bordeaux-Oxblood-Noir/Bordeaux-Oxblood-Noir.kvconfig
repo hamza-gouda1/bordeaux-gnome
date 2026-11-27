@@ -1,0 +1,29 @@
+[%General]
+author=Hamza Gouda
+comment=Bordeaux Atelier — Neutral carbon with oxblood
+translucent_windows=true
+blurring=true
+popup_blurring=false
+contrast=1.0
+opaque=true
+
+[GeneralColors]
+window.color=#141011
+base.color=#1a1617
+alt.base.color=#171314
+button.color=#201b1c
+light.color=#2b2627
+mid.light.color=#221e1f
+dark.color=#0a0909
+mid.color=#2e2829
+highlight.color=#a3283a
+inactive.highlight.color=#2e161b
+tooltip.base.color=#1a1617
+text.color=#ece6e4
+window.text.color=#ece6e4
+button.text.color=#ece6e4
+disabled.text.color=#9a908e
+tooltip.text.color=#ece6e4
+highlight.text.color=#ffffff
+link.color=#ec9aa6
+link.visited.color=#d6b787

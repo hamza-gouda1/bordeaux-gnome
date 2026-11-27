@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<style-scheme id="bordeaux" _name="Bordeaux Bordeaux" version="1.0">
+  <author>Hamza Gouda</author>
+  <_description>Quiet Wine</_description>
+  <metadata>
+    <property name="variant">dark</property>
+    <property name="light-variant">merlot-day</property>
+  </metadata>
+
+  <color name="bg0" value="#110d0e"/>
+  <color name="bg2" value="#1c1718"/>
+  <color name="sel" value="#32171e"/>
+  <color name="fg0" value="#ddd3d0"/>
+  <color name="fg2" value="#9e9390"/>
+  <color name="acc" value="#e09aae"/>
+  <color name="gold" value="#d4bc95"/>
+  <color name="a1" value="#e07a86"/>
+  <color name="a2" value="#8cc2a1"/>
+  <color name="a3" value="#e2b06a"/>
+  <color name="a4" value="#8faad6"/>
+  <color name="a5" value="#d99ac4"/>
+  <color name="a6" value="#7fc0bc"/>
+
+  <style name="text" foreground="fg0" background="bg0"/>
+  <style name="cursor" foreground="gold"/>
+  <style name="current-line" background="bg2"/>
+  <style name="selection" background="sel"/>
+  <style name="line-numbers" foreground="fg2" background="bg0"/>
+  <style name="current-line-number" foreground="gold" background="bg2" bold="true"/>
+  <style name="bracket-match" foreground="gold" background="sel" bold="true"/>
+  <style name="search-match" foreground="fg0" background="sel"/>
+  <style name="def:comment" foreground="fg2" italic="true"/>
+  <style name="def:constant" foreground="a3"/>
+  <style name="def:string" foreground="a2"/>
+  <style name="def:keyword" foreground="a1" bold="true"/>
+  <style name="def:statement" foreground="a1" bold="true"/>
+  <style name="def:type" foreground="gold"/>
+  <style name="def:identifier" foreground="fg0"/>
+  <style name="def:function" foreground="a4"/>
+  <style name="def:preprocessor" foreground="a5"/>
+  <style name="def:special-char" foreground="a6"/>
+  <style name="def:error" foreground="a1" underline="error"/>
+</style-scheme>

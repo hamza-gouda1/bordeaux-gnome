@@ -1,0 +1,29 @@
+[%General]
+author=Hamza Gouda
+comment=Bordeaux Atelier — Quiet Wine
+translucent_windows=true
+blurring=true
+popup_blurring=false
+contrast=1.0
+opaque=true
+
+[GeneralColors]
+window.color=#151112
+base.color=#1c1718
+alt.base.color=#181314
+button.color=#231d1e
+light.color=#2f2829
+mid.light.color=#262021
+dark.color=#0e0b0c
+mid.color=#332a2c
+highlight.color=#8e2a44
+inactive.highlight.color=#32171e
+tooltip.base.color=#1c1718
+text.color=#eee7e4
+window.text.color=#eee7e4
+button.text.color=#eee7e4
+disabled.text.color=#9e9390
+tooltip.text.color=#eee7e4
+highlight.text.color=#fff3f1
+link.color=#e09aae
+link.visited.color=#d4bc95

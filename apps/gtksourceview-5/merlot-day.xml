@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<style-scheme id="merlot-day" _name="Bordeaux Merlot-Day" version="1.0">
+  <author>Hamza Gouda</author>
+  <_description>Ivory Merlot</_description>
+  <metadata>
+    <property name="variant">light</property>
+    <property name="dark-variant">bordeaux</property>
+  </metadata>
+
+  <color name="bg0" value="#fbf8f3"/>
+  <color name="bg2" value="#fdfbf7"/>
+  <color name="sel" value="#ead9d6"/>
+  <color name="fg0" value="#2b1a1e"/>
+  <color name="fg2" value="#6b575b"/>
+  <color name="acc" value="#7a1c34"/>
+  <color name="gold" value="#6f5218"/>
+  <color name="a1" value="#a3232e"/>
+  <color name="a2" value="#2e6b44"/>
+  <color name="a3" value="#7a4a0a"/>
+  <color name="a4" value="#2f558c"/>
+  <color name="a5" value="#7b2c6e"/>
+  <color name="a6" value="#1f6a66"/>
+
+  <style name="text" foreground="fg0" background="bg0"/>
+  <style name="cursor" foreground="gold"/>
+  <style name="current-line" background="bg2"/>
+  <style name="selection" background="sel"/>
+  <style name="line-numbers" foreground="fg2" background="bg0"/>
+  <style name="current-line-number" foreground="gold" background="bg2" bold="true"/>
+  <style name="bracket-match" foreground="gold" background="sel" bold="true"/>
+  <style name="search-match" foreground="fg0" background="sel"/>
+  <style name="def:comment" foreground="fg2" italic="true"/>
+  <style name="def:constant" foreground="a3"/>
+  <style name="def:string" foreground="a2"/>
+  <style name="def:keyword" foreground="a1" bold="true"/>
+  <style name="def:statement" foreground="a1" bold="true"/>
+  <style name="def:type" foreground="gold"/>
+  <style name="def:identifier" foreground="fg0"/>
+  <style name="def:function" foreground="a4"/>
+  <style name="def:preprocessor" foreground="a5"/>
+  <style name="def:special-char" foreground="a6"/>
+  <style name="def:error" foreground="a1" underline="error"/>
+</style-scheme>

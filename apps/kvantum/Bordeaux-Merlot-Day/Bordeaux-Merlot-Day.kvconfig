@@ -1,0 +1,29 @@
+[%General]
+author=Hamza Gouda
+comment=Bordeaux Atelier — Ivory Merlot
+translucent_windows=true
+blurring=true
+popup_blurring=false
+contrast=1.0
+opaque=true
+
+[GeneralColors]
+window.color=#f8f4ee
+base.color=#fdfbf7
+alt.base.color=#f3eee6
+button.color=#ece4d8
+light.color=#dcd1c1
+mid.light.color=#e6ddcf
+dark.color=#e8dfd3
+mid.color=#d6cab9
+highlight.color=#7a1c34
+inactive.highlight.color=#ead9d6
+tooltip.base.color=#fdfbf7
+text.color=#2b1a1e
+window.text.color=#2b1a1e
+button.text.color=#2b1a1e
+disabled.text.color=#6b575b
+tooltip.text.color=#2b1a1e
+highlight.text.color=#fff7f2
+link.color=#7a1c34
+link.visited.color=#6f5218

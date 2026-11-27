@@ -1,0 +1,65 @@
+{
+  "manifest_version": 3,
+  "name": "Bordeaux Atelier \u2014 Bordeaux",
+  "version": "1.0",
+  "description": "Quiet Wine Chrome/Chromium theme generated from Bordeaux tokens.",
+  "theme": {
+    "colors": {
+      "frame": [
+        14,
+        11,
+        12
+      ],
+      "frame_inactive": [
+        18,
+        14,
+        15
+      ],
+      "toolbar": [
+        21,
+        17,
+        18
+      ],
+      "tab_text": [
+        238,
+        231,
+        228
+      ],
+      "tab_background_text": [
+        195,
+        184,
+        181
+      ],
+      "bookmark_text": [
+        195,
+        184,
+        181
+      ],
+      "omnibox_background": [
+        28,
+        23,
+        24
+      ],
+      "omnibox_text": [
+        238,
+        231,
+        228
+      ],
+      "ntp_background": [
+        14,
+        11,
+        12
+      ],
+      "ntp_text": [
+        238,
+        231,
+        228
+      ],
+      "toolbar_button_icon": [
+        238,
+        231,
+        228
+      ]
+    }
+  }
+}

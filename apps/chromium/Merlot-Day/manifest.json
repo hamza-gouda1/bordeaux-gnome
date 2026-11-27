@@ -1,0 +1,65 @@
+{
+  "manifest_version": 3,
+  "name": "Bordeaux Atelier \u2014 Merlot-Day",
+  "version": "1.0",
+  "description": "Ivory Merlot Chrome/Chromium theme generated from Bordeaux tokens.",
+  "theme": {
+    "colors": {
+      "frame": [
+        232,
+        223,
+        211
+      ],
+      "frame_inactive": [
+        239,
+        232,
+        221
+      ],
+      "toolbar": [
+        248,
+        244,
+        238
+      ],
+      "tab_text": [
+        43,
+        26,
+        30
+      ],
+      "tab_background_text": [
+        90,
+        69,
+        74
+      ],
+      "bookmark_text": [
+        90,
+        69,
+        74
+      ],
+      "omnibox_background": [
+        253,
+        251,
+        247
+      ],
+      "omnibox_text": [
+        43,
+        26,
+        30
+      ],
+      "ntp_background": [
+        232,
+        223,
+        211
+      ],
+      "ntp_text": [
+        43,
+        26,
+        30
+      ],
+      "toolbar_button_icon": [
+        43,
+        26,
+        30
+      ]
+    }
+  }
+}
