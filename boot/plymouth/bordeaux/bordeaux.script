@@ -1,26 +1,177 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) Hamza Gouda
-# Bordeaux Plymouth Script
-Window.SetBackgroundTopColor(0.063, 0.027, 0.035); # #100709
-Window.SetBackgroundBottomColor(0.110, 0.047, 0.067); # #1C0C11
+# Bordeaux Plymouth Theme
 
-logo.image = Image("logo.png");
+# v2 bg-0 (#0E0B0C) -> subtle burgundy shadow bottom
+Window.SetBackgroundTopColor(0.055, 0.043, 0.047);
+Window.SetBackgroundBottomColor(0.110, 0.047, 0.067);
+
+screen_w = Window.GetWidth();
+screen_h = Window.GetHeight();
+scale = 1;
+if (screen_w >= 2560 || screen_h >= 1440) {
+    scale = 2;
+}
+
+# Center logo
+logo.raw = Image("logo.png");
+logo.w = logo.raw.GetWidth() * scale / 1;
+logo.h = logo.raw.GetHeight() * scale / 1;
+if (scale > 1) {
+    logo.image = logo.raw.Scale(logo.w, logo.h);
+} else {
+    logo.image = logo.raw;
+}
 logo.sprite = Sprite(logo.image);
-logo.x = Window.GetX() + (Window.GetWidth() - logo.image.GetWidth()) / 2;
-logo.y = Window.GetY() + (Window.GetHeight() - logo.image.GetHeight()) / 2 - 40;
+logo.x = screen_w / 2 - logo.image.GetWidth() / 2;
+logo.y = screen_h / 2 - logo.image.GetHeight() / 2 - 44 * scale;
 logo.sprite.SetPosition(logo.x, logo.y, 10);
-logo.sprite.SetOpacity(1.0);
 
-progress_bar.image = Image("progress_bar.png");
-progress_bar.sprite = Sprite(progress_bar.image);
-progress_bar.x = Window.GetX() + (Window.GetWidth() - progress_bar.image.GetWidth()) / 2;
-progress_bar.y = logo.y + logo.image.GetHeight() + 40;
-progress_bar.sprite.SetPosition(progress_bar.x, progress_bar.y, 10);
-progress_bar.sprite.SetOpacity(0.85);
+# Progress track and gradient fill below logo
+progress_track.raw = Image("progress_track.png");
+progress_bar.raw = Image("progress_bar.png");
+if (scale > 1) {
+    progress_track.image = progress_track.raw.Scale(progress_track.raw.GetWidth() * scale, progress_track.raw.GetHeight() * scale);
+    progress_bar.image = progress_bar.raw.Scale(progress_bar.raw.GetWidth() * scale, progress_bar.raw.GetHeight() * scale);
+} else {
+    progress_track.image = progress_track.raw;
+    progress_bar.image = progress_bar.raw;
+}
 
-fun progress_callback (duration, progress) {
-    if (progress_bar.image) {
-        # Smooth progress indicator
+bar_x = screen_w / 2 - progress_track.image.GetWidth() / 2;
+bar_y = logo.y + logo.image.GetHeight() + 36 * scale;
+bar_w_full = progress_track.image.GetWidth();
+bar_h = progress_track.image.GetHeight();
+
+progress_track.sprite = Sprite(progress_track.image);
+progress_track.sprite.SetPosition(bar_x, bar_y, 10);
+
+progress_bar.sprite = Sprite();
+progress_bar.sprite.SetPosition(bar_x, bar_y, 11);
+progress_bar.sprite.SetOpacity(0);
+
+# Password prompt / message sprites
+prompt_sprite = Sprite();
+prompt_sprite.SetPosition(screen_w / 2, bar_y - 6 * scale, 12);
+prompt_sprite.SetOpacity(0);
+
+message_sprite = Sprite();
+message_sprite.SetOpacity(0);
+
+bullet_raw = Image("bullet.png");
+if (scale > 1) {
+    bullet_img = bullet_raw.Scale(bullet_raw.GetWidth() * scale, bullet_raw.GetHeight() * scale);
+} else {
+    bullet_img = bullet_raw;
+}
+bullet_size = bullet_img.GetWidth();
+bullet_gap = 8 * scale;
+max_bullets = 32;
+bullet_sprites = [];
+for (i = 0; i < max_bullets; i++) {
+    s = Sprite(bullet_img);
+    s.SetOpacity(0);
+    bullet_sprites[i] = s;
+}
+
+fun hide_bullets() {
+    for (i = 0; i < max_bullets; i++) {
+        bullet_sprites[i].SetOpacity(0);
     }
 }
+
+fun show_progress_ui(visible) {
+    if (visible) {
+        progress_track.sprite.SetOpacity(1);
+    } else {
+        progress_track.sprite.SetOpacity(0);
+        progress_bar.sprite.SetOpacity(0);
+    }
+}
+
+fun display_normal_callback() {
+    hide_bullets();
+    prompt_sprite.SetOpacity(0);
+    show_progress_ui(1);
+}
+
+fun display_password_callback(prompt, bullets) {
+    show_progress_ui(0);
+
+    if (!prompt || prompt == "") {
+        prompt = "Unlock encrypted disk";
+    }
+    p_img = Image.Text(prompt, 0.933, 0.906, 0.894);
+    prompt_sprite.SetImage(p_img);
+    prompt_sprite.SetPosition(screen_w / 2 - p_img.GetWidth() / 2, bar_y - 8 * scale, 12);
+    prompt_sprite.SetOpacity(1);
+
+    count = bullets;
+    if (count > max_bullets) {
+        count = max_bullets;
+    }
+    if (count < 0) {
+        count = 0;
+    }
+
+    hide_bullets();
+    if (count > 0) {
+        step = bullet_size + bullet_gap;
+        total_w = count * bullet_size + (count - 1) * bullet_gap;
+        start_x = screen_w / 2 - total_w / 2;
+        bullet_y = bar_y + p_img.GetHeight() + 14 * scale;
+        for (i = 0; i < count; i++) {
+            bullet_sprites[i].SetPosition(start_x + i * step, bullet_y, 12);
+            bullet_sprites[i].SetOpacity(1);
+        }
+    }
+}
+
+fun display_question_callback(prompt, entry) {
+    hide_bullets();
+    show_progress_ui(0);
+    text = prompt;
+    if (entry && entry != "") {
+        text = prompt + "  " + entry;
+    }
+    q_img = Image.Text(text, 0.933, 0.906, 0.894);
+    prompt_sprite.SetImage(q_img);
+    prompt_sprite.SetPosition(screen_w / 2 - q_img.GetWidth() / 2, bar_y - 8 * scale, 12);
+    prompt_sprite.SetOpacity(1);
+}
+
+fun message_callback(text) {
+    if (!text || text == "") {
+        message_sprite.SetOpacity(0);
+        return;
+    }
+    m_img = Image.Text(text, 0.765, 0.722, 0.710);
+    message_sprite.SetImage(m_img);
+    message_sprite.SetPosition(screen_w / 2 - m_img.GetWidth() / 2, bar_y + 44 * scale, 12);
+    message_sprite.SetOpacity(1);
+}
+
+fun progress_callback(duration, progress) {
+    p = progress;
+    if (p < 0) p = 0;
+    if (p > 1) p = 1;
+    fill_w = Math.Int(bar_w_full * p);
+    if (fill_w < 2) {
+        progress_bar.sprite.SetOpacity(0);
+        return;
+    }
+    progress_bar.sprite.SetImage(progress_bar.image.Crop(0, 0, fill_w, bar_h));
+    progress_bar.sprite.SetOpacity(1);
+}
+
+fun quit_callback() {
+    logo.sprite.SetOpacity(1);
+}
+
+Plymouth.SetDisplayNormalFunction(display_normal_callback);
+Plymouth.SetDisplayPasswordFunction(display_password_callback);
+Plymouth.SetDisplayQuestionFunction(display_question_callback);
+Plymouth.SetMessageFunction(message_callback);
+Plymouth.SetDisplayMessageFunction(message_callback);
 Plymouth.SetBootProgressFunction(progress_callback);
+Plymouth.SetQuitFunction(quit_callback);
