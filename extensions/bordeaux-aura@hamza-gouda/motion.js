@@ -158,10 +158,28 @@ export class MotionEngine {
         });
     }
 
+    _retuneActor(actor, durationMs, mode) {
+        if (!actor)
+            return false;
+        const dur = Math.round(durationMs * (St.Settings.get().slow_down_factor || 1));
+        let touched = false;
+        for (const prop of ['x', 'y', 'scale-x', 'scale-y', 'translation-x', 'translation-y', 'opacity']) {
+            const tr = actor.get_transition?.(prop);
+            if (tr) {
+                tr.set_duration(dur);
+                tr.set_progress_mode(mode);
+                touched = true;
+            }
+        }
+        return touched;
+    }
+
     _onMinimize(wm, actor) {
         if (!this._active() || !actor || !wm._minimizing?.has(actor))
             return;
         const t = this._timings();
+        if (this._retuneActor(actor, t.minimize, Clutter.AnimationMode.EASE_OUT_EXPO))
+            return;
         wm._minimizing.delete(actor);
         actor.remove_all_transitions();
         wm._minimizing.add(actor);
@@ -186,6 +204,8 @@ export class MotionEngine {
         if (!this._active() || !actor || !wm._unminimizing?.has(actor))
             return;
         const t = this._timings();
+        if (this._retuneActor(actor, t.unminimize, Clutter.AnimationMode.EASE_OUT_EXPO))
+            return;
         wm._unminimizing.delete(actor);
         actor.remove_all_transitions();
         wm._unminimizing.add(actor);
@@ -214,20 +234,15 @@ export class MotionEngine {
         if (!this._active() || !actor || !wm._resizing?.has(actor))
             return;
         const t = this._timings();
+        const mode = Clutter.AnimationMode.EASE_OUT_EXPO;
+        this._retuneActor(actor.__animationInfo?.clone, t.size, mode);
+        if (this._retuneActor(actor, t.size, mode))
+            return;
         wm._resizing.delete(actor);
         actor.remove_all_transitions();
         wm._resizing.add(actor);
         this._trackedActors.add(actor);
 
-        const clone = actor.__animationInfo?.clone;
-        if (clone) {
-            clone.remove_all_transitions();
-            clone.ease({
-                opacity: 0,
-                duration: t.size,
-                mode: Clutter.AnimationMode.EASE_OUT_EXPO,
-            });
-        }
         actor.ease({
             scale_x: 1,
             scale_y: 1,
@@ -235,7 +250,7 @@ export class MotionEngine {
             translation_y: 0,
             opacity: 255,
             duration: t.size,
-            mode: Clutter.AnimationMode.EASE_OUT_EXPO,
+            mode,
             onStopped: () => {
                 this._trackedActors.delete(actor);
                 wm._sizeChangeWindowDone(global.window_manager, actor);
