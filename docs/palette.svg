@@ -1,65 +1,88 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <!-- Copyright (C) Hamza Gouda -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 328" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
-<rect width="760" height="328" rx="12" fill="#ffffff"/>
-<text x="20" y="58" font-size="15" font-weight="700" fill="#1f2328">Bordeaux</text>
-<text x="20" y="78" font-size="12" fill="#59636e">dark</text>
-<rect x="150" y="24" width="96" height="52" rx="6" fill="#151112" stroke="#d0d7de"/>
-<text x="150" y="92" font-size="11" fill="#1f2328">window</text>
-<text x="246" y="92" font-size="11" text-anchor="end" fill="#59636e">#151112</text>
-<rect x="250" y="24" width="96" height="52" rx="6" fill="#0E0B0C" stroke="#d0d7de"/>
-<text x="250" y="92" font-size="11" fill="#1f2328">view</text>
-<text x="346" y="92" font-size="11" text-anchor="end" fill="#59636e">#0E0B0C</text>
-<rect x="350" y="24" width="96" height="52" rx="6" fill="#1C1718" stroke="#d0d7de"/>
-<text x="350" y="92" font-size="11" fill="#1f2328">header</text>
-<text x="446" y="92" font-size="11" text-anchor="end" fill="#59636e">#1C1718</text>
-<rect x="450" y="24" width="96" height="52" rx="6" fill="#120E0F" stroke="#d0d7de"/>
-<text x="450" y="92" font-size="11" fill="#1f2328">sidebar</text>
-<text x="546" y="92" font-size="11" text-anchor="end" fill="#59636e">#120E0F</text>
-<rect x="550" y="24" width="96" height="52" rx="6" fill="#8E2A44" stroke="#d0d7de"/>
-<text x="550" y="92" font-size="11" fill="#1f2328">accent</text>
-<text x="646" y="92" font-size="11" text-anchor="end" fill="#59636e">#8E2A44</text>
-<rect x="650" y="24" width="96" height="52" rx="6" fill="#EEE7E4" stroke="#d0d7de"/>
-<text x="650" y="92" font-size="11" fill="#1f2328">text</text>
-<text x="746" y="92" font-size="11" text-anchor="end" fill="#59636e">#EEE7E4</text>
-<text x="20" y="154" font-size="15" font-weight="700" fill="#1f2328">Oxblood Noir</text>
-<text x="20" y="174" font-size="12" fill="#59636e">dark</text>
-<rect x="150" y="120" width="96" height="52" rx="6" fill="#141011" stroke="#d0d7de"/>
-<text x="150" y="188" font-size="11" fill="#1f2328">window</text>
-<text x="246" y="188" font-size="11" text-anchor="end" fill="#59636e">#141011</text>
-<rect x="250" y="120" width="96" height="52" rx="6" fill="#0A0909" stroke="#d0d7de"/>
-<text x="250" y="188" font-size="11" fill="#1f2328">view</text>
-<text x="346" y="188" font-size="11" text-anchor="end" fill="#59636e">#0A0909</text>
-<rect x="350" y="120" width="96" height="52" rx="6" fill="#1A1617" stroke="#d0d7de"/>
-<text x="350" y="188" font-size="11" fill="#1f2328">header</text>
-<text x="446" y="188" font-size="11" text-anchor="end" fill="#59636e">#1A1617</text>
-<rect x="450" y="120" width="96" height="52" rx="6" fill="#0E0D0D" stroke="#d0d7de"/>
-<text x="450" y="188" font-size="11" fill="#1f2328">sidebar</text>
-<text x="546" y="188" font-size="11" text-anchor="end" fill="#59636e">#0E0D0D</text>
-<rect x="550" y="120" width="96" height="52" rx="6" fill="#A3283A" stroke="#d0d7de"/>
-<text x="550" y="188" font-size="11" fill="#1f2328">accent</text>
-<text x="646" y="188" font-size="11" text-anchor="end" fill="#59636e">#A3283A</text>
-<rect x="650" y="120" width="96" height="52" rx="6" fill="#ECE6E4" stroke="#d0d7de"/>
-<text x="650" y="188" font-size="11" fill="#1f2328">text</text>
-<text x="746" y="188" font-size="11" text-anchor="end" fill="#59636e">#ECE6E4</text>
-<text x="20" y="250" font-size="15" font-weight="700" fill="#1f2328">Merlot Day</text>
-<text x="20" y="270" font-size="12" fill="#59636e">light</text>
-<rect x="150" y="216" width="96" height="52" rx="6" fill="#F8F4EE" stroke="#d0d7de"/>
-<text x="150" y="284" font-size="11" fill="#1f2328">window</text>
-<text x="246" y="284" font-size="11" text-anchor="end" fill="#59636e">#F8F4EE</text>
-<rect x="250" y="216" width="96" height="52" rx="6" fill="#E8DFD3" stroke="#d0d7de"/>
-<text x="250" y="284" font-size="11" fill="#1f2328">view</text>
-<text x="346" y="284" font-size="11" text-anchor="end" fill="#59636e">#E8DFD3</text>
-<rect x="350" y="216" width="96" height="52" rx="6" fill="#FDFBF7" stroke="#d0d7de"/>
-<text x="350" y="284" font-size="11" fill="#1f2328">header</text>
-<text x="446" y="284" font-size="11" text-anchor="end" fill="#59636e">#FDFBF7</text>
-<rect x="450" y="216" width="96" height="52" rx="6" fill="#EFE8DD" stroke="#d0d7de"/>
-<text x="450" y="284" font-size="11" fill="#1f2328">sidebar</text>
-<text x="546" y="284" font-size="11" text-anchor="end" fill="#59636e">#EFE8DD</text>
-<rect x="550" y="216" width="96" height="52" rx="6" fill="#7A1C34" stroke="#d0d7de"/>
-<text x="550" y="284" font-size="11" fill="#1f2328">accent</text>
-<text x="646" y="284" font-size="11" text-anchor="end" fill="#59636e">#7A1C34</text>
-<rect x="650" y="216" width="96" height="52" rx="6" fill="#2B1A1E" stroke="#d0d7de"/>
-<text x="650" y="284" font-size="11" fill="#1f2328">text</text>
-<text x="746" y="284" font-size="11" text-anchor="end" fill="#59636e">#2B1A1E</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" font-family="'Geist', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<rect width="960" height="400" rx="16" fill="#0E0B0C" stroke="#332A2C" stroke-width="1"/>
+<rect x="28" y="26" width="32" height="2" rx="1" fill="#C9AE86"/>
+<text x="72" y="31" font-size="11" font-weight="600" letter-spacing="1.5" fill="#D4BC95">BORDEAUX ATELIER PALETTE</text>
+<rect x="20" y="50" width="920" height="92" rx="12" fill="#151112" stroke="#332A2C" stroke-opacity="0.7"/>
+<text x="36" y="82" font-size="15" font-weight="600" fill="#EEE7E4">Bordeaux</text>
+<text x="36" y="102" font-size="11.5" fill="#9E9390">dark · Quiet Wine</text>
+<rect x="176" y="60" width="88" height="46" rx="8" fill="#0E0B0C" stroke="#736468" stroke-opacity="0.55"/>
+<text x="178" y="122" font-size="10.5" fill="#C3B8B5">view</text>
+<text x="262" y="122" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" fill="#9E9390">#0E0B0C</text>
+<rect x="270" y="60" width="88" height="46" rx="8" fill="#151112" stroke="#736468" stroke-opacity="0.55"/>
+<text x="272" y="122" font-size="10.5" fill="#C3B8B5">window</text>
+<text x="356" y="122" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" fill="#9E9390">#151112</text>
+<rect x="364" y="60" width="88" height="46" rx="8" fill="#1C1718" stroke="#736468" stroke-opacity="0.55"/>
+<text x="366" y="122" font-size="10.5" fill="#C3B8B5">header</text>
+<text x="450" y="122" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" fill="#9E9390">#1C1718</text>
+<rect x="458" y="60" width="88" height="46" rx="8" fill="#120E0F" stroke="#736468" stroke-opacity="0.55"/>
+<text x="460" y="122" font-size="10.5" fill="#C3B8B5">sidebar</text>
+<text x="544" y="122" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" fill="#9E9390">#120E0F</text>
+<rect x="552" y="60" width="88" height="46" rx="8" fill="#8E2A44" stroke="#736468" stroke-opacity="0.55"/>
+<text x="554" y="122" font-size="10.5" fill="#C3B8B5">accent</text>
+<text x="638" y="122" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" fill="#9E9390">#8E2A44</text>
+<rect x="646" y="60" width="88" height="46" rx="8" fill="#A8354F" stroke="#736468" stroke-opacity="0.55"/>
+<text x="648" y="122" font-size="10.5" fill="#C3B8B5">lit</text>
+<text x="732" y="122" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" fill="#9E9390">#A8354F</text>
+<rect x="740" y="60" width="88" height="46" rx="8" fill="#C9AE86" stroke="#736468" stroke-opacity="0.55"/>
+<text x="742" y="122" font-size="10.5" fill="#C3B8B5">gold</text>
+<text x="826" y="122" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" fill="#9E9390">#C9AE86</text>
+<rect x="834" y="60" width="88" height="46" rx="8" fill="#EEE7E4" stroke="#736468" stroke-opacity="0.55"/>
+<text x="836" y="122" font-size="10.5" fill="#C3B8B5">text</text>
+<text x="920" y="122" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" fill="#9E9390">#EEE7E4</text>
+<rect x="20" y="154" width="920" height="92" rx="12" fill="#151112" stroke="#332A2C" stroke-opacity="0.7"/>
+<text x="36" y="186" font-size="15" font-weight="600" fill="#EEE7E4">Oxblood Noir</text>
+<text x="36" y="206" font-size="11.5" fill="#9E9390">dark · Neutral carbon with oxblood</text>
+<rect x="176" y="164" width="88" height="46" rx="8" fill="#0A0909" stroke="#736468" stroke-opacity="0.55"/>
+<text x="178" y="226" font-size="10.5" fill="#C3B8B5">view</text>
+<text x="262" y="226" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" fill="#9E9390">#0A0909</text>
+<rect x="270" y="164" width="88" height="46" rx="8" fill="#141011" stroke="#736468" stroke-opacity="0.55"/>
+<text x="272" y="226" font-size="10.5" fill="#C3B8B5">window</text>
+<text x="356" y="226" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" fill="#9E9390">#141011</text>
+<rect x="364" y="164" width="88" height="46" rx="8" fill="#1A1617" stroke="#736468" stroke-opacity="0.55"/>
+<text x="366" y="226" font-size="10.5" fill="#C3B8B5">header</text>
+<text x="450" y="226" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" fill="#9E9390">#1A1617</text>
+<rect x="458" y="164" width="88" height="46" rx="8" fill="#0E0D0D" stroke="#736468" stroke-opacity="0.55"/>
+<text x="460" y="226" font-size="10.5" fill="#C3B8B5">sidebar</text>
+<text x="544" y="226" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" fill="#9E9390">#0E0D0D</text>
+<rect x="552" y="164" width="88" height="46" rx="8" fill="#A3283A" stroke="#736468" stroke-opacity="0.55"/>
+<text x="554" y="226" font-size="10.5" fill="#C3B8B5">accent</text>
+<text x="638" y="226" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" fill="#9E9390">#A3283A</text>
+<rect x="646" y="164" width="88" height="46" rx="8" fill="#B83348" stroke="#736468" stroke-opacity="0.55"/>
+<text x="648" y="226" font-size="10.5" fill="#C3B8B5">lit</text>
+<text x="732" y="226" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" fill="#9E9390">#B83348</text>
+<rect x="740" y="164" width="88" height="46" rx="8" fill="#C6A06E" stroke="#736468" stroke-opacity="0.55"/>
+<text x="742" y="226" font-size="10.5" fill="#C3B8B5">gold</text>
+<text x="826" y="226" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" fill="#9E9390">#C6A06E</text>
+<rect x="834" y="164" width="88" height="46" rx="8" fill="#ECE6E4" stroke="#736468" stroke-opacity="0.55"/>
+<text x="836" y="226" font-size="10.5" fill="#C3B8B5">text</text>
+<text x="920" y="226" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" fill="#9E9390">#ECE6E4</text>
+<rect x="20" y="258" width="920" height="92" rx="12" fill="#151112" stroke="#332A2C" stroke-opacity="0.7"/>
+<text x="36" y="290" font-size="15" font-weight="600" fill="#EEE7E4">Merlot Day</text>
+<text x="36" y="310" font-size="11.5" fill="#9E9390">light · Ivory Merlot</text>
+<rect x="176" y="268" width="88" height="46" rx="8" fill="#E8DFD3" stroke="#736468" stroke-opacity="0.55"/>
+<text x="178" y="330" font-size="10.5" fill="#C3B8B5">view</text>
+<text x="262" y="330" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" fill="#9E9390">#E8DFD3</text>
+<rect x="270" y="268" width="88" height="46" rx="8" fill="#F8F4EE" stroke="#736468" stroke-opacity="0.55"/>
+<text x="272" y="330" font-size="10.5" fill="#C3B8B5">window</text>
+<text x="356" y="330" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" fill="#9E9390">#F8F4EE</text>
+<rect x="364" y="268" width="88" height="46" rx="8" fill="#FDFBF7" stroke="#736468" stroke-opacity="0.55"/>
+<text x="366" y="330" font-size="10.5" fill="#C3B8B5">header</text>
+<text x="450" y="330" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" fill="#9E9390">#FDFBF7</text>
+<rect x="458" y="268" width="88" height="46" rx="8" fill="#EFE8DD" stroke="#736468" stroke-opacity="0.55"/>
+<text x="460" y="330" font-size="10.5" fill="#C3B8B5">sidebar</text>
+<text x="544" y="330" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" fill="#9E9390">#EFE8DD</text>
+<rect x="552" y="268" width="88" height="46" rx="8" fill="#7A1C34" stroke="#736468" stroke-opacity="0.55"/>
+<text x="554" y="330" font-size="10.5" fill="#C3B8B5">accent</text>
+<text x="638" y="330" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" fill="#9E9390">#7A1C34</text>
+<rect x="646" y="268" width="88" height="46" rx="8" fill="#8E2A44" stroke="#736468" stroke-opacity="0.55"/>
+<text x="648" y="330" font-size="10.5" fill="#C3B8B5">lit</text>
+<text x="732" y="330" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" fill="#9E9390">#8E2A44</text>
+<rect x="740" y="268" width="88" height="46" rx="8" fill="#936E38" stroke="#736468" stroke-opacity="0.55"/>
+<text x="742" y="330" font-size="10.5" fill="#C3B8B5">gold</text>
+<text x="826" y="330" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" fill="#9E9390">#936E38</text>
+<rect x="834" y="268" width="88" height="46" rx="8" fill="#2B1A1E" stroke="#736468" stroke-opacity="0.55"/>
+<text x="836" y="330" font-size="10.5" fill="#C3B8B5">text</text>
+<text x="920" y="330" font-size="10" font-family="'Geist Mono', ui-monospace, monospace" text-anchor="end" fill="#9E9390">#2B1A1E</text>
 </svg>

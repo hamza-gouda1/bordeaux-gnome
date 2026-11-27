@@ -68,33 +68,36 @@ def look(pal, name, dark):
     bg, acc, hi = hex_rgb(pal["bg-0"]), hex_rgb(pal["accent"]), hex_rgb(pal["accent-hi"])
     gold, fg = hex_rgb(pal["gold"]), hex_rgb(pal["fg-0"])
     grey = lambda c, k: mix(c, np.full(3, c.mean(), F), k)
-    if name == "Oxblood-Noir":   # same drape, carbon-neutral, lower key
-        stops = [(0.00, bg * 0.55),
-                 (0.24, mix(bg, grey(acc, 0.35), 0.30)),
-                 (0.52, mix(bg, grey(acc, 0.15), 0.78)),
-                 (0.78, acc * 1.08),
-                 (1.00, mix(hi, fg, 0.22) * 1.15)]
-        return dict(stops=stops, spec=mix(hi, fg, 0.6), spec_k=0.40, sheen=acc,
-                    sheen_k=0.22, pool=0.92, floor=0.20,
-                    grain=0.0065)
+    lin_stops = lambda s: [(p, lin(c)) for p, c in s]
+    if name == "Oxblood-Noir":   # obsidian-oxblood atelier drape, cooler carbon key
+        stops = lin_stops([(0.00, bg * 0.50),
+                           (0.24, mix(bg, grey(acc, 0.42), 0.28)),
+                           (0.52, mix(bg, grey(acc, 0.20), 0.72)),
+                           (0.78, mix(acc, grey(hi, 0.25), 0.45)),
+                           (1.00, mix(hi, fg, 0.24) * 1.12)])
+        return dict(stops=stops, spec=lin(mix(hi, fg, 0.55)), spec_k=0.38,
+                    sheen=lin(mix(acc, gold, 0.16)), sheen_k=0.22,
+                    pool=0.92, floor=0.18, grain=0.0062)
     if dark:                     # Bordeaux, Quiet Wine
-        stops = [(0.00, bg * 0.60),
-                 (0.24, mix(bg, acc, 0.42) * 0.90),
-                 (0.52, acc * 1.02),
-                 (0.78, hi * 1.18),
-                 (1.00, mix(hi, gold, 0.35) * 1.45)]
-        return dict(stops=stops, spec=mix(hi, fg, 0.5), spec_k=0.45, sheen=hi,
-                    sheen_k=0.30, pool=1.0, floor=0.24,
-                    grain=0.0070)
-    # Merlot-Day: ivory satin with merlot in the shadows of the folds
+        stops = lin_stops([(0.00, bg * 0.55),
+                           (0.24, mix(bg, acc, 0.40) * 0.90),
+                           (0.52, acc * 1.04),
+                           (0.78, hi * 1.16),
+                           (1.00, mix(hi, gold, 0.28) * 1.38)])
+        return dict(stops=stops, spec=lin(mix(hi, fg, 0.45)), spec_k=0.46,
+                    sheen=lin(mix(hi, gold, 0.22)), sheen_k=0.30,
+                    pool=1.0, floor=0.22, grain=0.0068)
+    # Merlot-Day: sunlit travertine satin with merlot in the fold troughs
     b1 = hex_rgb(pal["bg-1"])
-    stops = [(0.00, mix(bg * 0.60, acc, 0.46)),
-             (0.24, mix(bg * 0.84, acc, 0.20)),
-             (0.50, mix(bg * 0.95, acc, 0.06)),
-             (0.75, bg),
-             (1.00, mix(b1, np.ones(3, F), 0.35))]
-    return dict(stops=stops, spec=np.ones(3, F), spec_k=0.30, sheen=b1, sheen_k=0.10,
-                pool=1.0, floor=0.42, grain=0.0055)
+    warm_white = hex_rgb("#FFFBF8")
+    stops = lin_stops([(0.00, mix(bg * 0.52, acc, 0.50)),
+                       (0.24, mix(bg * 0.80, acc, 0.24)),
+                       (0.50, mix(bg * 0.95, acc, 0.08)),
+                       (0.76, bg),
+                       (1.00, mix(b1, warm_white, 0.55))])
+    return dict(stops=stops, spec=lin(warm_white), spec_k=0.28,
+                sheen=lin(mix(b1, gold, 0.22)), sheen_k=0.12,
+                pool=1.0, floor=0.44, grain=0.0052)
 
 
 # --------------------------------------------------------------------------
@@ -138,28 +141,31 @@ def render(pal, name, dark, w, h, seed, plain=False):
     ndh = np.clip(nx * Hv[0] + ny * Hv[1] + nz * Hv[2], 0, 1)
     del nx, ny, nz
 
-    # where the light lands: a soft pool right of centre, calm upper left
-    pool = np.exp(-((x - 1.08) ** 2 / 0.50 + (y - 0.60) ** 2 / 0.34)).astype(F)
-    calm = smoothstep(0.0, 1.0, np.hypot(x * 0.9, y * 1.1) / 0.95)   # 0 at top-left
+    # where the light lands: aspect-normalized pool right of centre, calm upper left
+    aspect = F(w / h)
+    cx = F(0.675) * aspect
+    pool = np.exp(-((x - cx) ** 2 / (0.3125 * aspect) + (y - 0.60) ** 2 / 0.34)).astype(F)
+    calm = smoothstep(0.0, 1.0, np.hypot(x * (0.9 * 1.6 / aspect), y * 1.1) / 0.95)
     lightmap = (L["floor"] + (1 - L["floor"]) * pool * L["pool"]) * (0.55 + 0.45 * calm)
     occl = 0.62 + 0.38 * smoothstep(-1.6, 1.4, hgt)  # valleys sit deeper
 
     tone = (0.10 + 0.90 * ndl ** 1.35) * occl * lightmap
     if not dark:
-        tone = 0.22 + 0.78 * tone / 0.70
+        tone = 0.24 + 0.76 * tone / 0.72
     tone = np.clip(tone * 1.08, 0, 1)
-    img = lin(ramp(tone, L["stops"]))
+    img = ramp(tone, L["stops"])
     del tone, occl
 
     sheen = (ndh ** 5) * pool
     spec = (ndh ** 48) * pool
-    img += sheen[..., None] * lin(L["sheen"]) * L["sheen_k"]
-    img += spec[..., None] * lin(L["spec"]) * L["spec_k"]
+    img += sheen[..., None] * L["sheen"] * L["sheen_k"]
+    img += spec[..., None] * L["spec"] * L["spec_k"]
     del sheen, spec, ndh, ndl
 
     # vignette (dark only) for depth at the edges
     if dark:
-        vig = 1 - 0.30 * smoothstep(0.35, 1.05, np.hypot((x - 0.85) / 1.0, (y - 0.55) / 0.75))
+        vx = (x - 0.53 * aspect) / (0.625 * aspect)
+        vig = 1 - 0.30 * smoothstep(0.35, 1.05, np.hypot(vx, (y - 0.55) / 0.75))
         img *= vig[..., None]
     del x, y, hgt, ph, pool
 
@@ -167,9 +173,11 @@ def render(pal, name, dark, w, h, seed, plain=False):
     del img
     rng = np.random.default_rng(seed + 1)
     g1 = rng.standard_normal((h, w)).astype(F)
-    g1 = (g1 + 0.6 * np.roll(g1, 1, 0) + 0.6 * np.roll(g1, 1, 1)) / 1.39   # slightly soft grain
+    # Padded 2x2 soft grain (avoids wrap-around seams across edges)
+    gp = np.pad(g1, ((1, 0), (1, 0)), mode="edge")
+    g1 = (gp[1:, 1:] + 0.6 * gp[:-1, 1:] + 0.6 * gp[1:, :-1]) / 1.39
     out += (g1 * (L["grain"] * (0.5 if plain else 1.0)))[..., None]
-    del g1
+    del g1, gp
     tp = (rng.random((h, w), F) - rng.random((h, w), F)) / 255.0         # TPDF dither
     out += tp[..., None]
     return Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8), "RGB")
@@ -216,10 +224,10 @@ def main():
             p = a.out / name
             q = save_jpeg(render(pal, n, dark, w, h, a.seed), p, a.quality, cap)
             print(p, p.stat().st_size // 1024, "KB", f"q{q}")
-        if dark:   # GRUB: the same drape, gentler grain
+        if dark:   # GRUB: 1920x1080 dark atelier drape, gentler grain
             (a.out / "grub").mkdir(exist_ok=True)
             p = a.out / "grub" / f"{n}.png"
-            render(pal, n, dark, 1024, 768, a.seed, plain=True).save(p, optimize=True)
+            render(pal, n, dark, 1920, 1080, a.seed, plain=True).save(p, optimize=True)
             print(p, p.stat().st_size // 1024, "KB")
 
 

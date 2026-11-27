@@ -3,32 +3,65 @@
 # Copyright (C) Hamza Gouda
 """Draw docs/palette.svg from tokens/tokens.toml."""
 import pathlib
-import tokenlib as tl
+import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-VARIANTS = [("Bordeaux", "dark"), ("Oxblood-Noir", "dark"), ("Merlot-Day", "light")]
-SWATCHES = [("window", "bg-1"), ("view", "bg-0"),
-            ("header", "bg-2"), ("sidebar", "sidebar"),
-            ("accent", "accent"), ("text", "fg-0")]
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import tokenlib as tl  # noqa: E402
 
-W, ROW, SW, X0 = 760, 96, 96, 150
+SWATCHES = [
+    ("view", "bg-0"),
+    ("window", "bg-1"),
+    ("header", "bg-2"),
+    ("sidebar", "sidebar"),
+    ("accent", "accent"),
+    ("lit", "accent-hi"),
+    ("gold", "gold"),
+    ("text", "fg-0"),
+]
+
 data = tl.load()
-out = ['<!-- SPDX-License-Identifier: GPL-3.0-or-later -->',
-       '<!-- Copyright (C) Hamza Gouda -->', f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {40 + ROW * len(VARIANTS)}" '
-       f'font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">',
-       f'<rect width="{W}" height="{40 + ROW * len(VARIANTS)}" rx="12" fill="#ffffff"/>']
-for i, (name, mode) in enumerate(VARIANTS):
+shell = tl.variant_tokens(data, "Bordeaux")
+variants = list(data["variant"].items())
+
+W, ROW, SW, GAP, X0 = 960, 104, 88, 6, 176
+H = 88 + ROW * len(variants)
+FONT = "'Geist', -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"
+MONO = "'Geist Mono', ui-monospace, monospace"
+
+out = [
+    "<!-- SPDX-License-Identifier: GPL-3.0-or-later -->",
+    "<!-- Copyright (C) Hamza Gouda -->",
+    f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" font-family="{FONT}">',
+    f'<rect width="{W}" height="{H}" rx="16" fill="{shell["bg-0"]}" stroke="{shell["border"]}" stroke-width="1"/>',
+    f'<rect x="28" y="26" width="32" height="2" rx="1" fill="{shell["gold"]}"/>',
+    f'<text x="72" y="31" font-size="11" font-weight="600" letter-spacing="1.5" fill="{shell["gold-text"]}">BORDEAUX ATELIER PALETTE</text>',
+]
+
+for i, (name, meta) in enumerate(variants):
     colors = tl.variant_tokens(data, name)
-    y = 24 + i * ROW
-    out.append(f'<text x="20" y="{y + 34}" font-size="15" font-weight="700" fill="#1f2328">{name.replace("-", " ")}</text>')
-    out.append(f'<text x="20" y="{y + 54}" font-size="12" fill="#59636e">{mode}</text>')
+    y = 58 + i * ROW
+    out.append(
+        f'<rect x="20" y="{y - 8}" width="{W - 40}" height="{ROW - 12}" rx="12" fill="{shell["bg-1"]}" stroke="{shell["border"]}" stroke-opacity="0.7"/>'
+    )
+    out.append(
+        f'<text x="36" y="{y + 24}" font-size="15" font-weight="600" fill="{shell["fg-0"]}">{name.replace("-", " ")}</text>'
+    )
+    out.append(
+        f'<text x="36" y="{y + 44}" font-size="11.5" fill="{shell["fg-2"]}">{meta["scheme"]} · {meta["description"]}</text>'
+    )
     for j, (label, key) in enumerate(SWATCHES):
-        x = X0 + j * (SW + 4)
+        x = X0 + j * (SW + GAP)
         c = colors[key]
-        out.append(f'<rect x="{x}" y="{y}" width="{SW}" height="52" rx="6" fill="{c}" stroke="#d0d7de"/>')
-        out.append(f'<text x="{x}" y="{y + 68}" font-size="11" fill="#1f2328">{label}</text>')
-        out.append(f'<text x="{x + SW}" y="{y + 68}" font-size="11" text-anchor="end" fill="#59636e">{c.upper()}</text>')
+        out.append(
+            f'<rect x="{x}" y="{y + 2}" width="{SW}" height="46" rx="8" fill="{c}" stroke="{shell["border-strong"]}" stroke-opacity="0.55"/>'
+        )
+        out.append(f'<text x="{x + 2}" y="{y + 64}" font-size="10.5" fill="{shell["fg-1"]}">{label}</text>')
+        out.append(
+            f'<text x="{x + SW - 2}" y="{y + 64}" font-size="10" font-family="{MONO}" text-anchor="end" fill="{shell["fg-2"]}">{c.upper()}</text>'
+        )
+
 out.append("</svg>")
 (ROOT / "docs").mkdir(exist_ok=True)
-(ROOT / "docs" / "palette.svg").write_text("\n".join(out) + "\n")
+(ROOT / "docs" / "palette.svg").write_text("\n".join(out) + "\n", encoding="utf-8")
 print("wrote docs/palette.svg")
