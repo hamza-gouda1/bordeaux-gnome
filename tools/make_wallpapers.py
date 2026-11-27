@@ -161,26 +161,209 @@ def render(pal, name, dark, w, h, seed, plain=False):
     img += sheen[..., None] * L["sheen"] * L["sheen_k"]
     img += spec[..., None] * L["spec"] * L["spec_k"]
     del sheen, spec, ndh, ndl
+    return postprocess(img, x, y, dark, L, seed, plain=plain, aspect=aspect)
 
-    # vignette (dark only) for depth at the edges
+def postprocess(img, x, y, dark, L, seed, plain=False, aspect=F(1.6)):
+    """Apply dark vignette, edge-padded film grain, and TPDF dither."""
+    h, w = img.shape[:2]
     if dark:
         vx = (x - 0.53 * aspect) / (0.625 * aspect)
         vig = 1 - 0.30 * smoothstep(0.35, 1.05, np.hypot(vx, (y - 0.55) / 0.75))
         img *= vig[..., None]
-    del x, y, hgt, ph, pool
-
     out = srgb(img)
-    del img
     rng = np.random.default_rng(seed + 1)
     g1 = rng.standard_normal((h, w)).astype(F)
-    # Padded 2x2 soft grain (avoids wrap-around seams across edges)
     gp = np.pad(g1, ((1, 0), (1, 0)), mode="edge")
     g1 = (gp[1:, 1:] + 0.6 * gp[:-1, 1:] + 0.6 * gp[1:, :-1]) / 1.39
     out += (g1 * (L["grain"] * (0.5 if plain else 1.0)))[..., None]
-    del g1, gp
-    tp = (rng.random((h, w), F) - rng.random((h, w), F)) / 255.0         # TPDF dither
+    tp = (rng.random((h, w), F) - rng.random((h, w), F)) / 255.0
     out += tp[..., None]
     return Image.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype(np.uint8), "RGB")
+
+
+def render_cannocchiale(pal, name, dark, w, h, seed):
+    """Giulia Quadrifoglio inspired twin concentric brushed instrument dials."""
+    L = look(pal, name, dark)
+    yy, xx = np.mgrid[0:h, 0:w].astype(F)
+    x, y = xx / F(h), yy / F(h)
+    aspect = F(w / h)
+    del xx, yy
+
+    c1x, c1y = F(0.62) * aspect, F(0.54)
+    c2x, c2y = F(0.86) * aspect, F(0.50)
+    dx1, dy1 = x - c1x, y - c1y
+    r1 = np.hypot(dx1, dy1)
+    th1 = np.arctan2(dy1, dx1)
+    dx2, dy2 = x - c2x, y - c2y
+    r2 = np.hypot(dx2, dy2)
+
+    # Concentric sculpted bezel crowns + fine lathe brushed grooves
+    ridge1 = np.exp(-((r1 - 0.30) ** 2) / 0.0022) + 0.72 * np.exp(-((r1 - 0.45) ** 2) / 0.0036)
+    ridge2 = 0.68 * np.exp(-((r2 - 0.24) ** 2) / 0.0020)
+    grooves = 0.045 * np.sin(r1 * 185.0) * smoothstep(0.08, 0.55, r1)
+    hgt = ridge1 * 0.95 + ridge2 * 0.75 + grooves
+
+    gy, gx = np.gradient(hgt)
+    k = F(0.32 * h)
+    nx, ny = -gx * k, -gy * k
+    inv = 1.0 / np.sqrt(nx * nx + ny * ny + 1.0)
+    nx, ny, nz = nx * inv, ny * inv, inv
+    Ld = np.array([-0.52, -0.60, 0.61], F); Ld /= np.linalg.norm(Ld)
+    ndl = np.clip(nx * Ld[0] + ny * Ld[1] + nz * Ld[2], 0, 1)
+
+    # Brushed anisotropic metallic highlight along diagonal azimuth + calm upper-left
+    aniso = (np.cos(th1 * 2.0 + 0.8) ** 2) * smoothstep(0.12, 0.48, r1) * (1.0 - smoothstep(0.48, 0.78, r1))
+    calm = smoothstep(0.0, 1.0, np.hypot(x * (0.9 * 1.6 / aspect), y * 1.1) / 0.95)
+    tone = np.clip((0.18 + 0.66 * (ndl ** 1.3) + 0.20 * hgt + 0.16 * aniso) * (0.58 + 0.42 * calm), 0, 1)
+    if not dark:
+        tone = np.clip(0.32 + 0.68 * tone, 0, 1)
+    img = ramp(tone, L["stops"])
+
+    # Delicate chamfered champagne instrument arc along upper crest
+    gold = lin(hex_rgb(pal["gold"] if dark else pal["accent"]))
+    arc_band = np.exp(-((r1 - 0.375) ** 2) / 0.000018)
+    ticks = np.clip(np.cos(th1 * 24.0) * 6.0 - 4.4, 0.0, 1.0)
+    arc_mask = smoothstep(-2.5, -2.1, th1) * (1.0 - smoothstep(0.35, 0.65, th1))
+    img += (arc_band * ticks * arc_mask * 0.42)[..., None] * gold
+
+    return postprocess(img, x, y, dark, L, seed + 10, aspect=aspect)
+
+
+def render_scarpa(pal, name, dark, w, h, seed):
+    """Carlo Scarpa inspired stepped architectural terraces and sunlit chiaroscuro."""
+    L = look(pal, name, dark)
+    yy, xx = np.mgrid[0:h, 0:w].astype(F)
+    x, y = xx / F(h), yy / F(h)
+    aspect = F(w / h)
+    del xx, yy
+
+    a = np.deg2rad(-24.0)
+    u = x * np.cos(a) - y * np.sin(a)
+    v = x * np.sin(a) + y * np.cos(a)
+
+    # Stepped Venetian plaster planes with chamfered lip transitions
+    steps = F(0.0)
+    for pos, height, width in ((-0.15, 0.25, 0.035), (0.22, 0.45, 0.028), (0.62, 0.68, 0.024), (1.02, 0.88, 0.032)):
+        steps += height * smoothstep(pos - width, pos + width, u)
+    cross = 0.22 * smoothstep(0.30, 0.55, v) * (1.0 - smoothstep(0.75, 1.05, v))
+    hgt = steps + cross
+
+    gy, gx = np.gradient(hgt)
+    k = F(0.45 * h)
+    nx, ny = -gx * k, -gy * k
+    inv = 1.0 / np.sqrt(nx * nx + ny * ny + 1.0)
+    nx, ny, nz = nx * inv, ny * inv, inv
+    Ld = np.array([-0.55, -0.58, 0.60], F); Ld /= np.linalg.norm(Ld)
+    ndl = np.clip(nx * Ld[0] + ny * Ld[1] + nz * Ld[2], 0, 1)
+
+    shaft = np.exp(-((v - 0.58 - 0.14 * u) ** 2) / 0.18) * smoothstep(0.15, 0.75, x)
+    calm = smoothstep(0.0, 1.0, np.hypot(x * (0.9 * 1.6 / aspect), y * 1.1) / 0.95)
+    tone = np.clip((0.20 + 0.58 * (ndl ** 1.2) + 0.24 * hgt) * (0.56 + 0.44 * calm) * (0.72 + 0.36 * shaft), 0, 1)
+    if not dark:
+        tone = np.clip(0.30 + 0.70 * tone, 0, 1)
+    img = ramp(tone, L["stops"])
+
+    # Scarpa brass/champagne architectural hairline seam
+    seam = np.exp(-((u - 0.62) ** 2) / 0.000015) * (0.35 + 0.65 * shaft)
+    img += (seam * 0.45)[..., None] * lin(hex_rgb(pal["gold"] if dark else pal["accent"]))
+
+    L_plaster = dict(L, grain=L["grain"] * 1.25)
+    return postprocess(img, x, y, dark, L_plaster, seed + 20, aspect=aspect)
+
+
+def render_dawn_dusk(bordeaux_pal, merlot_pal, mode, w, h, seed):
+    """Warm Dawn (rose-champagne) and Dusk (amber-merlot) dynamic slideshow stills."""
+    if mode == "dawn":
+        bg = mix(hex_rgb(bordeaux_pal["bg-1"]), hex_rgb(merlot_pal["bg-0"]), 0.42)
+        acc = mix(hex_rgb(bordeaux_pal["accent"]), hex_rgb(bordeaux_pal["gold"]), 0.35)
+        crest = mix(hex_rgb(bordeaux_pal["gold"]), hex_rgb("#F7E5DA"), 0.50)
+        stops = [(p, lin(c)) for p, c in (
+            (0.00, bg * 0.68), (0.28, mix(bg, acc, 0.38)),
+            (0.60, mix(acc, crest, 0.40)), (1.00, crest),
+        )]
+        L = dict(stops=stops, spec=lin(crest), spec_k=0.38, sheen=lin(crest), sheen_k=0.22,
+                 pool=1.0, floor=0.32, grain=0.006)
+        dark = False
+    else:
+        bg = hex_rgb(bordeaux_pal["bg-0"])
+        acc = hex_rgb(bordeaux_pal["accent"])
+        ember = mix(hex_rgb(bordeaux_pal["accent-hi"]), hex_rgb(bordeaux_pal["gold"]), 0.45)
+        stops = [(p, lin(c)) for p, c in (
+            (0.00, bg * 0.55), (0.30, mix(bg, acc, 0.48)),
+            (0.62, acc * 1.05), (1.00, ember * 1.28),
+        )]
+        L = dict(stops=stops, spec=lin(ember), spec_k=0.44, sheen=lin(ember), sheen_k=0.28,
+                 pool=1.0, floor=0.22, grain=0.0065)
+        dark = True
+
+    x, y, hgt, _ph = drape(w, h, seed)
+    px = F(1.0 / h)
+    gy, gx = np.gradient(hgt)
+    k = F(0.36) / px
+    nx, ny = -gx * k, -gy * k
+    inv = 1.0 / np.sqrt(nx * nx + ny * ny + 1.0)
+    nx, ny, nz = nx * inv, ny * inv, inv
+    Ld = np.array([-0.50, -0.62, 0.60], F); Ld /= np.linalg.norm(Ld)
+    Hv = Ld + np.array([0, 0, 1], F); Hv /= np.linalg.norm(Hv)
+    ndl = np.clip(nx * Ld[0] + ny * Ld[1] + nz * Ld[2], 0, 1)
+    ndh = np.clip(nx * Hv[0] + ny * Hv[1] + nz * Hv[2], 0, 1)
+    aspect = F(w / h)
+    cx = F(0.675) * aspect
+    pool = np.exp(-((x - cx) ** 2 / (0.3125 * aspect) + (y - 0.60) ** 2 / 0.34)).astype(F)
+    calm = smoothstep(0.0, 1.0, np.hypot(x * (0.9 * 1.6 / aspect), y * 1.1) / 0.95)
+    lightmap = (L["floor"] + (1 - L["floor"]) * pool * L["pool"]) * (0.55 + 0.45 * calm)
+    occl = 0.62 + 0.38 * smoothstep(-1.6, 1.4, hgt)
+    tone = np.clip((0.10 + 0.90 * ndl ** 1.35) * occl * lightmap * 1.08, 0, 1)
+    img = ramp(tone, L["stops"])
+    img += ((ndh ** 5) * pool)[..., None] * L["sheen"] * L["sheen_k"]
+    img += ((ndh ** 48) * pool)[..., None] * L["spec"] * L["spec_k"]
+    return postprocess(img, x, y, dark, L, seed, aspect=aspect)
+
+
+def write_dynamic_xml(dyn_dir):
+    """Emit 86400s 24-hour GNOME slideshow templates using ${BG_DIR}."""
+    segments = [
+        ("Oxblood-Noir.jpg", 19800.0, "Bordeaux-Dawn.jpg", 3600.0),
+        ("Bordeaux-Dawn.jpg", 9000.0, "Merlot-Day.jpg", 3600.0),
+        ("Merlot-Day.jpg", 23400.0, "Bordeaux-Dusk.jpg", 3600.0),
+        ("Bordeaux-Dusk.jpg", 7200.0, "Bordeaux.jpg", 3600.0),
+        ("Bordeaux.jpg", 10800.0, "Oxblood-Noir.jpg", 1800.0),
+    ]
+    lines = [
+        "<background>",
+        "  <starttime>",
+        "    <year>2026</year><month>01</month><day>01</day>",
+        "    <hour>00</hour><minute>00</minute><second>00</second>",
+        "  </starttime>",
+    ]
+    for src, stay_s, dst, trans_s in segments:
+        lines.extend([
+            "  <static>",
+            f"    <duration>{stay_s:.1f}</duration>",
+            f"    <file>${{BG_DIR}}/{src}</file>",
+            "  </static>",
+            '  <transition type="overlay">',
+            f"    <duration>{trans_s:.1f}</duration>",
+            f"    <from>${{BG_DIR}}/{src}</from>",
+            f"    <to>${{BG_DIR}}/{dst}</to>",
+            "  </transition>",
+        ])
+    lines.append("</background>")
+    (dyn_dir / "bordeaux-24h.xml.tmpl").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    props = "\n".join([
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<!DOCTYPE wallpapers SYSTEM "gnome-wp-list.dtd">',
+        "<wallpapers>",
+        '  <wallpaper deleted="false">',
+        "    <name>Bordeaux Atelier (24-Hour Dynamic)</name>",
+        "    <filename>${BG_DIR}/bordeaux-24h.xml</filename>",
+        "    <options>zoom</options>",
+        "  </wallpaper>",
+        "</wallpapers>",
+        "",
+    ])
+    (dyn_dir / "bordeaux-24h-properties.xml.tmpl").write_text(props, encoding="utf-8")
 
 
 def save_jpeg(im, path, quality, cap=None):
@@ -195,6 +378,9 @@ def save_jpeg(im, path, quality, cap=None):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--variant", help="variant name (default: all)")
+    ap.add_argument("--collection", default="drape",
+                    choices=("drape", "cannocchiale", "scarpa", "dynamic", "all"),
+                    help="which wallpaper collection(s) to render")
     ap.add_argument("--seed", type=int, default=20)
     ap.add_argument("--out", type=Path, default=ROOT / "wallpapers")
     ap.add_argument("--quality", type=int, default=92)
@@ -208,6 +394,7 @@ def main():
         if n not in variants:
             ap.error(f"unknown variant {n!r}; have {', '.join(variants)}")
     a.out.mkdir(parents=True, exist_ok=True)
+    cols = {"drape", "cannocchiale", "scarpa", "dynamic"} if a.collection == "all" else {a.collection}
 
     for n in names:
         v = variants[n]
@@ -219,16 +406,40 @@ def main():
             render(pal, n, dark, w, h, a.seed).save(p)
             print(p)
             continue
-        for (w, h, name, cap) in ((3840, 2400, f"{n}.jpg", MAX_BYTES),
-                                  (1920, 1080, f"{n}-1080p.jpg", None)):
-            p = a.out / name
-            q = save_jpeg(render(pal, n, dark, w, h, a.seed), p, a.quality, cap)
+        if "drape" in cols:
+            for (w, h, name, cap) in ((3840, 2400, f"{n}.jpg", MAX_BYTES),
+                                      (1920, 1080, f"{n}-1080p.jpg", None)):
+                p = a.out / name
+                q = save_jpeg(render(pal, n, dark, w, h, a.seed), p, a.quality, cap)
+                print(p, p.stat().st_size // 1024, "KB", f"q{q}")
+            if dark:   # GRUB: 1920x1080 dark atelier drape, gentler grain
+                (a.out / "grub").mkdir(exist_ok=True)
+                p = a.out / "grub" / f"{n}.png"
+                render(pal, n, dark, 1920, 1080, a.seed, plain=True).save(p, optimize=True)
+                print(p, p.stat().st_size // 1024, "KB")
+        if "cannocchiale" in cols:
+            cdir = a.out / "collections"
+            cdir.mkdir(exist_ok=True)
+            p = cdir / f"Cannocchiale-{n}.jpg"
+            q = save_jpeg(render_cannocchiale(pal, n, dark, 2560, 1600, a.seed), p, a.quality, 600_000)
             print(p, p.stat().st_size // 1024, "KB", f"q{q}")
-        if dark:   # GRUB: 1920x1080 dark atelier drape, gentler grain
-            (a.out / "grub").mkdir(exist_ok=True)
-            p = a.out / "grub" / f"{n}.png"
-            render(pal, n, dark, 1920, 1080, a.seed, plain=True).save(p, optimize=True)
-            print(p, p.stat().st_size // 1024, "KB")
+        if "scarpa" in cols:
+            cdir = a.out / "collections"
+            cdir.mkdir(exist_ok=True)
+            p = cdir / f"Scarpa-{n}.jpg"
+            q = save_jpeg(render_scarpa(pal, n, dark, 2560, 1600, a.seed), p, a.quality, 600_000)
+            print(p, p.stat().st_size // 1024, "KB", f"q{q}")
+
+    if "dynamic" in cols and not a.preview:
+        dyn = a.out / "dynamic"
+        dyn.mkdir(exist_ok=True)
+        bp, mp = variants["Bordeaux"]["palette"], variants["Merlot-Day"]["palette"]
+        for mode, fname in (("dawn", "Bordeaux-Dawn.jpg"), ("dusk", "Bordeaux-Dusk.jpg")):
+            p = dyn / fname
+            q = save_jpeg(render_dawn_dusk(bp, mp, mode, 1920, 1200, a.seed), p, a.quality, 350_000)
+            print(p, p.stat().st_size // 1024, "KB", f"q{q}")
+        write_dynamic_xml(dyn)
+        print(dyn / "bordeaux-24h.xml.tmpl")
 
 
 if __name__ == "__main__":
