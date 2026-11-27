@@ -1,0 +1,304 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) Hamza Gouda
+# Bordeaux Atelier command-line control & diagnostics utility.
+set -euo pipefail
+
+DATA=${XDG_DATA_HOME:-$HOME/.local/share}
+CONF=${XDG_CONFIG_HOME:-$HOME/.config}
+STATE=${XDG_STATE_HOME:-$HOME/.local/state}/bordeaux-gnome
+
+resolve_root() {
+    local d
+    d=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+    if [ -f "$d/tokens/tokens.toml" ] && [ -d "$d/themes" ]; then
+        printf '%s\n' "$d"
+        return 0
+    fi
+    if [ -f "$STATE/repo" ]; then
+        d=$(cat "$STATE/repo")
+        if [ -d "$d/themes" ]; then
+            printf '%s\n' "$d"
+            return 0
+        fi
+    fi
+    for d in "$DATA/bordeaux-gnome" /usr/local/share/bordeaux-gnome /usr/share/bordeaux-gnome; do
+        if [ -d "$d/themes" ]; then
+            printf '%s\n' "$d"
+            return 0
+        fi
+    done
+    echo "error: cannot locate bordeaux-gnome repository or installed themes" >&2
+    return 1
+}
+
+ROOT=$(resolve_root)
+AURA_SCHEMA=org.gnome.shell.extensions.bordeaux-aura
+
+schema_dir() {
+    local base=${1%%:*} d
+    gsettings list-schemas 2>/dev/null | grep -xF "$base" >/dev/null && return 0
+    gsettings list-relocatable-schemas 2>/dev/null | grep -xF "$base" >/dev/null && return 0
+    for d in "$DATA"/gnome-shell/extensions/*/schemas /usr/local/share/gnome-shell/extensions/*/schemas /usr/share/gnome-shell/extensions/*/schemas; do
+        if grep -qsF "id=\"$base\"" "$d"/*.gschema.xml 2>/dev/null; then
+            printf '%s\n' "$d"
+            return 0
+        fi
+    done
+}
+
+gs() {
+    local d
+    d=$(schema_dir "$2")
+    if [ -n "$d" ]; then
+        GSETTINGS_SCHEMA_DIR="$d${GSETTINGS_SCHEMA_DIR:+:$GSETTINGS_SCHEMA_DIR}" gsettings "$@"
+    else
+        gsettings "$@"
+    fi
+}
+
+has_pkey() { gs writable "$1" "$2" >/dev/null 2>&1; }
+
+detect_gtk_theme() {
+    local scheme=$1 d c
+    local -a candidates
+    if [ "$scheme" = dark ]; then
+        candidates=(Yaru-dark adw-gtk3-dark Adwaita-dark)
+    else
+        candidates=(Yaru adw-gtk3 Adwaita)
+    fi
+    for c in "${candidates[@]}"; do
+        for d in "$DATA/themes" "$HOME/.themes" /usr/local/share/themes /usr/share/themes; do
+            if [ -d "$d/$c" ]; then
+                printf '%s\n' "$c"
+                return 0
+            fi
+        done
+    done
+    printf '%s\n' "${candidates[0]}"
+}
+
+is_ours_gtk() {
+    local f=$1 v=$2 t
+    [ -f "$f" ] || return 0
+    for t in "$ROOT"/themes/*/; do
+        cmp -s "$f" "$t/gtk-$v.0/gtk.css" && return 0
+    done
+    return 1
+}
+
+norm_variant() {
+    case ${1:-} in
+        bordeaux|Bordeaux) printf 'Bordeaux\n' ;;
+        oxblood-noir|noir|Oxblood-Noir) printf 'Oxblood-Noir\n' ;;
+        merlot-day|merlot|Merlot-Day) printf 'Merlot-Day\n' ;;
+        *) echo "unknown variant: ${1:-}" >&2; return 2 ;;
+    esac
+}
+
+cmd_status() {
+    local scheme gtk shell_t icon_t cursor_t sound_t active="unset"
+    scheme=$(gsettings get org.gnome.desktop.interface color-scheme 2>/dev/null || echo unavailable)
+    gtk=$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null || echo unavailable)
+    icon_t=$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null || echo unavailable)
+    cursor_t=$(gsettings get org.gnome.desktop.interface cursor-theme 2>/dev/null || echo unavailable)
+    sound_t=$(gsettings get org.gnome.desktop.sound theme-name 2>/dev/null || echo unavailable)
+    if has_pkey org.gnome.shell.extensions.user-theme name; then
+        shell_t=$(gs get org.gnome.shell.extensions.user-theme name)
+    else
+        shell_t="(user-theme schema unavailable)"
+    fi
+    [ -f "$STATE/variant" ] && active=$(cat "$STATE/variant")
+    cat <<EOF
+Bordeaux Atelier Status
+  installed variant : $active
+  color-scheme      : $scheme
+  shell theme       : $shell_t
+  gtk theme         : $gtk
+  icon theme        : $icon_t
+  cursor theme      : $cursor_t
+  sound theme       : $sound_t
+EOF
+    if has_pkey "$AURA_SCHEMA" thick-animations; then
+        printf '  thick animations  : %s (%s)\n' \
+            "$(gs get "$AURA_SCHEMA" thick-animations)" \
+            "$(gs get "$AURA_SCHEMA" animation-profile)"
+        printf '  lock screen       : %s (ceremonial: %s)\n' \
+            "$(gs get "$AURA_SCHEMA" lock-screen-theme)" \
+            "$(gs get "$AURA_SCHEMA" ceremonial-display)"
+    fi
+}
+
+cmd_switch() {
+    local var scheme gtk v bg
+    var=$(norm_variant "${1:?usage: bordeaux-ctl switch <bordeaux|oxblood-noir|merlot-day>}")
+    if [ "$var" = Merlot-Day ]; then
+        scheme=prefer-light
+        gtk=$(detect_gtk_theme light)
+    else
+        scheme=prefer-dark
+        gtk=$(detect_gtk_theme dark)
+    fi
+    gsettings set org.gnome.desktop.interface gtk-theme "$gtk"
+    gsettings set org.gnome.desktop.interface color-scheme "$scheme"
+    if has_pkey org.gnome.shell.extensions.user-theme name; then
+        gs set org.gnome.shell.extensions.user-theme name "$var"
+    fi
+    if [ "$var" != Merlot-Day ] && has_pkey "$AURA_SCHEMA" dark-variant; then
+        gs set "$AURA_SCHEMA" dark-variant "$var"
+    fi
+    for v in 3 4; do
+        if is_ours_gtk "$CONF/gtk-$v.0/gtk.css" "$v" && [ -f "$ROOT/themes/$var/gtk-$v.0/gtk.css" ]; then
+            mkdir -p "$CONF/gtk-$v.0"
+            cp "$ROOT/themes/$var/gtk-$v.0/gtk.css" "$CONF/gtk-$v.0/gtk.css"
+        fi
+    done
+    bg="$DATA/backgrounds/bordeaux-gnome"
+    if [ "$var" != Merlot-Day ] && [ -f "$bg/$var.jpg" ]; then
+        gsettings set org.gnome.desktop.background picture-uri-dark "file://$bg/$var.jpg"
+    fi
+    mkdir -p "$STATE"
+    printf '%s\n' "${var,,}" > "$STATE/variant"
+    printf 'Switched active Bordeaux Atelier variant to %s (%s)\n' "$var" "$gtk"
+}
+
+cmd_motion() {
+    local profile=${1:?usage: bordeaux-ctl motion <atelier|velvet|crisp|off>}
+    has_pkey "$AURA_SCHEMA" thick-animations || {
+        echo "error: bordeaux-aura schema is not installed" >&2
+        return 1
+    }
+    case $profile in
+        off)
+            gs set "$AURA_SCHEMA" thick-animations false
+            echo "Thick Atelier motion disabled"
+            ;;
+        atelier|velvet|crisp)
+            gs set "$AURA_SCHEMA" thick-animations true
+            gs set "$AURA_SCHEMA" animation-profile "$profile"
+            echo "Atelier motion set to $profile"
+            ;;
+        *)
+            echo "unknown motion profile: $profile (use atelier, velvet, crisp, or off)" >&2
+            return 2
+            ;;
+    esac
+}
+
+cmd_doctor() {
+    local fam f ext ok=0
+    echo "Bordeaux Atelier Doctor"
+    if command -v gnome-shell >/dev/null 2>&1; then
+        printf '  gnome-shell   : %s\n' "$(gnome-shell --version)"
+    else
+        echo "  gnome-shell   : not found"
+    fi
+    for ext in \
+        user-theme@gnome-shell-extensions.gcampax.github.com \
+        blur-my-shell@aunetx \
+        just-perfection-desktop@just-perfection \
+        rounded-window-corners@fxgn \
+        bordeaux-aura@hamza-gouda \
+        focus-keys@hamza-gouda; do
+        if [ -d "$DATA/gnome-shell/extensions/$ext" ] || [ -d "/usr/share/gnome-shell/extensions/$ext" ]; then
+            printf '  [ok] extension %s\n' "$ext"
+        else
+            printf '  [--] extension %s (optional/not installed)\n' "$ext"
+        fi
+    done
+    if command -v fc-list >/dev/null 2>&1; then
+        fam=$(fc-list : family 2>/dev/null || true)
+        for f in "Geist" "Geist Mono" "Bodoni Moda"; do
+            if grep -qE "^$f(,|$)" <<<"$fam"; then
+                printf '  [ok] font %s\n' "$f"
+            else
+                printf '  [--] font %s missing\n' "$f"
+            fi
+        done
+    fi
+    for v in Bordeaux Oxblood-Noir Merlot-Day; do
+        if [ -e "$HOME/.themes/$v/gnome-shell" ]; then
+            printf '  [!!] shadowed ~/.themes/%s exists (may override installed theme)\n' "$v"
+            ok=1
+        fi
+    done
+    if [ -f "$ROOT/tools/build.py" ]; then
+        python3 "$ROOT/tools/build.py" --check >/dev/null && echo "  [ok] generated shell/GTK themes up to date"
+    fi
+    if [ -f "$ROOT/tools/make_apps.py" ]; then
+        python3 "$ROOT/tools/make_apps.py" --check >/dev/null && echo "  [ok] generated cross-app themes up to date"
+    fi
+    return "$ok"
+}
+
+cmd_apps() {
+    local sub=${1:-status}
+    [ -d "$ROOT/apps" ] || { echo "error: $ROOT/apps missing" >&2; return 1; }
+    case $sub in
+        install)
+            mkdir -p \
+                "$DATA/org.gnome.Ptyxis/palettes" \
+                "$CONF/ghostty/themes" \
+                "$CONF/kitty/themes" \
+                "$CONF/alacritty/themes" \
+                "$DATA/gtksourceview-5/styles" \
+                "$CONF/qt6ct/colors" \
+                "$CONF/Kvantum"
+            cp "$ROOT"/apps/ptyxis/*.palette "$DATA/org.gnome.Ptyxis/palettes/"
+            cp "$ROOT"/apps/ghostty/* "$CONF/ghostty/themes/"
+            cp "$ROOT"/apps/kitty/*.conf "$CONF/kitty/themes/"
+            cp "$ROOT"/apps/alacritty/*.toml "$CONF/alacritty/themes/"
+            cp "$ROOT"/apps/gtksourceview-5/*.xml "$DATA/gtksourceview-5/styles/"
+            cp "$ROOT"/apps/qt6ct/*.conf "$CONF/qt6ct/colors/"
+            cp -r "$ROOT"/apps/kvantum/* "$CONF/Kvantum/"
+            if [ -d "$HOME/.vscode/extensions" ] || [ -d "$CONF/Code" ]; then
+                mkdir -p "$HOME/.vscode/extensions/hamza-gouda.bordeaux-atelier-1.0.0"
+                cp -r "$ROOT/apps/vscode/." "$HOME/.vscode/extensions/hamza-gouda.bordeaux-atelier-1.0.0/"
+            fi
+            echo "Installed Bordeaux cross-app themes (Ptyxis, Ghostty, Kitty, Alacritty, GtkSourceView 5, qt6ct, Kvantum)."
+            ;;
+        status)
+            for p in \
+                "$DATA/org.gnome.Ptyxis/palettes/Bordeaux-Adaptive.palette" \
+                "$CONF/ghostty/themes/Bordeaux" \
+                "$CONF/kitty/themes/Bordeaux.conf" \
+                "$CONF/alacritty/themes/Bordeaux.toml" \
+                "$DATA/gtksourceview-5/styles/bordeaux.xml" \
+                "$CONF/qt6ct/colors/Bordeaux.conf" \
+                "$CONF/Kvantum/Bordeaux-Bordeaux/Bordeaux-Bordeaux.kvconfig"; do
+                if [ -e "$p" ]; then
+                    printf '  [installed] %s\n' "$p"
+                else
+                    printf '  [missing]   %s\n' "$p"
+                fi
+            done
+            ;;
+        *)
+            echo "usage: bordeaux-ctl apps [install|status]" >&2
+            return 2
+            ;;
+    esac
+}
+
+usage() {
+    cat <<EOF
+usage: bordeaux-ctl <command> [args]
+
+Commands:
+  status                         Show active variant, themes, sound, and motion state
+  switch <bordeaux|noir|merlot>  Switch variant live across Shell, GTK, Terminal, Wallpaper
+  motion <atelier|velvet|crisp|off>  Switch Thick Atelier motion profile live
+  doctor                         Check GNOME Shell, extensions, fonts, and token sync
+  apps [install|status]          Install or inspect generated cross-app themes
+EOF
+}
+
+case ${1:-help} in
+    status) shift; cmd_status "$@" ;;
+    switch) shift; cmd_switch "$@" ;;
+    motion) shift; cmd_motion "$@" ;;
+    doctor) shift; cmd_doctor "$@" ;;
+    apps) shift; cmd_apps "$@" ;;
+    -h|--help|help) usage ;;
+    *) usage >&2; exit 2 ;;
+esac

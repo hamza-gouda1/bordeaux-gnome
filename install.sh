@@ -24,6 +24,10 @@ CURSOR=0
 TERM_DEFAULT=0
 SHORTCUTS=1
 FLATPAK=0
+SOUNDS=0
+DYN_WALLPAPER=0
+APPS=0
+CEREMONIAL=0
 FOCUS_UUID=focus-keys@hamza-gouda
 FOCUS_SCHEMA=org.gnome.shell.extensions.focus-keys
 # App shortcuts the Focus Keys extension gets by default (ACCELERATOR=desktop id).
@@ -35,9 +39,9 @@ LIGHT_THEME=Merlot-Day
 
 usage() {
     cat <<EOF
-usage: $(basename "$0") [--variant NAME] [--wallpaper] [--dry-run]
-       [--no-preset] [--icons] [--cursor] [--terminal-default] [--no-shortcuts]
-       [--static] [--flatpak]
+usage: $(basename "$0") [--variant NAME] [--wallpaper] [--dynamic-wallpaper] [--dry-run]
+       [--no-preset] [--icons] [--cursor] [--sounds] [--apps] [--ceremonial-font]
+       [--terminal-default] [--no-shortcuts] [--static] [--flatpak]
 
   -v, --variant NAME   bordeaux (default), oxblood-noir, merlot-day: the one shown
                        now. The desktop then follows the Dark Style switch: Merlot
@@ -46,11 +50,16 @@ usage: $(basename "$0") [--variant NAME] [--wallpaper] [--dry-run]
       --static         one variant only, no following (no Bordeaux Aura extension)
       --wallpaper      also set the wallpapers: Merlot Day for light, the dark
                        variant's for dark (with --static, the variant's for both)
+      --dynamic-wallpaper  install 24-hour living slideshow wallpaper XML
   -n, --dry-run        print what would change, change nothing
       --no-preset      skip the desktop preset (fonts, Ubuntu Dock, Blur my Shell,
                        Just Perfection) and the GNOME Terminal profile
-      --icons          also set the recommended icon theme, if installed
-      --cursor         also set the recommended cursor theme, if installed
+      --icons          install & apply Bordeaux-Folders{,-Light} SVG folder icons
+      --cursor         install & apply Bordeaux-Cursor{,-Light} Xcursors
+      --sounds         install & apply synthesized Bordeaux acoustic sound theme
+      --apps           install Atelier themes for Ptyxis, Ghostty, Kitty, Alacritty,
+                       GtkSourceView 5, qt6ct, Kvantum, and VS Code
+      --ceremonial-font  enable Bodoni Moda / Instrument Serif lock-screen display clock
       --terminal-default  make the Bordeaux Terminal profile the default one
       --no-shortcuts   skip the Focus Keys extension (app shortcuts that bring an
                        open window to the front instead of an "is ready"
@@ -63,11 +72,15 @@ while [ $# -gt 0 ]; do
     case $1 in
         -v|--variant) VARIANT=${2:?missing variant name}; shift 2 ;;
         --wallpaper) WALLPAPER=1; shift ;;
+        --dynamic-wallpaper) DYN_WALLPAPER=1; shift ;;
         -n|--dry-run) DRY=1; shift ;;
         --no-preset) PRESET=0; shift ;;
         --with-preset) PRESET=1; shift ;;
         --icons) ICONS=1; shift ;;
         --cursor) CURSOR=1; shift ;;
+        --sounds) SOUNDS=1; shift ;;
+        --apps) APPS=1; shift ;;
+        --ceremonial-font) CEREMONIAL=1; shift ;;
         --terminal-default) TERM_DEFAULT=1; shift ;;
         --no-shortcuts) SHORTCUTS=0; shift ;;
         --static) FOLLOW=0; shift ;;
@@ -82,10 +95,29 @@ if ! command -v python3 >/dev/null 2>&1 || ! python3 -c 'from gi.repository impo
     exit 1
 fi
 
+detect_gtk_theme() {
+    local scheme=$1 d c
+    local -a candidates
+    if [ "$scheme" = dark ]; then
+        candidates=(Yaru-dark adw-gtk3-dark Adwaita-dark)
+    else
+        candidates=(Yaru adw-gtk3 Adwaita)
+    fi
+    for c in "${candidates[@]}"; do
+        for d in "$DATA/themes" "$HOME/.themes" /usr/local/share/themes /usr/share/themes; do
+            if [ -d "$d/$c" ]; then
+                printf '%s\n' "$c"
+                return 0
+            fi
+        done
+    done
+    printf '%s\n' "${candidates[0]}"
+}
+
 case $VARIANT in
-    bordeaux) THEME=Bordeaux; GTK_THEME=Yaru-dark; SCHEME=prefer-dark ;;
-    oxblood-noir|noir) VARIANT=oxblood-noir; THEME=Oxblood-Noir; GTK_THEME=Yaru-dark; SCHEME=prefer-dark ;;
-    merlot-day|merlot) VARIANT=merlot-day; THEME=Merlot-Day; GTK_THEME=Yaru; SCHEME=prefer-light ;;
+    bordeaux) THEME=Bordeaux; GTK_THEME=$(detect_gtk_theme dark); SCHEME=prefer-dark ;;
+    oxblood-noir|noir) VARIANT=oxblood-noir; THEME=Oxblood-Noir; GTK_THEME=$(detect_gtk_theme dark); SCHEME=prefer-dark ;;
+    merlot-day|merlot) VARIANT=merlot-day; THEME=Merlot-Day; GTK_THEME=$(detect_gtk_theme light); SCHEME=prefer-light ;;
     *) echo "unknown variant: $VARIANT" >&2; usage >&2; exit 2 ;;
 esac
 if [ "$SCHEME" = prefer-dark ]; then DARK_THEME=$THEME; else DARK_THEME=Bordeaux; fi
@@ -314,6 +346,7 @@ preset_set() {
 
 theme_installed() {
     local d
+    [ -d "$ROOT/icons/$1" ] && return 0
     for d in "$DATA/icons" "$HOME/.icons" /usr/local/share/icons /usr/share/icons; do
         [ -d "$d/$1" ] && return 0
     done
@@ -326,12 +359,14 @@ apply_preset() {
     while read -r group schema key value; do
         case $group in ""|"#"*) continue ;; esac
         case $group in
-            core) [ "$PRESET" = 1 ] || continue ;;
+            core|corners) [ "$PRESET" = 1 ] || continue ;;
             icons) [ "$ICONS" = 1 ] || continue ;;
             cursor) [ "$CURSOR" = 1 ] || continue ;;
             *) continue ;;
         esac
-        if [ "$group" != core ]; then
+        if [ "$group" = corners ]; then
+            has_pkey "$schema" "$key" || continue
+        elif [ "$group" != core ]; then
             name=${value//\'/}
             theme_installed "$name" || { warn "$group theme $name is not installed; skipping (nothing is downloaded)"; continue; }
         fi
@@ -531,6 +566,9 @@ install_aura() {
     else
         preset_set "$AURA_SCHEMA" follow-color-scheme true
         preset_set "$AURA_SCHEMA" dark-variant "'$DARK_THEME'"
+        if [ "$CEREMONIAL" = 1 ]; then
+            preset_set "$AURA_SCHEMA" ceremonial-display true
+        fi
     fi
 }
 
@@ -595,7 +633,29 @@ else
     warn "skipping org.gnome.shell.extensions.user-theme name (schema not installed)"
 fi
 
-if [ "$WALLPAPER" = 1 ]; then
+if [ "$DYN_WALLPAPER" = 1 ]; then
+    bg="$DATA/backgrounds/bordeaux-gnome"
+    props_dir="$DATA/gnome-background-properties"
+    if [ -f "$ROOT/wallpapers/dynamic/bordeaux-24h.xml.tmpl" ]; then
+        snapshot_asset wallpapers "$bg"
+        snapshot_asset bg-props-bordeaux "$props_dir/bordeaux-24h.xml"
+        run mkdir -p "$bg" "$props_dir"
+        for w in "$ROOT"/wallpapers/*.jpg "$ROOT"/wallpapers/dynamic/*.jpg; do
+            [ -f "$w" ] && run cp "$w" "$bg/"
+        done
+        if [ "$DRY" = 1 ]; then
+            say "  would render $bg/bordeaux-24h.xml and $props_dir/bordeaux-24h.xml"
+        else
+            sed "s|\${BG_DIR}|$bg|g" "$ROOT/wallpapers/dynamic/bordeaux-24h.xml.tmpl" > "$bg/bordeaux-24h.xml"
+            sed "s|\${BG_DIR}|$bg|g" "$ROOT/wallpapers/dynamic/bordeaux-24h-properties.xml.tmpl" > "$props_dir/bordeaux-24h.xml"
+        fi
+        say "Wallpaper: 24-hour dynamic Atelier slideshow"
+        set_key org.gnome.desktop.background picture-uri "file://$bg/bordeaux-24h.xml"
+        set_key org.gnome.desktop.background picture-uri-dark "file://$bg/bordeaux-24h.xml"
+    else
+        warn "dynamic wallpaper template missing; skipping"
+    fi
+elif [ "$WALLPAPER" = 1 ]; then
     bg="$DATA/backgrounds/bordeaux-gnome"
     if [ "$FOLLOW" = 1 ]; then
         # GNOME itself shows picture-uri in light style and picture-uri-dark in dark style.
@@ -615,6 +675,67 @@ if [ "$WALLPAPER" = 1 ]; then
         set_key org.gnome.desktop.background picture-uri-dark "file://$bg/$dark.jpg"
     else
         warn "no wallpaper in $ROOT/wallpapers; skipping"
+    fi
+fi
+
+if [ "$ICONS" = 1 ] && [ -d "$ROOT/icons/Bordeaux-Folders" ]; then
+    say "Installing Bordeaux folder icons"
+    run mkdir -p "$DATA/icons"
+    for iname in Bordeaux-Folders Bordeaux-Folders-Light; do
+        [ -d "$ROOT/icons/$iname" ] || continue
+        snapshot_asset "icons-$iname" "$DATA/icons/$iname"
+        run rm -rf "${DATA:?}/icons/$iname"
+        run cp -a "$ROOT/icons/$iname" "$DATA/icons/$iname"
+        if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+            run gtk-update-icon-cache -f -t "$DATA/icons/$iname" || true
+        fi
+    done
+fi
+
+if [ "$CURSOR" = 1 ] && [ -d "$ROOT/icons/Bordeaux-Cursor" ]; then
+    say "Installing Bordeaux Atelier cursors"
+    run mkdir -p "$DATA/icons"
+    for cname in Bordeaux-Cursor Bordeaux-Cursor-Light; do
+        [ -d "$ROOT/icons/$cname" ] || continue
+        snapshot_asset "icons-$cname" "$DATA/icons/$cname"
+        run rm -rf "${DATA:?}/icons/$cname"
+        run cp -a "$ROOT/icons/$cname" "$DATA/icons/$cname"
+    done
+fi
+
+if [ "$SOUNDS" = 1 ] && [ -d "$ROOT/sounds/bordeaux" ]; then
+    say "Installing Bordeaux acoustic sound theme"
+    snapshot_asset sound-bordeaux "$DATA/sounds/bordeaux"
+    run rm -rf "${DATA:?}/sounds/bordeaux"
+    run mkdir -p "$DATA/sounds"
+    run cp -a "$ROOT/sounds/bordeaux" "$DATA/sounds/bordeaux"
+    preset_set org.gnome.desktop.sound theme-name "'bordeaux'"
+    preset_set org.gnome.desktop.sound event-sounds true
+fi
+
+if [ "$APPS" = 1 ] && [ -d "$ROOT/apps" ]; then
+    say "Installing cross-app Atelier themes"
+    snapshot_asset app-ptyxis "$DATA/org.gnome.Ptyxis/palettes"
+    snapshot_asset app-ghostty "$CONF/ghostty/themes"
+    snapshot_asset app-kitty "$CONF/kitty/themes"
+    snapshot_asset app-alacritty "$CONF/alacritty/themes"
+    snapshot_asset app-gtksourceview "$DATA/gtksourceview-5/styles"
+    snapshot_asset app-qt6ct "$CONF/qt6ct/colors"
+    snapshot_asset app-kvantum "$CONF/Kvantum"
+    run mkdir -p "$DATA/org.gnome.Ptyxis/palettes" "$CONF/ghostty/themes" \
+        "$CONF/kitty/themes" "$CONF/alacritty/themes" \
+        "$DATA/gtksourceview-5/styles" "$CONF/qt6ct/colors" "$CONF/Kvantum"
+    run cp "$ROOT"/apps/ptyxis/*.palette "$DATA/org.gnome.Ptyxis/palettes/"
+    run cp "$ROOT"/apps/ghostty/* "$CONF/ghostty/themes/"
+    run cp "$ROOT"/apps/kitty/*.conf "$CONF/kitty/themes/"
+    run cp "$ROOT"/apps/alacritty/*.toml "$CONF/alacritty/themes/"
+    run cp "$ROOT"/apps/gtksourceview-5/*.xml "$DATA/gtksourceview-5/styles/"
+    run cp "$ROOT"/apps/qt6ct/*.conf "$CONF/qt6ct/colors/"
+    run cp -r "$ROOT"/apps/kvantum/* "$CONF/Kvantum/"
+    if [ -d "$HOME/.vscode/extensions" ] || [ -d "$CONF/Code" ]; then
+        snapshot_asset app-vscode "$HOME/.vscode/extensions/hamza-gouda.bordeaux-atelier-1.0.0"
+        run mkdir -p "$HOME/.vscode/extensions/hamza-gouda.bordeaux-atelier-1.0.0"
+        run cp -r "$ROOT/apps/vscode/." "$HOME/.vscode/extensions/hamza-gouda.bordeaux-atelier-1.0.0/"
     fi
 fi
 
@@ -658,9 +779,17 @@ if [ "$SHORTCUTS" = 1 ]; then
     install_focus_keys
 fi
 
+if [ -f "$ROOT/bin/bordeaux-ctl" ]; then
+    snapshot_asset bordeaux-ctl "$HOME/.local/bin/bordeaux-ctl"
+    run mkdir -p "$HOME/.local/bin"
+    run cp "$ROOT/bin/bordeaux-ctl" "$HOME/.local/bin/bordeaux-ctl"
+    run chmod +x "$HOME/.local/bin/bordeaux-ctl"
+fi
+
 if [ "$DRY" = 0 ]; then
     mkdir -p "$STATE"
     printf '%s\n' "$VARIANT" > "$STATE/variant"
+    printf '%s\n' "$ROOT" > "$STATE/repo"
 fi
 
 # Capture first: `fc-list | grep -q` under pipefail fails with SIGPIPE as soon as grep
