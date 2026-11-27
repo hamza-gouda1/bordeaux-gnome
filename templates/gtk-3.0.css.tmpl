@@ -1,34 +1,214 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Copyright (C) Hamza Gouda */
-/* Bordeaux Design System - ${variant} GTK3 Overrides (${description}) */
+/* Bordeaux Design System - ${variant} GTK3 Atelier (${description}) */
+
+/* Full GTK3 Named Color Palette (crushes stock grey & Yaru orange leaks) */
+@define-color theme_bg_color ${bg-1};
+@define-color theme_fg_color ${fg-0};
+@define-color theme_base_color ${bg-2};
+@define-color theme_text_color ${fg-0};
 @define-color theme_selected_bg_color ${accent};
 @define-color theme_selected_fg_color ${on-accent};
+@define-color theme_unfocused_bg_color ${sidebar};
+@define-color theme_unfocused_fg_color ${fg-1};
+@define-color theme_unfocused_base_color ${bg-1};
+@define-color theme_unfocused_text_color ${fg-0};
+@define-color theme_unfocused_selected_bg_color ${sel};
+@define-color theme_unfocused_selected_fg_color ${fg-0};
+@define-color insensitive_bg_color ${matte};
+@define-color insensitive_fg_color ${fg-2};
+@define-color insensitive_base_color ${bg-1};
+@define-color borders ${border};
+@define-color unfocused_borders ${border};
+@define-color content_view_bg ${bg-0};
+@define-color text_view_bg ${bg-0};
+@define-color link_color ${gold-text};
+@define-color link_visited_color ${accent-text};
+@define-color warning_color ${warning};
+@define-color error_color ${danger};
+@define-color success_color ${success};
+@define-color destructive_color ${danger};
 
-/* The interface font comes from the preset; application font choices remain usable. */
+/* Note: font-family is never forced on *, keeping app monospace/serif choices intact. */
 
-headerbar {
+window.background,
+.background {
+    background-color: ${bg-1};
+    color: ${fg-0};
+}
+
+headerbar,
+.titlebar:not(headerbar) {
     min-height: ${header-h};
     font-weight: ${fw-semibold};
+    background-color: ${bg-1};
+    background-image: linear-gradient(to bottom, ${specular-wash}, transparent 60%);
+    color: ${fg-0};
+    border-bottom: 1px solid ${border};
+    box-shadow: inset 0 1px 0 ${specular-top};
+}
+
+headerbar:backdrop,
+.titlebar:not(headerbar):backdrop {
+    background-color: ${sidebar};
+    background-image: none;
+    color: ${fg-1};
+    box-shadow: none;
+}
+
+headerbar button.titlebutton:not(.appmenu) {
+    min-width: 26px;
+    min-height: 26px;
+    border-radius: ${r-pill};
+    color: ${fg-0};
+}
+
+headerbar button.titlebutton.close:hover {
+    background-color: ${accent};
+    color: ${on-accent};
 }
 
 button {
-    font-weight: ${fw-semibold};
+    font-weight: ${fw-medium};
     border-radius: ${r-sm};
+    background-color: ${tile};
+    background-image: none;
+    color: ${fg-0};
+    border: 1px solid ${border};
+    box-shadow: inset 0 1px 0 ${specular-top};
 }
 
-button:checked, button.suggested-action {
-    background-color: ${accent};
+button:hover {
+    background-color: ${bg-3};
+    border-color: ${border-strong};
+}
+
+button:checked {
+    background-color: ${sel};
     background-image: none;
+    color: ${accent-text};
+    border-color: ${accent@50};
+}
+
+button.suggested-action {
+    background-color: ${accent};
+    background-image: linear-gradient(to bottom, ${accent-hi}, ${accent});
+    border-color: ${accent-hi};
     color: ${on-accent};
+    font-weight: ${fw-semibold};
+}
+
+button.suggested-action:hover {
+    background-color: ${accent-hi};
+    background-image: none;
+}
+
+button.destructive-action {
+    background-color: ${danger};
+    background-image: none;
+    border-color: ${danger};
+    color: ${on-status};
 }
 
 entry {
     border-radius: ${r-sm};
+    background-color: ${bg-2};
+    color: ${fg-0};
+    border: 1px solid ${border};
+    box-shadow: inset 0 1px 2px ${recess-shadow};
+}
+
+selection {
+    background-color: ${sel};
+    color: ${fg-0};
+}
+
+/* Override Yaru GTK3 hardcoded orange (#E95420) on switches, checks, radios, scales, tabs */
+switch {
+    background-color: ${bg-3};
+    border: 1px solid ${border-strong};
+    border-radius: ${r-pill};
+}
+
+switch:checked {
+    background-color: ${accent};
+    border-color: ${accent-hi};
+}
+
+switch slider {
+    background-color: ${fg-0};
+    border-radius: ${r-pill};
+}
+
+switch:checked slider {
+    background-color: ${on-accent};
+}
+
+checkbutton check:checked,
+radiobutton radio:checked {
+    background-color: ${accent};
+    background-image: none;
+    border-color: ${accent-hi};
+    color: ${on-accent};
+}
+
+scale trough {
+    background-color: ${track};
+    border-color: ${border};
+}
+
+scale highlight,
+progressbar progress {
+    background-color: ${slider-fill};
+    background-image: none;
+    border-color: ${accent-hi};
+}
+
+notebook > header > tabs > tab:checked {
+    box-shadow: inset 0 -2px ${accent};
+    color: ${fg-0};
+}
+
+popover.background,
+menu,
+.menu {
+    background-color: ${bg-2};
+    color: ${fg-0};
+    border: 1px solid ${border};
+}
+
+menuitem:hover,
+.menu > menuitem:hover {
+    background-color: ${sel};
+    color: ${fg-0};
+}
+
+tooltip.background {
+    background-color: ${glass-strong};
+    color: ${fg-0};
+    border: 1px solid ${border};
+    border-radius: ${r-sm};
+}
+
+scrollbar slider {
+    min-width: 5px;
+    min-height: 5px;
+    border-radius: ${r-pill};
+    background-color: ${fg-2@45};
+}
+
+scrollbar slider:hover {
+    background-color: ${fg-1@75};
 }
 
 /* Gold hairline focus ring (GTK3 has no :focus-visible). */
 button:focus,
-entry:focus {
+entry:focus,
+switch:focus,
+checkbutton:focus,
+radiobutton:focus,
+scale:focus,
+combobox:focus {
     outline: 1px solid ${focus};
-    outline-offset: 3px;
+    outline-offset: 2px;
 }

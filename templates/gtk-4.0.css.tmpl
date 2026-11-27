@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Copyright (C) Hamza Gouda */
-/* Bordeaux Design System - ${variant} GTK4 / Libadwaita (${description}) */
+/* Bordeaux Design System - ${variant} GTK4 / Libadwaita 1.5 Atelier (${description}) */
+
+/* Accents & Semantic Status */
 @define-color accent_color ${accent-text};
 @define-color accent_bg_color ${accent};
 @define-color accent_fg_color ${on-accent};
@@ -17,56 +19,287 @@
 @define-color error_bg_color ${danger};
 @define-color error_fg_color ${on-status};
 
-/* Surfaces are left to libadwaita so apps follow light/dark live; only the accent is ours. */
+/* Ubuntu-patched Libadwaita 1.5 accent variables */
+@define-color yaru_accent_bg_color ${accent};
+@define-color yaru_accent_color ${accent-text};
+@define-color yaru_link_color ${gold-text};
+@define-color yaru_link_visited_color ${accent-text};
 
-/* Custom Bordeaux Refinements */
-/* The interface font comes from the preset; application font choices remain usable. */
+/* Warm Alcantara / Ivory-Merlot Surfaces (Libadwaita 1.5.0 verified roles) */
+@define-color window_bg_color ${bg-1};
+@define-color window_fg_color ${fg-0};
+@define-color view_bg_color ${bg-0};
+@define-color view_fg_color ${fg-0};
 
+@define-color headerbar_bg_color ${bg-1};
+@define-color headerbar_fg_color ${fg-0};
+@define-color headerbar_border_color ${border};
+@define-color headerbar_backdrop_color ${sidebar};
+@define-color headerbar_shade_color ${lip};
+@define-color headerbar_darker_shade_color ${lip};
+
+@define-color sidebar_bg_color ${sidebar};
+@define-color sidebar_fg_color ${fg-0};
+@define-color sidebar_backdrop_color ${bg-0};
+@define-color sidebar_shade_color ${lip};
+@define-color sidebar_border_color ${border};
+
+@define-color secondary_sidebar_bg_color ${matte};
+@define-color secondary_sidebar_fg_color ${fg-0};
+@define-color secondary_sidebar_backdrop_color ${sidebar};
+@define-color secondary_sidebar_shade_color ${lip};
+@define-color secondary_sidebar_border_color ${border};
+
+@define-color card_bg_color ${bg-2};
+@define-color card_fg_color ${fg-0};
+@define-color card_shade_color ${lip};
+
+@define-color dialog_bg_color ${bg-2};
+@define-color dialog_fg_color ${fg-0};
+@define-color popover_bg_color ${bg-2};
+@define-color popover_fg_color ${fg-0};
+@define-color popover_shade_color ${lip};
+@define-color thumbnail_bg_color ${bg-3};
+@define-color thumbnail_fg_color ${fg-0};
+@define-color shade_color ${lip};
+@define-color scrollbar_outline_color ${bg-0@50};
+
+/* Libadwaita 1.6+ CSS custom properties forward compatibility */
+:root {
+    --accent-bg-color: ${accent};
+    --accent-fg-color: ${on-accent};
+    --accent-color: ${accent-text};
+}
+
+/* Note: font-family is never forced on *, keeping app monospace/serif choices intact. */
+
+/* Carlo Scarpa headerbar seam + warm overhead specular lip */
 headerbar {
     min-height: ${header-h};
     font-weight: ${fw-semibold};
+    background-image: linear-gradient(to bottom, ${specular-wash}, transparent 55%);
+    box-shadow: inset 0 1px 0 ${specular-top}, inset 0 -1px 0 ${border};
 }
 
-button {
-    font-weight: ${fw-semibold};
-    border-radius: ${r-sm};
+headerbar.flat {
+    background-image: none;
+    box-shadow: none;
 }
 
-.card, card {
+headerbar:backdrop {
+    background-image: none;
+    box-shadow: inset 0 -1px 0 ${border};
+}
+
+/* Sculpted window controls: quiet circular wells, burgundy bloom on close */
+windowcontrols > button {
+    min-width: 26px;
+    min-height: 26px;
+    border-radius: ${r-pill};
+    margin: 0 2px;
+    transition: background-color 150ms cubic-bezier(.2, 0, 0, 1), color 150ms cubic-bezier(.2, 0, 0, 1);
+}
+
+windowcontrols > button:hover {
+    background-color: ${hover};
+}
+
+windowcontrols > button.close:hover {
+    background-color: ${accent};
+    color: ${on-accent};
+}
+
+windowcontrols > button.close:active {
+    background-color: ${accent-press};
+    color: ${on-accent};
+}
+
+/* Cards & boxed lists: matte surface, hairline seam, warm top catchlight + AO depth */
+.card, card, list.boxed-list {
     border-radius: ${r-md};
+    border: 1px solid ${border};
+    box-shadow: inset 0 1px 0 ${specular-top}, 0 1px 2px ${shadow@18};
 }
 
+/* Tactile buttons (no forced pill on standard/suggested buttons; only .pill is pill) */
+button {
+    font-weight: ${fw-medium};
+    border-radius: ${r-sm};
+    transition: background-color 150ms cubic-bezier(.2, 0, 0, 1), border-color 150ms cubic-bezier(.2, 0, 0, 1), box-shadow 150ms cubic-bezier(.2, 0, 0, 1);
+}
+
+button:not(.flat):not(.circular):not(.suggested-action):not(.destructive-action):not(.close):not(.minimize):not(.maximize) {
+    background-color: ${tile};
+    border: 1px solid ${border};
+    box-shadow: inset 0 1px 0 ${specular-top}, 0 1px 2px ${shadow@14};
+}
+
+button:not(.flat):not(.circular):not(.suggested-action):not(.destructive-action):not(.close):not(.minimize):not(.maximize):hover {
+    background-color: ${bg-3};
+    border-color: ${border-strong};
+}
+
+button:not(.flat):not(.circular):not(.suggested-action):not(.destructive-action):not(.close):not(.minimize):not(.maximize):active {
+    background-color: ${bg-4};
+    box-shadow: inset 0 1px 2px ${recess-shadow};
+}
+
+button.pill {
+    border-radius: ${r-pill};
+}
+
+/* Tri-coat Rosso Competizione primary action */
 button.suggested-action, .suggested-action button {
     background-color: @accent_bg_color;
+    background-image: linear-gradient(to bottom, ${accent-hi}, ${accent});
     color: @accent_fg_color;
-    border-radius: ${r-pill};
+    border: 1px solid ${accent-hi};
+    border-radius: ${r-sm};
     font-weight: ${fw-semibold};
+    box-shadow: inset 0 1px 0 ${accent-lip}, 0 2px 6px ${accent@30};
 }
 
-button.suggested-action:hover {
+button.suggested-action.pill, .suggested-action button.pill {
+    border-radius: ${r-pill};
+}
+
+button.suggested-action:hover, .suggested-action button:hover {
     background-color: ${accent-hi};
+    background-image: linear-gradient(to bottom, ${accent-hi}, ${accent-hi});
 }
 
-button.suggested-action:active {
+button.suggested-action:active, .suggested-action button:active {
     background-color: ${accent-press};
+    background-image: none;
+    box-shadow: inset 0 1px 2px ${recess-shadow};
 }
 
+/* Restrained destructive action: hairline border, solid fill on hover */
+button.destructive-action:not(:hover):not(:active) {
+    background-color: ${danger@12};
+    color: ${danger};
+    border: 1px solid ${danger@45};
+    box-shadow: inset 0 1px 0 ${specular-top};
+}
+
+button.destructive-action:hover {
+    background-color: ${danger};
+    color: ${on-status};
+}
+
+/* Cannocchiale recessed wells for inputs */
 entry, textview {
     border-radius: ${r-sm};
 }
 
-/* Gold marks place: a hairline focus ring with a soft bloom, keyboard only. */
+entry:not(.flat) {
+    background-color: ${bg-2};
+    border: 1px solid ${border};
+    box-shadow: inset 0 1px 2px ${recess-shadow};
+}
+
+/* Machined switches */
+switch {
+    background-color: ${bg-3};
+    border: 1px solid ${border-strong};
+    border-radius: ${r-pill};
+    box-shadow: inset 0 1px 2px ${recess-shadow};
+}
+
+switch:checked {
+    background-color: ${accent};
+    background-image: linear-gradient(to bottom, ${accent-hi}, ${accent});
+    border-color: ${accent-hi};
+}
+
+switch > slider {
+    background-color: ${fg-0};
+    border-radius: ${r-pill};
+    box-shadow: inset 0 1px 0 ${specular-top}, 0 1px 2px ${shadow@35};
+}
+
+switch:checked > slider {
+    background-color: ${on-accent};
+}
+
+/* Recessed slider tracks */
+scale trough {
+    background-color: ${track};
+    border-radius: ${r-pill};
+    min-height: 4px;
+    min-width: 4px;
+}
+
+scale highlight {
+    background-color: ${slider-fill};
+    border-radius: ${r-pill};
+}
+
+scale slider {
+    background-color: ${fg-0};
+    border: 1px solid ${border-strong};
+    border-radius: ${r-pill};
+    box-shadow: 0 1px 3px ${shadow@35};
+}
+
+/* Popovers & Tooltips: sculptural border + specular lip + dual depth shadow */
+popover > contents {
+    background-color: @popover_bg_color;
+    color: @popover_fg_color;
+    border-radius: ${r-md};
+    border: 1px solid ${border};
+    box-shadow: inset 0 1px 0 ${specular-top}, 0 2px 6px ${shadow@20}, 0 14px 32px ${shadow@32};
+}
+
+tooltip.background {
+    background-color: ${glass-strong};
+    color: ${fg-0};
+    border: 1px solid ${border};
+    border-radius: ${r-sm};
+    box-shadow: 0 6px 16px ${shadow@30};
+}
+
+/* Slim floating scrollbars */
+scrollbar slider {
+    min-width: 5px;
+    min-height: 5px;
+    border-radius: ${r-pill};
+    background-color: ${fg-2@45};
+    transition: background-color 150ms cubic-bezier(.2, 0, 0, 1);
+}
+
+scrollbar slider:hover {
+    background-color: ${fg-1@75};
+}
+
+scrollbar slider:active {
+    background-color: ${accent-text};
+}
+
+/* Text selection */
+selection {
+    background-color: ${sel};
+    color: ${fg-0};
+}
+
+/* Sidebar location: warm tile fill */
+.navigation-sidebar row:selected,
+.sidebar-pane row:selected {
+    background-color: ${tile};
+    color: ${fg-0};
+    font-weight: ${fw-semibold};
+}
+
+/* Gold marks place: hairline focus ring with soft bloom, keyboard only */
 button:focus-visible,
 entry:focus-within,
 row:focus-visible,
-switch:focus-visible {
+switch:focus-visible,
+checkbutton:focus-visible,
+radiobutton:focus-visible,
+scale:focus-visible,
+tab:focus-visible {
     outline: 1px solid ${focus};
-    outline-offset: 3px;
-    box-shadow: 0 0 0 6px ${ring-glow};
-}
-
-/* Sidebar location: tile fill only, no gold strip, no burgundy. */
-.navigation-sidebar row:selected,
-.sidebar-pane row:selected {
-    background-color: alpha(currentColor, 0.1);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 5px ${ring-glow};
 }
