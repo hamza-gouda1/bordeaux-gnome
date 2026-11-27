@@ -1,0 +1,15 @@
+# Copyright (C) Hamza Gouda
+# SPDX-License-Identifier: GPL-3.0-or-later
+[Icon Theme]
+Name=Bordeaux-Folders
+Comment=Warm burgundy architectural folder icons
+Inherits=Papirus-Dark,Yaru,hicolor
+Example=folder
+Directories=scalable/places
+
+[scalable/places]
+Context=Places
+Size=64
+MinSize=16
+MaxSize=256
+Type=Scalable
