@@ -52,6 +52,8 @@ def main():
         fg, bg = (tl.parse_color(c) for c in args.pair)
         if fg is None or bg is None:
             sys.exit("colors must be #rgb, #rrggbb or rgb()/rgba()")
+        if bg[3] < 1.0:
+            sys.exit("background color BG must be opaque (alpha = 1.0) for --pair")
         r = tl.ratio(tl.over(fg, bg), bg)
         print(f"{args.pair[0]} on {args.pair[1]}: {r:.2f}:1 ({grade(r)})")
         sys.exit(0 if r >= AA else 1)

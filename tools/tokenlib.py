@@ -11,7 +11,8 @@ TOKENS = ROOT / "tokens" / "tokens.toml"
 
 HEX = re.compile(r"#([0-9a-f]{3}|[0-9a-f]{6})$", re.I)
 RGBA = re.compile(
-    r"rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?\)$", re.I
+    r"rgba?\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)"
+    r"\s*(?:,\s*(\d+(?:\.\d+)?)\s*)?\)$", re.I
 )
 
 
@@ -33,6 +34,8 @@ def parse_color(text):
     if m:
         r, g, b = (float(m.group(i)) for i in (1, 2, 3))
         a = float(m.group(4)) if m.group(4) is not None else 1.0
+        if not (0.0 <= r <= 255.0 and 0.0 <= g <= 255.0 and 0.0 <= b <= 255.0 and 0.0 <= a <= 1.0):
+            return None
         return (r, g, b, a)
     return None
 
@@ -46,7 +49,7 @@ def over(top, bottom):
 def luminance(c):
     def lin(v):
         v /= 255.0
-        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+        return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
 
     r, g, b = (lin(v) for v in c[:3])
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
