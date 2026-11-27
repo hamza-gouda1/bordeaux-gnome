@@ -1,0 +1,10 @@
+# Copyright (C) Hamza Gouda
+# SPDX-License-Identifier: GPL-3.0-or-later
+[Sound Theme]
+Name=Bordeaux
+Comment=Damped rosewood, felt, and crystal soundscape for Bordeaux GNOME
+Inherits=freedesktop
+Directories=stereo
+
+[stereo]
+OutputProfile=stereo
