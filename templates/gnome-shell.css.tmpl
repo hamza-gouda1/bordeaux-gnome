@@ -2,8 +2,10 @@
 /* Copyright (C) Hamza Gouda */
 /* ==============================================================================
  * Bordeaux Design System - GNOME Shell stylesheet, ${variant} (${description})
- * "Hallmark": glass slabs with a uniform 1px hairline, a cut top-left
- * corner and one box-shadow (app-grid folders are fully rounded glass). Gold only marks focus and place, never an edge. Tested target: GNOME 46 (Wayland), Ubuntu 24.04.
+ * "Bordeaux Atelier": glass slabs with a uniform 1px hairline, cut top-left
+ * corner, warm specular rims, recessed control wells, and tri-coat Rosso
+ * Competizione active states. Gold only marks focus and place.
+ * Tested target: GNOME 46 (Wayland), Ubuntu 24.04.
  * St notes: one box-shadow per node, no text-transform, no CSS variables.
  * ============================================================================== */
 
@@ -12,21 +14,21 @@
  * - App-grid spacing is 20px columns, 36/44px maximum row/column spacing and
  *   28px horizontal page padding; these align the native paginated grid.
  * - The search entry has an 18px horizontal inset for its rounded shape.
- * - The future-only unlock clock uses 96px, weight 200 and -4px tracking.
+ * - The unlock clock uses 96px, weight 200 and -4px tracking.
  * Recheck the corresponding QA scenes when changing these fixed metrics.
  * Reusable shape, type, spacing and colour roles otherwise come from tokens.
  * A 9999px max-width is an unrestricted-width sentinel, not a pill radius.
  */
 
-/* Stage Root & Base Typography */
+/* Stage Root & Base Typography (Vignelli 4-tier optical weights) */
 stage {
     font-family: ${font-sans};
     font-size: ${fs-body};
-    font-weight: ${fw-semibold};
+    font-weight: ${fw-regular};
 }
 
 /* ==============================================================================
- * 1. TOP BAR (#panel) - transparent strut holding three capsules
+ * 1. TOP BAR (#panel) - transparent strut holding three horological capsules
  * ============================================================================== */
 #panel {
     background-color: transparent !important;
@@ -35,21 +37,24 @@ stage {
     color: ${fg-0};
     font-family: ${font-sans};
     font-size: ${fs-panel};
-    font-weight: ${fw-semibold} !important;
+    font-weight: ${fw-medium} !important;
     height: ${panel-h} !important;
     transition-duration: ${dur-std};
 }
 
-/* Left, centre and right groups become the three island capsules. */
+/* Left, centre and right groups become the three island capsules with a gentle
+   top sheen (${island-top} -> ${glass}). */
 #panelLeft,
 #panelCenter,
 #panelRight {
-    background-color: ${glass};
+    background-gradient-direction: vertical;
+    background-gradient-start: ${island-top};
+    background-gradient-end: ${glass};
     border: 1px solid ${border};
     border-radius: ${r-island};
     box-shadow: ${elev-1};
     margin: ${island-mt} 0;
-    padding: 0 ${sp-2};
+    padding: 0 3px;
 }
 
 #panelLeft {
@@ -60,20 +65,25 @@ stage {
     margin-right: ${sp-4};
 }
 
-#panel .panel-button {
+#panel .panel-button,
+#panel:overview .panel-button,
+#panel.unlock-screen .panel-button,
+#panel.login-screen .panel-button {
     color: ${fg-0};
     font-family: ${font-sans};
     font-size: ${fs-panel};
-    font-weight: ${fw-semibold} !important;
+    font-weight: ${fw-medium} !important;
+    background-color: transparent;
+    border: none !important;
+    box-shadow: none !important;
     padding: 0 ${sp-3};
-    margin: 0 1px;
+    margin: 3px 1px;
     border-radius: ${r-pill} !important;
     transition-duration: ${dur-fast};
 }
 
 /* Status icons (wifi, bluetooth, volume, battery) and extension indicators: 22px with
-   generous spacing. Indicator labels (battery %, input source, media title) inherit
-   fs-panel from the button. */
+   generous spacing. Indicator labels inherit fs-panel from the button. */
 #panel .panel-button .system-status-icon,
 #panel .panel-button .app-menu-icon,
 #panel .panel-button .appindicator-icon {
@@ -88,66 +98,132 @@ stage {
 
 #panel .panel-button StLabel {
     font-size: ${fs-panel};
-    font-weight: ${fw-semibold};
+    font-weight: ${fw-medium};
 }
 
-#panel .panel-button:hover {
+#panel .panel-button:hover,
+#panel:overview .panel-button:hover,
+#panel.unlock-screen .panel-button:hover,
+#panel.login-screen .panel-button:hover {
     background-color: ${hover};
     color: ${fg-0};
     border-radius: ${r-pill} !important;
-    box-shadow: none;
+    box-shadow: none !important;
 }
 
 #panel .panel-button:active,
 #panel .panel-button:overview,
 #panel .panel-button:focus,
-#panel .panel-button:checked {
-    background-color: ${accent};
-    color: ${on-accent};
+#panel .panel-button:checked,
+#panel:overview .panel-button:active,
+#panel:overview .panel-button:checked,
+#panel:overview .panel-button:focus {
+    background-color: ${accent} !important;
+    color: ${on-accent} !important;
     border-radius: ${r-pill} !important;
-    box-shadow: none;
+    box-shadow: none !important;
 }
 
-/* Clock Display: proportional Geist at 17px with tabular figures, so the digits do
-   not jump each minute. No tracking (St ellipsizes a tracked label's last letter);
-   wider padding gives the capsule room. */
-#panel .clock-display {
+/* Clock Display: proportional Geist at 17px with tabular figures. No tracking
+   (St ellipsizes a tracked label's last letter); kill Yaru's inner .clock
+   100px inset box-shadow so active/hover match the burgundy capsule cleanly. */
+#panel .clock-display,
+#panel:overview .panel-button.clock-display,
+#panel.unlock-screen .panel-button.clock-display,
+#panel.login-screen .panel-button.clock-display {
     font-family: ${font-sans};
     font-weight: ${fw-semibold};
     font-size: ${fs-clock};
     color: ${fg-0};
     padding: 0 ${sp-5};
     border-radius: ${r-pill} !important;
+    box-shadow: none !important;
 }
 
-/* The label itself: Yaru styles `.panel-button.clock-display .clock`, so name the
-   leaf too. */
-#panel .panel-button.clock-display .clock {
+#panel .panel-button.clock-display .clock,
+#panel:overview .panel-button.clock-display .clock,
+#panel.unlock-screen .panel-button.clock-display .clock,
+#panel.login-screen .panel-button.clock-display .clock {
     font-family: ${font-sans};
     font-weight: ${fw-semibold};
     font-size: ${fs-clock};
     font-feature-settings: "tnum";
     color: ${fg-0};
+    border: none !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
 }
 
 #panel .clock-display:hover,
-#panel .panel-button.clock-display:hover .clock {
+#panel .panel-button.clock-display:hover .clock,
+#panel:overview .panel-button.clock-display:hover .clock {
     color: ${fg-0};
+    box-shadow: none !important;
 }
 
-/* Workspace indicator: round 6px dots in neutral light. The shell (WorkspaceDot)
-   dims the inactive ones and stretches the active one into a pill, which no CSS can
-   prevent; a gold stretched dot read as a gold dash, so no gold here. */
-#panel .panel-button#panelActivities .workspace-dot,
-#panel:overview .panel-button#panelActivities .workspace-dot {
+#panel .panel-button.clock-display:checked,
+#panel .panel-button.clock-display:active,
+#panel .panel-button.clock-display:checked:hover,
+#panel .panel-button.clock-display:active:hover {
+    background-color: ${accent} !important;
+    color: ${on-accent} !important;
+}
+
+#panel .panel-button.clock-display:checked .clock,
+#panel .panel-button.clock-display:active .clock,
+#panel .panel-button.clock-display:checked:hover .clock,
+#panel .panel-button.clock-display:active:hover .clock {
+    color: ${on-accent} !important;
+    box-shadow: none !important;
+}
+
+/* Workspace indicator: round 6px dots. In overview/active/checked the pill fills
+   with ${accent}, so dots switch to ${on-accent} (fixes 1.61:1 Merlot-Day contrast). */
+#panel .panel-button#panelActivities .workspace-dot {
     background-color: ${fg-0};
     border-radius: ${r-pill};
     min-width: 6px;
     min-height: 6px;
 }
 
+#panel:overview .panel-button#panelActivities .workspace-dot,
+#panel .panel-button#panelActivities:overview .workspace-dot,
+#panel .panel-button#panelActivities:active .workspace-dot,
+#panel .panel-button#panelActivities:checked .workspace-dot,
+#panel .panel-button#panelActivities:focus .workspace-dot {
+    background-color: ${on-accent};
+}
+
+/* Recording / Screen-Sharing / Privacy Indicators (eliminate Yaru orange/crimson) */
+#panel .panel-button.screen-recording-indicator,
+#panel:overview .panel-button.screen-recording-indicator,
+#panel.unlock-screen .panel-button.screen-recording-indicator,
+#panel.login-screen .panel-button.screen-recording-indicator {
+    background-color: ${danger} !important;
+    color: ${on-status} !important;
+}
+
+#panel .panel-button.screen-sharing-indicator,
+#panel:overview .panel-button.screen-sharing-indicator,
+#panel.unlock-screen .panel-button.screen-sharing-indicator,
+#panel.login-screen .panel-button.screen-sharing-indicator {
+    background-color: ${warning} !important;
+    color: ${on-status} !important;
+}
+
+#panel .panel-button.screen-recording-indicator StLabel,
+#panel .panel-button.screen-recording-indicator StIcon,
+#panel .panel-button.screen-sharing-indicator StLabel,
+#panel .panel-button.screen-sharing-indicator StIcon {
+    color: ${on-status} !important;
+}
+
+#panel .privacy-indicator {
+    color: ${gold};
+}
+
 /* ==============================================================================
- * 2. QUICK SETTINGS & POPOVERS - glass slab, matte tiles, burgundy for state
+ * 2. QUICK SETTINGS & POPOVERS - glass slab, recessed wells, tri-coat accents
  * ============================================================================== */
 .popup-menu-content,
 .quick-settings {
@@ -158,10 +234,7 @@ stage {
     border: 1px solid ${border};
     border-radius: ${r-slab} !important;
     padding: ${sp-3};
-    /* No box-shadow here: a BoxPointer clips its child's shadow to a rectangle, so any
-       blurred shadow on the popup content paints as a hard-edged, square-cornered dark
-       box around every panel popup (calendar, Quick Settings, menus). The 1px hairline
-       and the slab gradient carry the depth instead. */
+    /* No box-shadow here: a BoxPointer clips its child's shadow to a rectangle. */
     box-shadow: none;
     font-size: ${fs-body};
 }
@@ -171,8 +244,7 @@ stage {
     spacing-columns: ${sp-2};
 }
 
-/* Toggle width in px: Yaru sizes them 12em, which at our 13px body is 156px and
-   cut "Power Mode", "Performance" and every network/device subtitle. */
+/* Toggle width in px: Yaru sizes them 12em (156px), which cut labels. */
 .quick-toggle,
 .quick-menu-toggle {
     min-width: 192px;
@@ -184,40 +256,88 @@ stage {
     max-width: 9999px;
 }
 
-/* Inactive Toggle State */
+/* Inactive Toggle State with overhead specular catchlight */
 .quick-toggle,
 .quick-menu-toggle .quick-toggle {
-    background-color: ${tile};
+    background-color: ${tile} !important;
     color: ${fg-0};
     border-radius: ${r-lg} !important;
     border: 1px solid ${border};
+    box-shadow: inset 0 1px 0 ${specular-top} !important;
     min-height: 58px;
     transition-duration: ${dur-fast};
 }
 
 .quick-toggle:hover,
 .quick-menu-toggle .quick-toggle:hover {
-    background-color: ${bg-3};
-    border-color: ${press};
+    background-color: ${bg-3} !important;
+    border-color: ${border-strong};
     color: ${fg-0};
+}
+
+.quick-toggle:active,
+.quick-menu-toggle .quick-toggle:active {
+    background-color: ${bg-4} !important;
 }
 
 .quick-toggle:focus,
 .quick-menu-toggle .quick-toggle:focus {
     border-color: ${focus};
+    box-shadow: inset 0 0 0 2px ${focus} !important;
 }
 
-/* Active / Checked Toggle State: burgundy marks state, never blue */
+/* Active / Checked Toggle State: tri-coat Rosso Competizione depth (covers all
+   checked hover/active/focus/insensitive combos so Yaru orange never leaks). */
 .quick-toggle:checked,
-.quick-toggle:focus:checked,
 .quick-toggle:hover:checked,
-.quick-toggle:active:checked,
 .quick-menu-toggle .quick-toggle:checked,
-.quick-menu-toggle .quick-toggle-arrow:checked {
+.quick-menu-toggle .quick-toggle:hover:checked,
+.quick-menu-toggle .quick-toggle-arrow:checked,
+.quick-menu-toggle .quick-toggle-arrow:hover:checked {
     background-color: ${accent} !important;
+    background-gradient-direction: vertical !important;
+    background-gradient-start: ${accent-hi} !important;
+    background-gradient-end: ${accent} !important;
     color: ${on-accent} !important;
     border: 1px solid ${accent-hi} !important;
-    box-shadow: none !important;
+    box-shadow: inset 0 1px 0 ${accent-lip} !important;
+}
+
+.quick-toggle:active:checked,
+.quick-toggle:active:hover:checked,
+.quick-menu-toggle .quick-toggle:active:checked,
+.quick-menu-toggle .quick-toggle:active:hover:checked,
+.quick-menu-toggle .quick-toggle-arrow:active:checked,
+.quick-menu-toggle .quick-toggle-arrow:active:hover:checked {
+    background-color: ${accent-press} !important;
+    background-gradient-start: ${accent} !important;
+    background-gradient-end: ${accent-press} !important;
+    color: ${on-accent} !important;
+    border-color: ${accent} !important;
+}
+
+.quick-toggle:insensitive:checked,
+.quick-menu-toggle .quick-toggle:insensitive:checked,
+.quick-menu-toggle .quick-toggle-arrow:insensitive:checked {
+    background-color: ${accent@75} !important;
+    color: ${on-accent@75} !important;
+    border-color: ${accent} !important;
+}
+
+.quick-toggle:focus:checked,
+.quick-toggle:focus:hover:checked,
+.quick-toggle:active:focus:checked,
+.quick-menu-toggle .quick-toggle:focus:checked,
+.quick-menu-toggle .quick-toggle:focus:hover:checked,
+.quick-menu-toggle .quick-toggle-arrow:focus:checked,
+.quick-menu-toggle .quick-toggle-arrow:focus:hover:checked,
+.quick-menu-toggle .quick-toggle-arrow:active:focus:checked {
+    background-color: ${accent} !important;
+    background-gradient-direction: vertical !important;
+    background-gradient-start: ${accent-hi} !important;
+    background-gradient-end: ${accent} !important;
+    color: ${on-accent} !important;
+    box-shadow: inset 0 0 0 2px ${focus-on-accent} !important;
 }
 
 .quick-menu-toggle .quick-toggle:ltr {
@@ -240,26 +360,40 @@ stage {
     background-color: ${tile} !important;
     color: ${fg-0};
     border: 1px solid ${border};
-    box-shadow: none !important;
+    box-shadow: inset 0 1px 0 ${specular-top} !important;
+}
+
+.quick-menu-toggle .quick-toggle-arrow StIcon {
+    background-color: transparent !important;
 }
 
 .quick-menu-toggle .quick-toggle-arrow:ltr {
     border-radius: 0 ${r-lg} ${r-lg} 0 !important;
+    border-left-width: 1px;
 }
 
 .quick-menu-toggle .quick-toggle-arrow:rtl {
     border-radius: ${r-lg} 0 0 ${r-lg} !important;
+    border-right-width: 1px;
 }
 
 .quick-menu-toggle .quick-toggle-arrow:hover {
     background-color: ${bg-3} !important;
+    border-color: ${border-strong};
 }
 
-.quick-menu-toggle .quick-toggle-arrow:checked,
-.quick-menu-toggle .quick-toggle-arrow:hover:checked {
-    background-color: ${accent} !important;
-    color: ${on-accent};
-    border-color: ${accent-hi};
+.quick-menu-toggle .quick-toggle-arrow:active {
+    background-color: ${bg-4} !important;
+}
+
+.quick-menu-toggle .quick-toggle-arrow:checked:ltr,
+.quick-menu-toggle .quick-toggle-arrow:hover:checked:ltr {
+    border-left-color: ${on-accent@22} !important;
+}
+
+.quick-menu-toggle .quick-toggle-arrow:checked:rtl,
+.quick-menu-toggle .quick-toggle-arrow:hover:checked:rtl {
+    border-right-color: ${on-accent@22} !important;
 }
 
 .quick-toggle .quick-toggle-title {
@@ -284,23 +418,62 @@ stage {
     color: ${on-accent@85};
 }
 
+.quick-toggle-menu .header .icon {
+    background-color: ${tile} !important;
+    color: ${fg-0} !important;
+    border: 1px solid ${border};
+}
+
 .quick-toggle-menu .header .icon.active {
     background-color: ${accent} !important;
     color: ${on-accent} !important;
+    border-color: ${accent-hi};
 }
 
-/* Sliders (Volume, Brightness) */
+.background-apps-quick-toggle {
+    background-color: transparent !important;
+    color: ${fg-0};
+    border: none !important;
+    box-shadow: none !important;
+}
+
+.background-app-item {
+    color: ${fg-0};
+}
+
+.background-app-item .title {
+    font-weight: ${fw-medium};
+    color: ${fg-0};
+}
+
+.background-app-item .subtitle {
+    color: ${fg-2};
+}
+
+.background-app-item .icon-button {
+    background-color: ${tile} !important;
+    color: ${fg-0} !important;
+    border: 1px solid ${border};
+    border-radius: ${r-pill};
+}
+
+.background-app-item .icon-button:hover {
+    background-color: ${bg-3} !important;
+    border-color: ${border-strong};
+}
+
+/* Sliders (Volume, Brightness): Cannocchiale recessed track + high-contrast fill */
 .slider {
-    -barlevel-height: 6px;
-    -barlevel-background-color: ${bg-4};
+    -barlevel-height: 5px;
+    -barlevel-background-color: ${track};
     -barlevel-border-width: 0;
-    -barlevel-active-background-color: ${accent};
-    -barlevel-overdrive-color: ${accent-hi};
+    -barlevel-active-background-color: ${slider-fill};
+    -barlevel-overdrive-color: ${danger};
     -barlevel-active-border-color: transparent;
     color: ${fg-0};
-    -slider-handle-radius: 8px;
+    -slider-handle-radius: 7px;
     -slider-handle-border-width: 1px;
-    -slider-handle-border-color: ${border};
+    -slider-handle-border-color: ${border-strong};
 }
 
 /* Popover Menu Items */
@@ -310,7 +483,7 @@ stage {
     border-radius: ${r-md} !important;
     padding: ${sp-1} ${sp-3};
     font-size: ${fs-body};
-    font-weight: ${fw-semibold};
+    font-weight: ${fw-medium};
 }
 
 .popup-menu-item:hover,
@@ -318,6 +491,11 @@ stage {
 .popup-menu-item:focus {
     background-color: ${accent};
     color: ${on-accent};
+}
+
+.popup-menu-ornament,
+.popup-menu-arrow {
+    color: ${fg-2};
 }
 
 /* Date & Notification Popover (#calendarArea, .message-list, .calendar) */
@@ -329,8 +507,22 @@ stage {
     border-radius: ${r-slab} !important;
 }
 
+/* Reset Yaru's #2f2f2f / #FFFFFF wrapper fills inside calendar area */
+.calendar,
+.datemenu-today-button {
+    background-color: transparent !important;
+    border: 1px solid transparent !important;
+    box-shadow: none !important;
+    color: ${fg-0};
+}
+
+.datemenu-today-button:hover {
+    background-color: ${hover} !important;
+    border-radius: ${r-md} !important;
+}
+
 /* No letter-spacing on labels the shell sizes to their text: St measures them
-   without the tracking and then ellipsizes the last letter ("Frida…", "Calenda…"). */
+   without the tracking and then ellipsizes the last letter. */
 .datemenu-today-button .day-label {
     font-family: ${font-mono} !important;
     font-size: ${fs-eyebrow} !important;
@@ -345,15 +537,28 @@ stage {
     color: ${fg-0} !important;
 }
 
-/* Calendar month & days */
+/* Calendar month, pager buttons & day grid (eliminate Yaru dark/white discs) */
 .calendar .calendar-month-header .calendar-month-label {
+    background-color: transparent !important;
     font-family: ${font-sans} !important;
     font-size: ${fs-body} !important;
     font-weight: ${fw-semibold} !important;
     color: ${fg-0} !important;
 }
 
+.calendar .calendar-month-header .pager-button {
+    background-color: transparent !important;
+    color: ${fg-1} !important;
+    border-radius: ${r-pill} !important;
+}
+
+.calendar .calendar-month-header .pager-button:hover {
+    background-color: ${tile} !important;
+    color: ${fg-0} !important;
+}
+
 .calendar .calendar-day-heading {
+    background-color: transparent !important;
     font-family: ${font-mono} !important;
     font-size: ${fs-eyebrow} !important;
     font-weight: ${fw-medium} !important;
@@ -361,21 +566,115 @@ stage {
     color: ${fg-2} !important;
 }
 
+.calendar .calendar-week-number {
+    background-color: transparent !important;
+    font-family: ${font-mono} !important;
+    font-size: ${fs-eyebrow} !important;
+    color: ${fg-2} !important;
+}
+
 .calendar .calendar-day {
+    background-color: transparent !important;
+    color: ${fg-0} !important;
     font-family: ${font-mono} !important;
     font-size: ${fs-body} !important;
     font-weight: ${fw-medium} !important;
     border-radius: ${r-pill} !important;
 }
 
+.calendar .calendar-day:hover {
+    background-color: ${hover} !important;
+    color: ${fg-0} !important;
+}
+
+.calendar .calendar-day:selected {
+    background-color: ${sel} !important;
+    color: ${fg-0} !important;
+    border: 1px solid ${gold} !important;
+}
+
+.calendar .calendar-day.calendar-weekend {
+    color: ${fg-1} !important;
+}
+
+.calendar .calendar-day.calendar-other-month,
+.calendar .calendar-day.calendar-other-month.calendar-weekend {
+    color: ${fg-2@65} !important;
+    font-weight: ${fw-regular} !important;
+}
+
+.calendar .calendar-day.calendar-day-with-events {
+    background-image: url("calendar-today.svg");
+    background-size: contain;
+}
+
 .calendar .calendar-day.calendar-today {
     background-color: ${accent} !important;
+    background-gradient-direction: vertical !important;
+    background-gradient-start: ${accent-hi} !important;
+    background-gradient-end: ${accent} !important;
     color: ${on-accent} !important;
     border: 1px solid ${accent-hi} !important;
     border-radius: ${r-pill} !important;
 }
 
-/* Message List & Notifications */
+.calendar .calendar-day.calendar-today:hover {
+    background-color: ${accent-hi} !important;
+}
+
+.calendar .calendar-day.calendar-today.calendar-day-with-events {
+    background-image: url("calendar-today.svg") !important;
+}
+
+/* Events, World Clocks & Weather cards */
+.events-button,
+.world-clocks-button,
+.weather-button {
+    background-color: ${matte} !important;
+    color: ${fg-0} !important;
+    border: 1px solid ${border} !important;
+    border-radius: ${r-md} !important;
+    box-shadow: inset 0 1px 0 ${specular-top} !important;
+}
+
+.events-button:hover,
+.world-clocks-button:hover,
+.weather-button:hover {
+    background-color: ${tile} !important;
+    border-color: ${border-strong} !important;
+}
+
+.events-button .events-box .events-title,
+.events-button .events-box .events-list .event-box .event-time,
+.events-button .events-box .events-list .event-placeholder,
+.world-clocks-button .world-clocks-header,
+.world-clocks-button .world-clocks-grid .world-clocks-timezone,
+.weather-button .weather-box .weather-header-box .weather-header,
+.weather-button .weather-box .weather-grid .weather-forecast-time {
+    color: ${fg-2} !important;
+}
+
+.world-clocks-button .world-clocks-header.no-world-clocks,
+.events-button .events-box .events-list .event-box .event-summary,
+.world-clocks-button .world-clocks-grid .world-clocks-time,
+.weather-button .weather-box .weather-grid .weather-forecast-temp {
+    color: ${fg-0} !important;
+    font-family: ${font-mono};
+}
+
+/* Toggle Switch (Do Not Disturb): per-variant SVGs replace Yaru orange */
+.toggle-switch {
+    height: 26px;
+    width: 46px;
+    background-size: contain;
+    background-image: url("toggle-off.svg") !important;
+}
+
+.toggle-switch:checked {
+    background-image: url("toggle-on.svg") !important;
+}
+
+/* Message List, Notifications & Media Player */
 .message-list {
     border: none !important;
 }
@@ -385,18 +684,22 @@ stage {
     spacing: ${sp-2};
 }
 
+.message-list-placeholder {
+    color: ${fg-2};
+}
+
 .message {
     background-color: ${matte} !important;
     border: 1px solid ${border} !important;
     border-radius: ${r-md} !important;
-    box-shadow: ${elev-1} !important;
+    box-shadow: inset 0 1px 0 ${specular-top} !important;
     padding: ${sp-1} !important;
     margin: ${sp-1} 0 !important;
 }
 
 .message:hover {
     background-color: ${tile} !important;
-    border-color: ${press} !important;
+    border-color: ${border-strong} !important;
 }
 
 .message .message-header {
@@ -404,18 +707,28 @@ stage {
     padding: 2px ${sp-1} !important;
 }
 
-.message .message-header .message-source-title {
+.message .message-header .message-source-title,
+.message .message-header .event-time {
     font-family: ${font-mono} !important;
     font-size: ${fs-eyebrow} !important;
     font-weight: ${fw-medium} !important;
     color: ${fg-2} !important;
 }
 
-.message .message-header .event-time {
-    font-family: ${font-mono} !important;
-    font-size: ${fs-eyebrow} !important;
-    font-weight: ${fw-medium} !important;
-    color: ${fg-2} !important;
+.message .message-header .message-expand-button,
+.message .message-header .message-close-button {
+    background-color: ${tile} !important;
+    color: ${fg-1} !important;
+    border: 1px solid ${border};
+    border-radius: ${r-pill};
+    padding: 4px;
+}
+
+.message .message-header .message-expand-button:hover,
+.message .message-header .message-close-button:hover {
+    background-color: ${bg-3} !important;
+    color: ${fg-0} !important;
+    border-color: ${border-strong};
 }
 
 .message .message-box .message-content .message-title {
@@ -429,15 +742,41 @@ stage {
 .message .message-box .message-content StLabel {
     font-family: ${font-sans} !important;
     font-size: ${fs-body} !important;
-    font-weight: ${fw-medium} !important;
+    font-weight: ${fw-regular} !important;
     color: ${fg-1} !important;
+}
+
+.media-message-cover-icon {
+    border-radius: ${r-sm};
+    background-color: ${tile};
+    color: ${fg-1};
+}
+
+.message-media-control {
+    color: ${fg-1};
+    border-radius: ${r-pill};
+    padding: ${sp-2};
+}
+
+.message-media-control:hover {
+    background-color: ${hover};
+    color: ${fg-0};
+}
+
+.message-media-control:active {
+    background-color: ${press};
+    color: ${accent-text};
+}
+
+.message-media-control:insensitive {
+    color: ${fg-2@55};
 }
 
 .message-list-controls {
     color: ${fg-0} !important;
     font-family: ${font-sans} !important;
     font-size: ${fs-body} !important;
-    font-weight: ${fw-semibold} !important;
+    font-weight: ${fw-medium} !important;
 }
 
 .message-list-controls .button {
@@ -448,7 +787,7 @@ stage {
     padding: ${sp-1} ${sp-3} !important;
     font-family: ${font-sans} !important;
     font-size: ${fs-body} !important;
-    font-weight: ${fw-semibold} !important;
+    font-weight: ${fw-medium} !important;
 }
 
 .message-list-controls .button:hover {
@@ -458,7 +797,7 @@ stage {
 }
 
 /* ==============================================================================
- * 3. DASH-TO-DOCK (Left Dock) - a slab: uniform hairline, cut corner
+ * 3. DASH-TO-DOCK (All 4 screen edges) - glass slab, uniform hairline
  * ============================================================================== */
 #dashtodockContainer {
     background-color: transparent;
@@ -469,25 +808,16 @@ stage {
     margin: 0;
 }
 
-/* Yaru and the extension both style `#dashtodockContainer.left[.fixed][.shrink] #dash
-   .dash-background` with more specificity than this rule, and they set margin 4px.
-   !important on every property is what makes the float margin and the glass stick.
-   The extension reserves the margin in the work area, so windows keep a real gap.
-   Left and right margins MUST be equal: the icons are laid out centred in the whole
-   dash box while this background shrinks by its margins, so unequal margins shift
-   the slab relative to the icons (12/8 left them 2px left of centre).
-   The slab is as wide as the show-apps icon plus its own padding, and its ends sit
-   7px of item padding away from the first and last icon: padding 0 8px gives the
-   same gap from slab edge to icon on all four sides (11px at 48px icons, checked
-   by tools/shell_qa.py). With 16px 0 the icons touched the long edges (3px) while
-   the ends had 27px. */
-#dashtodockContainer.left #dash .dash-background {
+/* Equal left/right margins on .left keep icons centred on the slab; padding 0 sp-2
+   matches the 11px gap on all four sides at 48px icons. */
+#dashtodockContainer.left #dash .dash-background,
+#dashtodockContainer.right #dash .dash-background {
     background-color: transparent !important;
     background-gradient-direction: vertical !important;
     background-gradient-start: ${slab-top} !important;
     background-gradient-end: ${matte} !important;
     border: 1px solid ${border} !important;
-    box-shadow: none !important;
+    box-shadow: inset 0 1px 0 ${specular-top} !important;
     border-radius: ${r-dock} !important;
     margin-top: 0 !important;
     margin-bottom: 0 !important;
@@ -496,7 +826,26 @@ stage {
     padding: 0 ${sp-2} !important;
 }
 
-#dashtodockContainer.left.extended #dash .dash-background {
+#dashtodockContainer.bottom #dash .dash-background,
+#dashtodockContainer.top #dash .dash-background {
+    background-color: transparent !important;
+    background-gradient-direction: vertical !important;
+    background-gradient-start: ${slab-top} !important;
+    background-gradient-end: ${matte} !important;
+    border: 1px solid ${border} !important;
+    box-shadow: inset 0 1px 0 ${specular-top} !important;
+    border-radius: ${r-dock} !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    margin-top: ${sp-4} !important;
+    margin-bottom: ${sp-4} !important;
+    padding: ${sp-2} 0 !important;
+}
+
+#dashtodockContainer.left.extended #dash .dash-background,
+#dashtodockContainer.right.extended #dash .dash-background,
+#dashtodockContainer.bottom.extended #dash .dash-background,
+#dashtodockContainer.top.extended #dash .dash-background {
     border-radius: ${r-dock} !important;
 }
 
@@ -534,11 +883,34 @@ stage {
 
 #dashtodockContainer .dash-item-container .app-well-app:hover .overview-icon,
 #dashtodockContainer .dash-item-container .show-apps:hover .overview-icon,
+#dashtodockContainer .dash-item-container .overview-tile:hover .overview-icon,
 #dashtodockContainer .dash-item-container .overview-tile:hover {
     background-color: ${hover} !important;
     border: none !important;
     border-radius: ${r-xl} !important;
     box-shadow: none !important;
+}
+
+#dashtodockContainer .dash-item-container .app-well-app:active .overview-icon,
+#dashtodockContainer .dash-item-container .show-apps:active .overview-icon {
+    background-color: ${press} !important;
+}
+
+/* Override Ubuntu Dock's high-specificity #ef8661 orange keyboard focus ring */
+#dashtodockContainer.left .dash-item-container .overview-tile:focus .overview-icon,
+#dashtodockContainer.right .dash-item-container .overview-tile:focus .overview-icon,
+#dashtodockContainer.bottom .dash-item-container .overview-tile:focus .overview-icon,
+#dashtodockContainer.top .dash-item-container .overview-tile:focus .overview-icon,
+#dashtodockContainer.left .dash-item-container .app-well-app:focus .overview-icon,
+#dashtodockContainer.right .dash-item-container .app-well-app:focus .overview-icon,
+#dashtodockContainer.bottom .dash-item-container .app-well-app:focus .overview-icon,
+#dashtodockContainer.top .dash-item-container .app-well-app:focus .overview-icon,
+#dashtodockContainer.left .dash-item-container .show-apps:focus .overview-icon,
+#dashtodockContainer.right .dash-item-container .show-apps:focus .overview-icon,
+#dashtodockContainer.bottom .dash-item-container .show-apps:focus .overview-icon,
+#dashtodockContainer.top .dash-item-container .show-apps:focus .overview-icon {
+    background-color: ${hover} !important;
+    box-shadow: inset 0 0 0 2px ${focus} !important;
 }
 
 /* The show-apps glyph is symbolic and Yaru paints it near-white, which vanished on
@@ -553,11 +925,8 @@ stage {
     margin: ${sp-1} 6px !important;
 }
 
-/* Running app. Yaru colours `#dash .dash-item-container .app-grid-running-dot`
-   orange (#d34615, higher specificity), so !important is required here.
-   With running-indicator-style DASHES (set by the preset) ubuntu-dock draws the
-   indicator on the dock's inner edge from this dot's background-color: fg-2 for
-   running apps, gold for the focused one. With style DEFAULT it is this 4px dot. */
+/* Running app dots: DEFAULT indicator style (set by preset) draws 4px dots,
+   fg-2 for running apps and champagne gold for the focused one. */
 #dashtodockContainer .app-grid-running-dot,
 #dashtodockContainer .app-well-app-running-dot {
     background-color: ${fg-2} !important;
@@ -572,7 +941,7 @@ stage {
     background-color: ${gold} !important;
 }
 
-/* App Notification Counter & Badges */
+/* App Notification Counter, Window Preview Menu & Badges */
 #dashtodockContainer .notification-badge,
 #dashtodockContainer.left .notification-badge,
 #dashtodockContainer.bottom .notification-badge,
@@ -605,8 +974,17 @@ stage {
     text-align: center !important;
 }
 
+.dashtodock-app-well-preview-menu-item {
+    border-radius: ${r-md};
+    color: ${fg-0};
+}
+
+.dashtodock-app-well-preview-menu-item:hover {
+    background-color: ${hover};
+}
+
 /* ==============================================================================
- * 4. APP GRID & FOLDER ICONS
+ * 4. APP GRID, WORKSPACES & FOLDER ICONS
  * ============================================================================== */
 .icon-grid {
     row-spacing: ${sp-4};
@@ -626,10 +1004,10 @@ stage {
 .app-folder-dialog .overview-tile,
 .app-folder-dialog .app-well-app {
     background-color: transparent !important;
-    border: none !important;
+    border: 1px solid transparent !important;
     box-shadow: none !important;
     font-size: ${fs-body};
-    font-weight: ${fw-semibold};
+    font-weight: ${fw-medium};
     border-radius: ${r-lg} !important;
     padding: ${sp-2} 10px;
     min-width: 120px;
@@ -655,9 +1033,7 @@ stage {
     spacing: 6px;
 }
 
-/* App Name Label Styling. These sit on the overview's dimmed wallpaper, which is
-   mid-grey on Merlot Day, so they use overview-fg (light there, with a shadow);
-   inside a folder dialog they sit on the slab and use fg-0 again. */
+/* App Name Label Styling */
 .overview-icon StLabel,
 .overview-tile StLabel,
 .grid-search-result StLabel,
@@ -665,7 +1041,7 @@ stage {
 .app-folder StLabel {
     font-family: ${font-sans};
     font-size: ${fs-body};
-    font-weight: ${fw-semibold};
+    font-weight: ${fw-medium};
     color: ${overview-fg};
     text-shadow: ${overview-text-shadow};
     text-align: center;
@@ -680,8 +1056,6 @@ stage {
     text-shadow: none;
 }
 
-/* Folder names sit on the glass tile, not on the bare wallpaper (the id selector is
-   there to outrank `#appDisplay StLabel` above). */
 #appDisplay .app-folder StLabel,
 .app-folder StLabel {
     color: ${folder-fg};
@@ -701,22 +1075,15 @@ stage {
     box-shadow: none !important;
 }
 
-#appDisplay .overview-tile:focus,
-#appDisplay .app-well-app:focus,
-.overview-tile:focus {
-    border: 1px solid ${focus} !important;
-}
-
 #appDisplay .overview-tile:active,
 #appDisplay .app-well-app:active,
 .overview-tile:active {
     background-color: ${press} !important;
-    border: 1px solid ${border} !important;
+    border: 1px solid ${border-strong} !important;
     border-radius: ${r-lg} !important;
 }
 
-/* Folders: light glass, all four corners round. St has no backdrop blur, so the
-   fill is a translucent tint and the wallpaper shows straight through. */
+/* Folders: light glass, all four corners round. */
 .app-folder {
     background-color: ${folder-fill} !important;
     border: 1px solid ${folder-edge} !important;
@@ -751,6 +1118,56 @@ stage {
     border-radius: ${r-sm};
 }
 
+.app-folder-dialog .icon-button {
+    background-color: ${tile};
+    color: ${fg-0};
+    border: 1px solid ${border};
+    border-radius: ${r-pill};
+}
+
+.app-folder-dialog .icon-button:hover {
+    background-color: ${bg-3};
+    border-color: ${border-strong};
+}
+
+/* App-grid pagination indicators & arrows */
+.page-indicators .page-indicator .page-indicator-icon {
+    background-color: ${overview-fg};
+}
+
+.page-navigation-arrow {
+    background-color: ${glass};
+    color: ${fg-0};
+    border: 1px solid ${border};
+    border-radius: ${r-pill};
+}
+
+.page-navigation-arrow:hover {
+    background-color: ${tile};
+    border-color: ${border-strong};
+}
+
+/* Overview Window Close & Workspace Thumbnails */
+.window-close {
+    background-color: ${glass-strong};
+    color: ${fg-0};
+    border: 1px solid ${border};
+    border-radius: ${r-pill};
+    box-shadow: ${elev-2};
+}
+
+.window-close:hover {
+    background-color: ${accent};
+    color: ${on-accent};
+    border-color: ${accent-hi};
+}
+
+.workspace-thumbnails .workspace-thumbnail {
+    background-color: ${matte};
+    border: 1px solid ${border};
+    border-radius: ${r-sm};
+}
+
 /* Search Entry */
 .search-entry {
     background-color: ${folder-fill} !important;
@@ -760,18 +1177,13 @@ stage {
     border-radius: ${r-pill} !important;
     padding: ${sp-2} 18px;
     font-size: ${fs-body-lg};
-    font-weight: ${fw-semibold};
+    font-weight: ${fw-medium};
     box-shadow: none !important;
 }
 
 .search-entry StLabel.hint-text,
 .search-entry .search-entry-icon {
     color: ${fg-0};
-}
-
-.search-entry:focus {
-    border-color: ${focus};
-    box-shadow: 0 0 6px ${ring-glow};
 }
 
 /* Modal Dialogs: slab */
@@ -811,7 +1223,7 @@ stage {
     padding: ${sp-1} ${sp-3};
     font-family: ${font-sans};
     font-size: ${fs-body};
-    font-weight: ${fw-semibold};
+    font-weight: ${fw-medium};
 }
 
 /* ---- OSD: volume / brightness slab ---- */
@@ -826,28 +1238,29 @@ stage {
     padding: ${sp-3} ${sp-5};
     font-family: ${font-sans};
     font-size: ${fs-body};
-    font-weight: ${fw-semibold};
+    font-weight: ${fw-medium};
 }
 
 .osd-window .level {
     -barlevel-height: 6px;
-    -barlevel-background-color: ${bg-4};
+    -barlevel-background-color: ${track};
     -barlevel-border-width: 0;
-    -barlevel-active-background-color: ${accent};
+    -barlevel-active-background-color: ${slider-fill};
     -barlevel-active-border-width: 0;
     -barlevel-overdrive-color: ${danger};
     -barlevel-overdrive-separator-width: 2px;
 }
 
-/* Monitor identifiers use the accent fill; keep their slab edge and typography. */
+/* Monitor identifiers use the accent fill; keep 42px readability and slab edge. */
 .osd-monitor-label {
     background-color: ${accent};
     color: ${on-accent};
     border: 1px solid ${border};
     border-radius: ${r-slab};
     font-family: ${font-sans};
-    font-size: ${fs-body};
+    font-size: 42px;
     font-weight: ${fw-semibold};
+    padding: ${sp-4};
 }
 
 /* ---- Alt-Tab: slab list, the current item gets a thin gold full outline ---- */
@@ -870,12 +1283,6 @@ stage {
 }
 
 .switcher-list .item-box:hover {
-    background-color: ${hover};
-}
-
-.switcher-list .item-box:focus {
-    border-color: ${focus};
-    box-shadow: none !important;
     background-color: ${hover};
 }
 
@@ -963,8 +1370,6 @@ stage {
 
 .popup-menu-boxpointer,
 .candidate-popup-boxpointer {
-    /* Also the distance a popup keeps from the screen edge: at 0 Quick Settings sat
-       flush against the right edge with its corners cut off. */
     -arrow-rise: ${sp-2};
 }
 
@@ -992,7 +1397,6 @@ stage {
     color: ${fg-0};
 }
 
-.candidate-box:selected,
 .candidate-box:hover {
     background-color: ${sel};
     color: ${fg-0};
@@ -1007,6 +1411,12 @@ stage {
 .popup-menu-item:checked {
     background-color: ${sel};
     color: ${accent-text};
+}
+
+.popup-menu-item:checked:hover,
+.popup-menu-item:checked:focus {
+    background-color: ${accent};
+    color: ${on-accent};
 }
 
 .popup-menu-item:insensitive {
@@ -1041,12 +1451,12 @@ stage {
     border: 1px solid ${border} !important;
     border-radius: ${r-slab} !important;
     box-shadow: ${elev-4} !important;
-    padding: ${sp-1} 0 0 0 !important;
+    padding: ${sp-2} 0 !important;
     margin: ${sp-2} !important;
 }
 
 .notification-banner:hover {
-    border-color: ${press} !important;
+    border-color: ${border-strong} !important;
 }
 
 .notification-buttons-bin {
@@ -1059,7 +1469,7 @@ stage {
     color: ${fg-1};
     font-family: ${font-sans};
     font-size: ${fs-body};
-    font-weight: ${fw-semibold};
+    font-weight: ${fw-medium};
     padding: ${sp-3};
     margin: 0;
     border-radius: 0;
@@ -1077,18 +1487,19 @@ stage {
     border-radius: 0 0 ${r-xl} 0;
 }
 
-.notification-button:hover {
+.notification-button:first-child:last-child {
+    border-radius: 0 0 ${r-xl} ${r-xl};
+}
+
+.notification-button:hover,
+.notification-button:focus:hover,
+.notification-button:active:focus {
     background-color: ${hover};
     color: ${fg-0};
 }
 
 .notification-button:first-child:hover {
     color: ${accent-text};
-}
-
-.notification-button:focus {
-    background-color: ${hover};
-    box-shadow: none !important;
 }
 
 .notification-button:active {
@@ -1115,7 +1526,11 @@ stage {
 }
 
 .end-session-dialog .end-session-dialog-battery-warning,
-.end-session-dialog .dialog-list-title {
+.end-session-dialog .dialog-list-title,
+.polkit-dialog-user-layout .polkit-dialog-user-root-label,
+.conflicting-session-dialog-desc-warning,
+StEntry StIcon.capslock-warning,
+.caps-lock-warning-label {
     color: ${warning};
 }
 
@@ -1139,7 +1554,7 @@ stage {
     color: ${fg-1};
     font-family: ${font-sans};
     font-size: ${fs-body};
-    font-weight: ${fw-semibold} !important;
+    font-weight: ${fw-medium} !important;
     padding: ${sp-3} ${sp-4};
     margin: 0;
     border-radius: 0;
@@ -1157,7 +1572,17 @@ stage {
     border-radius: 0 0 ${r-xl} 0;
 }
 
-.modal-dialog .modal-dialog-linked-button:hover {
+.modal-dialog .modal-dialog-linked-button:first-child:last-child {
+    border-radius: 0 0 ${r-xl} ${r-xl};
+}
+
+.modal-dialog .modal-dialog-linked-button.destructive-action {
+    color: ${danger};
+}
+
+.modal-dialog .modal-dialog-linked-button:hover,
+.modal-dialog .modal-dialog-linked-button:focus:hover,
+.modal-dialog .modal-dialog-linked-button:active:focus {
     background-color: ${hover};
     color: ${fg-0};
 }
@@ -1166,9 +1591,8 @@ stage {
     color: ${accent-text};
 }
 
-.modal-dialog .modal-dialog-linked-button:focus {
-    background-color: ${hover};
-    box-shadow: none !important;
+.modal-dialog .modal-dialog-linked-button.destructive-action:hover {
+    color: ${danger};
 }
 
 .modal-dialog .modal-dialog-linked-button:active {
@@ -1179,8 +1603,9 @@ stage {
 .prompt-dialog-password-entry {
     background-color: ${bg-2};
     color: ${fg-0};
-    border: 1px solid ${border};
+    border: 1px solid ${border-strong};
     border-radius: ${r-sm};
+    box-shadow: inset 0 1px 2px ${recess-shadow};
 }
 
 .prompt-dialog-error-label {
@@ -1188,7 +1613,8 @@ stage {
 }
 
 .prompt-dialog-info-label,
-.prompt-dialog-null-label {
+.prompt-dialog-null-label,
+.run-dialog .run-dialog-description {
     color: ${fg-1};
 }
 
@@ -1206,6 +1632,11 @@ stage {
     margin: 0 ${sp-3};
 }
 
+.search-section-separator {
+    background-color: ${border};
+    height: 1px;
+}
+
 .list-search-result,
 .search-provider-icon {
     background-color: transparent;
@@ -1217,13 +1648,6 @@ stage {
 .list-search-result:hover,
 .search-provider-icon:hover {
     background-color: ${hover};
-}
-
-.list-search-result:focus,
-.search-provider-icon:focus {
-    background-color: ${hover};
-    border-color: ${focus};
-    box-shadow: none !important;
 }
 
 .list-search-result:selected,
@@ -1248,7 +1672,7 @@ stage {
     color: ${fg-0};
 }
 
-/* ---- Scrollbars ---- */
+/* ---- Scrollbars: >= 3.0:1 resting visibility ---- */
 StScrollBar StBin#trough {
     background-color: transparent;
     border-radius: ${r-pill};
@@ -1256,30 +1680,34 @@ StScrollBar StBin#trough {
 
 StScrollBar StButton#vhandle,
 StScrollBar StButton#hhandle {
-    background-color: ${fg-2@45};
+    background-color: ${fg-2@70};
     border: 3px solid transparent;
     border-radius: ${r-pill};
 }
 
 StScrollBar StButton#vhandle:hover,
 StScrollBar StButton#hhandle:hover {
-    background-color: ${fg-2@75};
+    background-color: ${fg-1@85};
 }
 
 StScrollBar StButton#vhandle:active,
 StScrollBar StButton#hhandle:active {
-    background-color: ${fg-1@80};
+    background-color: ${fg-0};
 }
 
-/* ---- Check boxes: no recolourable SVG, so a flat square with a light core ---- */
+/* ---- Check boxes: crisp >= 3.0:1 resting border ---- */
 .check-box StBin {
     background-image: none;
     background-color: ${bg-2};
-    border: 1px solid ${border};
+    border: 1px solid ${border-strong};
     border-radius: ${r-xs};
     width: 18px;
     height: 18px;
     margin: 3px;
+}
+
+.check-box:hover StBin {
+    border-color: ${fg-1};
 }
 
 .check-box:focus StBin {
@@ -1299,7 +1727,7 @@ StScrollBar StButton#hhandle:active {
     border-color: ${focus};
 }
 
-/* ---- Screenshot UI ---- */
+/* ---- Screenshot UI (complete coverage, zero Yaru orange leaks) ---- */
 .screenshot-ui-panel {
     background-gradient-direction: vertical;
     background-gradient-start: ${slab-top};
@@ -1321,12 +1749,7 @@ StScrollBar StButton#hhandle:active {
 .screenshot-ui-type-button:hover,
 .screenshot-ui-show-pointer-button:hover {
     background-color: ${bg-3};
-}
-
-.screenshot-ui-type-button:focus,
-.screenshot-ui-show-pointer-button:focus {
-    border-color: ${focus};
-    box-shadow: none !important;
+    border-color: ${border-strong};
 }
 
 .screenshot-ui-type-button:checked,
@@ -1341,13 +1764,23 @@ StScrollBar StButton#hhandle:active {
     border: 1px solid ${border};
 }
 
+.screenshot-ui-shot-cast-button {
+    color: ${fg-1};
+    background-color: transparent;
+}
+
+.screenshot-ui-shot-cast-button:hover {
+    background-color: ${hover};
+    color: ${fg-0};
+}
+
 .screenshot-ui-shot-cast-button:checked {
     background-color: ${accent};
     color: ${on-accent};
 }
 
 .screenshot-ui-capture-button {
-    border: 4px ${fg-0};
+    border: 4px solid ${fg-0};
 }
 
 .screenshot-ui-capture-button .screenshot-ui-capture-button-circle {
@@ -1359,7 +1792,9 @@ StScrollBar StButton#hhandle:active {
     background-color: ${accent-text};
 }
 
-.screenshot-ui-capture-button:cast .screenshot-ui-capture-button-circle {
+.screenshot-ui-capture-button:cast .screenshot-ui-capture-button-circle,
+.screenshot-ui-capture-button:cast:hover .screenshot-ui-capture-button-circle,
+.screenshot-ui-capture-button:cast:active .screenshot-ui-capture-button-circle {
     background-color: ${danger};
 }
 
@@ -1369,7 +1804,21 @@ StScrollBar StButton#hhandle:active {
     border: 1px solid ${border};
 }
 
-/* ---- Quick Settings bento: matte cards inside the 2-column slab ---- */
+.screenshot-ui-close-button:hover {
+    background-color: ${accent};
+    color: ${on-accent};
+    border-color: ${accent-hi};
+}
+
+.screenshot-ui-window-selector {
+    background-color: ${bg-0@75};
+}
+
+.screenshot-ui-window-selector-window:hover .screenshot-ui-window-selector-window-border {
+    border-color: ${tile-border};
+}
+
+/* ---- Quick Settings bento: matte recessed cards inside the 2-column slab ---- */
 .quick-toggle .quick-toggle-icon {
     background-color: ${hover};
     border-radius: ${r-sm};
@@ -1383,45 +1832,78 @@ StScrollBar StButton#hhandle:active {
 
 .quick-slider {
     background-color: ${matte};
-    border: 1px solid ${border};
-    border-radius: ${r-lg};
+    border: 1px solid transparent;
+    border-radius: ${r-md};
+    box-shadow: inset 0 1px 2px ${recess-shadow};
     padding: ${sp-1} ${sp-2};
 }
 
-.quick-slider .slider-bin:focus {
-    background-color: transparent;
-    box-shadow: none !important;
-    border: 1px solid ${focus};
+.quick-slider .icon-button {
+    background-color: ${tile} !important;
+    color: ${fg-0} !important;
+    border: 1px solid ${border};
+    border-radius: ${r-pill};
+}
+
+.quick-slider .icon-button:hover {
+    background-color: ${bg-3} !important;
+    border-color: ${border-strong};
 }
 
 .quick-settings-system-item {
     background-color: ${matte};
-    border: 1px solid ${border};
-    border-radius: ${r-lg};
+    border: 1px solid transparent;
+    border-radius: ${r-md};
+    box-shadow: inset 0 1px 2px ${recess-shadow};
     padding: ${sp-2} ${sp-3};
 }
 
 .quick-settings-system-item .power-item {
+    background-color: ${tile} !important;
     font-family: ${font-mono};
     font-weight: ${fw-medium};
-    color: ${fg-0};
+    color: ${fg-0} !important;
+    border: 1px solid ${border};
+    box-shadow: inset 0 1px 0 ${specular-top};
     min-height: 40px;
     min-width: 0;
     max-width: 9999px;
     border-radius: ${r-pill} !important;
 }
 
+.quick-settings-system-item .power-item:hover {
+    background-color: ${bg-3} !important;
+    border-color: ${border-strong};
+}
+
 .quick-settings-system-item .icon-button {
+    background-color: ${tile} !important;
+    color: ${fg-0} !important;
+    border: 1px solid ${border};
+    box-shadow: inset 0 1px 0 ${specular-top};
     min-width: 40px;
     min-height: 40px;
     padding: 0;
     border-radius: ${r-pill} !important;
 }
 
+.quick-settings-system-item .icon-button:hover {
+    background-color: ${bg-3} !important;
+    border-color: ${border-strong};
+}
+
+.quick-settings-system-item .icon-button:active {
+    background-color: ${bg-4} !important;
+}
+
 .quick-toggle-menu {
-    background-color: ${matte};
-    border: 1px solid ${border};
-    border-radius: ${r-lg};
+    background-color: ${matte} !important;
+    border: 1px solid ${border} !important;
+    border-radius: ${r-md};
+}
+
+.quick-toggle-menu:hover {
+    background-color: ${matte} !important;
 }
 
 .quick-toggle-menu .header .title {
@@ -1433,12 +1915,90 @@ StScrollBar StButton#hhandle:active {
     font-family: ${font-mono};
 }
 
+/* ---- Looking Glass & On-Screen Keyboard (eliminate cold grey & green/orange) ---- */
+#LookingGlassDialog,
+.lg-dialog {
+    background-color: ${glass-strong};
+    color: ${fg-0};
+    border: 1px solid ${border};
+    border-radius: ${r-slab};
+}
+
+.lg-extension {
+    background-color: ${matte};
+    color: ${fg-0};
+    border: 1px solid ${border};
+    border-radius: ${r-md};
+}
+
+.lg-extension:hover {
+    background-color: ${tile};
+}
+
+#LookingGlassDialog .notebook-tab,
+#LookingGlassDialog > #Toolbar .lg-toolbar-button {
+    background-color: ${tile};
+    color: ${fg-0};
+    border: 1px solid ${border};
+    border-radius: ${r-sm};
+}
+
+#LookingGlassDialog .notebook-tab:selected,
+#LookingGlassDialog > #Toolbar .lg-toolbar-button:hover {
+    background-color: ${accent};
+    color: ${on-accent};
+}
+
+#keyboard {
+    background-color: ${glass-strong};
+    border-top: 1px solid ${border};
+}
+
+.keyboard-key {
+    background-color: ${tile};
+    color: ${fg-0};
+    border: 1px solid ${border};
+    border-radius: ${r-sm};
+}
+
+.keyboard-key:hover {
+    background-color: ${bg-3};
+}
+
+.keyboard-key:active,
+.keyboard-key:checked {
+    background-color: ${accent};
+    color: ${on-accent};
+}
+
+.keyboard-key.enter-key {
+    background-color: ${accent};
+    color: ${on-accent};
+    border-color: ${accent-hi};
+}
+
+.keyboard-key.enter-key:hover {
+    background-color: ${accent-hi};
+}
+
+.keyboard-key.enter-key:active {
+    background-color: ${accent-press};
+}
+
+.keyboard-subkeys {
+    background-color: ${glass-strong};
+    border: 1px solid ${border};
+    border-radius: ${r-md};
+}
+
+.word-suggestions StButton {
+    background-color: ${tile};
+    color: ${fg-0};
+    border-radius: ${r-sm};
+}
+
 /* ==============================================================================
  * 6. LOCK SCREEN & LOGIN (future-only compatibility rules)
- * GNOME 46 disables User Themes while locked, so these rules do not theme the
- * installed lock screen or GDM login. They apply only in a custom theme loader
- * with unlock-dialog session support, or if User Themes gains that support.
- * The preset's Blur my Shell lockscreen settings are independent of this CSS.
  * ============================================================================== */
 #lockDialogGroup {
     background-color: ${bg-0};
@@ -1503,9 +2063,7 @@ StScrollBar StButton#hhandle:active {
     border-radius: ${r-pill};
 }
 
-.login-dialog .caps-lock-warning-label,
 .login-dialog .login-dialog-message-warning,
-.unlock-dialog .caps-lock-warning-label,
 .unlock-dialog .login-dialog-message-warning {
     color: ${warning};
 }
@@ -1523,7 +2081,7 @@ StScrollBar StButton#hhandle:active {
 .unlock-dialog .login-dialog-prompt-entry {
     background-color: ${bg-2};
     color: ${fg-0};
-    border: 1px solid ${border};
+    border: 1px solid ${border-strong};
     border-radius: ${r-sm};
     padding: ${sp-2} ${sp-3};
     font-family: ${font-sans};
@@ -1533,7 +2091,7 @@ StScrollBar StButton#hhandle:active {
 .login-dialog-prompt-entry:hover,
 .unlock-dialog .login-dialog-prompt-entry:hover {
     background-color: ${bg-2};
-    border-color: ${press};
+    border-color: ${fg-1};
 }
 
 .login-dialog-prompt-entry:focus,
@@ -1542,7 +2100,6 @@ StScrollBar StButton#hhandle:active {
     background-color: ${bg-2};
     color: ${fg-0};
     border-color: ${focus};
-    box-shadow: 0 0 6px ${ring-glow} !important;
 }
 
 .login-dialog-button.cancel-button,
@@ -1564,27 +2121,12 @@ StScrollBar StButton#hhandle:active {
 .unlock-dialog .button:hover,
 .unlock-dialog .icon-button:hover {
     background-color: ${bg-3};
-}
-
-.login-dialog-button.cancel-button:focus,
-.login-dialog-button.switch-user-button:focus,
-.login-dialog-button.login-dialog-auth-menu-button:focus,
-.login-dialog-button.login-dialog-session-list-button:focus,
-.unlock-dialog .button:focus,
-.unlock-dialog .icon-button:focus {
-    border-color: ${focus};
-    box-shadow: none !important;
+    border-color: ${border-strong};
 }
 
 .login-dialog-auth-list-item {
     color: ${fg-1};
     border-radius: ${r-md};
-}
-
-.login-dialog-auth-list-item:focus,
-.login-dialog-auth-list-item:selected {
-    background-color: ${sel};
-    color: ${accent-text};
 }
 
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item {
@@ -1597,7 +2139,7 @@ StScrollBar StButton#hhandle:active {
 
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:hover {
     background-color: ${tile};
-    border-color: ${press};
+    border-color: ${border-strong};
 }
 
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:selected,
@@ -1605,7 +2147,6 @@ StScrollBar StButton#hhandle:active {
     background-color: ${sel};
     color: ${fg-0};
     border-color: ${focus};
-    box-shadow: none !important;
 }
 
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item .login-dialog-timed-login-indicator {
@@ -1635,11 +2176,7 @@ StScrollBar StButton#hhandle:active {
 }
 
 /* ==============================================================================
- * 7. ACCENT-BLUE LEAKS - every stock rule that hardcodes GNOME blue (#3584e4),
- * with the stock selector list copied verbatim so specificity ties and our later
- * position wins. Focus rings are `!important` in the stock sheet, so ours are too.
- * Blue becomes: burgundy for state, gold for focus rings, current item and links.
- * (Generated once from gnome-shell-dark.css of GNOME 46; edit by hand.)
+ * 7. ACCENT-BLUE / YARU-ORANGE LEAKS - stock/Yaru selector overrides
  * ============================================================================== */
 .icon-button:focus,
 .login-dialog-button.cancel-button:focus,
@@ -1666,14 +2203,10 @@ StScrollBar StButton#hhandle:active {
 .flat.screenshot-ui-show-pointer-button:focus,
 .message .message-header .flat.message-expand-button:focus,
 .message .message-header .flat.message-close-button:focus,
-.calendar .calendar-month-header .pager-button:focus,
 .button.flat:focus {
     box-shadow: inset 0 0 0 2px ${focus} !important;
 }
 .keyboard-brightness-level .button:checked,
-.quick-menu-toggle .quick-toggle-arrow:checked,
-.quick-toggle:checked,
-.calendar .calendar-day.calendar-today,
 .icon-button.default,
 .default.login-dialog-button.cancel-button,
 .default.login-dialog-button.switch-user-button,
@@ -1688,9 +2221,15 @@ StScrollBar StButton#hhandle:active {
     background-color: ${accent};
     color: ${on-accent};
 }
+.button.default:hover {
+    background-color: ${accent-hi};
+    color: ${on-accent};
+}
+.button.default:active {
+    background-color: ${accent-press};
+    color: ${on-accent};
+}
 .keyboard-brightness-level .button:focus:checked,
-.quick-menu-toggle .quick-toggle-arrow:focus:checked,
-.quick-toggle:focus:checked,
 .calendar .calendar-day.calendar-today:focus,
 .icon-button.default:focus,
 .default.login-dialog-button.cancel-button:focus,
@@ -1703,13 +2242,11 @@ StScrollBar StButton#hhandle:active {
 .message .message-header .default.message-close-button:focus,
 .calendar .calendar-month-header .default.pager-button:focus,
 .button.default:focus {
-    box-shadow: inset 0 0 0 2px ${focus} !important;
+    box-shadow: inset 0 0 0 2px ${focus-on-accent} !important;
     background-color: ${accent};
     color: ${on-accent};
 }
 .keyboard-brightness-level .button:focus:hover:checked,
-.quick-menu-toggle .quick-toggle-arrow:focus:hover:checked,
-.quick-toggle:focus:hover:checked,
 .calendar .calendar-day.calendar-today:focus:hover,
 .icon-button.default:focus:hover,
 .default.login-dialog-button.cancel-button:focus:hover,
@@ -1750,7 +2287,8 @@ StEntry:focus {
 }
 .modal-dialog .modal-dialog-linked-button:focus,
 .notification-button:focus {
-    box-shadow: inset 0 0 0 2px ${focus} !important;
+    background-color: ${hover};
+    box-shadow: inset 0 0 0 1px ${focus} !important;
 }
 .lg-dialog StEntry:focus {
     box-shadow: inset 0 0 0 2px ${focus} !important;
@@ -1761,11 +2299,13 @@ StEntry:focus {
 }
 .screenshot-ui-show-pointer-button:focus,
 .screenshot-ui-type-button:focus {
+    background-color: ${tile};
     box-shadow: inset 0 0 0 2px ${focus} !important;
 }
 .login-dialog-prompt-entry:focus,
 .app-folder-dialog .folder-name-container .folder-name-entry:focus,
 .search-entry:focus {
+    border-color: ${focus};
     box-shadow: inset 0 0 0 2px ${focus} !important;
 }
 .login-dialog-button.cancel-button:focus,
@@ -1794,7 +2334,12 @@ StEntry:focus {
 .unlock-dialog .login-dialog-prompt-entry:focus {
     box-shadow: inset 0 0 0 2px ${focus} !important;
 }
-.shell-link {
+.shell-link,
+.shell-link:hover,
+.shell-link:active,
+.lg-dialog .shell-link,
+.lg-dialog .shell-link:hover,
+.lg-dialog .shell-link:active {
     color: ${gold-text};
 }
 .message-list-controls .dnd-button:focus {
@@ -1812,6 +2357,7 @@ StEntry:focus {
     color: ${on-accent};
 }
 .switcher-list .item-box:focus {
+    background-color: ${hover};
     box-shadow: inset 0 0 0 2px ${focus} !important;
 }
 .switcher-list .item-box:drop {
@@ -1819,24 +2365,21 @@ StEntry:focus {
     box-shadow: inset 0 0 0 2px ${accent-hi};
 }
 .screenshot-ui-window-selector-window:checked .screenshot-ui-window-selector-window-border {
-    border-color: ${gold};
+    border-color: ${tile-border};
     background-color: ${accent@20};
 }
 .screenshot-ui-window-selector-window:checked .screenshot-ui-window-selector-check {
     background-color: ${accent};
 }
-.quick-menu-toggle .quick-toggle-arrow:checked {
-    border-color: ${accent-hi};
-}
 .quick-slider .slider-bin:focus {
+    background-color: transparent;
+    border: 1px solid ${focus};
     box-shadow: inset 0 0 0 2px ${focus} !important;
-}
-.quick-toggle-menu .header .icon.active {
-    background-color: ${accent};
-    color: ${on-accent};
 }
 .list-search-result:focus,
 .search-provider-icon:focus {
+    background-color: ${hover};
+    border-color: ${focus};
     box-shadow: inset 0 0 0 2px ${focus} !important;
 }
 .list-search-result:drop,
@@ -1851,6 +2394,7 @@ StEntry:focus {
 }
 .overview-tile:focus,
 .grid-search-result:focus {
+    border: 1px solid ${focus} !important;
     box-shadow: inset 0 0 0 2px ${focus} !important;
 }
 .overview-tile:drop,
@@ -1877,7 +2421,12 @@ StEntry:focus {
 .workspace-thumbnail-indicator {
     border: 3px solid ${gold};
 }
+.ripple-pointer-location {
+    background-color: ${gold@30};
+    border: 2px solid ${gold};
+}
 .pie-timer {
+    -pie-background-color: ${accent@25};
     -pie-border-color: ${gold};
 }
 .magnifier-zoom-region {
@@ -1888,8 +2437,9 @@ StEntry:focus {
     border: 1px solid ${gold};
 }
 .tile-preview {
-    background-color: ${accent@50};
-    border: 1px solid ${gold};
+    background-color: ${accent@40};
+    border: 2px solid ${tile-border};
+    border-radius: ${r-md};
 }
 .keyboard-key:focus {
     box-shadow: inset 0 0 0 2px ${focus} !important;
@@ -1897,6 +2447,7 @@ StEntry:focus {
 .keyboard-key.default-key:latched {
     background-color: ${accent};
     color: ${on-accent};
+    border-color: ${accent-hi};
 }
 .keyboard-subkeys .keyboard-key:focus {
     box-shadow: inset 0 0 0 2px ${focus} !important;
@@ -1904,14 +2455,12 @@ StEntry:focus {
 .emoji-panel .keyboard-key:latched {
     background-color: ${accent};
     color: ${on-accent};
+    border-color: ${accent-hi};
 }
 .word-suggestions StButton:focus {
     box-shadow: inset 0 0 0 2px ${focus} !important;
 }
-.lg-dialog .shell-link {
-    color: ${gold-text};
-}
-/* Future-only lock/login accent rules; see the session-mode note in section 6. */
+/* Future-only lock/login accent rules */
 .login-dialog-not-listed-button:focus {
     box-shadow: inset 0 0 0 2px ${focus} !important;
 }
@@ -1936,18 +2485,13 @@ StEntry:focus {
 }
 
 /* ==============================================================================
- * 8. OVERVIEW WORKSPACE - stock draws the wallpaper in a 30px rounded box with a
- * dark drop shadow (the large rectangle behind the thumbnails, and the same box
- * for the neighbouring workspace peeking in at the screen edge).
+ * 8. OVERVIEW WORKSPACE
  * ============================================================================== */
 .workspace-background {
     border-radius: ${r-lg};
     box-shadow: none;
 }
 
-/* The overview backdrop: stock is a flat #222222 (Yaru) that shows wherever the
-   wallpaper is not. The preset has blur-my-shell draw the dimmed wallpaper over it;
-   the translucent fallback keeps the desktop visible when that component is off. */
 #overviewGroup {
     background-color: ${bg-0@55};
 }

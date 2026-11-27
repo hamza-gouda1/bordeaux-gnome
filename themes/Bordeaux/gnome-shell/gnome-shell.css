@@ -3,8 +3,10 @@
 /* Copyright (C) Hamza Gouda */
 /* ==============================================================================
  * Bordeaux Design System - GNOME Shell stylesheet, Bordeaux (Quiet Wine)
- * "Hallmark": glass slabs with a uniform 1px hairline, a cut top-left
- * corner and one box-shadow (app-grid folders are fully rounded glass). Gold only marks focus and place, never an edge. Tested target: GNOME 46 (Wayland), Ubuntu 24.04.
+ * "Bordeaux Atelier": glass slabs with a uniform 1px hairline, cut top-left
+ * corner, warm specular rims, recessed control wells, and tri-coat Rosso
+ * Competizione active states. Gold only marks focus and place.
+ * Tested target: GNOME 46 (Wayland), Ubuntu 24.04.
  * St notes: one box-shadow per node, no text-transform, no CSS variables.
  * ============================================================================== */
 
@@ -13,21 +15,21 @@
  * - App-grid spacing is 20px columns, 36/44px maximum row/column spacing and
  *   28px horizontal page padding; these align the native paginated grid.
  * - The search entry has an 18px horizontal inset for its rounded shape.
- * - The future-only unlock clock uses 96px, weight 200 and -4px tracking.
+ * - The unlock clock uses 96px, weight 200 and -4px tracking.
  * Recheck the corresponding QA scenes when changing these fixed metrics.
  * Reusable shape, type, spacing and colour roles otherwise come from tokens.
  * A 9999px max-width is an unrestricted-width sentinel, not a pill radius.
  */
 
-/* Stage Root & Base Typography */
+/* Stage Root & Base Typography (Vignelli 4-tier optical weights) */
 stage {
     font-family: "Geist", sans-serif;
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 400;
 }
 
 /* ==============================================================================
- * 1. TOP BAR (#panel) - transparent strut holding three capsules
+ * 1. TOP BAR (#panel) - transparent strut holding three horological capsules
  * ============================================================================== */
 #panel {
     background-color: transparent !important;
@@ -36,21 +38,24 @@ stage {
     color: #EEE7E4;
     font-family: "Geist", sans-serif;
     font-size: 16px;
-    font-weight: 600 !important;
+    font-weight: 500 !important;
     height: 56px !important;
     transition-duration: 200ms;
 }
 
-/* Left, centre and right groups become the three island capsules. */
+/* Left, centre and right groups become the three island capsules with a gentle
+   top sheen (rgba(32, 27, 28, 0.749) -> rgba(22, 17, 18, 0.74)). */
 #panelLeft,
 #panelCenter,
 #panelRight {
-    background-color: rgba(22, 17, 18, 0.74);
+    background-gradient-direction: vertical;
+    background-gradient-start: rgba(32, 27, 28, 0.749);
+    background-gradient-end: rgba(22, 17, 18, 0.74);
     border: 1px solid #332A2C;
     border-radius: 20px;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
     margin: 8px 0;
-    padding: 0 8px;
+    padding: 0 3px;
 }
 
 #panelLeft {
@@ -61,20 +66,25 @@ stage {
     margin-right: 16px;
 }
 
-#panel .panel-button {
+#panel .panel-button,
+#panel:overview .panel-button,
+#panel.unlock-screen .panel-button,
+#panel.login-screen .panel-button {
     color: #EEE7E4;
     font-family: "Geist", sans-serif;
     font-size: 16px;
-    font-weight: 600 !important;
+    font-weight: 500 !important;
+    background-color: transparent;
+    border: none !important;
+    box-shadow: none !important;
     padding: 0 12px;
-    margin: 0 1px;
+    margin: 3px 1px;
     border-radius: 9999px !important;
     transition-duration: 150ms;
 }
 
 /* Status icons (wifi, bluetooth, volume, battery) and extension indicators: 22px with
-   generous spacing. Indicator labels (battery %, input source, media title) inherit
-   fs-panel from the button. */
+   generous spacing. Indicator labels inherit fs-panel from the button. */
 #panel .panel-button .system-status-icon,
 #panel .panel-button .app-menu-icon,
 #panel .panel-button .appindicator-icon {
@@ -89,66 +99,132 @@ stage {
 
 #panel .panel-button StLabel {
     font-size: 16px;
-    font-weight: 600;
+    font-weight: 500;
 }
 
-#panel .panel-button:hover {
+#panel .panel-button:hover,
+#panel:overview .panel-button:hover,
+#panel.unlock-screen .panel-button:hover,
+#panel.login-screen .panel-button:hover {
     background-color: rgba(238, 231, 228, 0.05);
     color: #EEE7E4;
     border-radius: 9999px !important;
-    box-shadow: none;
+    box-shadow: none !important;
 }
 
 #panel .panel-button:active,
 #panel .panel-button:overview,
 #panel .panel-button:focus,
-#panel .panel-button:checked {
-    background-color: #8E2A44;
-    color: #FFF3F1;
+#panel .panel-button:checked,
+#panel:overview .panel-button:active,
+#panel:overview .panel-button:checked,
+#panel:overview .panel-button:focus {
+    background-color: #8E2A44 !important;
+    color: #FFF3F1 !important;
     border-radius: 9999px !important;
-    box-shadow: none;
+    box-shadow: none !important;
 }
 
-/* Clock Display: proportional Geist at 17px with tabular figures, so the digits do
-   not jump each minute. No tracking (St ellipsizes a tracked label's last letter);
-   wider padding gives the capsule room. */
-#panel .clock-display {
+/* Clock Display: proportional Geist at 17px with tabular figures. No tracking
+   (St ellipsizes a tracked label's last letter); kill Yaru's inner .clock
+   100px inset box-shadow so active/hover match the burgundy capsule cleanly. */
+#panel .clock-display,
+#panel:overview .panel-button.clock-display,
+#panel.unlock-screen .panel-button.clock-display,
+#panel.login-screen .panel-button.clock-display {
     font-family: "Geist", sans-serif;
     font-weight: 600;
     font-size: 17px;
     color: #EEE7E4;
     padding: 0 24px;
     border-radius: 9999px !important;
+    box-shadow: none !important;
 }
 
-/* The label itself: Yaru styles `.panel-button.clock-display .clock`, so name the
-   leaf too. */
-#panel .panel-button.clock-display .clock {
+#panel .panel-button.clock-display .clock,
+#panel:overview .panel-button.clock-display .clock,
+#panel.unlock-screen .panel-button.clock-display .clock,
+#panel.login-screen .panel-button.clock-display .clock {
     font-family: "Geist", sans-serif;
     font-weight: 600;
     font-size: 17px;
     font-feature-settings: "tnum";
     color: #EEE7E4;
+    border: none !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
 }
 
 #panel .clock-display:hover,
-#panel .panel-button.clock-display:hover .clock {
+#panel .panel-button.clock-display:hover .clock,
+#panel:overview .panel-button.clock-display:hover .clock {
     color: #EEE7E4;
+    box-shadow: none !important;
 }
 
-/* Workspace indicator: round 6px dots in neutral light. The shell (WorkspaceDot)
-   dims the inactive ones and stretches the active one into a pill, which no CSS can
-   prevent; a gold stretched dot read as a gold dash, so no gold here. */
-#panel .panel-button#panelActivities .workspace-dot,
-#panel:overview .panel-button#panelActivities .workspace-dot {
+#panel .panel-button.clock-display:checked,
+#panel .panel-button.clock-display:active,
+#panel .panel-button.clock-display:checked:hover,
+#panel .panel-button.clock-display:active:hover {
+    background-color: #8E2A44 !important;
+    color: #FFF3F1 !important;
+}
+
+#panel .panel-button.clock-display:checked .clock,
+#panel .panel-button.clock-display:active .clock,
+#panel .panel-button.clock-display:checked:hover .clock,
+#panel .panel-button.clock-display:active:hover .clock {
+    color: #FFF3F1 !important;
+    box-shadow: none !important;
+}
+
+/* Workspace indicator: round 6px dots. In overview/active/checked the pill fills
+   with #8E2A44, so dots switch to #FFF3F1 (fixes 1.61:1 Merlot-Day contrast). */
+#panel .panel-button#panelActivities .workspace-dot {
     background-color: #EEE7E4;
     border-radius: 9999px;
     min-width: 6px;
     min-height: 6px;
 }
 
+#panel:overview .panel-button#panelActivities .workspace-dot,
+#panel .panel-button#panelActivities:overview .workspace-dot,
+#panel .panel-button#panelActivities:active .workspace-dot,
+#panel .panel-button#panelActivities:checked .workspace-dot,
+#panel .panel-button#panelActivities:focus .workspace-dot {
+    background-color: #FFF3F1;
+}
+
+/* Recording / Screen-Sharing / Privacy Indicators (eliminate Yaru orange/crimson) */
+#panel .panel-button.screen-recording-indicator,
+#panel:overview .panel-button.screen-recording-indicator,
+#panel.unlock-screen .panel-button.screen-recording-indicator,
+#panel.login-screen .panel-button.screen-recording-indicator {
+    background-color: #EC7D86 !important;
+    color: #1A0F11 !important;
+}
+
+#panel .panel-button.screen-sharing-indicator,
+#panel:overview .panel-button.screen-sharing-indicator,
+#panel.unlock-screen .panel-button.screen-sharing-indicator,
+#panel.login-screen .panel-button.screen-sharing-indicator {
+    background-color: #E2B06A !important;
+    color: #1A0F11 !important;
+}
+
+#panel .panel-button.screen-recording-indicator StLabel,
+#panel .panel-button.screen-recording-indicator StIcon,
+#panel .panel-button.screen-sharing-indicator StLabel,
+#panel .panel-button.screen-sharing-indicator StIcon {
+    color: #1A0F11 !important;
+}
+
+#panel .privacy-indicator {
+    color: #C9AE86;
+}
+
 /* ==============================================================================
- * 2. QUICK SETTINGS & POPOVERS - glass slab, matte tiles, burgundy for state
+ * 2. QUICK SETTINGS & POPOVERS - glass slab, recessed wells, tri-coat accents
  * ============================================================================== */
 .popup-menu-content,
 .quick-settings {
@@ -159,10 +235,7 @@ stage {
     border: 1px solid #332A2C;
     border-radius: 6px 22px 22px 22px !important;
     padding: 12px;
-    /* No box-shadow here: a BoxPointer clips its child's shadow to a rectangle, so any
-       blurred shadow on the popup content paints as a hard-edged, square-cornered dark
-       box around every panel popup (calendar, Quick Settings, menus). The 1px hairline
-       and the slab gradient carry the depth instead. */
+    /* No box-shadow here: a BoxPointer clips its child's shadow to a rectangle. */
     box-shadow: none;
     font-size: 13px;
 }
@@ -172,8 +245,7 @@ stage {
     spacing-columns: 8px;
 }
 
-/* Toggle width in px: Yaru sizes them 12em, which at our 13px body is 156px and
-   cut "Power Mode", "Performance" and every network/device subtitle. */
+/* Toggle width in px: Yaru sizes them 12em (156px), which cut labels. */
 .quick-toggle,
 .quick-menu-toggle {
     min-width: 192px;
@@ -185,40 +257,88 @@ stage {
     max-width: 9999px;
 }
 
-/* Inactive Toggle State */
+/* Inactive Toggle State with overhead specular catchlight */
 .quick-toggle,
 .quick-menu-toggle .quick-toggle {
-    background-color: #231D1E;
+    background-color: #231D1E !important;
     color: #EEE7E4;
     border-radius: 16px !important;
     border: 1px solid #332A2C;
+    box-shadow: inset 0 1px 0 rgba(255, 240, 232, 0.11) !important;
     min-height: 58px;
     transition-duration: 150ms;
 }
 
 .quick-toggle:hover,
 .quick-menu-toggle .quick-toggle:hover {
-    background-color: #262021;
-    border-color: rgba(238, 231, 228, 0.09);
+    background-color: #262021 !important;
+    border-color: #736468;
     color: #EEE7E4;
+}
+
+.quick-toggle:active,
+.quick-menu-toggle .quick-toggle:active {
+    background-color: #2F2829 !important;
 }
 
 .quick-toggle:focus,
 .quick-menu-toggle .quick-toggle:focus {
     border-color: #C9AE86;
+    box-shadow: inset 0 0 0 2px #C9AE86 !important;
 }
 
-/* Active / Checked Toggle State: burgundy marks state, never blue */
+/* Active / Checked Toggle State: tri-coat Rosso Competizione depth (covers all
+   checked hover/active/focus/insensitive combos so Yaru orange never leaks). */
 .quick-toggle:checked,
-.quick-toggle:focus:checked,
 .quick-toggle:hover:checked,
-.quick-toggle:active:checked,
 .quick-menu-toggle .quick-toggle:checked,
-.quick-menu-toggle .quick-toggle-arrow:checked {
+.quick-menu-toggle .quick-toggle:hover:checked,
+.quick-menu-toggle .quick-toggle-arrow:checked,
+.quick-menu-toggle .quick-toggle-arrow:hover:checked {
     background-color: #8E2A44 !important;
+    background-gradient-direction: vertical !important;
+    background-gradient-start: #A8354F !important;
+    background-gradient-end: #8E2A44 !important;
     color: #FFF3F1 !important;
     border: 1px solid #A8354F !important;
-    box-shadow: none !important;
+    box-shadow: inset 0 1px 0 rgba(255, 228, 222, 0.28) !important;
+}
+
+.quick-toggle:active:checked,
+.quick-toggle:active:hover:checked,
+.quick-menu-toggle .quick-toggle:active:checked,
+.quick-menu-toggle .quick-toggle:active:hover:checked,
+.quick-menu-toggle .quick-toggle-arrow:active:checked,
+.quick-menu-toggle .quick-toggle-arrow:active:hover:checked {
+    background-color: #7A2239 !important;
+    background-gradient-start: #8E2A44 !important;
+    background-gradient-end: #7A2239 !important;
+    color: #FFF3F1 !important;
+    border-color: #8E2A44 !important;
+}
+
+.quick-toggle:insensitive:checked,
+.quick-menu-toggle .quick-toggle:insensitive:checked,
+.quick-menu-toggle .quick-toggle-arrow:insensitive:checked {
+    background-color: rgba(142, 42, 68, 0.75) !important;
+    color: rgba(255, 243, 241, 0.75) !important;
+    border-color: #8E2A44 !important;
+}
+
+.quick-toggle:focus:checked,
+.quick-toggle:focus:hover:checked,
+.quick-toggle:active:focus:checked,
+.quick-menu-toggle .quick-toggle:focus:checked,
+.quick-menu-toggle .quick-toggle:focus:hover:checked,
+.quick-menu-toggle .quick-toggle-arrow:focus:checked,
+.quick-menu-toggle .quick-toggle-arrow:focus:hover:checked,
+.quick-menu-toggle .quick-toggle-arrow:active:focus:checked {
+    background-color: #8E2A44 !important;
+    background-gradient-direction: vertical !important;
+    background-gradient-start: #A8354F !important;
+    background-gradient-end: #8E2A44 !important;
+    color: #FFF3F1 !important;
+    box-shadow: inset 0 0 0 2px #F4E1C1 !important;
 }
 
 .quick-menu-toggle .quick-toggle:ltr {
@@ -241,26 +361,40 @@ stage {
     background-color: #231D1E !important;
     color: #EEE7E4;
     border: 1px solid #332A2C;
-    box-shadow: none !important;
+    box-shadow: inset 0 1px 0 rgba(255, 240, 232, 0.11) !important;
+}
+
+.quick-menu-toggle .quick-toggle-arrow StIcon {
+    background-color: transparent !important;
 }
 
 .quick-menu-toggle .quick-toggle-arrow:ltr {
     border-radius: 0 16px 16px 0 !important;
+    border-left-width: 1px;
 }
 
 .quick-menu-toggle .quick-toggle-arrow:rtl {
     border-radius: 16px 0 0 16px !important;
+    border-right-width: 1px;
 }
 
 .quick-menu-toggle .quick-toggle-arrow:hover {
     background-color: #262021 !important;
+    border-color: #736468;
 }
 
-.quick-menu-toggle .quick-toggle-arrow:checked,
-.quick-menu-toggle .quick-toggle-arrow:hover:checked {
-    background-color: #8E2A44 !important;
-    color: #FFF3F1;
-    border-color: #A8354F;
+.quick-menu-toggle .quick-toggle-arrow:active {
+    background-color: #2F2829 !important;
+}
+
+.quick-menu-toggle .quick-toggle-arrow:checked:ltr,
+.quick-menu-toggle .quick-toggle-arrow:hover:checked:ltr {
+    border-left-color: rgba(255, 243, 241, 0.22) !important;
+}
+
+.quick-menu-toggle .quick-toggle-arrow:checked:rtl,
+.quick-menu-toggle .quick-toggle-arrow:hover:checked:rtl {
+    border-right-color: rgba(255, 243, 241, 0.22) !important;
 }
 
 .quick-toggle .quick-toggle-title {
@@ -285,23 +419,62 @@ stage {
     color: rgba(255, 243, 241, 0.85);
 }
 
+.quick-toggle-menu .header .icon {
+    background-color: #231D1E !important;
+    color: #EEE7E4 !important;
+    border: 1px solid #332A2C;
+}
+
 .quick-toggle-menu .header .icon.active {
     background-color: #8E2A44 !important;
     color: #FFF3F1 !important;
+    border-color: #A8354F;
 }
 
-/* Sliders (Volume, Brightness) */
+.background-apps-quick-toggle {
+    background-color: transparent !important;
+    color: #EEE7E4;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+.background-app-item {
+    color: #EEE7E4;
+}
+
+.background-app-item .title {
+    font-weight: 500;
+    color: #EEE7E4;
+}
+
+.background-app-item .subtitle {
+    color: #9E9390;
+}
+
+.background-app-item .icon-button {
+    background-color: #231D1E !important;
+    color: #EEE7E4 !important;
+    border: 1px solid #332A2C;
+    border-radius: 9999px;
+}
+
+.background-app-item .icon-button:hover {
+    background-color: #262021 !important;
+    border-color: #736468;
+}
+
+/* Sliders (Volume, Brightness): Cannocchiale recessed track + high-contrast fill */
 .slider {
-    -barlevel-height: 6px;
-    -barlevel-background-color: #2F2829;
+    -barlevel-height: 5px;
+    -barlevel-background-color: #0D0A0B;
     -barlevel-border-width: 0;
-    -barlevel-active-background-color: #8E2A44;
-    -barlevel-overdrive-color: #A8354F;
+    -barlevel-active-background-color: #C84B69;
+    -barlevel-overdrive-color: #EC7D86;
     -barlevel-active-border-color: transparent;
     color: #EEE7E4;
-    -slider-handle-radius: 8px;
+    -slider-handle-radius: 7px;
     -slider-handle-border-width: 1px;
-    -slider-handle-border-color: #332A2C;
+    -slider-handle-border-color: #736468;
 }
 
 /* Popover Menu Items */
@@ -311,7 +484,7 @@ stage {
     border-radius: 12px !important;
     padding: 4px 12px;
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 500;
 }
 
 .popup-menu-item:hover,
@@ -319,6 +492,11 @@ stage {
 .popup-menu-item:focus {
     background-color: #8E2A44;
     color: #FFF3F1;
+}
+
+.popup-menu-ornament,
+.popup-menu-arrow {
+    color: #9E9390;
 }
 
 /* Date & Notification Popover (#calendarArea, .message-list, .calendar) */
@@ -330,8 +508,22 @@ stage {
     border-radius: 6px 22px 22px 22px !important;
 }
 
+/* Reset Yaru's #2f2f2f / #FFFFFF wrapper fills inside calendar area */
+.calendar,
+.datemenu-today-button {
+    background-color: transparent !important;
+    border: 1px solid transparent !important;
+    box-shadow: none !important;
+    color: #EEE7E4;
+}
+
+.datemenu-today-button:hover {
+    background-color: rgba(238, 231, 228, 0.05) !important;
+    border-radius: 12px !important;
+}
+
 /* No letter-spacing on labels the shell sizes to their text: St measures them
-   without the tracking and then ellipsizes the last letter ("Frida…", "Calenda…"). */
+   without the tracking and then ellipsizes the last letter. */
 .datemenu-today-button .day-label {
     font-family: "Geist Mono", monospace !important;
     font-size: 10.5px !important;
@@ -346,15 +538,28 @@ stage {
     color: #EEE7E4 !important;
 }
 
-/* Calendar month & days */
+/* Calendar month, pager buttons & day grid (eliminate Yaru dark/white discs) */
 .calendar .calendar-month-header .calendar-month-label {
+    background-color: transparent !important;
     font-family: "Geist", sans-serif !important;
     font-size: 13px !important;
     font-weight: 600 !important;
     color: #EEE7E4 !important;
 }
 
+.calendar .calendar-month-header .pager-button {
+    background-color: transparent !important;
+    color: #C3B8B5 !important;
+    border-radius: 9999px !important;
+}
+
+.calendar .calendar-month-header .pager-button:hover {
+    background-color: #231D1E !important;
+    color: #EEE7E4 !important;
+}
+
 .calendar .calendar-day-heading {
+    background-color: transparent !important;
     font-family: "Geist Mono", monospace !important;
     font-size: 10.5px !important;
     font-weight: 500 !important;
@@ -362,21 +567,115 @@ stage {
     color: #9E9390 !important;
 }
 
+.calendar .calendar-week-number {
+    background-color: transparent !important;
+    font-family: "Geist Mono", monospace !important;
+    font-size: 10.5px !important;
+    color: #9E9390 !important;
+}
+
 .calendar .calendar-day {
+    background-color: transparent !important;
+    color: #EEE7E4 !important;
     font-family: "Geist Mono", monospace !important;
     font-size: 13px !important;
     font-weight: 500 !important;
     border-radius: 9999px !important;
 }
 
+.calendar .calendar-day:hover {
+    background-color: rgba(238, 231, 228, 0.05) !important;
+    color: #EEE7E4 !important;
+}
+
+.calendar .calendar-day:selected {
+    background-color: #32171E !important;
+    color: #EEE7E4 !important;
+    border: 1px solid #C9AE86 !important;
+}
+
+.calendar .calendar-day.calendar-weekend {
+    color: #C3B8B5 !important;
+}
+
+.calendar .calendar-day.calendar-other-month,
+.calendar .calendar-day.calendar-other-month.calendar-weekend {
+    color: rgba(158, 147, 144, 0.65) !important;
+    font-weight: 400 !important;
+}
+
+.calendar .calendar-day.calendar-day-with-events {
+    background-image: url("calendar-today.svg");
+    background-size: contain;
+}
+
 .calendar .calendar-day.calendar-today {
     background-color: #8E2A44 !important;
+    background-gradient-direction: vertical !important;
+    background-gradient-start: #A8354F !important;
+    background-gradient-end: #8E2A44 !important;
     color: #FFF3F1 !important;
     border: 1px solid #A8354F !important;
     border-radius: 9999px !important;
 }
 
-/* Message List & Notifications */
+.calendar .calendar-day.calendar-today:hover {
+    background-color: #A8354F !important;
+}
+
+.calendar .calendar-day.calendar-today.calendar-day-with-events {
+    background-image: url("calendar-today.svg") !important;
+}
+
+/* Events, World Clocks & Weather cards */
+.events-button,
+.world-clocks-button,
+.weather-button {
+    background-color: #181314 !important;
+    color: #EEE7E4 !important;
+    border: 1px solid #332A2C !important;
+    border-radius: 12px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 240, 232, 0.11) !important;
+}
+
+.events-button:hover,
+.world-clocks-button:hover,
+.weather-button:hover {
+    background-color: #231D1E !important;
+    border-color: #736468 !important;
+}
+
+.events-button .events-box .events-title,
+.events-button .events-box .events-list .event-box .event-time,
+.events-button .events-box .events-list .event-placeholder,
+.world-clocks-button .world-clocks-header,
+.world-clocks-button .world-clocks-grid .world-clocks-timezone,
+.weather-button .weather-box .weather-header-box .weather-header,
+.weather-button .weather-box .weather-grid .weather-forecast-time {
+    color: #9E9390 !important;
+}
+
+.world-clocks-button .world-clocks-header.no-world-clocks,
+.events-button .events-box .events-list .event-box .event-summary,
+.world-clocks-button .world-clocks-grid .world-clocks-time,
+.weather-button .weather-box .weather-grid .weather-forecast-temp {
+    color: #EEE7E4 !important;
+    font-family: "Geist Mono", monospace;
+}
+
+/* Toggle Switch (Do Not Disturb): per-variant SVGs replace Yaru orange */
+.toggle-switch {
+    height: 26px;
+    width: 46px;
+    background-size: contain;
+    background-image: url("toggle-off.svg") !important;
+}
+
+.toggle-switch:checked {
+    background-image: url("toggle-on.svg") !important;
+}
+
+/* Message List, Notifications & Media Player */
 .message-list {
     border: none !important;
 }
@@ -386,18 +685,22 @@ stage {
     spacing: 8px;
 }
 
+.message-list-placeholder {
+    color: #9E9390;
+}
+
 .message {
     background-color: #181314 !important;
     border: 1px solid #332A2C !important;
     border-radius: 12px !important;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 240, 232, 0.11) !important;
     padding: 4px !important;
     margin: 4px 0 !important;
 }
 
 .message:hover {
     background-color: #231D1E !important;
-    border-color: rgba(238, 231, 228, 0.09) !important;
+    border-color: #736468 !important;
 }
 
 .message .message-header {
@@ -405,18 +708,28 @@ stage {
     padding: 2px 4px !important;
 }
 
-.message .message-header .message-source-title {
+.message .message-header .message-source-title,
+.message .message-header .event-time {
     font-family: "Geist Mono", monospace !important;
     font-size: 10.5px !important;
     font-weight: 500 !important;
     color: #9E9390 !important;
 }
 
-.message .message-header .event-time {
-    font-family: "Geist Mono", monospace !important;
-    font-size: 10.5px !important;
-    font-weight: 500 !important;
-    color: #9E9390 !important;
+.message .message-header .message-expand-button,
+.message .message-header .message-close-button {
+    background-color: #231D1E !important;
+    color: #C3B8B5 !important;
+    border: 1px solid #332A2C;
+    border-radius: 9999px;
+    padding: 4px;
+}
+
+.message .message-header .message-expand-button:hover,
+.message .message-header .message-close-button:hover {
+    background-color: #262021 !important;
+    color: #EEE7E4 !important;
+    border-color: #736468;
 }
 
 .message .message-box .message-content .message-title {
@@ -430,15 +743,41 @@ stage {
 .message .message-box .message-content StLabel {
     font-family: "Geist", sans-serif !important;
     font-size: 13px !important;
-    font-weight: 500 !important;
+    font-weight: 400 !important;
     color: #C3B8B5 !important;
+}
+
+.media-message-cover-icon {
+    border-radius: 8px;
+    background-color: #231D1E;
+    color: #C3B8B5;
+}
+
+.message-media-control {
+    color: #C3B8B5;
+    border-radius: 9999px;
+    padding: 8px;
+}
+
+.message-media-control:hover {
+    background-color: rgba(238, 231, 228, 0.05);
+    color: #EEE7E4;
+}
+
+.message-media-control:active {
+    background-color: rgba(238, 231, 228, 0.09);
+    color: #E09AAE;
+}
+
+.message-media-control:insensitive {
+    color: rgba(158, 147, 144, 0.55);
 }
 
 .message-list-controls {
     color: #EEE7E4 !important;
     font-family: "Geist", sans-serif !important;
     font-size: 13px !important;
-    font-weight: 600 !important;
+    font-weight: 500 !important;
 }
 
 .message-list-controls .button {
@@ -449,7 +788,7 @@ stage {
     padding: 4px 12px !important;
     font-family: "Geist", sans-serif !important;
     font-size: 13px !important;
-    font-weight: 600 !important;
+    font-weight: 500 !important;
 }
 
 .message-list-controls .button:hover {
@@ -459,7 +798,7 @@ stage {
 }
 
 /* ==============================================================================
- * 3. DASH-TO-DOCK (Left Dock) - a slab: uniform hairline, cut corner
+ * 3. DASH-TO-DOCK (All 4 screen edges) - glass slab, uniform hairline
  * ============================================================================== */
 #dashtodockContainer {
     background-color: transparent;
@@ -470,25 +809,16 @@ stage {
     margin: 0;
 }
 
-/* Yaru and the extension both style `#dashtodockContainer.left[.fixed][.shrink] #dash
-   .dash-background` with more specificity than this rule, and they set margin 4px.
-   !important on every property is what makes the float margin and the glass stick.
-   The extension reserves the margin in the work area, so windows keep a real gap.
-   Left and right margins MUST be equal: the icons are laid out centred in the whole
-   dash box while this background shrinks by its margins, so unequal margins shift
-   the slab relative to the icons (12/8 left them 2px left of centre).
-   The slab is as wide as the show-apps icon plus its own padding, and its ends sit
-   7px of item padding away from the first and last icon: padding 0 8px gives the
-   same gap from slab edge to icon on all four sides (11px at 48px icons, checked
-   by tools/shell_qa.py). With 16px 0 the icons touched the long edges (3px) while
-   the ends had 27px. */
-#dashtodockContainer.left #dash .dash-background {
+/* Equal left/right margins on .left keep icons centred on the slab; padding 0 sp-2
+   matches the 11px gap on all four sides at 48px icons. */
+#dashtodockContainer.left #dash .dash-background,
+#dashtodockContainer.right #dash .dash-background {
     background-color: transparent !important;
     background-gradient-direction: vertical !important;
     background-gradient-start: rgba(30, 25, 26, 0.961) !important;
     background-gradient-end: #181314 !important;
     border: 1px solid #332A2C !important;
-    box-shadow: none !important;
+    box-shadow: inset 0 1px 0 rgba(255, 240, 232, 0.11) !important;
     border-radius: 30px !important;
     margin-top: 0 !important;
     margin-bottom: 0 !important;
@@ -497,7 +827,26 @@ stage {
     padding: 0 8px !important;
 }
 
-#dashtodockContainer.left.extended #dash .dash-background {
+#dashtodockContainer.bottom #dash .dash-background,
+#dashtodockContainer.top #dash .dash-background {
+    background-color: transparent !important;
+    background-gradient-direction: vertical !important;
+    background-gradient-start: rgba(30, 25, 26, 0.961) !important;
+    background-gradient-end: #181314 !important;
+    border: 1px solid #332A2C !important;
+    box-shadow: inset 0 1px 0 rgba(255, 240, 232, 0.11) !important;
+    border-radius: 30px !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    margin-top: 16px !important;
+    margin-bottom: 16px !important;
+    padding: 8px 0 !important;
+}
+
+#dashtodockContainer.left.extended #dash .dash-background,
+#dashtodockContainer.right.extended #dash .dash-background,
+#dashtodockContainer.bottom.extended #dash .dash-background,
+#dashtodockContainer.top.extended #dash .dash-background {
     border-radius: 30px !important;
 }
 
@@ -535,11 +884,34 @@ stage {
 
 #dashtodockContainer .dash-item-container .app-well-app:hover .overview-icon,
 #dashtodockContainer .dash-item-container .show-apps:hover .overview-icon,
+#dashtodockContainer .dash-item-container .overview-tile:hover .overview-icon,
 #dashtodockContainer .dash-item-container .overview-tile:hover {
     background-color: rgba(238, 231, 228, 0.05) !important;
     border: none !important;
     border-radius: 22px !important;
     box-shadow: none !important;
+}
+
+#dashtodockContainer .dash-item-container .app-well-app:active .overview-icon,
+#dashtodockContainer .dash-item-container .show-apps:active .overview-icon {
+    background-color: rgba(238, 231, 228, 0.09) !important;
+}
+
+/* Override Ubuntu Dock's high-specificity #ef8661 orange keyboard focus ring */
+#dashtodockContainer.left .dash-item-container .overview-tile:focus .overview-icon,
+#dashtodockContainer.right .dash-item-container .overview-tile:focus .overview-icon,
+#dashtodockContainer.bottom .dash-item-container .overview-tile:focus .overview-icon,
+#dashtodockContainer.top .dash-item-container .overview-tile:focus .overview-icon,
+#dashtodockContainer.left .dash-item-container .app-well-app:focus .overview-icon,
+#dashtodockContainer.right .dash-item-container .app-well-app:focus .overview-icon,
+#dashtodockContainer.bottom .dash-item-container .app-well-app:focus .overview-icon,
+#dashtodockContainer.top .dash-item-container .app-well-app:focus .overview-icon,
+#dashtodockContainer.left .dash-item-container .show-apps:focus .overview-icon,
+#dashtodockContainer.right .dash-item-container .show-apps:focus .overview-icon,
+#dashtodockContainer.bottom .dash-item-container .show-apps:focus .overview-icon,
+#dashtodockContainer.top .dash-item-container .show-apps:focus .overview-icon {
+    background-color: rgba(238, 231, 228, 0.05) !important;
+    box-shadow: inset 0 0 0 2px #C9AE86 !important;
 }
 
 /* The show-apps glyph is symbolic and Yaru paints it near-white, which vanished on
@@ -554,11 +926,8 @@ stage {
     margin: 4px 6px !important;
 }
 
-/* Running app. Yaru colours `#dash .dash-item-container .app-grid-running-dot`
-   orange (#d34615, higher specificity), so !important is required here.
-   With running-indicator-style DASHES (set by the preset) ubuntu-dock draws the
-   indicator on the dock's inner edge from this dot's background-color: fg-2 for
-   running apps, gold for the focused one. With style DEFAULT it is this 4px dot. */
+/* Running app dots: DEFAULT indicator style (set by preset) draws 4px dots,
+   fg-2 for running apps and champagne gold for the focused one. */
 #dashtodockContainer .app-grid-running-dot,
 #dashtodockContainer .app-well-app-running-dot {
     background-color: #9E9390 !important;
@@ -573,7 +942,7 @@ stage {
     background-color: #C9AE86 !important;
 }
 
-/* App Notification Counter & Badges */
+/* App Notification Counter, Window Preview Menu & Badges */
 #dashtodockContainer .notification-badge,
 #dashtodockContainer.left .notification-badge,
 #dashtodockContainer.bottom .notification-badge,
@@ -606,8 +975,17 @@ stage {
     text-align: center !important;
 }
 
+.dashtodock-app-well-preview-menu-item {
+    border-radius: 12px;
+    color: #EEE7E4;
+}
+
+.dashtodock-app-well-preview-menu-item:hover {
+    background-color: rgba(238, 231, 228, 0.05);
+}
+
 /* ==============================================================================
- * 4. APP GRID & FOLDER ICONS
+ * 4. APP GRID, WORKSPACES & FOLDER ICONS
  * ============================================================================== */
 .icon-grid {
     row-spacing: 16px;
@@ -627,10 +1005,10 @@ stage {
 .app-folder-dialog .overview-tile,
 .app-folder-dialog .app-well-app {
     background-color: transparent !important;
-    border: none !important;
+    border: 1px solid transparent !important;
     box-shadow: none !important;
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 500;
     border-radius: 16px !important;
     padding: 8px 10px;
     min-width: 120px;
@@ -656,9 +1034,7 @@ stage {
     spacing: 6px;
 }
 
-/* App Name Label Styling. These sit on the overview's dimmed wallpaper, which is
-   mid-grey on Merlot Day, so they use overview-fg (light there, with a shadow);
-   inside a folder dialog they sit on the slab and use fg-0 again. */
+/* App Name Label Styling */
 .overview-icon StLabel,
 .overview-tile StLabel,
 .grid-search-result StLabel,
@@ -666,7 +1042,7 @@ stage {
 .app-folder StLabel {
     font-family: "Geist", sans-serif;
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 500;
     color: #EEE7E4;
     text-shadow: none;
     text-align: center;
@@ -681,8 +1057,6 @@ stage {
     text-shadow: none;
 }
 
-/* Folder names sit on the glass tile, not on the bare wallpaper (the id selector is
-   there to outrank `#appDisplay StLabel` above). */
 #appDisplay .app-folder StLabel,
 .app-folder StLabel {
     color: #EEE7E4;
@@ -702,22 +1076,15 @@ stage {
     box-shadow: none !important;
 }
 
-#appDisplay .overview-tile:focus,
-#appDisplay .app-well-app:focus,
-.overview-tile:focus {
-    border: 1px solid #C9AE86 !important;
-}
-
 #appDisplay .overview-tile:active,
 #appDisplay .app-well-app:active,
 .overview-tile:active {
     background-color: rgba(238, 231, 228, 0.09) !important;
-    border: 1px solid #332A2C !important;
+    border: 1px solid #736468 !important;
     border-radius: 16px !important;
 }
 
-/* Folders: light glass, all four corners round. St has no backdrop blur, so the
-   fill is a translucent tint and the wallpaper shows straight through. */
+/* Folders: light glass, all four corners round. */
 .app-folder {
     background-color: rgba(176, 84, 108, 0.34) !important;
     border: 1px solid rgba(238, 231, 228, 0.24) !important;
@@ -752,6 +1119,56 @@ stage {
     border-radius: 8px;
 }
 
+.app-folder-dialog .icon-button {
+    background-color: #231D1E;
+    color: #EEE7E4;
+    border: 1px solid #332A2C;
+    border-radius: 9999px;
+}
+
+.app-folder-dialog .icon-button:hover {
+    background-color: #262021;
+    border-color: #736468;
+}
+
+/* App-grid pagination indicators & arrows */
+.page-indicators .page-indicator .page-indicator-icon {
+    background-color: #EEE7E4;
+}
+
+.page-navigation-arrow {
+    background-color: rgba(22, 17, 18, 0.74);
+    color: #EEE7E4;
+    border: 1px solid #332A2C;
+    border-radius: 9999px;
+}
+
+.page-navigation-arrow:hover {
+    background-color: #231D1E;
+    border-color: #736468;
+}
+
+/* Overview Window Close & Workspace Thumbnails */
+.window-close {
+    background-color: rgba(22, 17, 18, 0.96);
+    color: #EEE7E4;
+    border: 1px solid #332A2C;
+    border-radius: 9999px;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+}
+
+.window-close:hover {
+    background-color: #8E2A44;
+    color: #FFF3F1;
+    border-color: #A8354F;
+}
+
+.workspace-thumbnails .workspace-thumbnail {
+    background-color: #181314;
+    border: 1px solid #332A2C;
+    border-radius: 8px;
+}
+
 /* Search Entry */
 .search-entry {
     background-color: rgba(176, 84, 108, 0.34) !important;
@@ -761,18 +1178,13 @@ stage {
     border-radius: 9999px !important;
     padding: 8px 18px;
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 500;
     box-shadow: none !important;
 }
 
 .search-entry StLabel.hint-text,
 .search-entry .search-entry-icon {
     color: #EEE7E4;
-}
-
-.search-entry:focus {
-    border-color: #C9AE86;
-    box-shadow: 0 0 6px rgba(201, 174, 134, 0.14);
 }
 
 /* Modal Dialogs: slab */
@@ -812,7 +1224,7 @@ stage {
     padding: 4px 12px;
     font-family: "Geist", sans-serif;
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 500;
 }
 
 /* ---- OSD: volume / brightness slab ---- */
@@ -827,28 +1239,29 @@ stage {
     padding: 12px 24px;
     font-family: "Geist", sans-serif;
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 500;
 }
 
 .osd-window .level {
     -barlevel-height: 6px;
-    -barlevel-background-color: #2F2829;
+    -barlevel-background-color: #0D0A0B;
     -barlevel-border-width: 0;
-    -barlevel-active-background-color: #8E2A44;
+    -barlevel-active-background-color: #C84B69;
     -barlevel-active-border-width: 0;
     -barlevel-overdrive-color: #EC7D86;
     -barlevel-overdrive-separator-width: 2px;
 }
 
-/* Monitor identifiers use the accent fill; keep their slab edge and typography. */
+/* Monitor identifiers use the accent fill; keep 42px readability and slab edge. */
 .osd-monitor-label {
     background-color: #8E2A44;
     color: #FFF3F1;
     border: 1px solid #332A2C;
     border-radius: 6px 22px 22px 22px;
     font-family: "Geist", sans-serif;
-    font-size: 13px;
+    font-size: 42px;
     font-weight: 600;
+    padding: 16px;
 }
 
 /* ---- Alt-Tab: slab list, the current item gets a thin gold full outline ---- */
@@ -871,12 +1284,6 @@ stage {
 }
 
 .switcher-list .item-box:hover {
-    background-color: rgba(238, 231, 228, 0.05);
-}
-
-.switcher-list .item-box:focus {
-    border-color: #C9AE86;
-    box-shadow: none !important;
     background-color: rgba(238, 231, 228, 0.05);
 }
 
@@ -964,8 +1371,6 @@ stage {
 
 .popup-menu-boxpointer,
 .candidate-popup-boxpointer {
-    /* Also the distance a popup keeps from the screen edge: at 0 Quick Settings sat
-       flush against the right edge with its corners cut off. */
     -arrow-rise: 8px;
 }
 
@@ -993,7 +1398,6 @@ stage {
     color: #EEE7E4;
 }
 
-.candidate-box:selected,
 .candidate-box:hover {
     background-color: #32171E;
     color: #EEE7E4;
@@ -1008,6 +1412,12 @@ stage {
 .popup-menu-item:checked {
     background-color: #32171E;
     color: #E09AAE;
+}
+
+.popup-menu-item:checked:hover,
+.popup-menu-item:checked:focus {
+    background-color: #8E2A44;
+    color: #FFF3F1;
 }
 
 .popup-menu-item:insensitive {
@@ -1042,12 +1452,12 @@ stage {
     border: 1px solid #332A2C !important;
     border-radius: 6px 22px 22px 22px !important;
     box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42) !important;
-    padding: 4px 0 0 0 !important;
+    padding: 8px 0 !important;
     margin: 8px !important;
 }
 
 .notification-banner:hover {
-    border-color: rgba(238, 231, 228, 0.09) !important;
+    border-color: #736468 !important;
 }
 
 .notification-buttons-bin {
@@ -1060,7 +1470,7 @@ stage {
     color: #C3B8B5;
     font-family: "Geist", sans-serif;
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 500;
     padding: 12px;
     margin: 0;
     border-radius: 0;
@@ -1078,18 +1488,19 @@ stage {
     border-radius: 0 0 22px 0;
 }
 
-.notification-button:hover {
+.notification-button:first-child:last-child {
+    border-radius: 0 0 22px 22px;
+}
+
+.notification-button:hover,
+.notification-button:focus:hover,
+.notification-button:active:focus {
     background-color: rgba(238, 231, 228, 0.05);
     color: #EEE7E4;
 }
 
 .notification-button:first-child:hover {
     color: #E09AAE;
-}
-
-.notification-button:focus {
-    background-color: rgba(238, 231, 228, 0.05);
-    box-shadow: none !important;
 }
 
 .notification-button:active {
@@ -1116,7 +1527,11 @@ stage {
 }
 
 .end-session-dialog .end-session-dialog-battery-warning,
-.end-session-dialog .dialog-list-title {
+.end-session-dialog .dialog-list-title,
+.polkit-dialog-user-layout .polkit-dialog-user-root-label,
+.conflicting-session-dialog-desc-warning,
+StEntry StIcon.capslock-warning,
+.caps-lock-warning-label {
     color: #E2B06A;
 }
 
@@ -1140,7 +1555,7 @@ stage {
     color: #C3B8B5;
     font-family: "Geist", sans-serif;
     font-size: 13px;
-    font-weight: 600 !important;
+    font-weight: 500 !important;
     padding: 12px 16px;
     margin: 0;
     border-radius: 0;
@@ -1158,7 +1573,17 @@ stage {
     border-radius: 0 0 22px 0;
 }
 
-.modal-dialog .modal-dialog-linked-button:hover {
+.modal-dialog .modal-dialog-linked-button:first-child:last-child {
+    border-radius: 0 0 22px 22px;
+}
+
+.modal-dialog .modal-dialog-linked-button.destructive-action {
+    color: #EC7D86;
+}
+
+.modal-dialog .modal-dialog-linked-button:hover,
+.modal-dialog .modal-dialog-linked-button:focus:hover,
+.modal-dialog .modal-dialog-linked-button:active:focus {
     background-color: rgba(238, 231, 228, 0.05);
     color: #EEE7E4;
 }
@@ -1167,9 +1592,8 @@ stage {
     color: #E09AAE;
 }
 
-.modal-dialog .modal-dialog-linked-button:focus {
-    background-color: rgba(238, 231, 228, 0.05);
-    box-shadow: none !important;
+.modal-dialog .modal-dialog-linked-button.destructive-action:hover {
+    color: #EC7D86;
 }
 
 .modal-dialog .modal-dialog-linked-button:active {
@@ -1180,8 +1604,9 @@ stage {
 .prompt-dialog-password-entry {
     background-color: #1C1718;
     color: #EEE7E4;
-    border: 1px solid #332A2C;
+    border: 1px solid #736468;
     border-radius: 8px;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.44);
 }
 
 .prompt-dialog-error-label {
@@ -1189,7 +1614,8 @@ stage {
 }
 
 .prompt-dialog-info-label,
-.prompt-dialog-null-label {
+.prompt-dialog-null-label,
+.run-dialog .run-dialog-description {
     color: #C3B8B5;
 }
 
@@ -1207,6 +1633,11 @@ stage {
     margin: 0 12px;
 }
 
+.search-section-separator {
+    background-color: #332A2C;
+    height: 1px;
+}
+
 .list-search-result,
 .search-provider-icon {
     background-color: transparent;
@@ -1218,13 +1649,6 @@ stage {
 .list-search-result:hover,
 .search-provider-icon:hover {
     background-color: rgba(238, 231, 228, 0.05);
-}
-
-.list-search-result:focus,
-.search-provider-icon:focus {
-    background-color: rgba(238, 231, 228, 0.05);
-    border-color: #C9AE86;
-    box-shadow: none !important;
 }
 
 .list-search-result:selected,
@@ -1249,7 +1673,7 @@ stage {
     color: #EEE7E4;
 }
 
-/* ---- Scrollbars ---- */
+/* ---- Scrollbars: >= 3.0:1 resting visibility ---- */
 StScrollBar StBin#trough {
     background-color: transparent;
     border-radius: 9999px;
@@ -1257,30 +1681,34 @@ StScrollBar StBin#trough {
 
 StScrollBar StButton#vhandle,
 StScrollBar StButton#hhandle {
-    background-color: rgba(158, 147, 144, 0.45);
+    background-color: rgba(158, 147, 144, 0.7);
     border: 3px solid transparent;
     border-radius: 9999px;
 }
 
 StScrollBar StButton#vhandle:hover,
 StScrollBar StButton#hhandle:hover {
-    background-color: rgba(158, 147, 144, 0.75);
+    background-color: rgba(195, 184, 181, 0.85);
 }
 
 StScrollBar StButton#vhandle:active,
 StScrollBar StButton#hhandle:active {
-    background-color: rgba(195, 184, 181, 0.8);
+    background-color: #EEE7E4;
 }
 
-/* ---- Check boxes: no recolourable SVG, so a flat square with a light core ---- */
+/* ---- Check boxes: crisp >= 3.0:1 resting border ---- */
 .check-box StBin {
     background-image: none;
     background-color: #1C1718;
-    border: 1px solid #332A2C;
+    border: 1px solid #736468;
     border-radius: 4px;
     width: 18px;
     height: 18px;
     margin: 3px;
+}
+
+.check-box:hover StBin {
+    border-color: #C3B8B5;
 }
 
 .check-box:focus StBin {
@@ -1300,7 +1728,7 @@ StScrollBar StButton#hhandle:active {
     border-color: #C9AE86;
 }
 
-/* ---- Screenshot UI ---- */
+/* ---- Screenshot UI (complete coverage, zero Yaru orange leaks) ---- */
 .screenshot-ui-panel {
     background-gradient-direction: vertical;
     background-gradient-start: rgba(30, 25, 26, 0.961);
@@ -1322,12 +1750,7 @@ StScrollBar StButton#hhandle:active {
 .screenshot-ui-type-button:hover,
 .screenshot-ui-show-pointer-button:hover {
     background-color: #262021;
-}
-
-.screenshot-ui-type-button:focus,
-.screenshot-ui-show-pointer-button:focus {
-    border-color: #C9AE86;
-    box-shadow: none !important;
+    border-color: #736468;
 }
 
 .screenshot-ui-type-button:checked,
@@ -1342,13 +1765,23 @@ StScrollBar StButton#hhandle:active {
     border: 1px solid #332A2C;
 }
 
+.screenshot-ui-shot-cast-button {
+    color: #C3B8B5;
+    background-color: transparent;
+}
+
+.screenshot-ui-shot-cast-button:hover {
+    background-color: rgba(238, 231, 228, 0.05);
+    color: #EEE7E4;
+}
+
 .screenshot-ui-shot-cast-button:checked {
     background-color: #8E2A44;
     color: #FFF3F1;
 }
 
 .screenshot-ui-capture-button {
-    border: 4px #EEE7E4;
+    border: 4px solid #EEE7E4;
 }
 
 .screenshot-ui-capture-button .screenshot-ui-capture-button-circle {
@@ -1360,7 +1793,9 @@ StScrollBar StButton#hhandle:active {
     background-color: #E09AAE;
 }
 
-.screenshot-ui-capture-button:cast .screenshot-ui-capture-button-circle {
+.screenshot-ui-capture-button:cast .screenshot-ui-capture-button-circle,
+.screenshot-ui-capture-button:cast:hover .screenshot-ui-capture-button-circle,
+.screenshot-ui-capture-button:cast:active .screenshot-ui-capture-button-circle {
     background-color: #EC7D86;
 }
 
@@ -1370,7 +1805,21 @@ StScrollBar StButton#hhandle:active {
     border: 1px solid #332A2C;
 }
 
-/* ---- Quick Settings bento: matte cards inside the 2-column slab ---- */
+.screenshot-ui-close-button:hover {
+    background-color: #8E2A44;
+    color: #FFF3F1;
+    border-color: #A8354F;
+}
+
+.screenshot-ui-window-selector {
+    background-color: rgba(14, 11, 12, 0.75);
+}
+
+.screenshot-ui-window-selector-window:hover .screenshot-ui-window-selector-window-border {
+    border-color: #C9AE86;
+}
+
+/* ---- Quick Settings bento: matte recessed cards inside the 2-column slab ---- */
 .quick-toggle .quick-toggle-icon {
     background-color: rgba(238, 231, 228, 0.05);
     border-radius: 8px;
@@ -1384,45 +1833,78 @@ StScrollBar StButton#hhandle:active {
 
 .quick-slider {
     background-color: #181314;
-    border: 1px solid #332A2C;
-    border-radius: 16px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.44);
     padding: 4px 8px;
 }
 
-.quick-slider .slider-bin:focus {
-    background-color: transparent;
-    box-shadow: none !important;
-    border: 1px solid #C9AE86;
+.quick-slider .icon-button {
+    background-color: #231D1E !important;
+    color: #EEE7E4 !important;
+    border: 1px solid #332A2C;
+    border-radius: 9999px;
+}
+
+.quick-slider .icon-button:hover {
+    background-color: #262021 !important;
+    border-color: #736468;
 }
 
 .quick-settings-system-item {
     background-color: #181314;
-    border: 1px solid #332A2C;
-    border-radius: 16px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.44);
     padding: 8px 12px;
 }
 
 .quick-settings-system-item .power-item {
+    background-color: #231D1E !important;
     font-family: "Geist Mono", monospace;
     font-weight: 500;
-    color: #EEE7E4;
+    color: #EEE7E4 !important;
+    border: 1px solid #332A2C;
+    box-shadow: inset 0 1px 0 rgba(255, 240, 232, 0.11);
     min-height: 40px;
     min-width: 0;
     max-width: 9999px;
     border-radius: 9999px !important;
 }
 
+.quick-settings-system-item .power-item:hover {
+    background-color: #262021 !important;
+    border-color: #736468;
+}
+
 .quick-settings-system-item .icon-button {
+    background-color: #231D1E !important;
+    color: #EEE7E4 !important;
+    border: 1px solid #332A2C;
+    box-shadow: inset 0 1px 0 rgba(255, 240, 232, 0.11);
     min-width: 40px;
     min-height: 40px;
     padding: 0;
     border-radius: 9999px !important;
 }
 
+.quick-settings-system-item .icon-button:hover {
+    background-color: #262021 !important;
+    border-color: #736468;
+}
+
+.quick-settings-system-item .icon-button:active {
+    background-color: #2F2829 !important;
+}
+
 .quick-toggle-menu {
-    background-color: #181314;
-    border: 1px solid #332A2C;
-    border-radius: 16px;
+    background-color: #181314 !important;
+    border: 1px solid #332A2C !important;
+    border-radius: 12px;
+}
+
+.quick-toggle-menu:hover {
+    background-color: #181314 !important;
 }
 
 .quick-toggle-menu .header .title {
@@ -1434,12 +1916,90 @@ StScrollBar StButton#hhandle:active {
     font-family: "Geist Mono", monospace;
 }
 
+/* ---- Looking Glass & On-Screen Keyboard (eliminate cold grey & green/orange) ---- */
+#LookingGlassDialog,
+.lg-dialog {
+    background-color: rgba(22, 17, 18, 0.96);
+    color: #EEE7E4;
+    border: 1px solid #332A2C;
+    border-radius: 6px 22px 22px 22px;
+}
+
+.lg-extension {
+    background-color: #181314;
+    color: #EEE7E4;
+    border: 1px solid #332A2C;
+    border-radius: 12px;
+}
+
+.lg-extension:hover {
+    background-color: #231D1E;
+}
+
+#LookingGlassDialog .notebook-tab,
+#LookingGlassDialog > #Toolbar .lg-toolbar-button {
+    background-color: #231D1E;
+    color: #EEE7E4;
+    border: 1px solid #332A2C;
+    border-radius: 8px;
+}
+
+#LookingGlassDialog .notebook-tab:selected,
+#LookingGlassDialog > #Toolbar .lg-toolbar-button:hover {
+    background-color: #8E2A44;
+    color: #FFF3F1;
+}
+
+#keyboard {
+    background-color: rgba(22, 17, 18, 0.96);
+    border-top: 1px solid #332A2C;
+}
+
+.keyboard-key {
+    background-color: #231D1E;
+    color: #EEE7E4;
+    border: 1px solid #332A2C;
+    border-radius: 8px;
+}
+
+.keyboard-key:hover {
+    background-color: #262021;
+}
+
+.keyboard-key:active,
+.keyboard-key:checked {
+    background-color: #8E2A44;
+    color: #FFF3F1;
+}
+
+.keyboard-key.enter-key {
+    background-color: #8E2A44;
+    color: #FFF3F1;
+    border-color: #A8354F;
+}
+
+.keyboard-key.enter-key:hover {
+    background-color: #A8354F;
+}
+
+.keyboard-key.enter-key:active {
+    background-color: #7A2239;
+}
+
+.keyboard-subkeys {
+    background-color: rgba(22, 17, 18, 0.96);
+    border: 1px solid #332A2C;
+    border-radius: 12px;
+}
+
+.word-suggestions StButton {
+    background-color: #231D1E;
+    color: #EEE7E4;
+    border-radius: 8px;
+}
+
 /* ==============================================================================
  * 6. LOCK SCREEN & LOGIN (future-only compatibility rules)
- * GNOME 46 disables User Themes while locked, so these rules do not theme the
- * installed lock screen or GDM login. They apply only in a custom theme loader
- * with unlock-dialog session support, or if User Themes gains that support.
- * The preset's Blur my Shell lockscreen settings are independent of this CSS.
  * ============================================================================== */
 #lockDialogGroup {
     background-color: #0E0B0C;
@@ -1504,9 +2064,7 @@ StScrollBar StButton#hhandle:active {
     border-radius: 9999px;
 }
 
-.login-dialog .caps-lock-warning-label,
 .login-dialog .login-dialog-message-warning,
-.unlock-dialog .caps-lock-warning-label,
 .unlock-dialog .login-dialog-message-warning {
     color: #E2B06A;
 }
@@ -1524,7 +2082,7 @@ StScrollBar StButton#hhandle:active {
 .unlock-dialog .login-dialog-prompt-entry {
     background-color: #1C1718;
     color: #EEE7E4;
-    border: 1px solid #332A2C;
+    border: 1px solid #736468;
     border-radius: 8px;
     padding: 8px 12px;
     font-family: "Geist", sans-serif;
@@ -1534,7 +2092,7 @@ StScrollBar StButton#hhandle:active {
 .login-dialog-prompt-entry:hover,
 .unlock-dialog .login-dialog-prompt-entry:hover {
     background-color: #1C1718;
-    border-color: rgba(238, 231, 228, 0.09);
+    border-color: #C3B8B5;
 }
 
 .login-dialog-prompt-entry:focus,
@@ -1543,7 +2101,6 @@ StScrollBar StButton#hhandle:active {
     background-color: #1C1718;
     color: #EEE7E4;
     border-color: #C9AE86;
-    box-shadow: 0 0 6px rgba(201, 174, 134, 0.14) !important;
 }
 
 .login-dialog-button.cancel-button,
@@ -1565,27 +2122,12 @@ StScrollBar StButton#hhandle:active {
 .unlock-dialog .button:hover,
 .unlock-dialog .icon-button:hover {
     background-color: #262021;
-}
-
-.login-dialog-button.cancel-button:focus,
-.login-dialog-button.switch-user-button:focus,
-.login-dialog-button.login-dialog-auth-menu-button:focus,
-.login-dialog-button.login-dialog-session-list-button:focus,
-.unlock-dialog .button:focus,
-.unlock-dialog .icon-button:focus {
-    border-color: #C9AE86;
-    box-shadow: none !important;
+    border-color: #736468;
 }
 
 .login-dialog-auth-list-item {
     color: #C3B8B5;
     border-radius: 12px;
-}
-
-.login-dialog-auth-list-item:focus,
-.login-dialog-auth-list-item:selected {
-    background-color: #32171E;
-    color: #E09AAE;
 }
 
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item {
@@ -1598,7 +2140,7 @@ StScrollBar StButton#hhandle:active {
 
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:hover {
     background-color: #231D1E;
-    border-color: rgba(238, 231, 228, 0.09);
+    border-color: #736468;
 }
 
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:selected,
@@ -1606,7 +2148,6 @@ StScrollBar StButton#hhandle:active {
     background-color: #32171E;
     color: #EEE7E4;
     border-color: #C9AE86;
-    box-shadow: none !important;
 }
 
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item .login-dialog-timed-login-indicator {
@@ -1636,11 +2177,7 @@ StScrollBar StButton#hhandle:active {
 }
 
 /* ==============================================================================
- * 7. ACCENT-BLUE LEAKS - every stock rule that hardcodes GNOME blue (#3584e4),
- * with the stock selector list copied verbatim so specificity ties and our later
- * position wins. Focus rings are `!important` in the stock sheet, so ours are too.
- * Blue becomes: burgundy for state, gold for focus rings, current item and links.
- * (Generated once from gnome-shell-dark.css of GNOME 46; edit by hand.)
+ * 7. ACCENT-BLUE / YARU-ORANGE LEAKS - stock/Yaru selector overrides
  * ============================================================================== */
 .icon-button:focus,
 .login-dialog-button.cancel-button:focus,
@@ -1667,14 +2204,10 @@ StScrollBar StButton#hhandle:active {
 .flat.screenshot-ui-show-pointer-button:focus,
 .message .message-header .flat.message-expand-button:focus,
 .message .message-header .flat.message-close-button:focus,
-.calendar .calendar-month-header .pager-button:focus,
 .button.flat:focus {
     box-shadow: inset 0 0 0 2px #C9AE86 !important;
 }
 .keyboard-brightness-level .button:checked,
-.quick-menu-toggle .quick-toggle-arrow:checked,
-.quick-toggle:checked,
-.calendar .calendar-day.calendar-today,
 .icon-button.default,
 .default.login-dialog-button.cancel-button,
 .default.login-dialog-button.switch-user-button,
@@ -1689,9 +2222,15 @@ StScrollBar StButton#hhandle:active {
     background-color: #8E2A44;
     color: #FFF3F1;
 }
+.button.default:hover {
+    background-color: #A8354F;
+    color: #FFF3F1;
+}
+.button.default:active {
+    background-color: #7A2239;
+    color: #FFF3F1;
+}
 .keyboard-brightness-level .button:focus:checked,
-.quick-menu-toggle .quick-toggle-arrow:focus:checked,
-.quick-toggle:focus:checked,
 .calendar .calendar-day.calendar-today:focus,
 .icon-button.default:focus,
 .default.login-dialog-button.cancel-button:focus,
@@ -1704,13 +2243,11 @@ StScrollBar StButton#hhandle:active {
 .message .message-header .default.message-close-button:focus,
 .calendar .calendar-month-header .default.pager-button:focus,
 .button.default:focus {
-    box-shadow: inset 0 0 0 2px #C9AE86 !important;
+    box-shadow: inset 0 0 0 2px #F4E1C1 !important;
     background-color: #8E2A44;
     color: #FFF3F1;
 }
 .keyboard-brightness-level .button:focus:hover:checked,
-.quick-menu-toggle .quick-toggle-arrow:focus:hover:checked,
-.quick-toggle:focus:hover:checked,
 .calendar .calendar-day.calendar-today:focus:hover,
 .icon-button.default:focus:hover,
 .default.login-dialog-button.cancel-button:focus:hover,
@@ -1751,7 +2288,8 @@ StEntry:focus {
 }
 .modal-dialog .modal-dialog-linked-button:focus,
 .notification-button:focus {
-    box-shadow: inset 0 0 0 2px #C9AE86 !important;
+    background-color: rgba(238, 231, 228, 0.05);
+    box-shadow: inset 0 0 0 1px #C9AE86 !important;
 }
 .lg-dialog StEntry:focus {
     box-shadow: inset 0 0 0 2px #C9AE86 !important;
@@ -1762,11 +2300,13 @@ StEntry:focus {
 }
 .screenshot-ui-show-pointer-button:focus,
 .screenshot-ui-type-button:focus {
+    background-color: #231D1E;
     box-shadow: inset 0 0 0 2px #C9AE86 !important;
 }
 .login-dialog-prompt-entry:focus,
 .app-folder-dialog .folder-name-container .folder-name-entry:focus,
 .search-entry:focus {
+    border-color: #C9AE86;
     box-shadow: inset 0 0 0 2px #C9AE86 !important;
 }
 .login-dialog-button.cancel-button:focus,
@@ -1795,7 +2335,12 @@ StEntry:focus {
 .unlock-dialog .login-dialog-prompt-entry:focus {
     box-shadow: inset 0 0 0 2px #C9AE86 !important;
 }
-.shell-link {
+.shell-link,
+.shell-link:hover,
+.shell-link:active,
+.lg-dialog .shell-link,
+.lg-dialog .shell-link:hover,
+.lg-dialog .shell-link:active {
     color: #D4BC95;
 }
 .message-list-controls .dnd-button:focus {
@@ -1813,6 +2358,7 @@ StEntry:focus {
     color: #FFF3F1;
 }
 .switcher-list .item-box:focus {
+    background-color: rgba(238, 231, 228, 0.05);
     box-shadow: inset 0 0 0 2px #C9AE86 !important;
 }
 .switcher-list .item-box:drop {
@@ -1826,18 +2372,15 @@ StEntry:focus {
 .screenshot-ui-window-selector-window:checked .screenshot-ui-window-selector-check {
     background-color: #8E2A44;
 }
-.quick-menu-toggle .quick-toggle-arrow:checked {
-    border-color: #A8354F;
-}
 .quick-slider .slider-bin:focus {
+    background-color: transparent;
+    border: 1px solid #C9AE86;
     box-shadow: inset 0 0 0 2px #C9AE86 !important;
-}
-.quick-toggle-menu .header .icon.active {
-    background-color: #8E2A44;
-    color: #FFF3F1;
 }
 .list-search-result:focus,
 .search-provider-icon:focus {
+    background-color: rgba(238, 231, 228, 0.05);
+    border-color: #C9AE86;
     box-shadow: inset 0 0 0 2px #C9AE86 !important;
 }
 .list-search-result:drop,
@@ -1852,6 +2395,7 @@ StEntry:focus {
 }
 .overview-tile:focus,
 .grid-search-result:focus {
+    border: 1px solid #C9AE86 !important;
     box-shadow: inset 0 0 0 2px #C9AE86 !important;
 }
 .overview-tile:drop,
@@ -1878,7 +2422,12 @@ StEntry:focus {
 .workspace-thumbnail-indicator {
     border: 3px solid #C9AE86;
 }
+.ripple-pointer-location {
+    background-color: rgba(201, 174, 134, 0.3);
+    border: 2px solid #C9AE86;
+}
 .pie-timer {
+    -pie-background-color: rgba(142, 42, 68, 0.25);
     -pie-border-color: #C9AE86;
 }
 .magnifier-zoom-region {
@@ -1889,8 +2438,9 @@ StEntry:focus {
     border: 1px solid #C9AE86;
 }
 .tile-preview {
-    background-color: rgba(142, 42, 68, 0.5);
-    border: 1px solid #C9AE86;
+    background-color: rgba(142, 42, 68, 0.4);
+    border: 2px solid #C9AE86;
+    border-radius: 12px;
 }
 .keyboard-key:focus {
     box-shadow: inset 0 0 0 2px #C9AE86 !important;
@@ -1898,6 +2448,7 @@ StEntry:focus {
 .keyboard-key.default-key:latched {
     background-color: #8E2A44;
     color: #FFF3F1;
+    border-color: #A8354F;
 }
 .keyboard-subkeys .keyboard-key:focus {
     box-shadow: inset 0 0 0 2px #C9AE86 !important;
@@ -1905,14 +2456,12 @@ StEntry:focus {
 .emoji-panel .keyboard-key:latched {
     background-color: #8E2A44;
     color: #FFF3F1;
+    border-color: #A8354F;
 }
 .word-suggestions StButton:focus {
     box-shadow: inset 0 0 0 2px #C9AE86 !important;
 }
-.lg-dialog .shell-link {
-    color: #D4BC95;
-}
-/* Future-only lock/login accent rules; see the session-mode note in section 6. */
+/* Future-only lock/login accent rules */
 .login-dialog-not-listed-button:focus {
     box-shadow: inset 0 0 0 2px #C9AE86 !important;
 }
@@ -1937,18 +2486,13 @@ StEntry:focus {
 }
 
 /* ==============================================================================
- * 8. OVERVIEW WORKSPACE - stock draws the wallpaper in a 30px rounded box with a
- * dark drop shadow (the large rectangle behind the thumbnails, and the same box
- * for the neighbouring workspace peeking in at the screen edge).
+ * 8. OVERVIEW WORKSPACE
  * ============================================================================== */
 .workspace-background {
     border-radius: 16px;
     box-shadow: none;
 }
 
-/* The overview backdrop: stock is a flat #222222 (Yaru) that shows wherever the
-   wallpaper is not. The preset has blur-my-shell draw the dimmed wallpaper over it;
-   the translucent fallback keeps the desktop visible when that component is off. */
 #overviewGroup {
     background-color: rgba(14, 11, 12, 0.55);
 }
