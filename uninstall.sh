@@ -56,9 +56,9 @@ restore_asset() {
 # schema dir. Find the dir that defines a schema (user dir first).
 schema_dir() {
     local base=${1%%:*} d
-    gsettings list-schemas 2>/dev/null | grep -qxF "$base" && return 0
-    gsettings list-relocatable-schemas 2>/dev/null | grep -qxF "$base" && return 0
-    for d in "$DATA"/gnome-shell/extensions/*/schemas /usr/share/gnome-shell/extensions/*/schemas; do
+    gsettings list-schemas 2>/dev/null | grep -xF "$base" >/dev/null && return 0
+    gsettings list-relocatable-schemas 2>/dev/null | grep -xF "$base" >/dev/null && return 0
+    for d in "$DATA"/gnome-shell/extensions/*/schemas /usr/local/share/gnome-shell/extensions/*/schemas /usr/share/gnome-shell/extensions/*/schemas; do
         if grep -qsF "id=\"$base\"" "$d"/*.gschema.xml 2>/dev/null; then
             printf '%s\n' "$d"; return 0
         fi
@@ -94,8 +94,8 @@ is_ours() {
 if [ -f "$STATE/backup/gsettings.txt" ]; then
     say "Restoring your saved GNOME settings"
     while read -r schema key value; do
-        if gsettings writable "$schema" "$key" >/dev/null 2>&1; then
-            run gsettings set "$schema" "$key" "$value"
+        if gs writable "$schema" "$key" >/dev/null 2>&1; then
+            gs_run set "$schema" "$key" "$value"
         fi
     done < "$STATE/backup/gsettings.txt"
 else
@@ -132,6 +132,15 @@ PY
         run gsettings set org.gnome.shell enabled-extensions "$exts"
     fi
 }
+
+remove_enabled "user-theme@gnome-shell-extensions.gcampax.github.com" "$STATE/user-theme"
+
+if [ -f "$STATE/flatpak" ] && command -v flatpak >/dev/null 2>&1; then
+    while IFS= read -r fs; do
+        [ -n "$fs" ] || continue
+        run flatpak override --user --nofilesystem="$fs"
+    done < "$STATE/flatpak"
+fi
 
 # Focus Keys: take out only the shortcuts and the enable that install.sh added
 # (other tools, e.g. tuf-control, may have added their own entries).

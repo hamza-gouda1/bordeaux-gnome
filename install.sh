@@ -23,6 +23,7 @@ ICONS=0
 CURSOR=0
 TERM_DEFAULT=0
 SHORTCUTS=1
+FLATPAK=0
 FOCUS_UUID=focus-keys@hamza-gouda
 FOCUS_SCHEMA=org.gnome.shell.extensions.focus-keys
 # App shortcuts the Focus Keys extension gets by default (ACCELERATOR=desktop id).
@@ -35,7 +36,8 @@ LIGHT_THEME=Merlot-Day
 usage() {
     cat <<EOF
 usage: $(basename "$0") [--variant NAME] [--wallpaper] [--dry-run]
-       [--no-preset] [--icons] [--cursor] [--terminal-default] [--no-shortcuts] [--static]
+       [--no-preset] [--icons] [--cursor] [--terminal-default] [--no-shortcuts]
+       [--static] [--flatpak]
 
   -v, --variant NAME   bordeaux (default), oxblood-noir, merlot-day: the one shown
                        now. The desktop then follows the Dark Style switch: Merlot
@@ -53,6 +55,7 @@ usage: $(basename "$0") [--variant NAME] [--wallpaper] [--dry-run]
       --no-shortcuts   skip the Focus Keys extension (app shortcuts that bring an
                        open window to the front instead of an "is ready"
                        notification) and its default Control+F9 = Spotify
+      --flatpak        grant user Flatpak apps read-only access to ~/.config/gtk-{3,4}.0
 EOF
 }
 
@@ -68,10 +71,16 @@ while [ $# -gt 0 ]; do
         --terminal-default) TERM_DEFAULT=1; shift ;;
         --no-shortcuts) SHORTCUTS=0; shift ;;
         --static) FOLLOW=0; shift ;;
+        --flatpak) FLATPAK=1; shift ;;
         -h|--help) usage; exit 0 ;;
         *) usage >&2; exit 2 ;;
     esac
 done
+
+if ! command -v python3 >/dev/null 2>&1 || ! python3 -c 'from gi.repository import Gio, GLib' >/dev/null 2>&1; then
+    echo "error: python3 and PyGObject (python3-gi) are required (Ubuntu: sudo apt install python3-gi)" >&2
+    exit 1
+fi
 
 case $VARIANT in
     bordeaux) THEME=Bordeaux; GTK_THEME=Yaru-dark; SCHEME=prefer-dark ;;
@@ -98,7 +107,7 @@ schema_dir() {
     local base=${1%%:*} d
     gsettings list-schemas 2>/dev/null | grep -xF "$base" >/dev/null && return 0
     gsettings list-relocatable-schemas 2>/dev/null | grep -xF "$base" >/dev/null && return 0
-    for d in "$DATA"/gnome-shell/extensions/*/schemas /usr/share/gnome-shell/extensions/*/schemas; do
+    for d in "$DATA"/gnome-shell/extensions/*/schemas /usr/local/share/gnome-shell/extensions/*/schemas /usr/share/gnome-shell/extensions/*/schemas; do
         if grep -qsF "id=\"$base\"" "$d"/*.gschema.xml 2>/dev/null; then
             printf '%s\n' "$d"; return 0
         fi
@@ -133,7 +142,6 @@ set_key() {
 BACKUP_KEYS=(
     "org.gnome.desktop.interface gtk-theme"
     "org.gnome.desktop.interface color-scheme"
-    "org.gnome.shell enabled-extensions"
     "org.gnome.shell.extensions.user-theme name"
     "org.gnome.desktop.background picture-uri"
     "org.gnome.desktop.background picture-uri-dark"
@@ -152,8 +160,8 @@ backup() {
     local entry schema key
     for entry in "${BACKUP_KEYS[@]}"; do
         read -r schema key <<<"$entry"
-        if has_key "$schema" "$key"; then
-            printf '%s %s %s\n' "$schema" "$key" "$(gsettings get "$schema" "$key")" >> "$STATE/backup/gsettings.txt"
+        if has_pkey "$schema" "$key"; then
+            printf '%s %s %s\n' "$schema" "$key" "$(gs get "$schema" "$key")" >> "$STATE/backup/gsettings.txt"
         fi
     done
     local v
@@ -243,22 +251,61 @@ preset_backup() {
     fi
 }
 
+preset_merge_python() {
+    python3 - "$@" <<'PY'
+import os
+import sys
+
+from gi.repository import Gio, GLib
+
+schema_id = sys.argv[1].partition(":")[0]
+key_name, cur_text, inc_text = sys.argv[2], sys.argv[3], sys.argv[4]
+dirs = [d for d in os.environ.get("GSETTINGS_SCHEMA_DIR", "").split(":") if d]
+src = Gio.SettingsSchemaSource.get_default()
+for d in reversed(dirs):
+    src = Gio.SettingsSchemaSource.new_from_directory(d, src, False)
+schema = src.lookup(schema_id, True)
+vtype = schema.get_key(key_name).get_value_type()
+cur_v = GLib.Variant.parse(vtype, cur_text, None, None)
+inc_v = GLib.Variant.parse(vtype, inc_text, None, None)
+items = {}
+for src_v in (cur_v, inc_v):
+    for i in range(src_v.n_children()):
+        entry = src_v.get_child_value(i)
+        items[entry.get_child_value(0).get_string()] = entry.get_child_value(1)
+if not items:
+    print(cur_text)
+    sys.exit(0)
+entry_type = (cur_v.get_child_value(0) if cur_v.n_children() else inc_v.get_child_value(0)).get_type()
+merged = GLib.Variant.new_array(
+    entry_type,
+    [GLib.Variant.new_dict_entry(GLib.Variant.new_string(k), v) for k, v in items.items()],
+)
+print("SAME" if cur_v.equal(merged) else merged.print_(True))
+PY
+}
+
 preset_set() {
-    local val=$3 cur
+    local val=$3 cur d merged
     if has_pkey "$1" "$2"; then
         if [ "${val#merge:}" != "$val" ]; then
-            # Add our entries to the dict the user already has (keeps theirs).
             val=${val#merge:}
             cur=$(gs get "$1" "$2")
-            case $cur in
-                *pipeline_bordeaux_*) preset_backup "$1" "$2"; return ;;
-                "@"*" {}") cur= ;;
-                *) cur=${cur%\}}", " ;;
-            esac
-            val="${cur:+$cur}${val#\{}"
-            [ -n "$cur" ] || val="{${val}"
+            d=$(schema_dir "$1")
+            if [ -n "$d" ]; then
+                merged=$(GSETTINGS_SCHEMA_DIR="$d${GSETTINGS_SCHEMA_DIR:+:$GSETTINGS_SCHEMA_DIR}" \
+                    preset_merge_python "$1" "$2" "$cur" "$val")
+            else
+                merged=$(preset_merge_python "$1" "$2" "$cur" "$val")
+            fi
+            preset_backup "$1" "$2"
+            if [ "$merged" = SAME ]; then
+                return
+            fi
+            val=$merged
+        else
+            preset_backup "$1" "$2"
         fi
-        preset_backup "$1" "$2"
         gs_run set "$1" "$2" "$val"
     else
         warn "skipping $1 $2 (schema not installed)"
@@ -387,6 +434,20 @@ print("\n".join(lines))
 PY
 }
 
+copy_ext() {
+    run python3 - "$1" "$2" <<'PY'
+import shutil
+import sys
+
+shutil.copytree(
+    sys.argv[1],
+    sys.argv[2],
+    dirs_exist_ok=True,
+    ignore=shutil.ignore_patterns(".*", "README.md", "gschemas.compiled"),
+)
+PY
+}
+
 install_focus_keys() {
     local src="$ROOT/extensions/$FOCUS_UUID" dest="$DATA/gnome-shell/extensions/$FOCUS_UUID"
     local cur merged new verb entry why
@@ -394,7 +455,7 @@ install_focus_keys() {
     snapshot_asset "extension-$FOCUS_UUID" "$dest"
     run rm -rf "$dest"
     run mkdir -p "$dest"
-    run cp -r "$src/." "$dest/"
+    copy_ext "$src" "$dest"
     if command -v glib-compile-schemas >/dev/null 2>&1; then
         run glib-compile-schemas "$dest/schemas"
     else
@@ -458,7 +519,7 @@ install_aura() {
     snapshot_asset "extension-$AURA_UUID" "$dest"
     run rm -rf "$dest"
     run mkdir -p "$dest"
-    run cp -r "$src/." "$dest/"
+    copy_ext "$src" "$dest"
     if command -v glib-compile-schemas >/dev/null 2>&1; then
         run glib-compile-schemas "$dest/schemas"
     else
@@ -513,12 +574,26 @@ set_key org.gnome.desktop.interface gtk-theme "$GTK_THEME"
 set_key org.gnome.desktop.interface color-scheme "$SCHEME"
 
 say "Setting the GNOME Shell theme"
+had_user_theme=0
+if has_key org.gnome.shell enabled-extensions; then
+    case $(gsettings get org.gnome.shell enabled-extensions) in
+        *"'$USER_THEME_EXT'"*) had_user_theme=1 ;;
+    esac
+fi
 if command -v gnome-extensions >/dev/null 2>&1 && gnome-extensions info "$USER_THEME_EXT" >/dev/null 2>&1; then
     run gnome-extensions enable "$USER_THEME_EXT"
+    if [ "$DRY" = 0 ] && [ "$had_user_theme" = 0 ]; then
+        mkdir -p "$STATE/user-theme"
+        : > "$STATE/user-theme/enabled-by-us"
+    fi
 else
     warn "the User Themes extension is not installed; install it (Ubuntu: sudo apt install gnome-shell-extensions), log out and in, then run this again"
 fi
-set_key org.gnome.shell.extensions.user-theme name "$THEME"
+if has_pkey org.gnome.shell.extensions.user-theme name; then
+    gs_run set org.gnome.shell.extensions.user-theme name "$THEME"
+else
+    warn "skipping org.gnome.shell.extensions.user-theme name (schema not installed)"
+fi
 
 if [ "$WALLPAPER" = 1 ]; then
     bg="$DATA/backgrounds/bordeaux-gnome"
@@ -553,11 +628,29 @@ if [ "$PRESET" = 1 ] || [ "$ICONS" = 1 ] || [ "$CURSOR" = 1 ]; then
 fi
 if [ "$PRESET" = 1 ]; then
     apply_terminal "$THEME"
-    # Following: the other style's profile too, so the extension can make it the default.
+    # Following: install all three profiles so Bordeaux Aura can switch cleanly.
     if [ "$FOLLOW" = 1 ]; then
-        for t in "$LIGHT_THEME" "$DARK_THEME"; do
+        for t in Bordeaux Oxblood-Noir Merlot-Day; do
             if [ "$t" != "$THEME" ]; then apply_terminal "$t"; fi
         done
+    fi
+fi
+
+if [ "$FLATPAK" = 1 ]; then
+    if command -v flatpak >/dev/null 2>&1; then
+        fp_show=$(flatpak override --user --show 2>/dev/null || true)
+        for fs in xdg-config/gtk-3.0:ro xdg-config/gtk-4.0:ro; do
+            fs_base=${fs%:ro}
+            if ! grep -Fq "$fs_base" <<<"$fp_show"; then
+                run flatpak override --user --filesystem="$fs"
+                if [ "$DRY" = 0 ]; then
+                    mkdir -p "$STATE"
+                    printf '%s\n' "$fs_base" >> "$STATE/flatpak"
+                fi
+            fi
+        done
+    else
+        warn "flatpak is not installed; skipping --flatpak override"
     fi
 fi
 
@@ -574,8 +667,8 @@ fi
 # exits on its first match, which made an installed Geist look missing.
 if command -v fc-list >/dev/null 2>&1; then
     families=$(fc-list : family 2>/dev/null || true)
-    if ! grep -qE '^Geist(,|$)' <<<"$families"; then
-        warn "the Geist font is not installed; the theme falls back to your system font. Get it from https://vercel.com/font"
+    if ! grep -qE '^Geist(,|$)' <<<"$families" || ! grep -qE '^Geist Mono(,|$)' <<<"$families"; then
+        warn "Geist / Geist Mono fonts are not installed; the theme falls back to your system fonts. Get them from https://vercel.com/font"
     fi
 fi
 

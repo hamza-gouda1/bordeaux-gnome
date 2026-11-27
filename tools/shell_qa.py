@@ -32,7 +32,7 @@ Optional: pipewire + pipewire-pulse + pactl (volume slider; --no-audio skips).
 """
 
 import argparse
-import configparser
+import contextlib
 import json
 import os
 import pathlib
@@ -43,6 +43,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from xml.sax.saxutils import escape as xml_escape
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 QA = ROOT / "tools" / "qa"
@@ -258,7 +259,7 @@ def build_tree(variant, base, args):
         if not src or not (src / "metadata.json").is_file():
             print(f"  warning: {uuid} not found at {src}; skipped")
             continue
-        shutil.copytree(src, exts / uuid)
+        shutil.copytree(src, exts / uuid, ignore=shutil.ignore_patterns(".*", "README.md"))
         if (exts / uuid / "schemas").is_dir():
             subprocess.run(["glib-compile-schemas", str(exts / uuid / "schemas")], check=True)
             schema_dirs.append(exts / uuid / "schemas")
@@ -296,8 +297,8 @@ def build_tree(variant, base, args):
     fc = base / "fonts.conf"
     fc.write_text("<?xml version='1.0'?>\n<!DOCTYPE fontconfig SYSTEM 'fonts.dtd'>\n<fontconfig>\n"
                   "  <include ignore_missing='yes'>/etc/fonts/fonts.conf</include>\n"
-                  + "".join(f"  <dir>{d}</dir>\n" for d in font_dirs())
-                  + f"  <cachedir>{home}/.cache/fontconfig</cachedir>\n</fontconfig>\n")
+                  + "".join(f"  <dir>{xml_escape(str(d))}</dir>\n" for d in font_dirs())
+                  + f"  <cachedir>{xml_escape(str(home))}/.cache/fontconfig</cachedir>\n</fontconfig>\n")
 
     # Audio: a private pipewire with one null sink as the default, so the shell's
     # volume slider and OSD have a device (no session manager, no real hardware).
@@ -373,65 +374,67 @@ def inner(base):
     rt = pathlib.Path(os.environ["XDG_RUNTIME_DIR"])
     out = pathlib.Path(os.environ["BXQA_OUT"])
     procs = []
-    log = open(out / "services.log", "w")
+    with contextlib.ExitStack() as stack:
+        log = stack.enter_context(open(out / "services.log", "w"))
+        shell_log = stack.enter_context(open(out / "shell.log", "w"))
+        memlog = stack.enter_context(open(out / "memory.log", "w"))
 
-    def start(cmd, **kw):
-        p = subprocess.Popen(cmd, stdout=kw.pop("stdout", log), stderr=subprocess.STDOUT, **kw)
-        procs.append(p)
-        return p
+        def start(cmd, **kw):
+            p = subprocess.Popen(cmd, stdout=kw.pop("stdout", log), stderr=subprocess.STDOUT, **kw)
+            procs.append(p)
+            return p
 
-    def wait_for(path, secs):
-        end = time.time() + secs
-        while time.time() < end:
-            if path.exists():
-                return True
-            time.sleep(0.2)
-        return False
+        def wait_for(path, secs):
+            end = time.time() + secs
+            while time.time() < end:
+                if path.exists():
+                    return True
+                time.sleep(0.2)
+            return False
 
-    try:
-        sock = rt / "system_bus_socket"
-        conf = base / "system-bus.conf"
-        conf.write_text(
-            '<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN"\n'
-            ' "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">\n'
-            f"<busconfig><type>session</type><listen>unix:path={sock}</listen><auth>EXTERNAL</auth>"
-            '<policy context="default"><allow send_destination="*" eavesdrop="true"/>'
-            '<allow eavesdrop="true"/><allow own="*"/></policy></busconfig>\n')
-        start(["dbus-daemon", f"--config-file={conf}", "--nofork", "--nopidfile"])
-        if not wait_for(sock, 10):
-            raise SystemExit("private system bus did not start")
-        os.environ["DBUS_SYSTEM_BUS_ADDRESS"] = f"unix:path={sock}"
-        ready = base / "mock.ready"
-        start(["gjs", "-m", str(QA / "mockbus.js"), str(ready)])
-        if not wait_for(ready, 15):
-            raise SystemExit("mock services did not start")
-        if os.environ.get("BXQA_AUDIO") == "1" and shutil.which("pipewire") and shutil.which("pipewire-pulse"):
-            start(["pipewire"])
-            time.sleep(0.8)
-            start(["pipewire-pulse"])
-            if wait_for(rt / "pulse/native", 8):
-                subprocess.run(["pactl", "set-sink-volume", "qa_speakers", "62%"], stdout=log, stderr=log)
-        w, h = os.environ["BXQA_SIZE"].split("x")
-        shell = start(["gnome-shell", "--headless", "--wayland", "--no-x11", "--wayland-display=" + os.environ["BXQA_WAYLAND"],
-                       "--virtual-monitor", f"{w}x{h}"], stdout=open(out / "shell.log", "w"))
-        memlog = open(out / "memory.log", "w")
-        tick = 0
-        while shell.poll() is None and not (out / "DONE").exists():
-            time.sleep(0.5)
-            tick += 1
-            if tick % 4 == 0:
-                log_memory(memlog)
-        if shell.poll() is not None:
-            print(f"gnome-shell exited early ({shell.returncode}), see {out}/shell.log", file=sys.stderr)
-    finally:
-        for p in reversed(procs):
-            if p.poll() is None:
-                p.send_signal(signal.SIGTERM)
-        for p in reversed(procs):
-            try:
-                p.wait(5)
-            except subprocess.TimeoutExpired:
-                p.kill()
+        try:
+            sock = rt / "system_bus_socket"
+            conf = base / "system-bus.conf"
+            conf.write_text(
+                '<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN"\n'
+                ' "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">\n'
+                f"<busconfig><type>session</type><listen>unix:path={xml_escape(str(sock))}</listen><auth>EXTERNAL</auth>"
+                '<policy context="default"><allow send_destination="*" eavesdrop="true"/>'
+                '<allow eavesdrop="true"/><allow own="*"/></policy></busconfig>\n')
+            start(["dbus-daemon", f"--config-file={conf}", "--nofork", "--nopidfile"])
+            if not wait_for(sock, 10):
+                raise SystemExit("private system bus did not start")
+            os.environ["DBUS_SYSTEM_BUS_ADDRESS"] = f"unix:path={sock}"
+            ready = base / "mock.ready"
+            start(["gjs", "-m", str(QA / "mockbus.js"), str(ready)])
+            if not wait_for(ready, 15):
+                raise SystemExit("mock services did not start")
+            if os.environ.get("BXQA_AUDIO") == "1" and shutil.which("pipewire") and shutil.which("pipewire-pulse"):
+                start(["pipewire"])
+                time.sleep(0.8)
+                start(["pipewire-pulse"])
+                if wait_for(rt / "pulse/native", 8):
+                    subprocess.run(["pactl", "set-sink-volume", "qa_speakers", "62%"], stdout=log, stderr=log)
+            w, h = os.environ["BXQA_SIZE"].split("x")
+            shell = start(["gnome-shell", "--headless", "--wayland", "--no-x11", "--wayland-display=" + os.environ["BXQA_WAYLAND"],
+                           "--virtual-monitor", f"{w}x{h}"], stdout=shell_log)
+            tick = 0
+            while shell.poll() is None and not (out / "DONE").exists():
+                time.sleep(0.5)
+                tick += 1
+                if tick % 4 == 0:
+                    log_memory(memlog)
+            if shell.poll() is not None:
+                print(f"gnome-shell exited early ({shell.returncode}), see {out}/shell.log", file=sys.stderr)
+        finally:
+            for p in reversed(procs):
+                if p.poll() is None:
+                    p.send_signal(signal.SIGTERM)
+            for p in reversed(procs):
+                try:
+                    p.wait(5)
+                except subprocess.TimeoutExpired:
+                    p.kill()
 
 
 # ---------------------------------------------------------------------- outer side

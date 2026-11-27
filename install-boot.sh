@@ -48,6 +48,22 @@ if [ "$DRY" = 0 ] && [ "$(id -u)" != 0 ]; then
     exit 1
 fi
 
+if [ "$DRY" = 0 ]; then
+    if [ "$ONLY" != plymouth ] && ! command -v update-grub >/dev/null 2>&1; then
+        echo "missing command: update-grub (install grub2-common)" >&2
+        exit 1
+    fi
+    if [ "$ONLY" != grub ]; then
+        for cmd in update-alternatives update-initramfs; do
+            command -v "$cmd" >/dev/null 2>&1 || { echo "missing command: $cmd" >&2; exit 1; }
+        done
+        if [ "$REMOVE" = 0 ] && ! compgen -G "/usr/lib/*/plymouth/script.so" >/dev/null && [ ! -e /usr/lib/plymouth/script.so ]; then
+            echo "missing Plymouth script plugin (Ubuntu: sudo apt install plymouth-label)" >&2
+            exit 1
+        fi
+    fi
+fi
+
 say() { printf '%s\n' "$*"; }
 run() {
     if [ "$DRY" = 1 ]; then
@@ -87,6 +103,7 @@ grub_install() {
     say "Installing the GRUB theme to $GRUB_DIR"
     backup_asset grub-theme "$GRUB_DIR"
     backup_asset grub-config "$GRUB_CFG"
+    run rm -rf -- "$GRUB_DIR"
     run mkdir -p "$GRUB_DIR"
     run cp "$ROOT"/boot/grub/bordeaux/* "$GRUB_DIR/"
     if [ -f "$ROOT/wallpapers/grub/$VARIANT.png" ]; then
@@ -118,7 +135,7 @@ plymouth_install() {
         if [ "$DRY" = 1 ]; then
             say "  would save original Plymouth selection and registration"
         else
-            if update-alternatives --query default.plymouth > "$BACKUP_DIR/plymouth-selection.tmp"; then
+            if LC_ALL=C update-alternatives --query default.plymouth > "$BACKUP_DIR/plymouth-selection.tmp"; then
                 mv "$BACKUP_DIR/plymouth-selection.tmp" "$BACKUP_DIR/plymouth-selection"
             else
                 rm -f "$BACKUP_DIR/plymouth-selection.tmp"
@@ -126,6 +143,7 @@ plymouth_install() {
             fi
         fi
     fi
+    run rm -rf -- "$PLY_DIR"
     run mkdir -p "$PLY_DIR"
     run cp "$ROOT"/boot/plymouth/bordeaux/* "$PLY_DIR/"
     if ! grep -qxF "Alternative: $PLY_FILE" "$BACKUP_DIR/plymouth-selection" 2>/dev/null; then
