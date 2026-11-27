@@ -17,9 +17,14 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {ExtensionState} from 'resource:///org/gnome/shell/misc/extensionUtils.js';
 
 import * as Colour from './colour.js';
-import {ThemeFollower} from './follow.js';
+import {ThemeFollower, pickVariant} from './follow.js';
 import {hasOverviewWallpaper} from './overview.js';
 import {SettingsWriter, applyVariant, loadDocs} from './followApply.js';
+import {MotionEngine} from './motion.js';
+import {motionTimings} from './motionLogic.js';
+import {AtelierChrome} from './chrome.js';
+import {SurfaceAura} from './surfaces.js';
+import {LockScreenTheme} from './lockscreen.js';
 
 // Both export `dockManager` from extension.js. Ubuntu Dock steps aside when
 // Dash to Dock is enabled, so the first active one with a manager wins.
@@ -28,7 +33,6 @@ const DOCK_UUIDS = ['ubuntu-dock@ubuntu.com', 'dash-to-dock@micxgx.gmail.com'];
 const SAMPLE_SIZE = 64;
 const ICONS_PER_IDLE = 2;
 const EASE_MS = 200;
-const LIFT_MS = 160;
 const REF_ICON = 48;
 const MAX_CACHE = 256;
 
@@ -174,18 +178,80 @@ export default class BordeauxAuraExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
         this._iface = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
-        this._cache = new ColourCache();
-        this._cache.onInvalidate = () => this._recolourAll();
+        this._token = this._token ?? 0;
+        this._backdropWarned = this._backdropWarned ?? false;
+        this._userActive = false;
+        this._docs = null;
         this._icons = new Map(); // appIcon -> record
         this._dashes = new Map(); // dash -> record
         this._dockManager = null;
         this._dockManagerIds = [];
-        this._token = this._token ?? 0;
-        this._docs = null;
         this._readSettings();
 
         this._settingsId = this._settings.connect('changed', (_s, key) => this._onSetting(key));
         this._ifaceId = this._iface.connect('changed::color-scheme', () => this._onSetting('theme-mode'));
+        this._sessionModeId = Main.sessionMode.connect('updated', () => this._syncSessionMode());
+        this._syncSessionMode();
+    }
+
+    _activeVariant() {
+        const s = this._settings;
+        const dark = s?.get_string('dark-variant') || 'Bordeaux';
+        const light = s?.get_string('light-variant') || 'Merlot-Day';
+        const mode = s?.get_string('theme-mode') || 'auto';
+        if (mode === 'dark')
+            return dark;
+        if (mode === 'light')
+            return light;
+        return pickVariant(this._iface?.get_string('color-scheme'), {dark, light});
+    }
+
+    _syncSessionMode() {
+        if (Main.sessionMode.isLocked) {
+            this._exitUserSession();
+            this._enterLockSession();
+        } else {
+            this._exitLockSession();
+            this._enterUserSession();
+        }
+    }
+
+    _enterLockSession() {
+        if (!this._cfg?.lockScreenTheme) {
+            this._exitLockSession();
+            return;
+        }
+        if (!this._lockTheme) {
+            this._lockTheme = new LockScreenTheme({
+                dataDir: GLib.get_user_data_dir(),
+                getVariant: () => this._activeVariant(),
+                getCeremonial: () => this._cfg?.ceremonialDisplay ?? false,
+            });
+            this._lockTheme.enable();
+        } else {
+            this._lockTheme.reload();
+        }
+    }
+
+    _exitLockSession() {
+        this._lockTheme?.destroy();
+        this._lockTheme = null;
+    }
+
+    _enterUserSession() {
+        if (this._userActive)
+            return;
+        this._userActive = true;
+        this._cache = new ColourCache();
+        this._cache.onInvalidate = () => {
+            this._recolourAll();
+            this._surfaces?.recolour();
+        };
+        this._icons = new Map();
+        this._dashes = new Map();
+        this._dockManager = null;
+        this._dockManagerIds = [];
+
         this._monitorsId = Main.layoutManager.connect('monitors-changed', () => this._scanDocks());
         this._extStateId = Main.extensionManager.connect('extension-state-changed',
             (_m, ext) => {
@@ -196,6 +262,19 @@ export default class BordeauxAuraExtension extends Extension {
                     this._scheduleBackdropCheck();
             });
         this._sync();
+
+        this._motion = new MotionEngine({getCfg: () => this._cfg});
+        this._motion.enable();
+        this._chrome = new AtelierChrome({
+            getCfg: () => this._cfg,
+            getVariant: () => this._activeVariant(),
+        });
+        this._chrome.enable();
+        this._surfaces = new SurfaceAura({
+            cache: this._cache,
+            getCfg: () => this._cfg,
+        });
+        this._surfaces.enable();
 
         // Light/dark following (off unless install.sh turned it on).
         this._writer = new SettingsWriter({log: m => console.warn(`[bordeaux-aura] ${m}`)});
@@ -219,11 +298,11 @@ export default class BordeauxAuraExtension extends Extension {
                     log: m => console.warn(`[bordeaux-aura] ${m}`),
                 });
                 this.lastFollow.variant = name;
+                this._chrome?.refresh();
             },
             log: m => console.warn(`[bordeaux-aura] ${m}`),
         });
         this._follower.enable();
-        this._backdropWarned = this._backdropWarned ?? false;
         if (Main.layoutManager._startingUp) {
             this._startupId = Main.layoutManager.connect('startup-complete', () => {
                 safeDisconnect(Main.layoutManager, this._startupId);
@@ -233,6 +312,38 @@ export default class BordeauxAuraExtension extends Extension {
         } else {
             this._scheduleBackdropCheck();
         }
+    }
+
+    _exitUserSession() {
+        if (!this._userActive)
+            return;
+        this._userActive = false;
+        if (this._backdropCheckId)
+            GLib.source_remove(this._backdropCheckId);
+        this._backdropCheckId = 0;
+        safeDisconnect(Main.layoutManager, this._startupId);
+        this._startupId = 0;
+        this._motion?.destroy();
+        this._motion = null;
+        this._chrome?.destroy();
+        this._chrome = null;
+        this._surfaces?.destroy();
+        this._surfaces = null;
+        this._follower?.disable();
+        this._follower = null;
+        this._writer?.destroy();
+        this._writer = null;
+        this._token++;
+        this._docs = null;
+        safeDisconnect(Main.layoutManager, this._monitorsId);
+        this._monitorsId = 0;
+        safeDisconnect(Main.extensionManager, this._extStateId);
+        this._extStateId = 0;
+        this._detach();
+        this._cache?.destroy();
+        this._cache = null;
+        this._icons = new Map();
+        this._dashes = new Map();
     }
 
     _scheduleBackdropCheck() {
@@ -252,25 +363,17 @@ export default class BordeauxAuraExtension extends Extension {
     }
 
     disable() {
-        if (this._backdropCheckId)
-            GLib.source_remove(this._backdropCheckId);
-        this._backdropCheckId = 0;
-        safeDisconnect(Main.layoutManager, this._startupId);
-        this._startupId = 0;
-        this._follower?.disable();
-        this._follower = null;
-        this._writer?.destroy();
-        this._writer = null;
-        this._token++;
-        this._docs = null;
-        safeDisconnect(Main.layoutManager, this._monitorsId);
-        this._monitorsId = 0;
-        safeDisconnect(Main.extensionManager, this._extStateId);
+        // unlock-dialog session mode is strictly scoped to LockScreenTheme CSS loading;
+        // every user-session listener, writer, motion hook, and overlay is torn down
+        // on lock and here on full disable.
+        safeDisconnect(Main.sessionMode, this._sessionModeId);
+        this._sessionModeId = 0;
         safeDisconnect(this._settings, this._settingsId);
+        this._settingsId = 0;
         safeDisconnect(this._iface, this._ifaceId);
-        this._detach();
-        this._cache.destroy();
-        this._cache = null;
+        this._ifaceId = 0;
+        this._exitLockSession();
+        this._exitUserSession();
         this._icons = null;
         this._dashes = null;
         this._settings = null;
@@ -291,24 +394,39 @@ export default class BordeauxAuraExtension extends Extension {
             blur: s.get_int('blur-radius'),
             accent: Colour.parseHex(s.get_string('accent')) ?? Colour.parseHex('#8E2A44'),
             mode,
+            thickAnimations: s.get_boolean('thick-animations'),
+            animationProfile: s.get_string('animation-profile'),
+            specularBevels: s.get_boolean('specular-bevels'),
+            liveReadouts: s.get_boolean('live-readouts'),
+            appGridAura: s.get_boolean('app-grid-aura'),
+            altTabAura: s.get_boolean('alt-tab-aura'),
+            lockScreenTheme: s.get_boolean('lock-screen-theme'),
+            ceremonialDisplay: s.get_boolean('ceremonial-display'),
         };
     }
 
     _onSetting(key) {
         const wasEnabled = this._cfg.enabled;
         this._readSettings();
-        if (key === 'enabled' || wasEnabled !== this._cfg.enabled) {
-            this._sync();
+        if (Main.sessionMode.isLocked) {
+            if (this._cfg.lockScreenTheme)
+                this._enterLockSession();
+            else
+                this._exitLockSession();
             return;
         }
-        // Every other key changes the painted peak alpha or geometry:
-        // restyle from the cached colours, no pixbuf work.
-        for (const rec of this._icons.values()) {
+        if (key === 'enabled' || wasEnabled !== this._cfg.enabled)
+            this._sync();
+        this._chrome?.refresh();
+        this._surfaces?.refresh();
+        // Restyle from cached colours, no pixbuf work.
+        for (const rec of this._icons?.values() ?? []) {
             if (rec.colour === undefined)
                 continue;
             this._style(rec);
             this._updateState(rec, false);
         }
+        this._surfaces?.recolour();
     }
 
     // ---- dock discovery -------------------------------------------------
@@ -545,12 +663,13 @@ export default class BordeauxAuraExtension extends Extension {
         }
         const actor = icon.icon;
         if (actor) {
-            if (!St.Settings.get().enable_animations) {
+            if (!this._cfg.thickAnimations || !St.Settings.get().enable_animations) {
                 actor.remove_all_transitions?.();
                 actor.set_scale?.(1, 1);
             } else {
+                const t = motionTimings(this._cfg.animationProfile);
                 actor.set_pivot_point?.(0.5, 0.5);
-                const scale = icon.pressed ? 0.95 : (icon.hover ? 1.07 : 1.0);
+                const scale = icon.pressed ? t.liftPress : (icon.hover ? t.liftHover : 1.0);
                 if (!animate) {
                     actor.remove_all_transitions?.();
                     actor.set_scale?.(scale, scale);
@@ -558,7 +677,7 @@ export default class BordeauxAuraExtension extends Extension {
                     actor.ease?.({
                         scale_x: scale,
                         scale_y: scale,
-                        duration: LIFT_MS,
+                        duration: t.dockLift,
                         mode: Clutter.AnimationMode.EASE_OUT_EXPO,
                     });
                 }

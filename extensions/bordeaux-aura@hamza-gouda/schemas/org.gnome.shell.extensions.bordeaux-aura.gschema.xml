@@ -8,6 +8,11 @@
     <value nick="dark" value="1"/>
     <value nick="light" value="2"/>
   </enum>
+  <enum id="org.gnome.shell.extensions.bordeaux-aura.AtelierMotion">
+    <value nick="atelier" value="0"/>
+    <value nick="velvet" value="1"/>
+    <value nick="crisp" value="2"/>
+  </enum>
 
   <schema id="org.gnome.shell.extensions.bordeaux-aura"
           path="/org/gnome/shell/extensions/bordeaux-aura/">
@@ -64,6 +69,46 @@
       </choices>
       <default>'Merlot-Day'</default>
       <summary>Variant used with Dark Style off</summary>
+    </key>
+    <key name="thick-animations" type="b">
+      <default>true</default>
+      <summary>Thick Atelier motion</summary>
+      <description>Weighted EASE_OUT_EXPO deceleration across windows, popups, OSD, and workspace transitions.</description>
+    </key>
+    <key name="animation-profile" enum="org.gnome.shell.extensions.bordeaux-aura.AtelierMotion">
+      <default>'atelier'</default>
+      <summary>Atelier motion profile</summary>
+      <description>atelier balances depth and responsiveness; velvet is slower and richer; crisp is faster.</description>
+    </key>
+    <key name="specular-bevels" type="b">
+      <default>true</default>
+      <summary>Cairo specular bevels</summary>
+      <description>Warm champagne-ivory top-edge catchlight overlays on Quick Settings, Calendar, and OSD slabs.</description>
+    </key>
+    <key name="live-readouts" type="b">
+      <default>true</default>
+      <summary>Live mono slider readouts</summary>
+      <description>Tabular Geist Mono percentages on Quick Settings sliders, OSD bars, and the Atelier monogram footer.</description>
+    </key>
+    <key name="app-grid-aura" type="b">
+      <default>true</default>
+      <summary>App Grid &amp; folder icon aura</summary>
+      <description>Extend OKLCH icon halos to Overview app grid icons and folders.</description>
+    </key>
+    <key name="alt-tab-aura" type="b">
+      <default>true</default>
+      <summary>Alt-Tab switcher icon aura</summary>
+      <description>Extend OKLCH icon halos to Alt-Tab and window switcher popups.</description>
+    </key>
+    <key name="lock-screen-theme" type="b">
+      <default>true</default>
+      <summary>Theme the lock screen dynamically</summary>
+      <description>Load the active variant shell stylesheet while locked in unlock-dialog session mode.</description>
+    </key>
+    <key name="ceremonial-display" type="b">
+      <default>false</default>
+      <summary>Ceremonial lock-screen display serif</summary>
+      <description>Use Bodoni Moda / Instrument Serif strictly for the lock-screen clock.</description>
     </key>
   </schema>
 </schemalist>

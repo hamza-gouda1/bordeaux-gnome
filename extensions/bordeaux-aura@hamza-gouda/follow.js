@@ -32,11 +32,16 @@ const q = s => `'${String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
  */
 export function buildOps(doc, docs, ctx = {}) {
     const all = docs.length ? docs : [doc];
+    const gtkValue = ctx.gtkTheme ?? doc.gtkTheme;
+    const gtkIfOneOf = [...new Set([
+        ...all.map(d => q(d.gtkTheme)),
+        ...(ctx.gtkChoices ?? []).map(q),
+    ])];
     const ops = [
         {schema: 'org.gnome.shell.extensions.user-theme', key: 'name', value: q(doc.shellTheme),
             ifOneOf: all.map(d => q(d.shellTheme))},
-        {schema: 'org.gnome.desktop.interface', key: 'gtk-theme', value: q(doc.gtkTheme),
-            ifOneOf: [...new Set(all.map(d => q(d.gtkTheme)))]},
+        {schema: 'org.gnome.desktop.interface', key: 'gtk-theme', value: q(gtkValue),
+            ifOneOf: gtkIfOneOf},
     ];
     for (const k of doc.keys ?? []) {
         const op = {schema: k.schema, key: k.key, value: k.value, merge: !!k.merge};

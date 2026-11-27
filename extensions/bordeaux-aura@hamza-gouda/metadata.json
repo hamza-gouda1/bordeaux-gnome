@@ -1,11 +1,18 @@
 {
   "uuid": "bordeaux-aura@hamza-gouda",
   "name": "Bordeaux Aura",
-  "description": "A faint glow in each app's own colour behind the Ubuntu Dock icons. Part of the Bordeaux GNOME theme.",
+  "description": "OKLCH icon aura, thick Atelier motion, live telemetry chrome, light/dark following, and lock-screen theming for Bordeaux GNOME.",
   "shell-version": [
-    "46"
+    "46",
+    "47",
+    "48",
+    "49"
+  ],
+  "session-modes": [
+    "user",
+    "unlock-dialog"
   ],
   "settings-schema": "org.gnome.shell.extensions.bordeaux-aura",
   "url": "https://github.com/hamza-gouda1/bordeaux-gnome",
-  "version": 2
+  "version": 3
 }

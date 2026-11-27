@@ -16,6 +16,7 @@ const ACCENTS = [
     ['Merlot Day', '#7A1C34'],
 ];
 const MODES = ['auto', 'dark', 'light'];
+const PROFILES = ['atelier', 'velvet', 'crisp'];
 
 function rgbaToHex(rgba) {
     const h = v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0');
@@ -170,8 +171,67 @@ export default class BordeauxAuraPreferences extends ExtensionPreferences {
         });
         followGroup.add(dark);
 
-        for (const target of [intensityRow, hoverOnly, boost, blur, colourGroup])
+        const motionGroup = new Adw.PreferencesGroup({
+            title: 'Motion & feel',
+            description: 'Thick, weighted deceleration across windows, workspaces, Quick Settings, popups, and OSD.',
+        });
+        page.add(motionGroup);
+        const thickAnimations = new Adw.SwitchRow({
+            title: 'Thick Atelier motion',
+            subtitle: 'Use weighted exponential curves across the Shell',
+        });
+        settings.bind('thick-animations', thickAnimations, 'active', Gio.SettingsBindFlags.DEFAULT);
+        motionGroup.add(thickAnimations);
+        const motionProfile = new Adw.ComboRow({
+            title: 'Motion profile',
+            model: Gtk.StringList.new(['Atelier (Balanced)', 'Velvet (Richer)', 'Crisp (Quicker)']),
+        });
+        const syncProfile = () => {
+            motionProfile.set_selected(Math.max(0, PROFILES.indexOf(settings.get_string('animation-profile'))));
+        };
+        syncProfile();
+        ids.push(settings.connect('changed::animation-profile', syncProfile));
+        motionProfile.connect('notify::selected', () => {
+            const v = PROFILES[motionProfile.get_selected()];
+            if (v && v !== settings.get_string('animation-profile'))
+                settings.set_string('animation-profile', v);
+        });
+        motionGroup.add(motionProfile);
+
+        const surfacesGroup = new Adw.PreferencesGroup({
+            title: 'Atelier surfaces',
+            description: 'Material highlights, live tabular readouts, and extended per-app icon glow.',
+        });
+        page.add(surfacesGroup);
+        const addBoolRow = (group, key, title, subtitle) => {
+            const row = new Adw.SwitchRow({title, subtitle});
+            settings.bind(key, row, 'active', Gio.SettingsBindFlags.DEFAULT);
+            group.add(row);
+            return row;
+        };
+        const specularBevels = addBoolRow(surfacesGroup, 'specular-bevels',
+            'Cairo specular bevels', 'Warm champagne top-edge catchlight on menus and OSD');
+        const liveReadouts = addBoolRow(surfacesGroup, 'live-readouts',
+            'Live mono readouts & footer', 'Geist Mono percentages on sliders/OSD and Atelier QS signature');
+        const appGridAura = addBoolRow(surfacesGroup, 'app-grid-aura',
+            'App Grid & folder aura', 'OKLCH glow behind Overview app grid icons and folders');
+        const altTabAura = addBoolRow(surfacesGroup, 'alt-tab-aura',
+            'Alt-Tab switcher aura', 'OKLCH glow around Alt-Tab and window switcher selections');
+
+        const lockGroup = new Adw.PreferencesGroup({
+            title: 'Lock screen',
+            description: 'Applies your active variant styling safely while the screen is locked.',
+        });
+        page.add(lockGroup);
+        const lockTheme = addBoolRow(lockGroup, 'lock-screen-theme',
+            'Theme lock screen dynamically', 'Load active variant stylesheet in unlock-dialog mode');
+        const ceremonial = addBoolRow(lockGroup, 'ceremonial-display',
+            'Ceremonial display clock serif', 'Use Bodoni Moda / Instrument Serif strictly for the lock clock');
+
+        for (const target of [intensityRow, hoverOnly, boost, blur, colourGroup, motionGroup, surfacesGroup])
             enabled.bind_property('active', target, 'sensitive', GObject.BindingFlags.SYNC_CREATE);
+        thickAnimations.bind_property('active', motionProfile, 'sensitive', GObject.BindingFlags.SYNC_CREATE);
+        lockTheme.bind_property('active', ceremonial, 'sensitive', GObject.BindingFlags.SYNC_CREATE);
         follow.bind_property('active', dark, 'sensitive', GObject.BindingFlags.SYNC_CREATE);
 
         window.connect('destroy', () => {

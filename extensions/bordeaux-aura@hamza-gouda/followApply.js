@@ -194,14 +194,33 @@ export class SettingsWriter {
 /**
  * Switches the desktop to `name`; returns {ops: [[schema key result]], files: [paths]}.
  */
+const THEME_DIRS = () => [
+    GLib.build_filenamev([GLib.get_user_data_dir(), 'themes']),
+    GLib.build_filenamev([GLib.get_home_dir(), '.themes']),
+    ...GLib.get_system_data_dirs().map(d => GLib.build_filenamev([d, 'themes'])),
+];
+
+export function detectGtkTheme(scheme) {
+    const candidates = scheme === 'dark'
+        ? ['Yaru-dark', 'adw-gtk3-dark', 'Adwaita-dark']
+        : ['Yaru', 'adw-gtk3', 'Adwaita'];
+    for (const name of candidates) {
+        if (THEME_DIRS().some(d => GLib.file_test(`${d}/${name}`, GLib.FileTest.IS_DIR)))
+            return name;
+    }
+    return candidates[0];
+}
+
 export function applyVariant(name, {docs, writer, dataDir = GLib.get_user_data_dir(),
     configDir = GLib.get_user_config_dir(), log = () => {}}) {
     const doc = docs.find(d => d.variant === name);
     if (!doc)
         throw new Error(`no data for variant ${name}`);
     const bgDir = `${dataDir}/backgrounds/bordeaux-gnome`;
+    const gtkChoices = ['Yaru-dark', 'Yaru', 'adw-gtk3-dark', 'adw-gtk3', 'Adwaita-dark', 'Adwaita'];
+    const gtkTheme = detectGtkTheme(doc.scheme);
     const res = {ops: [], files: []};
-    for (const op of buildOps(doc, docs, {bgDir}))
+    for (const op of buildOps(doc, docs, {bgDir, gtkTheme, gtkChoices}))
         res.ops.push([op.schema, op.key, writer.apply(op)]);
     for (const f of gtkCssOps(doc, docs, {configDir, themesDir: `${dataDir}/themes`}, readText)) {
         try {
