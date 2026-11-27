@@ -5,6 +5,7 @@
 import Adw from 'gi://Adw';
 import Gdk from 'gi://Gdk';
 import Gio from 'gi://Gio';
+import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk';
 
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
@@ -17,7 +18,7 @@ const ACCENTS = [
 const MODES = ['auto', 'dark', 'light'];
 
 function rgbaToHex(rgba) {
-    const h = v => Math.round(v * 255).toString(16).padStart(2, '0');
+    const h = v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0');
     return `#${h(rgba.red)}${h(rgba.green)}${h(rgba.blue)}`.toUpperCase();
 }
 
@@ -26,7 +27,10 @@ export default class BordeauxAuraPreferences extends ExtensionPreferences {
         const settings = this.getSettings();
         window._settings = settings;
 
-        const page = new Adw.PreferencesPage({icon_name: 'preferences-color-symbolic'});
+        const page = new Adw.PreferencesPage({
+            title: 'Bordeaux Aura',
+            icon_name: 'preferences-color-symbolic',
+        });
         window.add(page);
 
         const look = new Adw.PreferencesGroup({
@@ -166,7 +170,11 @@ export default class BordeauxAuraPreferences extends ExtensionPreferences {
         });
         followGroup.add(dark);
 
-        window.connect('close-request', () => {
+        for (const target of [intensityRow, hoverOnly, boost, blur, colourGroup])
+            enabled.bind_property('active', target, 'sensitive', GObject.BindingFlags.SYNC_CREATE);
+        follow.bind_property('active', dark, 'sensitive', GObject.BindingFlags.SYNC_CREATE);
+
+        window.connect('destroy', () => {
             ids.forEach(id => settings.disconnect(id));
             window._settings = null;
         });

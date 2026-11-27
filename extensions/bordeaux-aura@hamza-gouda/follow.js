@@ -23,7 +23,7 @@ export function pickVariant(colorScheme, {dark = DARK_DEFAULT, light = LIGHT_DEF
     return colorScheme === 'prefer-dark' ? dark : light;
 }
 
-const q = s => `'${s}'`;
+const q = s => `'${String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
 
 /**
  * Settings writes for `doc` (one variant's JSON); `docs` is every variant's.
@@ -50,7 +50,7 @@ export function buildOps(doc, docs, ctx = {}) {
     }
     // The light wallpaper (picture-uri) never changes; the dark one follows the dark variant.
     if (doc.scheme === 'dark' && ctx.bgDir && doc.wallpaper) {
-        const uri = f => q(`file://${ctx.bgDir}/${f}`);
+        const uri = f => q(`file://${encodeURI(`${ctx.bgDir}/${f}`)}`);
         ops.push({schema: 'org.gnome.desktop.background', key: 'picture-uri-dark', value: uri(doc.wallpaper),
             ifOneOf: all.filter(d => d.scheme === 'dark').map(d => uri(d.wallpaper)),
             requireFile: `${ctx.bgDir}/${doc.wallpaper}`});

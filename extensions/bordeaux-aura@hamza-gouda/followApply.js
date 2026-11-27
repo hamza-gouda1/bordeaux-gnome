@@ -26,6 +26,8 @@ function readText(path) {
     }
 }
 
+const SAFE_NAME = /^[A-Za-z0-9._-]+$/;
+
 function validateDoc(doc) {
     const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
     const text = value => typeof value === 'string' && value.trim().length > 0;
@@ -36,6 +38,8 @@ function validateDoc(doc) {
         if (!text(doc[key]))
             throw new Error(`${key}: expected a nonempty string`);
     }
+    if (!SAFE_NAME.test(doc.variant))
+        throw new Error('variant: unsafe characters');
     if (!['dark', 'light'].includes(doc.scheme))
         throw new Error('scheme: expected dark or light');
     if (!Array.isArray(doc.keys))
@@ -52,6 +56,8 @@ function validateDoc(doc) {
         if (doc[key] !== undefined && doc[key] !== null && !text(doc[key]))
             throw new Error(`${key}: expected a nonempty string`);
     }
+    if (doc.wallpaper && !SAFE_NAME.test(doc.wallpaper))
+        throw new Error('wallpaper: unsafe characters');
     if (doc.terminalProfiles !== undefined && !texts(doc.terminalProfiles))
         throw new Error('terminalProfiles: expected a string list');
 }
@@ -175,9 +181,13 @@ export class SettingsWriter {
         }
     }
 
-    destroy() {
+    invalidate() {
         this._cache.clear();
         this._source = null;
+    }
+
+    destroy() {
+        this.invalidate();
     }
 }
 
@@ -195,6 +205,10 @@ export function applyVariant(name, {docs, writer, dataDir = GLib.get_user_data_d
         res.ops.push([op.schema, op.key, writer.apply(op)]);
     for (const f of gtkCssOps(doc, docs, {configDir, themesDir: `${dataDir}/themes`}, readText)) {
         try {
+            if (GLib.file_test(f.path, GLib.FileTest.IS_SYMLINK)) {
+                log(`${f.path}: refusing to overwrite symlink`);
+                continue;
+            }
             GLib.file_set_contents(f.path, f.contents);
             res.files.push(f.path);
         } catch (e) {

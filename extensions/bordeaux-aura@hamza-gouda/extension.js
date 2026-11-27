@@ -28,7 +28,9 @@ const DOCK_UUIDS = ['ubuntu-dock@ubuntu.com', 'dash-to-dock@micxgx.gmail.com'];
 const SAMPLE_SIZE = 64;
 const ICONS_PER_IDLE = 2;
 const EASE_MS = 200;
+const LIFT_MS = 160;
 const REF_ICON = 48;
+const MAX_CACHE = 256;
 
 function safeDisconnect(obj, id) {
     try {
@@ -57,18 +59,19 @@ class ColourCache {
         return `${theme}|${app.get_id?.() ?? app.get_name?.() ?? ''}`;
     }
 
-    request(app, callback) {
+    request(app, callback, rec = null) {
         const key = this._key(app);
         if (this._map.has(key)) {
             callback(this._map.get(key));
             return;
         }
+        const entry = {cb: callback, rec};
         const job = this._pending.get(key);
         if (job) {
-            job.callbacks.push(callback);
+            job.callbacks.push(entry);
             return;
         }
-        this._pending.set(key, {app, callbacks: [callback]});
+        this._pending.set(key, {app, callbacks: [entry]});
         if (!this._idleId) {
             this._idleId = GLib.idle_add(GLib.PRIORITY_LOW, () => this._work());
             GLib.Source.set_name_by_id(this._idleId, '[bordeaux-aura] colour');
@@ -78,13 +81,20 @@ class ColourCache {
     _work() {
         let n = 0;
         for (const [key, job] of this._pending) {
+            const live = job.callbacks.filter(item => !item.rec?.dead);
+            if (!live.length) {
+                this._pending.delete(key);
+                continue;
+            }
             if (n++ >= ICONS_PER_IDLE)
                 return GLib.SOURCE_CONTINUE;
             this._pending.delete(key);
             const colour = this._compute(job.app);
+            if (this._map.size >= MAX_CACHE)
+                this._map.delete(this._map.keys().next().value);
             this._map.set(key, colour);
-            for (const cb of job.callbacks)
-                cb(colour);
+            for (const item of live)
+                item.cb(colour);
         }
         this._idleId = 0;
         return GLib.SOURCE_REMOVE;
@@ -170,13 +180,16 @@ export default class BordeauxAuraExtension extends Extension {
         this._dashes = new Map(); // dash -> record
         this._dockManager = null;
         this._dockManagerIds = [];
-        this._token = 0;
+        this._token = this._token ?? 0;
+        this._docs = null;
         this._readSettings();
 
         this._settingsId = this._settings.connect('changed', (_s, key) => this._onSetting(key));
         this._ifaceId = this._iface.connect('changed::color-scheme', () => this._onSetting('theme-mode'));
+        this._monitorsId = Main.layoutManager.connect('monitors-changed', () => this._scanDocks());
         this._extStateId = Main.extensionManager.connect('extension-state-changed',
             (_m, ext) => {
+                this._writer?.invalidate();
                 if (DOCK_UUIDS.includes(ext?.uuid))
                     this._sync();
                 if (ext?.uuid === 'blur-my-shell@aunetx')
@@ -199,8 +212,9 @@ export default class BordeauxAuraExtension extends Extension {
             },
             cancel: id => GLib.source_remove(id),
             apply: name => {
+                const docs = (this._docs ??= loadDocs(this.dir.get_child('variants').get_path()));
                 this.lastFollow = applyVariant(name, {
-                    docs: loadDocs(this.dir.get_child('variants').get_path()),
+                    docs,
                     writer: this._writer,
                     log: m => console.warn(`[bordeaux-aura] ${m}`),
                 });
@@ -209,7 +223,7 @@ export default class BordeauxAuraExtension extends Extension {
             log: m => console.warn(`[bordeaux-aura] ${m}`),
         });
         this._follower.enable();
-        this._backdropWarned = false;
+        this._backdropWarned = this._backdropWarned ?? false;
         if (Main.layoutManager._startingUp) {
             this._startupId = Main.layoutManager.connect('startup-complete', () => {
                 safeDisconnect(Main.layoutManager, this._startupId);
@@ -248,6 +262,9 @@ export default class BordeauxAuraExtension extends Extension {
         this._writer?.destroy();
         this._writer = null;
         this._token++;
+        this._docs = null;
+        safeDisconnect(Main.layoutManager, this._monitorsId);
+        this._monitorsId = 0;
         safeDisconnect(Main.extensionManager, this._extStateId);
         safeDisconnect(this._settings, this._settingsId);
         safeDisconnect(this._iface, this._ifaceId);
@@ -325,8 +342,10 @@ export default class BordeauxAuraExtension extends Extension {
             return;
         }
         this._detach();
-        if (!manager)
+        if (!manager) {
+            this._scanDocks();
             return;
+        }
         this._dockManager = manager;
         this._dockManagerIds = [manager.connect('toggled', () => this._scanDocks())];
         this._scanDocks();
@@ -344,10 +363,11 @@ export default class BordeauxAuraExtension extends Extension {
     }
 
     _scanDocks() {
-        const docks = this._dockManager?._allDocks ?? [];
+        const dashes = this._dockManager
+            ? (this._dockManager._allDocks ?? []).map(dock => dock?.dash)
+            : [Main.overview?.dash];
         const live = new Set();
-        for (const dock of docks) {
-            const dash = dock?.dash;
+        for (const dash of dashes) {
             if (!dash?._box)
                 continue;
             live.add(dash);
@@ -364,7 +384,7 @@ export default class BordeauxAuraExtension extends Extension {
         const box = dash._box;
         const rec = {box, ids: [], boxIds: []};
         rec.boxIds.push(box.connect('child-added', (_b, item) => this._hookItem(item)));
-        rec.boxIds.push(box.connect('destroy', () => this._dashes?.delete(dash)));
+        rec.boxIds.push(box.connect('destroy', () => this._unhookDash(dash)));
         if (dash.connect) {
             try {
                 rec.ids.push(dash.connect('icon-size-changed', () => this._resizeAll()));
@@ -378,7 +398,7 @@ export default class BordeauxAuraExtension extends Extension {
     }
 
     _unhookDash(dash) {
-        const rec = this._dashes.get(dash);
+        const rec = this._dashes?.get(dash);
         if (!rec)
             return;
         this._dashes.delete(dash);
@@ -386,6 +406,14 @@ export default class BordeauxAuraExtension extends Extension {
             safeDisconnect(rec.box, id);
         for (const id of rec.ids)
             safeDisconnect(dash, id);
+        try {
+            for (const item of rec.box?.get_children?.() ?? []) {
+                if (item?.child)
+                    this._unhookIcon(item.child);
+            }
+        } catch {
+            // Container is already destroying its children.
+        }
     }
 
     // ---- per icon -------------------------------------------------------
@@ -429,13 +457,18 @@ export default class BordeauxAuraExtension extends Extension {
     }
 
     _unhookIcon(appIcon) {
-        const rec = this._icons.get(appIcon);
+        const rec = this._icons?.get(appIcon);
         if (!rec)
             return;
         this._icons.delete(appIcon);
         rec.dead = true;
         for (const id of rec.ids)
             safeDisconnect(appIcon, id);
+        const actor = appIcon.icon;
+        if (actor) {
+            actor.remove_all_transitions?.();
+            actor.set_scale?.(1, 1);
+        }
         rec.glow.destroy();
     }
 
@@ -446,7 +479,7 @@ export default class BordeauxAuraExtension extends Extension {
             rec.colour = colour;
             this._style(rec);
             this._updateState(rec, false);
-        });
+        }, rec);
     }
 
     _recolourAll() {
@@ -503,12 +536,28 @@ export default class BordeauxAuraExtension extends Extension {
         if (!animate) {
             rec.glow.remove_all_transitions();
             rec.glow.opacity = opacity;
-            return;
+        } else {
+            rec.glow.ease({
+                opacity,
+                duration: EASE_MS,
+                mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
+            });
         }
-        rec.glow.ease({
-            opacity,
-            duration: EASE_MS,
-            mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
-        });
+        const actor = icon.icon;
+        if (actor && St.Settings.get().enable_animations) {
+            actor.set_pivot_point?.(0.5, 0.5);
+            const scale = icon.pressed ? 0.95 : (icon.hover ? 1.07 : 1.0);
+            if (!animate) {
+                actor.remove_all_transitions?.();
+                actor.set_scale?.(scale, scale);
+            } else {
+                actor.ease?.({
+                    scale_x: scale,
+                    scale_y: scale,
+                    duration: LIFT_MS,
+                    mode: Clutter.AnimationMode.EASE_OUT_EXPO,
+                });
+            }
+        }
     }
 }
