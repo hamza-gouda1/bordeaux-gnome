@@ -24,6 +24,8 @@ TEMPLATES = ROOT / "templates"
 # template -> output path under themes/<Variant>/
 OUTPUTS = {
     "gnome-shell.css.tmpl": "gnome-shell/gnome-shell.css",
+    "gdm.css.tmpl": "gnome-shell/gdm.css",
+    "lock-ceremonial.css.tmpl": "gnome-shell/lock-ceremonial.css",
     "gtk-3.0.css.tmpl": "gtk-3.0/gtk.css",
     "gtk-4.0.css.tmpl": "gtk-4.0/gtk.css",
 }
@@ -61,9 +63,9 @@ TERMINAL_UUIDS = {
     "Oxblood-Noir": "9b0d3a10-0b0e-4d11-9a01-000000000002",
     "Merlot-Day": "9b0d3a10-0b0e-4d11-9a01-000000000003",
 }
-# Opt-in icon and cursor themes, applied only when already installed.
-ICON_THEME = {"dark": "Papirus-Dark", "light": "Papirus"}
-CURSOR_THEME = {"dark": "DMZ-Black", "light": "DMZ-White"}
+# Bespoke Atelier icon and cursor themes, installed via --icons / --cursor.
+ICON_THEME = {"dark": "Bordeaux-Folders", "light": "Bordeaux-Folders-Light"}
+CURSOR_THEME = {"dark": "Bordeaux-Cursor", "light": "Bordeaux-Cursor-Light"}
 BLUR_BRIGHTNESS = {"dark": 0.75, "light": 0.95}  # effect brightness
 # Extra dim on top of the component's own overview dim, not the final pixel ratio.
 OVERVIEW_BRIGHTNESS = {"dark": 0.8, "light": 0.92}
@@ -178,16 +180,27 @@ def render_preset(toks):
         # Bordeaux Aura pulls each glow 15% toward the variant's accent.
         ("core", "org.gnome.shell.extensions.bordeaux-aura", "accent",
          gv_str(hexc(tl.parse_color(toks["accent"])).upper())),
-        # Just Perfection: bar height is the island row (island-h plus its margins), animation 4 = 0.6x duration (1 = stock; 8 is slower, 2.8x).
+        # Just Perfection: bar height matches island row; animation 1 = 1.0x stock factor so thick Atelier eases run cleanly.
         ("core", "org.gnome.shell.extensions.just-perfection", "panel-size", toks["panel-h"].removesuffix("px")),
         ("core", "org.gnome.shell.extensions.just-perfection", "panel-icon-size", toks["icon-panel"].removesuffix("px")),
         ("core", "org.gnome.shell.extensions.just-perfection", "panel-button-padding-size", toks["sp-2"].removesuffix("px")),
         # Tray indicators (media title, clipboard, ...) drawn at the same 22px as the status icons.
         ("core", "org.gnome.shell.extensions.appindicator", "icon-size", toks["icon-panel"].removesuffix("px")),
-        ("core", "org.gnome.shell.extensions.just-perfection", "animation", "4"),
+        ("core", "org.gnome.shell.extensions.just-perfection", "animation", "1"),
         # No half-visible neighbouring workspace at the right edge of the overview.
         ("core", "org.gnome.shell.extensions.just-perfection", "workspace-peek", "false"),
         ("core", "org.gnome.Terminal.Legacy.Settings", "theme-variant", gv_str(scheme)),
+        # Optional Rounded Window Corners Reborn integration (skipped cleanly when schema is absent).
+        ("corners", "org.gnome.shell.extensions.rounded-window-corners", "border-width", "1"),
+        ("corners", "org.gnome.shell.extensions.rounded-window-corners", "border-color",
+         "({:.3f}, {:.3f}, {:.3f}, {:.3f})".format(
+             *(c / 255.0 for c in tl.parse_color(toks["corner-border"])[:3]),
+             tl.parse_color(toks["corner-border"])[3])),
+        ("corners", "org.gnome.shell.extensions.rounded-window-corners", "global-rounded-corner-settings",
+         "{'enabled': <true>, 'border_radius': <uint32 14>, 'smoothing': <0.2>, "
+         "'padding': <{'left': <uint32 0>, 'right': <uint32 0>, 'top': <uint32 0>, 'bottom': <uint32 0>}>, "
+         "'keep_rounded_corners': <{'maximized': <false>, 'fullscreen': <false>}>}"),
+        ("corners", "org.gnome.shell.extensions.rounded-window-corners", "skip-libadwaita-app", "false"),
         ("icons", ui, "icon-theme", gv_str(ICON_THEME[scheme])),
         ("cursor", ui, "cursor-theme", gv_str(CURSOR_THEME[scheme])),
     ]

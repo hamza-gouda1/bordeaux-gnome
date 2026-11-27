@@ -24,21 +24,21 @@
   {
    "schema": "org.gnome.desktop.interface",
    "key": "cursor-theme",
-   "value": "'DMZ-White'",
+   "value": "'Bordeaux-Cursor-Light'",
    "merge": false,
    "ifOneOf": [
-    "'DMZ-Black'",
-    "'DMZ-White'"
+    "'Bordeaux-Cursor'",
+    "'Bordeaux-Cursor-Light'"
    ]
   },
   {
    "schema": "org.gnome.desktop.interface",
    "key": "icon-theme",
-   "value": "'Papirus'",
+   "value": "'Bordeaux-Folders-Light'",
    "merge": false,
    "ifOneOf": [
-    "'Papirus'",
-    "'Papirus-Dark'"
+    "'Bordeaux-Folders'",
+    "'Bordeaux-Folders-Light'"
    ]
   },
   {
@@ -66,6 +66,17 @@
     "'#7A1C34'",
     "'#8E2A44'",
     "'#A3283A'"
+   ]
+  },
+  {
+   "schema": "org.gnome.shell.extensions.rounded-window-corners",
+   "key": "border-color",
+   "value": "(0.478, 0.110, 0.204, 0.280)",
+   "merge": false,
+   "ifOneOf": [
+    "(0.447, 0.400, 0.412, 0.550)",
+    "(0.451, 0.392, 0.408, 0.550)",
+    "(0.478, 0.110, 0.204, 0.280)"
    ]
   }
  ]

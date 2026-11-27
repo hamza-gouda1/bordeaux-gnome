@@ -1997,8 +1997,38 @@ StScrollBar StButton#hhandle:active {
     border-radius: ${r-sm};
 }
 
+/* ---- Bordeaux Atelier extension chrome: mono readouts & QS footer ---- */
+.bordeaux-slider-value,
+.bordeaux-osd-value {
+    font-family: ${font-mono};
+    font-size: ${fs-caption};
+    font-weight: ${fw-medium};
+    color: ${fg-1};
+    min-width: 34px;
+    text-align: right;
+}
+
+.bordeaux-qs-footer {
+    border-top: 1px solid ${border@70};
+    padding: ${sp-2} ${sp-2} 0;
+    margin-top: ${sp-1};
+}
+
+.bordeaux-qs-monogram {
+    font-family: ${font-mono};
+    font-size: ${fs-eyebrow};
+    letter-spacing: ${ls-eyebrow};
+    color: ${gold-text};
+}
+
+.bordeaux-qs-variant {
+    font-family: ${font-mono};
+    font-size: ${fs-eyebrow};
+    color: ${fg-2};
+}
+
 /* ==============================================================================
- * 6. LOCK SCREEN & LOGIN (future-only compatibility rules)
+ * 6. LOCK SCREEN & LOGIN (unlock-dialog & GDM compatibility rules)
  * ============================================================================== */
 #lockDialogGroup {
     background-color: ${bg-0};
@@ -2024,16 +2054,16 @@ StScrollBar StButton#hhandle:active {
     font-family: ${font-sans};
     font-size: 96px;
     font-weight: 200;
-    letter-spacing: -4px;
+    letter-spacing: -2px;
     color: ${fg-0};
 }
 
 .unlock-dialog-clock .unlock-dialog-clock-date {
     font-family: ${font-mono};
-    font-size: ${fs-body};
+    font-size: ${fs-body-lg};
     font-weight: ${fw-medium};
-    letter-spacing: ${ls-eyebrow};
-    color: ${fg-1};
+    letter-spacing: 1px;
+    color: ${gold-text};
 }
 
 .unlock-dialog-clock .unlock-dialog-clock-hint {
@@ -2045,7 +2075,7 @@ StScrollBar StButton#hhandle:active {
     font-size: ${fs-eyebrow};
     font-weight: ${fw-medium};
     letter-spacing: ${ls-eyebrow};
-    color: ${fg-1};
+    color: ${fg-2};
 }
 
 .login-dialog .user-widget .user-widget-label,

@@ -1998,8 +1998,38 @@ StScrollBar StButton#hhandle:active {
     border-radius: 8px;
 }
 
+/* ---- Bordeaux Atelier extension chrome: mono readouts & QS footer ---- */
+.bordeaux-slider-value,
+.bordeaux-osd-value {
+    font-family: "Geist Mono", monospace;
+    font-size: 11px;
+    font-weight: 500;
+    color: #5A454A;
+    min-width: 34px;
+    text-align: right;
+}
+
+.bordeaux-qs-footer {
+    border-top: 1px solid rgba(214, 202, 185, 0.7);
+    padding: 8px 8px 0;
+    margin-top: 4px;
+}
+
+.bordeaux-qs-monogram {
+    font-family: "Geist Mono", monospace;
+    font-size: 10.5px;
+    letter-spacing: 1.5px;
+    color: #6F5218;
+}
+
+.bordeaux-qs-variant {
+    font-family: "Geist Mono", monospace;
+    font-size: 10.5px;
+    color: #6B575B;
+}
+
 /* ==============================================================================
- * 6. LOCK SCREEN & LOGIN (future-only compatibility rules)
+ * 6. LOCK SCREEN & LOGIN (unlock-dialog & GDM compatibility rules)
  * ============================================================================== */
 #lockDialogGroup {
     background-color: #E8DFD3;
@@ -2025,16 +2055,16 @@ StScrollBar StButton#hhandle:active {
     font-family: "Geist", sans-serif;
     font-size: 96px;
     font-weight: 200;
-    letter-spacing: -4px;
+    letter-spacing: -2px;
     color: #2B1A1E;
 }
 
 .unlock-dialog-clock .unlock-dialog-clock-date {
     font-family: "Geist Mono", monospace;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 500;
-    letter-spacing: 1.5px;
-    color: #5A454A;
+    letter-spacing: 1px;
+    color: #6F5218;
 }
 
 .unlock-dialog-clock .unlock-dialog-clock-hint {
@@ -2046,7 +2076,7 @@ StScrollBar StButton#hhandle:active {
     font-size: 10.5px;
     font-weight: 500;
     letter-spacing: 1.5px;
-    color: #5A454A;
+    color: #6B575B;
 }
 
 .login-dialog .user-widget .user-widget-label,
