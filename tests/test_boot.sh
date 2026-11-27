@@ -26,3 +26,7 @@ with tempfile.TemporaryDirectory() as td:
     assert not (destination / "new").exists()
 print("boot snapshot tests passed (no privileged commands)")
 PYTHON
+"$ROOT/install-boot.sh" --dry-run --only gdm >/dev/null
+"$ROOT/install-boot.sh" --dry-run --with-gdm >/dev/null
+"$ROOT/install-boot.sh" --dry-run --only gdm --remove >/dev/null
+echo "GDM & cross-distro dry-run checks passed"

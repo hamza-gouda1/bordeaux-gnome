@@ -23,9 +23,11 @@ jobs:
           sudo apt-get install -y --no-install-recommends shellcheck nodejs gjs libglib2.0-bin \
             gsettings-desktop-schemas gnome-shell-extensions gnome-shell-extension-ubuntu-dock gnome-settings-daemon-common gnome-terminal dconf-gsettings-backend
       - name: shellcheck
-        run: shellcheck -S warning install.sh uninstall.sh install-boot.sh tests/*.sh
+        run: shellcheck -S warning install.sh uninstall.sh install-boot.sh bin/bordeaux-ctl tests/*.sh
       - name: Generated themes are up to date
-        run: python3 tools/build.py --check
+        run: |
+          python3 tools/build.py --check
+          python3 tools/make_apps.py --check
       - name: WCAG contrast
         run: python3 tools/check_contrast.py
       - name: Install, switch and uninstall in a throwaway home
@@ -35,9 +37,8 @@ jobs:
       - name: Theme and follow-data regression tests
         run: |
           python3 tests/test_shell_css.py
-          python3 tests/test_shell_qa.py
           python3 tests/test_follow_json.py
-          python3 tests/test_release_archive.py
+          python3 -m unittest discover -s tests
       - name: Extension syntax and logic
         run: |
           for f in extensions/*/*.js tests/*.js; do node --input-type=module --check < "$f"; done

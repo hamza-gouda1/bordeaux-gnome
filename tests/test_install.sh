@@ -186,13 +186,10 @@ grep -q "$JP panel-button-padding-size D" "$PB" || fail "panel padding default n
 [ "$(gsettings get $DOCK dash-max-icon-size)" = "48" ] || fail "icon size not 48"
 [ "$(gsettings get $DOCK running-indicator-style)" = "'DEFAULT'" ] || fail "running indicator style not set"
 [ "$(gsettings get $DOCK custom-background-color)" = "false" ] || fail "dock custom background not cleared"
-[ "$(gsettings get org.gnome.desktop.interface icon-theme)" = "'Papirus-Dark'" ] || fail "installed icon theme not set"
-cursor=$(gsettings get org.gnome.desktop.interface cursor-theme)
-if [ -d /usr/share/icons/DMZ-Black ]; then
-    [ "$cursor" = "'DMZ-Black'" ] || fail "installed cursor theme not set"
-else
-    [ "$cursor" != "'DMZ-Black'" ] || fail "cursor theme applied although not installed"
-fi
+[ "$(gsettings get org.gnome.desktop.interface icon-theme)" = "'Bordeaux-Folders'" ] || fail "bundled icon theme not set"
+[ -f "$XDG_DATA_HOME/icons/Bordeaux-Folders/index.theme" ] || fail "Bordeaux-Folders not copied"
+[ "$(gsettings get org.gnome.desktop.interface cursor-theme)" = "'Bordeaux-Cursor'" ] || fail "bundled cursor theme not set"
+[ -f "$XDG_DATA_HOME/icons/Bordeaux-Cursor/cursors/left_ptr" ] || fail "Bordeaux-Cursor not copied"
 if [ "$HAVE_BLUR" = 1 ]; then
     [ "$(blurget $BLUR.lockscreen pipeline)" = "'pipeline_bordeaux_slab'" ] || fail "blur-my-shell key not set via extension schema dir"
     blurget $BLUR pipelines | grep -q pipeline_bordeaux_island || fail "pipelines not merged"
@@ -258,7 +255,21 @@ cmp -s "$XDG_DATA_HOME/backgrounds/bordeaux-gnome/Oxblood-Noir.jpg" "$ROOT/wallp
 "$ROOT/uninstall.sh" >/dev/null 2>&1
 [ "$(gsettings get $BG picture-uri)" = "'file:///old.jpg'" ] || fail "picture-uri not restored"
 [ ! -e "$XDG_DATA_HOME/backgrounds/bordeaux-gnome" ] || fail "wallpaper left behind"
-if "$ROOT/install.sh" --sounds >/dev/null 2>&1; then fail "--sounds still accepted"; fi
+# --sounds, --dynamic-wallpaper, --apps, --ceremonial-font and bordeaux-ctl install/restore cleanly.
+"$ROOT/install.sh" --no-preset --sounds --dynamic-wallpaper --apps --ceremonial-font >/dev/null 2>&1
+[ -f "$XDG_DATA_HOME/sounds/bordeaux/index.theme" ] || fail "sound theme not copied"
+[ "$(gsettings get org.gnome.desktop.sound theme-name)" = "'bordeaux'" ] || fail "sound theme not activated"
+[ -f "$XDG_DATA_HOME/backgrounds/bordeaux-gnome/bordeaux-24h.xml" ] || fail "dynamic wallpaper XML missing"
+[ -f "$XDG_DATA_HOME/gnome-background-properties/bordeaux-24h.xml" ] || fail "dynamic background properties missing"
+[ "$(gsettings get $BG picture-uri-dark)" = "'file://$XDG_DATA_HOME/backgrounds/bordeaux-gnome/bordeaux-24h.xml'" ] || fail "dynamic picture-uri-dark not set"
+[ -f "$XDG_DATA_HOME/org.gnome.Ptyxis/palettes/Bordeaux-Adaptive.palette" ] || fail "ptyxis palette missing"
+[ -f "$XDG_CONFIG_HOME/ghostty/themes/Bordeaux" ] || fail "ghostty theme missing"
+[ -x "$HOME/.local/bin/bordeaux-ctl" ] || fail "bordeaux-ctl not installed"
+"$ROOT/uninstall.sh" >/dev/null 2>&1
+[ ! -e "$XDG_DATA_HOME/sounds/bordeaux" ] || fail "sound theme left behind"
+[ ! -e "$XDG_DATA_HOME/gnome-background-properties/bordeaux-24h.xml" ] || fail "background properties left behind"
+[ ! -e "$HOME/.local/bin/bordeaux-ctl" ] || fail "bordeaux-ctl left behind"
+[ "$(gsettings get org.gnome.desktop.sound theme-name)" != "'bordeaux'" ] || fail "sound theme not restored"
 
 # Boot installer previews without root; GRUB image per variant, none for Merlot-Day.
 "$ROOT/install-boot.sh" --dry-run >/dev/null
@@ -494,9 +505,24 @@ cat > "$UT_DIR/org.gnome.shell.extensions.user-theme.gschema.xml" <<'XML'
 </schemalist>
 XML
 glib-compile-schemas --strict "$UT_DIR"
+RWC_DIR=$XDG_DATA_HOME/gnome-shell/extensions/rounded-window-corners@synth/schemas
+mkdir -p "$RWC_DIR"
+cat > "$RWC_DIR/org.gnome.shell.extensions.rounded-window-corners.gschema.xml" <<'XML'
+<schemalist>
+  <schema id="org.gnome.shell.extensions.rounded-window-corners" path="/org/gnome/shell/extensions/rounded-window-corners/">
+    <key name="border-width" type="i"><default>0</default></key>
+    <key name="border-color" type="(dddd)"><default>(0.0, 0.0, 0.0, 0.0)</default></key>
+    <key name="global-rounded-corner-settings" type="a{sv}"><default>{}</default></key>
+    <key name="skip-libadwaita-app" type="b"><default>true</default></key>
+  </schema>
+</schemalist>
+XML
+glib-compile-schemas --strict "$RWC_DIR"
 GSETTINGS_SCHEMA_DIR=$UT_DIR gsettings set org.gnome.shell.extensions.user-theme name 'PrevUserTheme'
-"$ROOT/install.sh" --variant bordeaux --no-shortcuts >/dev/null 2>&1
+"$ROOT/install.sh" --variant bordeaux --no-shortcuts --ceremonial-font >/dev/null 2>&1
 [ "$(GSETTINGS_SCHEMA_DIR=$UT_DIR gsettings get org.gnome.shell.extensions.user-theme name)" = "'Bordeaux'" ] || fail "per-user user-theme not set"
+[ "$(auget ceremonial-display)" = "true" ] || fail "--ceremonial-font not applied"
+[ "$(GSETTINGS_SCHEMA_DIR=$RWC_DIR gsettings get org.gnome.shell.extensions.rounded-window-corners border-width)" = "1" ] || fail "rounded-window-corners border-width not set"
 if [ "$HAVE_BLUR" = 0 ]; then
     pipes_b=$(GSETTINGS_SCHEMA_DIR=$SYNTH_BLUR gsettings get $BLUR pipelines)
     if ! grep -q 'user_pipe' <<<"$pipes_b" || ! grep -q 'pipeline_bordeaux_island' <<<"$pipes_b"; then
@@ -508,12 +534,13 @@ if [ "$HAVE_BLUR" = 0 ]; then
 fi
 "$ROOT/uninstall.sh" >/dev/null 2>&1
 [ "$(GSETTINGS_SCHEMA_DIR=$UT_DIR gsettings get org.gnome.shell.extensions.user-theme name)" = "'PrevUserTheme'" ] || fail "per-user user-theme not restored"
+[ "$(GSETTINGS_SCHEMA_DIR=$RWC_DIR gsettings get org.gnome.shell.extensions.rounded-window-corners border-width)" = "0" ] || fail "rounded-window-corners not restored"
 if [ "$HAVE_BLUR" = 0 ]; then
     GSETTINGS_SCHEMA_DIR=$SYNTH_BLUR gsettings get $BLUR pipelines | grep -q 'user_pipe' || fail "user pipeline not restored"
     GSETTINGS_SCHEMA_DIR=$SYNTH_BLUR gsettings get $BLUR pipelines | grep -q 'pipeline_bordeaux' && fail "bordeaux pipelines left after uninstall"
     rm -rf "${SYNTH_BLUR%/schemas}"
 fi
-rm -rf "${UT_DIR%/schemas}"
+rm -rf "${UT_DIR%/schemas}" "${RWC_DIR%/schemas}"
 
 # Bad input is refused.
 if "$ROOT/install.sh" --variant nope >/dev/null 2>&1; then fail "accepted a bad variant"; fi
