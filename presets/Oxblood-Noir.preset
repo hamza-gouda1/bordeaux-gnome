@@ -41,5 +41,6 @@ core org.gnome.shell.extensions.just-perfection panel-button-padding-size 8
 core org.gnome.shell.extensions.appindicator icon-size 22
 core org.gnome.shell.extensions.just-perfection animation 4
 core org.gnome.shell.extensions.just-perfection workspace-peek false
+core org.gnome.Terminal.Legacy.Settings theme-variant 'dark'
 icons org.gnome.desktop.interface icon-theme 'Papirus-Dark'
 cursor org.gnome.desktop.interface cursor-theme 'DMZ-Black'

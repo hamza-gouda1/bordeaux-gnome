@@ -12,6 +12,16 @@
  "wallpaper": "Bordeaux.jpg",
  "keys": [
   {
+   "schema": "org.gnome.Terminal.Legacy.Settings",
+   "key": "theme-variant",
+   "value": "'dark'",
+   "merge": false,
+   "ifOneOf": [
+    "'dark'",
+    "'light'"
+   ]
+  },
+  {
    "schema": "org.gnome.desktop.interface",
    "key": "cursor-theme",
    "value": "'DMZ-Black'",
@@ -51,7 +61,12 @@
    "schema": "org.gnome.shell.extensions.bordeaux-aura",
    "key": "accent",
    "value": "'#8E2A44'",
-   "merge": false
+   "merge": false,
+   "ifOneOf": [
+    "'#7A1C34'",
+    "'#8E2A44'",
+    "'#A3283A'"
+   ]
   }
  ]
 }

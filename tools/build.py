@@ -187,6 +187,7 @@ def render_preset(toks):
         ("core", "org.gnome.shell.extensions.just-perfection", "animation", "4"),
         # No half-visible neighbouring workspace at the right edge of the overview.
         ("core", "org.gnome.shell.extensions.just-perfection", "workspace-peek", "false"),
+        ("core", "org.gnome.Terminal.Legacy.Settings", "theme-variant", gv_str(scheme)),
         ("icons", ui, "icon-theme", gv_str(ICON_THEME[scheme])),
         ("cursor", ui, "cursor-theme", gv_str(CURSOR_THEME[scheme])),
     ]
@@ -208,9 +209,10 @@ def render_terminal(toks, uuid):
         ("foreground-color", cols("term-fg")),
         ("background-color", cols("term-bg")),
         ("bold-color-same-as-fg", "true"),
+        ("bold-is-bright", "false"),
         ("cursor-colors-set", "true"),
-        ("cursor-background-color", cols("gold")),
-        ("cursor-foreground-color", cols("term-bg")),
+        ("cursor-background-color", cols("cursor-bg")),
+        ("cursor-foreground-color", cols("cursor-fg")),
         ("highlight-colors-set", "true"),
         ("highlight-background-color", cols("sel")),
         ("highlight-foreground-color", cols("fg-0")),
@@ -223,8 +225,55 @@ def render_terminal(toks, uuid):
     return out
 
 
+def render_shell_svgs(toks):
+    """Per-variant crisp SVG assets for GNOME Shell switches and calendar event dot."""
+    bg3 = hexc(tl.parse_color(toks["bg-3"]))
+    border_s = hexc(tl.parse_color(toks["border-strong"]))
+    fg0 = hexc(tl.parse_color(toks["fg-0"]))
+    fg1 = hexc(tl.parse_color(toks["fg-1"]))
+    accent = hexc(tl.parse_color(toks["accent"]))
+    accent_hi = hexc(tl.parse_color(toks["accent-hi"]))
+    on_accent = hexc(tl.parse_color(toks["on-accent"]))
+    gold = hexc(tl.parse_color(toks["gold"]))
+
+    toggle_off = (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="46" height="26" viewBox="0 0 46 26">\n'
+        f'  <rect x="0.5" y="1.5" width="45" height="23" rx="11.5" fill="{bg3}" stroke="{border_s}" stroke-width="1"/>\n'
+        f'  <circle cx="13" cy="13" r="8.5" fill="{fg1}"/>\n'
+        f'  <circle cx="13" cy="13" r="8.5" fill="none" stroke="{fg0}" stroke-opacity="0.25" stroke-width="0.75"/>\n'
+        '</svg>\n'
+    )
+    toggle_on = (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="46" height="26" viewBox="0 0 46 26">\n'
+        '  <defs>\n'
+        '    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1">\n'
+        f'      <stop offset="0%" stop-color="{accent_hi}"/>\n'
+        f'      <stop offset="100%" stop-color="{accent}"/>\n'
+        '    </linearGradient>\n'
+        '  </defs>\n'
+        f'  <rect x="0.5" y="1.5" width="45" height="23" rx="11.5" fill="url(#g)" stroke="{accent_hi}" stroke-width="1"/>\n'
+        f'  <circle cx="33" cy="13" r="8.5" fill="{on_accent}"/>\n'
+        '</svg>\n'
+    )
+    cal_dot = (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">\n'
+        f'  <circle cx="16" cy="27" r="1.75" fill="{gold}"/>\n'
+        '</svg>\n'
+    )
+    return {
+        "gnome-shell/toggle-off.svg": toggle_off,
+        "gnome-shell/toggle-on.svg": toggle_on,
+        "gnome-shell/calendar-today.svg": cal_dot,
+    }
+
+
 GTK_THEME = {"dark": "Yaru-dark", "light": "Yaru"}  # as install.sh sets it
 FOLLOW_DIR = pathlib.Path("extensions") / "bordeaux-aura@hamza-gouda" / "variants"
+PRESERVE_USER_KEYS = {
+    ("org.gnome.shell.extensions.blur-my-shell.lockscreen", "pipeline"),
+    ("org.gnome.shell.extensions.bordeaux-aura", "accent"),
+    ("org.gnome.Terminal.Legacy.Settings", "theme-variant"),
+}
 
 
 def render_follow_json(presets, schemes):
@@ -232,8 +281,9 @@ def render_follow_json(presets, schemes):
 
     Only the preset keys whose value differs between the variants go in (the
     rest is the same everywhere and stays as install.sh set it). Opt-in keys
-    (icons, cursor) and the lockscreen pipeline carry `ifOneOf`: switched only
-    while the current value is one of ours, so a choice the user made is left alone.
+    (icons, cursor), the lockscreen pipeline, the aura accent, and Terminal's
+    theme-variant carry `ifOneOf`: switched only while the current value is
+    one of ours, so a choice the user made is left alone.
     """
     import json
 
@@ -251,13 +301,13 @@ def render_follow_json(presets, schemes):
     for variant, rows in parsed.items():
         entries = []
         for k in keys:
-            values = {parsed[v][k][1] for v in parsed if k in parsed[v]}
+            values = {parsed[v][k][1].removeprefix("merge:") for v in parsed if k in parsed[v]}
             if k not in rows or len(values) < 2:
                 continue
             group, value = rows[k]
             e = {"schema": k[0], "key": k[1], "value": value.removeprefix("merge:"),
                  "merge": value.startswith("merge:")}
-            if group != "core" or k == ("org.gnome.shell.extensions.blur-my-shell.lockscreen", "pipeline"):
+            if group != "core" or k in PRESERVE_USER_KEYS:
                 e["ifOneOf"] = sorted(values)
             entries.append(e)
         doc = {
@@ -285,6 +335,8 @@ def render_all():
                 "/* SPDX-License-Identifier: GPL-3.0-or-later */\n"
                 "/* Copyright (C) Hamza Gouda */\n")
             files[pathlib.Path("themes") / variant / out] = HEADER + body
+        for rel_svg, svg in render_shell_svgs(toks).items():
+            files[pathlib.Path("themes") / variant / rel_svg] = svg
         files[pathlib.Path("presets") / f"{variant}.preset"] = presets[variant] = render_preset(toks)
         schemes[variant] = toks["scheme"]
         files[pathlib.Path("terminal") / f"{variant}.dconf"] = render_terminal(toks, TERMINAL_UUIDS[variant])
