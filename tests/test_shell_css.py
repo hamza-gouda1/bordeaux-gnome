@@ -214,9 +214,13 @@ def main():
         gtk = (ROOT / "themes" / name / "gtk-4.0/gtk.css").read_text()
         accent = tl.variant_tokens(data, name)["accent-text"]
         assert f"@define-color accent_color {accent};" in gtk, "GTK accent must use the checked accent-text role"
+        for svg in ("toggle-off.svg", "toggle-on.svg", "calendar-today.svg"):
+            p = ROOT / "themes" / name / "gnome-shell" / svg
+            assert p.is_file() and p.stat().st_size > 0, f"{name}: missing or empty {svg}"
     for sheet in sorted((ROOT / "themes").glob("*/gnome-shell/gnome-shell.css")):
         name = sheet.parent.parent.name
         overview = False
+        osd_font = False
         for sels, body in rules(sheet.read_text()):
             decls = dict(d.split(":", 1) for d in body.replace("\n", "").split(";") if ":" in d)
             decls = {k.strip(): v.strip() for k, v in decls.items()}
@@ -232,14 +236,23 @@ def main():
                     overview = True
                     if not 0 < alpha(decls.get("background-color")) <= 0.55:
                         bad.append(f"{name}: #overviewGroup needs a translucent fallback (alpha <= 0.55)")
+                if s == ".osd-monitor-label" and decls.get("font-size") == "42px":
+                    osd_font = True
         if not overview:
             bad.append(f"{name}: no #overviewGroup rule")
+        if not osd_font:
+            bad.append(f"{name}: .osd-monitor-label must keep font-size: 42px")
         bad += layout_checks(name, sheet.read_text())
         bad += structure_checks(name, sheet.read_text())
-    for sheet in sorted((ROOT / "themes").glob("*/gtk-*.0/gtk.css")):
-        for selectors, body in rules(sheet.read_text()):
-            if "*" in selectors and re.search(r"(?:^|;)\s*font-family\s*:", body):
-                bad.append(f"{sheet.relative_to(ROOT)}: universal font-family overrides application fonts")
+    for sheet in sorted((ROOT / "themes").glob("*/*/*.css")):
+        txt = sheet.read_text()
+        txt_no_comments = re.sub(r"/\*.*?\*/", "", txt, flags=re.DOTALL)
+        if "#e95420" in txt_no_comments.lower():
+            bad.append(f"{sheet.relative_to(ROOT)}: Ubuntu orange (#E95420) leak")
+        if sheet.parent.name.startswith("gtk-"):
+            for selectors, body in rules(txt):
+                if "*" in selectors and re.search(r"(?:^|;)\s*font-family\s*:", body):
+                    bad.append(f"{sheet.relative_to(ROOT)}: universal font-family overrides application fonts")
     bad += preset_checks()
     pre = (ROOT / "presets" / "Bordeaux.preset").read_text()
     for need in ("blur-my-shell.overview blur true", "blur-my-shell.overview pipeline 'pipeline_bordeaux_overview'",

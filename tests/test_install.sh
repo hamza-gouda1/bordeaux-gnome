@@ -53,7 +53,7 @@ fi
 [ ! -s "$T/schema-dir.out" ] || fail "system schema unexpectedly returned an extension directory"
 PATH=${PATH#"$T/stubbin:"}
 export PATH
-if grep -Eq 'list-(schemas|relocatable-schemas)[^|]*\|[[:space:]]*grep[^|]*-q' "$ROOT/install.sh"; then
+if grep -Eq 'list-(schemas|relocatable-schemas)[^|]*\|[[:space:]]*grep[^|]*-q' "$ROOT/install.sh" "$ROOT/uninstall.sh"; then
     fail "schema discovery still uses early-exit grep -q"
 fi
 
@@ -129,7 +129,7 @@ mkdir -p "$XDG_DATA_HOME/icons/Papirus-Dark"
 # into the throwaway home when present, so those keys are exercised too.
 BLUR=org.gnome.shell.extensions.blur-my-shell
 REAL_HOME=$(getent passwd "$(id -u)" | cut -d: -f6)
-SRC=$(ls -d "$REAL_HOME"/.local/share/gnome-shell/extensions/blur-my-shell@*/schemas 2>/dev/null | head -1 || true)
+SRC=$(find "$REAL_HOME/.local/share/gnome-shell/extensions" -maxdepth 2 -type d -path "*/blur-my-shell@*/schemas" 2>/dev/null | head -1 || true)
 HAVE_BLUR=0
 if [ -n "$SRC" ] && command -v glib-compile-schemas >/dev/null; then
     EXT=$XDG_DATA_HOME/gnome-shell/extensions/blur-my-shell@test/schemas
@@ -270,7 +270,10 @@ grep -q "no GRUB image" <<<"$out" || fail "merlot-day not skipped gracefully"
 
 # The Geist check must not misfire under pipefail when fc-list prints a lot.
 mkdir -p "$T/bin"
-printf '#!/bin/sh\nfor i in $(seq 1 3000); do echo "Geist,Geist Medium"; done\n' > "$T/bin/fc-list"
+cat > "$T/bin/fc-list" <<'SH'
+#!/bin/sh
+for i in $(seq 1 3000); do echo "Geist,Geist Medium"; done
+SH
 chmod +x "$T/bin/fc-list"
 out=$(PATH="$T/bin:$PATH" "$ROOT/install.sh" --no-preset 2>&1)
 grep -q "Geist font is not installed" <<<"$out" && fail "installed Geist reported missing"
@@ -354,6 +357,7 @@ for v in Bordeaux Oxblood-Noir Merlot-Day; do
     [ -f "$BGD/$v.jpg" ] || fail "wallpaper $v not copied"
 done
 [ -f "$AUDIR/schemas/gschemas.compiled" ] || fail "aura schema not compiled"
+[ ! -e "$AUDIR/README.md" ] && [ ! -e "$FKDIR/README.md" ] || fail "README.md copied into extension dir"
 gsettings get org.gnome.shell enabled-extensions | grep -q "'bordeaux-aura@hamza-gouda'" || fail "aura not enabled"
 [ "$(auget follow-color-scheme)" = "true" ] || fail "following not turned on"
 [ "$(auget dark-variant)" = "'Bordeaux'" ] || fail "dark variant not Bordeaux"
@@ -361,9 +365,12 @@ gsettings get org.gnome.shell enabled-extensions | grep -q "'bordeaux-aura@hamza
 [ "$(gsettings get org.gnome.desktop.background picture-uri)" = "'file://$BGD/Merlot-Day.jpg'" ] || fail "light wallpaper"
 [ "$(gsettings get org.gnome.desktop.background picture-uri-dark)" = "'file://$BGD/Bordeaux.jpg'" ] || fail "dark wallpaper"
 tl=$(gsettings get $TL list)
-grep -q $U_B <<<"$tl" && grep -q $U_M <<<"$tl" || fail "both Terminal profiles (dark and light) not added: $tl"
-grep -q $U_O <<<"$tl" && fail "unrelated Oxblood profile added"
+if ! grep -q "$U_B" <<<"$tl" || ! grep -q "$U_O" <<<"$tl" || ! grep -q "$U_M" <<<"$tl"; then
+    fail "all 3 Terminal profiles not added in follow mode: $tl"
+fi
 [ "$(gsettings get $TL default)" = "'aaaaaaaa-0000-4000-8000-000000000000'" ] || fail "terminal default changed without flag"
+# Extension enabled by user after install must survive uninstall.
+gsettings set org.gnome.shell enabled-extensions "['mine@example.org', 'bordeaux-aura@hamza-gouda', 'added-later@example.org', 'focus-keys@hamza-gouda']"
 cp "$KF" "$T/kf.follow"
 "$ROOT/install.sh" --wallpaper >/dev/null 2>&1
 cmp -s "$KF" "$T/kf.follow" || fail "follow re-install changed settings"
@@ -376,6 +383,8 @@ cmp -s "$KF" "$T/kf.follow" || fail "follow re-install changed settings"
 [ ! -e "$AUDIR" ] || fail "aura extension left behind"
 [ ! -e "$BGD" ] || fail "wallpapers left behind"
 gsettings get org.gnome.shell enabled-extensions | grep -q bordeaux-aura && fail "aura still enabled"
+gsettings get org.gnome.shell enabled-extensions | grep -q "'added-later@example.org'" || fail "user extension added after install was lost"
+gsettings set org.gnome.shell enabled-extensions "['mine@example.org']"
 [ "$(gsettings get $TL list)" = "$OLD_LIST" ] || fail "profile list not restored after following"
 grep -q "\[org/gnome/shell/extensions/bordeaux-aura\]" "$KF" && \
     awk '/^\[org\/gnome\/shell\/extensions\/bordeaux-aura\]/{s=1;next} /^\[/{s=0} s&&/=/{f=1} END{exit !f}' "$KF" && \
@@ -387,10 +396,14 @@ echo "// original aura copy" >> "$AUDIR/extension.js"
 "$ROOT/uninstall.sh" >/dev/null 2>&1
 grep -q "original aura copy" "$AUDIR/extension.js" || fail "pre-existing aura copy not restored"
 rm -rf "$AUDIR"
-# --static: one variant, no following.
+# --static: one variant, no following, single Terminal profile only.
 "$ROOT/install.sh" --static --wallpaper >/dev/null 2>&1
 [ ! -e "$AUDIR" ] || fail "--static installed the aura extension"
 [ "$(gsettings get org.gnome.desktop.background picture-uri)" = "'file://$BGD/Bordeaux.jpg'" ] || fail "--static light wallpaper"
+tl_static=$(gsettings get $TL list)
+grep -q $U_B <<<"$tl_static" || fail "--static missing variant Terminal profile"
+grep -q $U_O <<<"$tl_static" && fail "--static added unrelated Oxblood profile"
+grep -q $U_M <<<"$tl_static" && fail "--static added unrelated Merlot profile"
 "$ROOT/uninstall.sh" >/dev/null 2>&1
 
 # Existing themes, shortcuts, wallpaper files and a linked GTK stylesheet survive.
@@ -437,6 +450,70 @@ rm -f "$XDG_CONFIG_HOME/gtk-4.0/gtk.css"
 printf '/* user customization after install */\n' > "$XDG_CONFIG_HOME/gtk-4.0/gtk.css"
 "$ROOT/uninstall.sh" >/dev/null 2>&1
 grep -q 'user customization after install' "$XDG_CONFIG_HOME/gtk-4.0/gtk.css" || fail "uninstall deleted user-edited CSS"
+
+# Synthetic per-user Blur my Shell & User Themes schemas verify GVariant dict
+# merge across variant switches and per-user backup/restore.
+if [ "$HAVE_BLUR" = 0 ]; then
+    SYNTH_BLUR=$XDG_DATA_HOME/gnome-shell/extensions/blur-my-shell@synth/schemas
+    mkdir -p "$SYNTH_BLUR"
+    cat > "$SYNTH_BLUR/$BLUR.gschema.xml" <<'XML'
+<schemalist>
+  <schema id="org.gnome.shell.extensions.blur-my-shell" path="/org/gnome/shell/extensions/blur-my-shell/">
+    <key name="pipelines" type="a{sa{sv}}"><default>{}</default></key>
+  </schema>
+  <schema id="org.gnome.shell.extensions.blur-my-shell.panel" path="/org/gnome/shell/extensions/blur-my-shell/panel/">
+    <key name="blur" type="b"><default>true</default></key>
+    <key name="static-blur" type="b"><default>false</default></key>
+    <key name="pipeline" type="s"><default>'pipeline_default'</default></key>
+  </schema>
+  <schema id="org.gnome.shell.extensions.blur-my-shell.overview" path="/org/gnome/shell/extensions/blur-my-shell/overview/">
+    <key name="blur" type="b"><default>true</default></key>
+    <key name="pipeline" type="s"><default>'pipeline_default'</default></key>
+  </schema>
+  <schema id="org.gnome.shell.extensions.blur-my-shell.lockscreen" path="/org/gnome/shell/extensions/blur-my-shell/lockscreen/">
+    <key name="pipeline" type="s"><default>'pipeline_default'</default></key>
+  </schema>
+  <schema id="org.gnome.shell.extensions.blur-my-shell.dash-to-dock" path="/org/gnome/shell/extensions/blur-my-shell/dash-to-dock/">
+    <key name="blur" type="b"><default>true</default></key>
+  </schema>
+  <schema id="org.gnome.shell.extensions.blur-my-shell.popup" path="/org/gnome/shell/extensions/blur-my-shell/popup/">
+    <key name="blur" type="b"><default>true</default></key>
+  </schema>
+</schemalist>
+XML
+    glib-compile-schemas --strict "$SYNTH_BLUR"
+    GSETTINGS_SCHEMA_DIR=$SYNTH_BLUR gsettings set $BLUR pipelines "{'user_pipe': {'radius': <int32 18>}}"
+fi
+UT_DIR=$XDG_DATA_HOME/gnome-shell/extensions/user-theme@synth/schemas
+mkdir -p "$UT_DIR"
+cat > "$UT_DIR/org.gnome.shell.extensions.user-theme.gschema.xml" <<'XML'
+<schemalist>
+  <schema id="org.gnome.shell.extensions.user-theme" path="/org/gnome/shell/extensions/user-theme/">
+    <key name="name" type="s"><default>''</default></key>
+  </schema>
+</schemalist>
+XML
+glib-compile-schemas --strict "$UT_DIR"
+GSETTINGS_SCHEMA_DIR=$UT_DIR gsettings set org.gnome.shell.extensions.user-theme name 'PrevUserTheme'
+"$ROOT/install.sh" --variant bordeaux --no-shortcuts >/dev/null 2>&1
+[ "$(GSETTINGS_SCHEMA_DIR=$UT_DIR gsettings get org.gnome.shell.extensions.user-theme name)" = "'Bordeaux'" ] || fail "per-user user-theme not set"
+if [ "$HAVE_BLUR" = 0 ]; then
+    pipes_b=$(GSETTINGS_SCHEMA_DIR=$SYNTH_BLUR gsettings get $BLUR pipelines)
+    if ! grep -q 'user_pipe' <<<"$pipes_b" || ! grep -q 'pipeline_bordeaux_island' <<<"$pipes_b"; then
+        fail "pipelines merge lost user pipeline"
+    fi
+    "$ROOT/install.sh" --variant merlot-day --no-shortcuts >/dev/null 2>&1
+    pipes_m=$(GSETTINGS_SCHEMA_DIR=$SYNTH_BLUR gsettings get $BLUR pipelines)
+    [ "$pipes_b" != "$pipes_m" ] || fail "pipelines merge did not update variant values on switch"
+fi
+"$ROOT/uninstall.sh" >/dev/null 2>&1
+[ "$(GSETTINGS_SCHEMA_DIR=$UT_DIR gsettings get org.gnome.shell.extensions.user-theme name)" = "'PrevUserTheme'" ] || fail "per-user user-theme not restored"
+if [ "$HAVE_BLUR" = 0 ]; then
+    GSETTINGS_SCHEMA_DIR=$SYNTH_BLUR gsettings get $BLUR pipelines | grep -q 'user_pipe' || fail "user pipeline not restored"
+    GSETTINGS_SCHEMA_DIR=$SYNTH_BLUR gsettings get $BLUR pipelines | grep -q 'pipeline_bordeaux' && fail "bordeaux pipelines left after uninstall"
+    rm -rf "${SYNTH_BLUR%/schemas}"
+fi
+rm -rf "${UT_DIR%/schemas}"
 
 # Bad input is refused.
 if "$ROOT/install.sh" --variant nope >/dev/null 2>&1; then fail "accepted a bad variant"; fi

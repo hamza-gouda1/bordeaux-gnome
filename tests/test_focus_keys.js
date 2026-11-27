@@ -192,6 +192,7 @@ const core = new FocusKeys({
     activateWindow: (w, t) => calls.push(['activate', w.id, t]),
     launch: (app, t) => calls.push(['launch', app.id, t]),
     missing: id => calls.push(['missing', id]),
+    onFocused: () => calls.push(['focused']),
     log: m => logs.push(m),
 });
 core.enable();
@@ -211,7 +212,8 @@ display.press('<Control>F9');
 eq(calls.pop(), ['activate', 's1', 42], 'second press cycles to the next window');
 settings.v['cycle-windows'] = false;
 display.press('<Control>F9');
-eq(calls.length, 0, 'cycle off: focused app stays');
+eq(calls.pop(), ['focused'], 'cycle off: focused app notifies onFocused');
+eq(calls.length, 0, 'cycle off: no activate call');
 settings.v['cycle-windows'] = true;
 
 display.press('XF86Launch1', 5);
@@ -286,7 +288,9 @@ warningCache.enable();
 for (let i = 0; i < 1000; i++)
     desktopSettings.set('show-desktop-shortcut', [`<Super>F${i}`]);
 ok(warningCache._warned.size <= 64, 'desktop grab diagnostics stay bounded after repeated edits');
-warningCache.destroy();
+warningCache.destroy({writeStatus: false});
+ok(desktopSettings.get_strv('show-desktop-grab-status')[0] !== 'disabled',
+    'writeStatus: false preserves previous status across lock disable');
 
 print(`${passed} passed, ${failed} failed`);
 System.exit(failed ? 1 : 0);

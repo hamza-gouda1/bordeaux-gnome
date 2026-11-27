@@ -43,6 +43,7 @@ for (const d of docs) {
 // A malformed JSON field drops only that file and names it in the warning.
 const malformedDir = GLib.dir_make_tmp('bxfollow-invalid-XXXXXX');
 const malformed = [null, {}, {...docs[0], variant: 7}, {...docs[0], variant: ''},
+    {...docs[0], variant: '../evil'}, {...docs[0], wallpaper: '../../etc/passwd'},
     {...docs[0], shellTheme: []}, {...docs[0], keys: {}}, {...docs[0], keys: [null]},
     {...docs[0], keys: [{schema: 'a', key: 'b', value: '1', ifOneOf: 'wrong'}]},
     {...docs[0], terminalProfiles: 'wrong'}];
@@ -84,6 +85,15 @@ eq(op('org.gnome.desktop.background', 'picture-uri-dark').ifOneOf,
     ["'file:///bg/Bordeaux.jpg'", "'file:///bg/Oxblood-Noir.jpg'"], 'only replaces our dark wallpapers');
 ok(!F.buildOps(byName('Merlot-Day'), docs, {bgDir: '/bg'}).some(o => o.key.startsWith('picture-uri')),
     'light variant never touches wallpapers');
+const quotedOps = F.buildOps(
+    {...byName('Bordeaux'), shellTheme: "A'B\\C"},
+    [byName('Bordeaux')],
+    {bgDir: '/bg dir/with spaces'}
+);
+eq(quotedOps.find(o => o.schema === 'org.gnome.shell.extensions.user-theme').value,
+    "'A\\'B\\\\C'", 'quotes and backslashes escaped in GVariant literals');
+eq(quotedOps.find(o => o.key === 'picture-uri-dark').value,
+    "'file:///bg%20dir/with%20spaces/Bordeaux.jpg'", 'wallpaper URI encodes spaces');
 
 // The generated lockscreen op must preserve a custom pipeline across every variant.
 const pipelineChoices = ["'pipeline_bordeaux_slab'", "'pipeline_default'"];
