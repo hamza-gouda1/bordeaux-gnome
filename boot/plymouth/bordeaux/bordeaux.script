@@ -51,6 +51,7 @@ progress_bar.sprite.SetPosition(bar_x, bar_y, 11);
 progress_bar.sprite.SetOpacity(0);
 
 # Password prompt / message sprites
+dialog_mode = "normal";
 prompt_sprite = Sprite();
 prompt_sprite.SetPosition(screen_w / 2, bar_y - 6 * scale, 12);
 prompt_sprite.SetOpacity(0);
@@ -90,12 +91,14 @@ fun show_progress_ui(visible) {
 }
 
 fun display_normal_callback() {
+    dialog_mode = "normal";
     hide_bullets();
     prompt_sprite.SetOpacity(0);
     show_progress_ui(1);
 }
 
 fun display_password_callback(prompt, bullets) {
+    dialog_mode = "password";
     show_progress_ui(0);
 
     if (!prompt || prompt == "") {
@@ -128,6 +131,7 @@ fun display_password_callback(prompt, bullets) {
 }
 
 fun display_question_callback(prompt, entry) {
+    dialog_mode = "question";
     hide_bullets();
     show_progress_ui(0);
     text = prompt;
@@ -151,7 +155,15 @@ fun message_callback(text) {
     message_sprite.SetOpacity(1);
 }
 
+fun hide_message_callback(text) {
+    message_sprite.SetOpacity(0);
+}
+
 fun progress_callback(duration, progress) {
+    if (dialog_mode != "normal") {
+        progress_bar.sprite.SetOpacity(0);
+        return;
+    }
     p = progress;
     if (p < 0) p = 0;
     if (p > 1) p = 1;
@@ -172,6 +184,6 @@ Plymouth.SetDisplayNormalFunction(display_normal_callback);
 Plymouth.SetDisplayPasswordFunction(display_password_callback);
 Plymouth.SetDisplayQuestionFunction(display_question_callback);
 Plymouth.SetMessageFunction(message_callback);
-Plymouth.SetDisplayMessageFunction(message_callback);
+Plymouth.SetHideMessageFunction(hide_message_callback);
 Plymouth.SetBootProgressFunction(progress_callback);
 Plymouth.SetQuitFunction(quit_callback);

@@ -544,19 +544,24 @@ export default class BordeauxAuraExtension extends Extension {
             });
         }
         const actor = icon.icon;
-        if (actor && St.Settings.get().enable_animations) {
-            actor.set_pivot_point?.(0.5, 0.5);
-            const scale = icon.pressed ? 0.95 : (icon.hover ? 1.07 : 1.0);
-            if (!animate) {
+        if (actor) {
+            if (!St.Settings.get().enable_animations) {
                 actor.remove_all_transitions?.();
-                actor.set_scale?.(scale, scale);
+                actor.set_scale?.(1, 1);
             } else {
-                actor.ease?.({
-                    scale_x: scale,
-                    scale_y: scale,
-                    duration: LIFT_MS,
-                    mode: Clutter.AnimationMode.EASE_OUT_EXPO,
-                });
+                actor.set_pivot_point?.(0.5, 0.5);
+                const scale = icon.pressed ? 0.95 : (icon.hover ? 1.07 : 1.0);
+                if (!animate) {
+                    actor.remove_all_transitions?.();
+                    actor.set_scale?.(scale, scale);
+                } else {
+                    actor.ease?.({
+                        scale_x: scale,
+                        scale_y: scale,
+                        duration: LIFT_MS,
+                        mode: Clutter.AnimationMode.EASE_OUT_EXPO,
+                    });
+                }
             }
         }
     }
