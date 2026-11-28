@@ -25,6 +25,7 @@ TEMPLATES = ROOT / "templates"
 OUTPUTS = {
     "gnome-shell.css.tmpl": "gnome-shell/gnome-shell.css",
     "gdm.css.tmpl": "gnome-shell/gdm.css",
+    "lockscreen.css.tmpl": "gnome-shell/lockscreen.css",
     "lock-ceremonial.css.tmpl": "gnome-shell/lock-ceremonial.css",
     "gtk-3.0.css.tmpl": "gtk-3.0/gtk.css",
     "gtk-4.0.css.tmpl": "gtk-4.0/gtk.css",

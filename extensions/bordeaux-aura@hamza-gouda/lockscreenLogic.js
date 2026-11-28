@@ -6,7 +6,7 @@
 
 export function lockStylesheetPaths(themesDir, variant, ceremonial = false) {
     const base = `${themesDir}/${variant}/gnome-shell`;
-    const list = [`${base}/gnome-shell.css`];
+    const list = [`${base}/lockscreen.css`];
     if (ceremonial)
         list.push(`${base}/lock-ceremonial.css`);
     return list;

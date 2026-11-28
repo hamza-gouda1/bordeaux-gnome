@@ -114,9 +114,9 @@ ok(darkBevel.topRgba[3] < lightBevel.topRgba[3], 'light bevel stronger than dark
 
 // --- lockscreen stylesheet resolver
 eq(lockStylesheetPaths('/themes', 'Bordeaux', false),
-    ['/themes/Bordeaux/gnome-shell/gnome-shell.css'], 'base lockscreen path');
+    ['/themes/Bordeaux/gnome-shell/lockscreen.css'], 'base lockscreen path');
 eq(lockStylesheetPaths('/themes', 'Merlot-Day', true),
-    ['/themes/Merlot-Day/gnome-shell/gnome-shell.css', '/themes/Merlot-Day/gnome-shell/lock-ceremonial.css'],
+    ['/themes/Merlot-Day/gnome-shell/lockscreen.css', '/themes/Merlot-Day/gnome-shell/lock-ceremonial.css'],
     'ceremonial adds display font sheet');
 
 print(`${passed} passed, ${failed} failed`);
