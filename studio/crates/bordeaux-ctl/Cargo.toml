@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) Hamza Gouda
+
+[package]
+name = "bordeaux-ctl"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+bordeaux-core = { path = "../bordeaux-core" }
+clap = { version = "4", features = ["derive"] }

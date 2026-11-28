@@ -163,7 +163,7 @@ cmd_switch() {
 }
 
 cmd_motion() {
-    local profile=${1:?usage: bordeaux-ctl motion <atelier|velvet|crisp|off>}
+    local profile=${1:?usage: bordeaux-ctl motion <silk|spring|cinema|atelier|velvet|crisp|off>}
     has_pkey "$AURA_SCHEMA" thick-animations || {
         echo "error: bordeaux-aura schema is not installed" >&2
         return 1
@@ -173,13 +173,13 @@ cmd_motion() {
             gs set "$AURA_SCHEMA" thick-animations false
             echo "Thick Atelier motion disabled"
             ;;
-        atelier|velvet|crisp)
+        silk|spring|cinema|atelier|velvet|crisp)
             gs set "$AURA_SCHEMA" thick-animations true
             gs set "$AURA_SCHEMA" animation-profile "$profile"
             echo "Atelier motion set to $profile"
             ;;
         *)
-            echo "unknown motion profile: $profile (use atelier, velvet, crisp, or off)" >&2
+            echo "unknown motion profile: $profile (use silk, spring, cinema, atelier, velvet, crisp, or off)" >&2
             return 2
             ;;
     esac

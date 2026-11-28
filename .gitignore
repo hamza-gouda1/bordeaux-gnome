@@ -8,3 +8,4 @@ schemas/gschemas.compiled
 .agents/
 .codex/
 .zcode/
+studio/target/
