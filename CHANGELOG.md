@@ -1,9 +1,17 @@
 # Changelog
 
-## [Unreleased]
+## [0.2.0] - 2026-11-28 (Bordeaux Atelier v2)
 
-- Run visual QA from a standalone Bordeaux checkout, and fail the run if the
-  private Shell session does not complete successfully.
+### Added
+- **Native Rust Control Center (`bordeaux-studio`) & CLI (`bordeaux-ctl`)**: GTK 4 + Libadwaita 1.5 GUI (`~809 KB` release binary) and CLI (`~944 KB`) sharing `bordeaux-core` direct C `libgio` GSettings orchestration, built-in/custom TOML preset snapshots, lazy-decoded wallpaper cards, SVG icon previews, non-blocking sound previews, Flatpak CSS toggle, `pkexec` boot/GDM launcher, and live `/proc` RSS/PSS telemetry.
+- **Next-Gen Motion Profiles & Tiled Seam Snapper**: Added `silk` (new default), `spring`, and `cinema` profiles alongside preserved `atelier`, `velvet`, and `crisp`; synchronous non-overview map transitions; `computeSeamSnap` closing 1–12 px tiled resize seams after `grab-op-end`.
+- **PyCairo Vector Precision Cursors**: Replaced polygonal cursors with 4× supersampled PyCairo vectors + soft Gaussian drop shadow + 12-frame animated `watch`/`left_ptr_watch` across `Bordeaux-Cursor` (Obsidian & Alabaster), `Bordeaux-Cursor-Light` (Porcelain & Espresso), `Bordeaux-Cursor-Alabaster`, and preserved v1 `Bordeaux-Cursor-Vintage{,-Light}` with 85+ resize/edge/corner/MD5 symlinks.
+- **Architectural Icon Packs & Monoline Symbolics**: Added `Bordeaux-Folders` (Smoked Alcantara), `Bordeaux-Folders-Light` (Ivory Linen), `Bordeaux-Minimal` (Monochrome Graphite), preserved `Bordeaux-Folders-Classic{,-Light}`, and 16×16 pixel-snapped `scalable/status/` and `scalable/places/` symbolics.
+- **Atelier Surfaces, Audio, Dynamic Wallpapers & Cross-App Palettes**: Thin Cairo top specular bevel overlays, Geist Mono slider/OSD readouts & Quick Settings footer, App Grid / Alt-Tab OKLCH halos, lock-screen dynamic styling & optional ceremonial display font, synthesized Freedesktop acoustic soundscape (`sounds/bordeaux/`), Cannocchiale/Scarpa/24h slideshow wallpapers, generated cross-app palettes, GNOME 46–49 metadata, and flush tiled window corners + variant-accent `tiling-assistant` border hint.
+
+### Changed
+- **Extreme GNOME Shell RAM Optimization**: Clamped Cairo bevel `St.DrawingArea` height to the top ~34 px corner band, halved icon color sampling buffer to 32 px (`MAX_CACHE = 96`), deferred App Grid hooking until Overview `showing`, and auto-evicted parsed variant docs/schemas 5s after theme transitions.
+- **Tests & CI**: Added Rust `cargo test` + `cargo clippy -- -D warnings`, all-5 cursor/icon validation (including 12-frame Xcursor TOCs and edge/corner symlinks), and `computeSeamSnap` + v2 motion tests.
 
 ## [0.1.1] - 2026-11-04
 
