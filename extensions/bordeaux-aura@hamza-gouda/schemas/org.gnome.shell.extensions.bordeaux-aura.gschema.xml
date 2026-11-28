@@ -96,7 +96,7 @@
     <key name="live-readouts" type="b">
       <default>true</default>
       <summary>Live mono slider readouts</summary>
-      <description>Tabular Geist Mono percentages on Quick Settings sliders, OSD bars, and the Atelier monogram footer.</description>
+      <description>Tabular Geist Mono percentages on Quick Settings sliders and OSD bars.</description>
     </key>
     <key name="app-grid-aura" type="b">
       <default>true</default>

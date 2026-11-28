@@ -2009,24 +2009,6 @@ StScrollBar StButton#hhandle:active {
     text-align: right;
 }
 
-.bordeaux-qs-footer {
-    border-top: 1px solid rgba(51, 42, 44, 0.7);
-    padding: 8px 8px 0;
-    margin-top: 4px;
-}
-
-.bordeaux-qs-monogram {
-    font-family: "Geist Mono", monospace;
-    font-size: 10.5px;
-    letter-spacing: 1.5px;
-    color: #D4BC95;
-}
-
-.bordeaux-qs-variant {
-    font-family: "Geist Mono", monospace;
-    font-size: 10.5px;
-    color: #9E9390;
-}
 
 /* ==============================================================================
  * 6. LOCK SCREEN & LOGIN (unlock-dialog & GDM compatibility rules)

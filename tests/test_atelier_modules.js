@@ -5,7 +5,7 @@
 
 import System from 'system';
 import {MOTION_PROFILES, computeSeamSnap, motionTimings} from '../extensions/bordeaux-aura@hamza-gouda/motionLogic.js';
-import {bevelSpec, footerMetadata, formatPercent} from '../extensions/bordeaux-aura@hamza-gouda/chromeLogic.js';
+import {bevelSpec, formatPercent} from '../extensions/bordeaux-aura@hamza-gouda/chromeLogic.js';
 import {lockStylesheetPaths} from '../extensions/bordeaux-aura@hamza-gouda/lockscreenLogic.js';
 
 let passed = 0, failed = 0;
@@ -57,16 +57,17 @@ eq(flushAlready, [], 'zero gap leaves partner unchanged');
 // --- chrome formatters & bevels
 eq(formatPercent(0), '0%', 'zero percent');
 eq(formatPercent(0.624), '62%', 'rounded percentage');
-eq(formatPercent(1.25), '125%', 'over-amplified volume supported up to 150%+');
+eq(formatPercent(1.25), '125%', 'over-amplified volume supported cleanly');
+eq(formatPercent(1.526245, 1.526245), '150%', 'over-amplified +11 dB max maps cleanly to 150%');
+eq(formatPercent(1.2631225, 1.526245), '125%', 'over-amplified midpoint maps cleanly to 125%');
+eq(formatPercent(1.0, 1.526245), '100%', '100% boundary preserved when over-amplified max set');
+eq(formatPercent(1.53), '150%', 'clamped at 150% without maxValue');
 eq(formatPercent(-0.4), '0%', 'negative clamped to 0%');
 eq(formatPercent('nan'), '0%', 'non-finite clamped to 0%');
 
 const darkBevel = bevelSpec(false, 22);
 const lightBevel = bevelSpec(true, 22);
 ok(darkBevel.topRgba[3] < lightBevel.topRgba[3], 'light bevel stronger than dark catchlight');
-eq(footerMetadata('Bordeaux'), {monogram: 'BORDEAUX ATELIER', subtitle: 'QUIET WINE'}, 'footer Bordeaux');
-eq(footerMetadata('Oxblood-Noir').subtitle, 'OBSIDIAN OXBLOOD', 'footer Oxblood');
-eq(footerMetadata('Merlot-Day').subtitle, 'IVORY MERLOT', 'footer Merlot');
 
 // --- lockscreen stylesheet resolver
 eq(lockStylesheetPaths('/themes', 'Bordeaux', false),

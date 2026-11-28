@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Hamza Gouda
 //
-// Cairo specular bevel overlays (zero idle CPU/frame), live Geist Mono slider
-// & OSD readouts, and the Quick Settings Atelier monogram footer.
+// Cairo specular bevel overlays (zero idle CPU/frame) and live Geist Mono slider
+// & OSD readouts.
 
 import Cairo from 'cairo';
 import Clutter from 'gi://Clutter';
@@ -11,7 +11,7 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import {bevelSpec, footerMetadata, formatPercent} from './chromeLogic.js';
+import {bevelSpec, formatPercent} from './chromeLogic.js';
 
 function safeDisconnect(obj, id) {
     try {
@@ -30,8 +30,6 @@ export class AtelierChrome {
         this._bevels = new Map();
         this._sliders = new Map();
         this._osds = new Map();
-        this._footer = null;
-        this._footerVariantLabel = null;
         this._gridId = 0;
         this._monitorsId = 0;
     }
@@ -53,7 +51,6 @@ export class AtelierChrome {
         const cfg = this._getCfg?.() ?? {};
         this._syncBevels(Boolean(cfg.enabled && cfg.specularBevels));
         this._syncReadouts(Boolean(cfg.enabled && cfg.liveReadouts));
-        this._syncFooter(Boolean(cfg.enabled));
     }
 
     // ---- Cairo top specular bevel overlays --------------------------------
@@ -200,20 +197,22 @@ export class AtelierChrome {
         const label = new St.Label({
             style_class: 'bordeaux-slider-value',
             y_align: Clutter.ActorAlign.CENTER,
-            text: formatPercent(item.slider.value),
+            text: formatPercent(item.slider.value, item.slider.maximumValue),
         });
         if (item._menuButton && item._menuButton.get_parent?.() === box)
             box.insert_child_below(label, item._menuButton);
         else
             box.add_child(label);
 
+        const sync = () => {
+            label.text = formatPercent(item.slider.value, item.slider.maximumValue);
+        };
         const rec = {
             item,
             slider: item.slider,
             label,
-            sliderId: item.slider.connect('notify::value', () => {
-                label.text = formatPercent(item.slider.value);
-            }),
+            sliderId: item.slider.connect('notify::value', sync),
+            maxId: item.slider.connect('notify::maximum-value', sync),
             destroyId: item.connect('destroy', () => this._unhookSlider(item)),
         };
         this._sliders.set(item, rec);
@@ -225,6 +224,7 @@ export class AtelierChrome {
             return;
         this._sliders.delete(item);
         safeDisconnect(rec.slider, rec.sliderId);
+        safeDisconnect(rec.slider, rec.maxId);
         safeDisconnect(rec.item, rec.destroyId);
         if (rec.label.get_parent?.())
             rec.label.destroy();
@@ -237,20 +237,21 @@ export class AtelierChrome {
             const label = new St.Label({
                 style_class: 'bordeaux-osd-value',
                 y_align: Clutter.ActorAlign.CENTER,
-                text: formatPercent(osd._level.value),
+                text: formatPercent(osd._level.value, osd._level.maximumValue),
                 visible: Boolean(osd._level.visible),
             });
             osd._hbox.add_child(label);
             const sync = () => {
                 label.visible = Boolean(osd._level?.visible);
                 if (osd._level?.visible)
-                    label.text = formatPercent(osd._level.value);
+                    label.text = formatPercent(osd._level.value, osd._level.maximumValue);
             };
             const rec = {
                 osd,
                 level: osd._level,
                 label,
                 valId: osd._level.connect('notify::value', sync),
+                maxId: osd._level.connect('notify::maximum-value', sync),
                 visId: osd._level.connect('notify::visible', sync),
                 destroyId: osd.connect('destroy', () => this._unhookOsd(osd)),
             };
@@ -264,6 +265,7 @@ export class AtelierChrome {
             return;
         this._osds.delete(osd);
         safeDisconnect(rec.level, rec.valId);
+        safeDisconnect(rec.level, rec.maxId);
         safeDisconnect(rec.level, rec.visId);
         safeDisconnect(rec.osd, rec.destroyId);
         if (rec.label.get_parent?.())
@@ -289,57 +291,9 @@ export class AtelierChrome {
         this._clearOsds();
     }
 
-    // ---- Quick Settings Atelier Monogram Footer ---------------------------
-
-    _syncFooter(want) {
-        const box = Main.panel?.statusArea?.quickSettings?.menu?.box;
-        if (!want || !box) {
-            this._removeFooter();
-            return;
-        }
-        const meta = footerMetadata(this._getVariant?.());
-        if (!this._footer) {
-            const footer = new St.BoxLayout({
-                style_class: 'bordeaux-qs-footer',
-                x_expand: true,
-                vertical: false,
-            });
-            const left = new St.Label({
-                style_class: 'bordeaux-qs-monogram',
-                text: meta.monogram,
-                x_expand: true,
-                x_align: Clutter.ActorAlign.START,
-                y_align: Clutter.ActorAlign.CENTER,
-            });
-            const right = new St.Label({
-                style_class: 'bordeaux-qs-variant',
-                text: meta.subtitle,
-                x_align: Clutter.ActorAlign.END,
-                y_align: Clutter.ActorAlign.CENTER,
-            });
-            footer.add_child(left);
-            footer.add_child(right);
-            box.add_child(footer);
-            this._footer = footer;
-            this._footerVariantLabel = right;
-        } else if (this._footerVariantLabel) {
-            this._footerVariantLabel.text = meta.subtitle;
-        }
-    }
-
-    _removeFooter() {
-        if (this._footer) {
-            if (this._footer.get_parent?.())
-                this._footer.destroy();
-            this._footer = null;
-            this._footerVariantLabel = null;
-        }
-    }
-
     destroy() {
         this._enabled = false;
         this._clearBevels();
         this._clearReadouts();
-        this._removeFooter();
     }
 }
