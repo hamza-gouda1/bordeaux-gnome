@@ -27,7 +27,7 @@
 @define-color link_visited_color #EC9AA6;
 @define-color warning_color #E2B06A;
 @define-color error_color #EE808A;
-@define-color success_color #8CC2A1;
+@define-color success_color #4CD997;
 @define-color destructive_color #EE808A;
 
 /* Note: font-family is never forced on *, keeping app monospace/serif choices intact. */

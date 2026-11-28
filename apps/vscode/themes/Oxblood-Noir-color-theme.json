@@ -42,7 +42,7 @@
     "terminal.foreground": "#dad2d0",
     "terminal.ansiBlack": "#3a3637",
     "terminal.ansiRed": "#e07a86",
-    "terminal.ansiGreen": "#8cc2a1",
+    "terminal.ansiGreen": "#4cd997",
     "terminal.ansiYellow": "#e2b06a",
     "terminal.ansiBlue": "#8faad6",
     "terminal.ansiMagenta": "#d99ac4",
@@ -74,7 +74,7 @@
         "constant.other.symbol"
       ],
       "settings": {
-        "foreground": "#8cc2a1"
+        "foreground": "#4cd997"
       }
     },
     {

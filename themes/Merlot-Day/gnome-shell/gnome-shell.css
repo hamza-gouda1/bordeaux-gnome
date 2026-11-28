@@ -26,6 +26,9 @@ stage {
     font-family: "Geist", sans-serif;
     font-size: 13px;
     font-weight: 400;
+    success-color: #136B44;
+    warning-color: #7A4A0A;
+    error-color: #A3232E;
 }
 
 /* ==============================================================================
@@ -91,10 +94,16 @@ stage {
     icon-size: 22px;
     padding: 0 6px;
     margin: 0 1px;
+    success-color: #136B44;
+    warning-color: #7A4A0A;
+    error-color: #A3232E;
 }
 
 #panel .panel-button StIcon {
     icon-size: 22px;
+    success-color: #136B44;
+    warning-color: #7A4A0A;
+    error-color: #A3232E;
 }
 
 #panel .panel-button StLabel {

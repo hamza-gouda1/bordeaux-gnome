@@ -149,6 +149,12 @@ def structure_checks(name, css):
         bad.append(f"{name}: #lockDialogGroup must be transparent so lock-screen wallpaper shows")
     if decls_for(css, ".screen-shield-background").get("background-color") != "transparent":
         bad.append(f"{name}: .screen-shield-background must be transparent so lock-screen wallpaper shows")
+    st_decls = decls_for(css, "stage")
+    for status_prop, tok_key in (("success-color", "success"),
+                                 ("warning-color", "warning"),
+                                 ("error-color", "danger")):
+        if st_decls.get(status_prop) != toks[tok_key]:
+            bad.append(f"{name}: stage {status_prop} is {st_decls.get(status_prop)!r}, expected {toks[tok_key]!r}")
     return bad
 
 
