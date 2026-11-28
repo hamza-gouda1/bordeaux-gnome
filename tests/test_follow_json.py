@@ -45,7 +45,7 @@ for v in presets:
     lockscreen = next((e for e in doc["keys"]
                        if e["schema"] == "org.gnome.shell.extensions.blur-my-shell.lockscreen"
                        and e["key"] == "pipeline"), None)
-    if lockscreen is None or lockscreen.get("ifOneOf") != ["'pipeline_bordeaux_slab'", "'pipeline_default'"]:
+    if lockscreen is None or lockscreen.get("ifOneOf") != ["'pipeline_bordeaux_lockscreen'", "'pipeline_bordeaux_lockscreen_light'"]:
         bad.append(f"{v}: lockscreen pipeline must preserve a custom user choice")
     if doc["scheme"] == "dark" and doc["gtkTheme"] != "Yaru-dark" or doc["scheme"] == "light" and doc["gtkTheme"] != "Yaru":
         bad.append(f"{v}: GTK theme {doc['gtkTheme']} for a {doc['scheme']} variant")

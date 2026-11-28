@@ -328,6 +328,11 @@ gdm_install() {
     else
         cp "$ROOT/themes/$VARIANT/gnome-shell/gdm.css" "$work/gdm.css"
     fi
+    if [ -f "$ROOT/wallpapers/$VARIANT.jpg" ]; then
+        cp "$ROOT/wallpapers/$VARIANT.jpg" "$work/bordeaux-wallpaper.jpg"
+    elif [ -f "$ROOT/wallpapers/Bordeaux.jpg" ]; then
+        cp "$ROOT/wallpapers/Bordeaux.jpg" "$work/bordeaux-wallpaper.jpg"
+    fi
     python3 - "$work" <<'PY'
 import pathlib, sys
 from xml.sax.saxutils import escape

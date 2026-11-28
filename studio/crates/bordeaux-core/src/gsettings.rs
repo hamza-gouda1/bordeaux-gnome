@@ -10,6 +10,7 @@ pub const AURA_SCHEMA: &str = "org.gnome.shell.extensions.bordeaux-aura";
 pub const IFACE_SCHEMA: &str = "org.gnome.desktop.interface";
 pub const SOUND_SCHEMA: &str = "org.gnome.desktop.sound";
 pub const BG_SCHEMA: &str = "org.gnome.desktop.background";
+pub const SCREENSAVER_SCHEMA: &str = "org.gnome.desktop.screensaver";
 pub const USER_THEME_SCHEMA: &str = "org.gnome.shell.extensions.user-theme";
 
 /// Direct in-process C GSettings registry layered across system and extension schemas.

@@ -6,7 +6,8 @@ use std::path::Path;
 use std::process::Command;
 
 use crate::gsettings::{
-    SchemaRegistry, AURA_SCHEMA, BG_SCHEMA, IFACE_SCHEMA, SOUND_SCHEMA, USER_THEME_SCHEMA,
+    SchemaRegistry, AURA_SCHEMA, BG_SCHEMA, IFACE_SCHEMA, SCREENSAVER_SCHEMA, SOUND_SCHEMA,
+    USER_THEME_SCHEMA,
 };
 use crate::paths::Paths;
 
@@ -192,11 +193,9 @@ pub fn switch_variant(
     let bg = paths.data_dir.join("backgrounds/bordeaux-gnome");
     let bg_file = bg.join(format!("{var}.jpg"));
     if is_dark && bg_file.is_file() {
-        let _ = gs.set_string(
-            BG_SCHEMA,
-            "picture-uri-dark",
-            &format!("file://{}", bg_file.display()),
-        );
+        let uri = format!("file://{}", bg_file.display());
+        let _ = gs.set_string(BG_SCHEMA, "picture-uri-dark", &uri);
+        let _ = gs.set_string(SCREENSAVER_SCHEMA, "picture-uri", &uri);
     }
 
     let _ = fs::create_dir_all(&paths.state_dir);
@@ -316,6 +315,7 @@ pub fn apply_wallpaper(paths: &Paths, gs: &mut SchemaRegistry, spec: &str) -> Re
         let uri = format!("file://{}", xml_path.display());
         gs.set_string(BG_SCHEMA, "picture-uri", &uri)?;
         gs.set_string(BG_SCHEMA, "picture-uri-dark", &uri)?;
+        let _ = gs.set_string(SCREENSAVER_SCHEMA, "picture-uri", &uri);
         return Ok("24-hour dynamic slideshow".to_string());
     }
 
@@ -351,8 +351,11 @@ pub fn apply_wallpaper(paths: &Paths, gs: &mut SchemaRegistry, spec: &str) -> Re
     let dst_d = bg_dir.join(src_d.file_name().ok_or("invalid dark file")?);
     fs::copy(&src_l, &dst_l).map_err(|e| format!("copy {}: {e}", src_l.display()))?;
     fs::copy(&src_d, &dst_d).map_err(|e| format!("copy {}: {e}", src_d.display()))?;
-    gs.set_string(BG_SCHEMA, "picture-uri", &format!("file://{}", dst_l.display()))?;
-    gs.set_string(BG_SCHEMA, "picture-uri-dark", &format!("file://{}", dst_d.display()))?;
+    let uri_l = format!("file://{}", dst_l.display());
+    let uri_d = format!("file://{}", dst_d.display());
+    gs.set_string(BG_SCHEMA, "picture-uri", &uri_l)?;
+    gs.set_string(BG_SCHEMA, "picture-uri-dark", &uri_d)?;
+    let _ = gs.set_string(SCREENSAVER_SCHEMA, "picture-uri", &uri_d);
     Ok(label.to_string())
 }
 

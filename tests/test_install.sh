@@ -191,7 +191,7 @@ grep -q "$JP panel-button-padding-size D" "$PB" || fail "panel padding default n
 [ "$(gsettings get org.gnome.desktop.interface cursor-theme)" = "'Bordeaux-Cursor'" ] || fail "bundled cursor theme not set"
 [ -f "$XDG_DATA_HOME/icons/Bordeaux-Cursor/cursors/left_ptr" ] || fail "Bordeaux-Cursor not copied"
 if [ "$HAVE_BLUR" = 1 ]; then
-    [ "$(blurget $BLUR.lockscreen pipeline)" = "'pipeline_bordeaux_slab'" ] || fail "blur-my-shell key not set via extension schema dir"
+    [ "$(blurget $BLUR.lockscreen pipeline)" = "'pipeline_bordeaux_lockscreen'" ] || fail "blur-my-shell key not set via extension schema dir"
     blurget $BLUR pipelines | grep -q pipeline_bordeaux_island || fail "pipelines not merged"
     [ "$(blurget $BLUR.dash-to-dock blur)" = "false" ] || fail "dock blur not turned off"
     [ "$(blurget $BLUR.overview blur)" = "true" ] || fail "overview wallpaper (blur component) not turned on"

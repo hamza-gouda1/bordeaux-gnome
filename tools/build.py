@@ -69,6 +69,7 @@ CURSOR_THEME = {"dark": "Bordeaux-Cursor", "light": "Bordeaux-Cursor-Light"}
 BLUR_BRIGHTNESS = {"dark": 0.75, "light": 0.95}  # effect brightness
 # Extra dim on top of the component's own overview dim, not the final pixel ratio.
 OVERVIEW_BRIGHTNESS = {"dark": 0.8, "light": 0.92}
+LOCKSCREEN_BRIGHTNESS = {"dark": 0.92, "light": 0.72}
 # Historical Merlot-Day app-grid capture / matching shipped-wallpaper sample:
 # encoded-sRGB intensity ratio (not WCAG linear luminance). Runtime QA reports both.
 OVERVIEW_EFFECTIVE_SRGB_DIM_REFERENCE = 0.6
@@ -100,10 +101,12 @@ def render_preset(toks):
                 f"'type': <'dual_kawase_blur'>, 'id': <'effect_bordeaux_{name}'>, "
                 f"'params': <{{'unscaled_radius': <{radius}>, 'brightness': <{brightness}>}}>}}>]>}}")
 
-    # The overview pipeline has radius 0: no blur, only a dim, so the wallpaper fills the
-    # overview without the per-frame blur that made Super laggy.
+    # The overview and lockscreen pipelines use radius 0: no blur, only a subtle dim, so
+    # the crisp homescreen wallpaper fills both without per-frame or FBO blur overhead.
     pipelines = ("{" + pipe("slab", toks["blur-slab"]) + ", " + pipe("island", toks["blur-island"])
                  + ", " + pipe("overview", 0, OVERVIEW_BRIGHTNESS[scheme])
+                 + ", " + pipe("lockscreen", 0, LOCKSCREEN_BRIGHTNESS["dark"])
+                 + ", " + pipe("lockscreen_light", 0, LOCKSCREEN_BRIGHTNESS["light"])
                  + ", " + pipe("folder", toks["blur-slab"], 1.0) + "}")
     rows = [
         ("core", ui, "font-name", gv_str("Geist 11")),
@@ -172,11 +175,11 @@ def render_preset(toks):
         ("core", blur + ".appfolder", "pipeline", gv_str("pipeline_bordeaux_folder")),
         ("core", blur + ".appfolder", "style-dialogs", "0"),
         ("core", blur + ".lockscreen", "blur", "true"),
-        # The lock screen runs without the user theme (extensions are off while locked),
-        # so its clock is Yaru's near-white: the light slab dim (0.95) left it white on
-        # pale grey. Light uses blur-my-shell's own pipeline_default (dim 0.6) instead.
+        # Radius-0 lockscreen pipelines replace GNOME 46's heavy sigma-60 blur with the
+        # clear homescreen wallpaper (dark keeps 0.92 brightness; light dims to 0.72 so
+        # clock typography remains crisp against pale wallpapers).
         ("core", blur + ".lockscreen", "pipeline",
-         gv_str("pipeline_bordeaux_slab" if scheme == "dark" else "pipeline_default")),
+         gv_str("pipeline_bordeaux_lockscreen" if scheme == "dark" else "pipeline_bordeaux_lockscreen_light")),
         # Bordeaux Aura pulls each glow 15% toward the variant's accent.
         ("core", "org.gnome.shell.extensions.bordeaux-aura", "accent",
          gv_str(hexc(tl.parse_color(toks["accent"])).upper())),

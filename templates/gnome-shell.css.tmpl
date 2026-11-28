@@ -2031,7 +2031,11 @@ StScrollBar StButton#hhandle:active {
  * 6. LOCK SCREEN & LOGIN (unlock-dialog & GDM compatibility rules)
  * ============================================================================== */
 #lockDialogGroup {
-    background-color: ${bg-0};
+    background-color: transparent;
+}
+
+.unlock-dialog {
+    background-color: transparent;
 }
 
 .unlock-dialog,
@@ -2041,7 +2045,8 @@ StScrollBar StButton#hhandle:active {
 }
 
 .screen-shield-background {
-    background: ${bg-0};
+    background: transparent;
+    background-color: transparent;
     box-shadow: none;
 }
 
@@ -2056,6 +2061,7 @@ StScrollBar StButton#hhandle:active {
     font-weight: 200;
     letter-spacing: -2px;
     color: ${fg-0};
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
 }
 
 .unlock-dialog-clock .unlock-dialog-clock-date {
@@ -2064,11 +2070,13 @@ StScrollBar StButton#hhandle:active {
     font-weight: ${fw-medium};
     letter-spacing: 1px;
     color: ${gold-text};
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
 }
 
 .unlock-dialog-clock .unlock-dialog-clock-hint {
     margin-top: ${sp-5};
     padding: ${sp-1} ${sp-4};
+    background-color: ${glass};
     border: 1px solid ${border};
     border-radius: ${r-pill};
     font-family: ${font-mono};

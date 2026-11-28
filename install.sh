@@ -180,6 +180,7 @@ BACKUP_KEYS=(
     "org.gnome.shell.extensions.user-theme name"
     "org.gnome.desktop.background picture-uri"
     "org.gnome.desktop.background picture-uri-dark"
+    "org.gnome.desktop.screensaver picture-uri"
 )
 
 backup() {
@@ -655,6 +656,7 @@ if [ "$DYN_WALLPAPER" = 1 ]; then
         say "Wallpaper: 24-hour dynamic Atelier slideshow"
         set_key org.gnome.desktop.background picture-uri "file://$bg/bordeaux-24h.xml"
         set_key org.gnome.desktop.background picture-uri-dark "file://$bg/bordeaux-24h.xml"
+        set_key org.gnome.desktop.screensaver picture-uri "file://$bg/bordeaux-24h.xml"
     else
         warn "dynamic wallpaper template missing; skipping"
     fi
@@ -676,6 +678,7 @@ elif [ "$WALLPAPER" = 1 ]; then
         say "Wallpapers: $light (light style), $dark (dark style)"
         set_key org.gnome.desktop.background picture-uri "file://$bg/$light.jpg"
         set_key org.gnome.desktop.background picture-uri-dark "file://$bg/$dark.jpg"
+        set_key org.gnome.desktop.screensaver picture-uri "file://$bg/$dark.jpg"
     else
         warn "no wallpaper in $ROOT/wallpapers; skipping"
     fi

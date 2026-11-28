@@ -145,6 +145,10 @@ def structure_checks(name, css):
     for selector in ("#panel .panel-button#panelActivities .workspace-dot", ".ws-switcher-indicator"):
         if decls_for(css, selector).get("border-radius") != toks["r-pill"]:
             bad.append(f"{name}: {selector} must use the shared pill radius")
+    if decls_for(css, "#lockDialogGroup").get("background-color") != "transparent":
+        bad.append(f"{name}: #lockDialogGroup must be transparent so lock-screen wallpaper shows")
+    if decls_for(css, ".screen-shield-background").get("background-color") != "transparent":
+        bad.append(f"{name}: .screen-shield-background must be transparent so lock-screen wallpaper shows")
     return bad
 
 
@@ -164,8 +168,12 @@ def preset_checks():
             acc = "#{:02X}{:02X}{:02X}".format(*(round(c) for c in tl.parse_color(toks["accent"])[:3]))
             if f"bordeaux-aura accent '{acc}'" not in pre:
                 bad.append(f"{variant}: preset does not set the aura accent to {acc}")
-            if toks["scheme"] == "light" and "lockscreen pipeline 'pipeline_bordeaux_slab'" in pre:
-                bad.append(f"{variant}: light lock screen uses the light slab dim (white clock on pale grey)")
+            if toks["scheme"] == "light" and "lockscreen pipeline 'pipeline_bordeaux_lockscreen'" in pre:
+                bad.append(f"{variant}: light lock screen uses the dark lockscreen pipeline")
+            if toks["scheme"] == "light" and "lockscreen pipeline 'pipeline_bordeaux_lockscreen_light'" not in pre:
+                bad.append(f"{variant}: light lock screen lacks radius-0 light lockscreen pipeline")
+            if toks["scheme"] == "dark" and "lockscreen pipeline 'pipeline_bordeaux_lockscreen'" not in pre:
+                bad.append(f"{variant}: dark lock screen lacks radius-0 lockscreen pipeline")
         size = int(toks["panel-h"].removesuffix("px"))
         if f"just-perfection panel-size {size}\n" not in pre or size < 56:
             bad.append(f"{variant}: preset panel-size is not the {size}px panel (needs >= 56 for 40px capsules)")

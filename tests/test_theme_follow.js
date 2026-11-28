@@ -96,7 +96,7 @@ eq(quotedOps.find(o => o.key === 'picture-uri-dark').value,
     "'file:///bg%20dir/with%20spaces/Bordeaux.jpg'", 'wallpaper URI encodes spaces');
 
 // The generated lockscreen op must preserve a custom pipeline across every variant.
-const pipelineChoices = ["'pipeline_bordeaux_slab'", "'pipeline_default'"];
+const pipelineChoices = ["'pipeline_bordeaux_lockscreen'", "'pipeline_bordeaux_lockscreen_light'"];
 for (const d of docs) {
     const lockscreen = F.buildOps(d, docs).find(o =>
         o.schema === 'org.gnome.shell.extensions.blur-my-shell.lockscreen' && o.key === 'pipeline');
@@ -118,7 +118,8 @@ for (const d of docs) {
     writer.settings = () => settings;
     eq(writer.apply(lockscreen), 'skip', `${d.variant}: custom lockscreen pipeline skipped`);
     eq([pipeline.unpack(), writes], ['my_custom_pipeline', 0], `${d.variant}: custom pipeline untouched`);
-    pipeline = GLib.Variant.new_string(d.scheme === 'dark' ? 'pipeline_default' : 'pipeline_bordeaux_slab');
+    pipeline = GLib.Variant.new_string(
+        d.scheme === 'dark' ? 'pipeline_bordeaux_lockscreen_light' : 'pipeline_bordeaux_lockscreen');
     eq(writer.apply(lockscreen), 'set', `${d.variant}: our other pipeline follows the variant`);
     eq(pipeline.print(false), lockscreen.value, `${d.variant}: expected lockscreen pipeline written`);
     writer.destroy();
