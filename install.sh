@@ -359,12 +359,12 @@ apply_preset() {
     while read -r group schema key value; do
         case $group in ""|"#"*) continue ;; esac
         case $group in
-            core|corners) [ "$PRESET" = 1 ] || continue ;;
+            core|corners|tiling) [ "$PRESET" = 1 ] || continue ;;
             icons) [ "$ICONS" = 1 ] || continue ;;
             cursor) [ "$CURSOR" = 1 ] || continue ;;
             *) continue ;;
         esac
-        if [ "$group" = corners ]; then
+        if [ "$group" = corners ] || [ "$group" = tiling ]; then
             has_pkey "$schema" "$key" || continue
         elif [ "$group" != core ]; then
             name=${value//\'/}

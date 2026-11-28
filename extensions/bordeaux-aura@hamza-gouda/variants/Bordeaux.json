@@ -78,6 +78,17 @@
     "(0.451, 0.392, 0.408, 0.550)",
     "(0.478, 0.110, 0.204, 0.280)"
    ]
+  },
+  {
+   "schema": "org.gnome.shell.extensions.tiling-assistant",
+   "key": "active-window-hint-color",
+   "value": "'rgb(142,42,68)'",
+   "merge": false,
+   "ifOneOf": [
+    "'rgb(122,28,52)'",
+    "'rgb(142,42,68)'",
+    "'rgb(163,40,58)'"
+   ]
   }
  ]
 }

@@ -190,6 +190,9 @@ def render_preset(toks):
         # No half-visible neighbouring workspace at the right edge of the overview.
         ("core", "org.gnome.shell.extensions.just-perfection", "workspace-peek", "false"),
         ("core", "org.gnome.Terminal.Legacy.Settings", "theme-variant", gv_str(scheme)),
+        # Replace Ubuntu orange (#D34615) active-window-hint border on tiled windows with variant accent.
+        ("tiling", "org.gnome.shell.extensions.tiling-assistant", "active-window-hint-color",
+         gv_str("rgb({},{},{})".format(*(round(c) for c in tl.parse_color(toks["accent"])[:3])))),
         # Optional Rounded Window Corners Reborn integration (skipped cleanly when schema is absent).
         ("corners", "org.gnome.shell.extensions.rounded-window-corners", "border-width", "1"),
         ("corners", "org.gnome.shell.extensions.rounded-window-corners", "border-color",

@@ -42,6 +42,7 @@ core org.gnome.shell.extensions.appindicator icon-size 22
 core org.gnome.shell.extensions.just-perfection animation 1
 core org.gnome.shell.extensions.just-perfection workspace-peek false
 core org.gnome.Terminal.Legacy.Settings theme-variant 'dark'
+tiling org.gnome.shell.extensions.tiling-assistant active-window-hint-color 'rgb(142,42,68)'
 corners org.gnome.shell.extensions.rounded-window-corners border-width 1
 corners org.gnome.shell.extensions.rounded-window-corners border-color (0.451, 0.392, 0.408, 0.550)
 corners org.gnome.shell.extensions.rounded-window-corners global-rounded-corner-settings {'enabled': <true>, 'border_radius': <uint32 14>, 'smoothing': <0.2>, 'padding': <{'left': <uint32 0>, 'right': <uint32 0>, 'top': <uint32 0>, 'bottom': <uint32 0>}>, 'keep_rounded_corners': <{'maximized': <false>, 'fullscreen': <false>}>}
