@@ -1,0 +1,5 @@
+<!-- Copyright (C) Hamza Gouda -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <path d="M2 6.2 H4.5 L8 3.2 V12.8 L4.5 9.8 H2 Z" fill="none" stroke="#bebebe" stroke-width="1.35" stroke-linejoin="round"/><path d="M10.2 6.6 A2 2 0 0 1 10.2 9.4" fill="none" stroke="#bebebe" stroke-width="1.35" stroke-linecap="round"/>
+</svg>

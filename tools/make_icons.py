@@ -29,44 +29,88 @@ FOLDER_GLYPHS = {
     "folder-open": "",
     "folder-visiting": "",
     "folder-home": (
-        '<path d="M24 38 L32 30.5 L40 38 M26.5 36.5 V43.5 H30.5 V39 H33.5 V43.5 H37.5 V36.5" '
-        'fill="none" stroke="{emblem}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>'
+        '<path d="M24.5 38 L32 30.8 L39.5 38 M26.5 36.5 V43.2 H30.5 V39 H33.5 V43.2 H37.5 V36.5" '
+        'fill="none" stroke="{emblem}" stroke-width="{sw}" stroke-linecap="round" stroke-linejoin="round"/>'
     ),
     "user-home": "folder-home",
     "folder-desktop": (
-        '<rect x="23" y="30" width="18" height="12" rx="2" fill="none" stroke="{emblem}" stroke-width="2"/>'
-        '<path d="M28 45 H36 M32 42 V45" stroke="{emblem}" stroke-width="2" stroke-linecap="round"/>'
+        '<rect x="23" y="30" width="18" height="11.5" rx="2" fill="none" stroke="{emblem}" stroke-width="{sw}"/>'
+        '<path d="M28.5 44.5 H35.5 M32 41.5 V44.5" stroke="{emblem}" stroke-width="{sw}" stroke-linecap="round"/>'
     ),
     "user-desktop": "folder-desktop",
     "folder-documents": (
-        '<path d="M26 29 H34 L38 33 V44 H26 Z" fill="none" stroke="{emblem}" stroke-width="2" stroke-linejoin="round"/>'
-        '<path d="M34 29 V33 H38 M29 37 H35 M29 40.5 H35" fill="none" stroke="{emblem}" stroke-width="1.8" stroke-linecap="round"/>'
+        '<path d="M26 29.5 H33.8 L38 33.7 V43.8 H26 Z" fill="none" stroke="{emblem}" stroke-width="{sw}" stroke-linejoin="round"/>'
+        '<path d="M33.8 29.5 V33.7 H38 M29 37 H35 M29 40.3 H35" fill="none" stroke="{emblem}" stroke-width="{sw}" stroke-linecap="round"/>'
     ),
     "folder-download": (
-        '<path d="M32 29.5 V40 M27.5 35.5 L32 40.5 L36.5 35.5 M25.5 43.5 H38.5" '
-        'fill="none" stroke="{emblem}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>'
+        '<path d="M32 29.5 V39.8 M27.5 35.5 L32 40.2 L36.5 35.5 M25.5 43.2 H38.5" '
+        'fill="none" stroke="{emblem}" stroke-width="{sw}" stroke-linecap="round" stroke-linejoin="round"/>'
     ),
     "folder-music": (
-        '<path d="M29 41 V31.5 L38 29.5 V39" fill="none" stroke="{emblem}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
-        '<circle cx="27" cy="41.5" r="2.3" fill="{emblem}"/><circle cx="36" cy="39.5" r="2.3" fill="{emblem}"/>'
+        '<path d="M29 41 V31.5 L38 29.5 V39" fill="none" stroke="{emblem}" stroke-width="{sw}" stroke-linecap="round" stroke-linejoin="round"/>'
+        '<circle cx="27" cy="41.5" r="2.2" fill="none" stroke="{emblem}" stroke-width="{sw}"/>'
+        '<circle cx="36" cy="39.5" r="2.2" fill="none" stroke="{emblem}" stroke-width="{sw}"/>'
     ),
     "folder-pictures": (
-        '<rect x="23.5" y="30" width="17" height="13" rx="2" fill="none" stroke="{emblem}" stroke-width="2"/>'
-        '<circle cx="28" cy="34.5" r="1.6" fill="{emblem}"/>'
-        '<path d="M24.5 41.5 L29.5 36.5 L33 40 L35.5 37.5 L39.5 41.5" fill="none" stroke="{emblem}" stroke-width="1.8" stroke-linejoin="round"/>'
+        '<rect x="23.5" y="30" width="17" height="13" rx="2" fill="none" stroke="{emblem}" stroke-width="{sw}"/>'
+        '<circle cx="28" cy="34.2" r="1.4" fill="{emblem}"/>'
+        '<path d="M24.8 41.4 L29.5 36.5 L33 40 L35.5 37.5 L39.2 41.4" fill="none" stroke="{emblem}" stroke-width="{sw}" stroke-linejoin="round"/>'
     ),
     "folder-videos": (
-        '<rect x="23.5" y="30.5" width="17" height="12" rx="2.2" fill="none" stroke="{emblem}" stroke-width="2"/>'
-        '<polygon points="30,33.5 36.5,36.5 30,39.5" fill="{emblem}"/>'
+        '<rect x="23.5" y="30.5" width="17" height="12" rx="2.2" fill="none" stroke="{emblem}" stroke-width="{sw}"/>'
+        '<polygon points="30,33.7 36,36.5 30,39.3" fill="none" stroke="{emblem}" stroke-width="{sw}" stroke-linejoin="round"/>'
     ),
     "folder-templates": (
-        '<path d="M25.5 42.5 L38.5 29.5 V42.5 Z" fill="none" stroke="{emblem}" stroke-width="2" stroke-linejoin="round"/>'
-        '<path d="M31.5 39.5 H35.5 V35.5" fill="none" stroke="{emblem}" stroke-width="1.6"/>'
+        '<path d="M25.5 42.5 L38.5 29.5 V42.5 Z" fill="none" stroke="{emblem}" stroke-width="{sw}" stroke-linejoin="round"/>'
+        '<path d="M31.5 39.5 H35.5 V35.5" fill="none" stroke="{emblem}" stroke-width="{sw}"/>'
     ),
     "folder-publicshare": (
-        '<circle cx="27" cy="36.5" r="2.2" fill="{emblem}"/><circle cx="36.5" cy="31.5" r="2.2" fill="{emblem}"/>'
-        '<circle cx="36.5" cy="41.5" r="2.2" fill="{emblem}"/>'
-        '<path d="M29 35.5 L34.5 32.5 M29 37.5 L34.5 40.5" stroke="{emblem}" stroke-width="1.9" stroke-linecap="round"/>'
+        '<circle cx="27" cy="36.5" r="2.1" fill="none" stroke="{emblem}" stroke-width="{sw}"/>'
+        '<circle cx="36.5" cy="31.5" r="2.1" fill="none" stroke="{emblem}" stroke-width="{sw}"/>'
+        '<circle cx="36.5" cy="41.5" r="2.1" fill="none" stroke="{emblem}" stroke-width="{sw}"/>'
+        '<path d="M28.9 35.5 L34.6 32.5 M28.9 37.5 L34.6 40.5" stroke="{emblem}" stroke-width="{sw}" stroke-linecap="round"/>'
+    ),
+}
+
+SYMBOLIC_PLACES = {
+    "folder-symbolic": '<path d="M2 3.5 C2 2.7 2.7 2 3.5 2 H6.6 L8.1 3.6 H12.5 C13.3 3.6 14 4.3 14 5.1 V12.5 C14 13.3 13.3 14 12.5 14 H3.5 C2.7 14 2 13.3 2 12.5 Z M2.4 5.6 H13.6" fill="none" stroke="#bebebe" stroke-width="1.35" stroke-linejoin="round"/>',
+    "folder-home-symbolic": '<path d="M2.2 8 L8 2.6 L13.8 8 M4 6.8 V13.4 H6.7 V9.8 H9.3 V13.4 H12 V6.8" fill="none" stroke="#bebebe" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>',
+    "user-home-symbolic": "folder-home-symbolic",
+    "folder-desktop-symbolic": '<rect x="2" y="2.5" width="12" height="8.5" rx="1.2" fill="none" stroke="#bebebe" stroke-width="1.35"/><path d="M5.5 13.5 H10.5 M8 11 V13.5" fill="none" stroke="#bebebe" stroke-width="1.35" stroke-linecap="round"/>',
+    "user-desktop-symbolic": "folder-desktop-symbolic",
+    "folder-documents-symbolic": '<path d="M3.5 2 H9.5 L12.5 5 V14 H3.5 Z M9.5 2 V5 H12.5 M5.6 8.2 H10.4 M5.6 11 H10.4" fill="none" stroke="#bebebe" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>',
+    "folder-download-symbolic": '<path d="M8 2.2 V10.2 M4.8 7.2 L8 10.6 L11.2 7.2 M3 13.5 H13" fill="none" stroke="#bebebe" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>',
+    "folder-music-symbolic": '<path d="M6 11.8 V3.6 L12.5 2.4 V10.6" fill="none" stroke="#bebebe" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/><circle cx="4.5" cy="12" r="1.7" fill="none" stroke="#bebebe" stroke-width="1.35"/><circle cx="11" cy="10.8" r="1.7" fill="none" stroke="#bebebe" stroke-width="1.35"/>',
+    "folder-pictures-symbolic": '<rect x="2" y="2.5" width="12" height="11" rx="1.4" fill="none" stroke="#bebebe" stroke-width="1.35"/><circle cx="5.2" cy="5.6" r="1.1" fill="#bebebe"/><path d="M2.6 11.8 L6.4 8 L9.2 10.8 L11.2 8.8 L13.4 11.8" fill="none" stroke="#bebebe" stroke-width="1.35" stroke-linejoin="round"/>',
+    "folder-videos-symbolic": '<rect x="2" y="3" width="12" height="10" rx="1.5" fill="none" stroke="#bebebe" stroke-width="1.35"/><polygon points="6.6,5.7 10.8,8 6.6,10.3" fill="none" stroke="#bebebe" stroke-width="1.3" stroke-linejoin="round"/>',
+    "folder-templates-symbolic": '<path d="M3 13.2 L13 2.8 V13.2 Z" fill="none" stroke="#bebebe" stroke-width="1.35" stroke-linejoin="round"/>',
+    "folder-publicshare-symbolic": '<circle cx="4" cy="8" r="1.6" fill="none" stroke="#bebebe" stroke-width="1.3"/><circle cx="11.5" cy="4" r="1.6" fill="none" stroke="#bebebe" stroke-width="1.3"/><circle cx="11.5" cy="12" r="1.6" fill="none" stroke="#bebebe" stroke-width="1.3"/><path d="M5.4 7.2 L10.1 4.8 M5.4 8.8 L10.1 11.2" stroke="#bebebe" stroke-width="1.3"/>',
+}
+
+SYMBOLIC_STATUS = {
+    "audio-volume-high-symbolic": (
+        '<path d="M2 6.2 H4.5 L8 3.2 V12.8 L4.5 9.8 H2 Z" fill="none" stroke="#bebebe" stroke-width="1.35" stroke-linejoin="round"/>'
+        '<path d="M10.4 5.6 A3.2 3.2 0 0 1 10.4 10.4 M12.4 3.8 A5.8 5.8 0 0 1 12.4 12.2" fill="none" stroke="#bebebe" stroke-width="1.35" stroke-linecap="round"/>'
+    ),
+    "audio-volume-medium-symbolic": (
+        '<path d="M2 6.2 H4.5 L8 3.2 V12.8 L4.5 9.8 H2 Z" fill="none" stroke="#bebebe" stroke-width="1.35" stroke-linejoin="round"/>'
+        '<path d="M10.4 5.6 A3.2 3.2 0 0 1 10.4 10.4" fill="none" stroke="#bebebe" stroke-width="1.35" stroke-linecap="round"/>'
+    ),
+    "audio-volume-low-symbolic": (
+        '<path d="M2 6.2 H4.5 L8 3.2 V12.8 L4.5 9.8 H2 Z" fill="none" stroke="#bebebe" stroke-width="1.35" stroke-linejoin="round"/>'
+        '<path d="M10.2 6.6 A2 2 0 0 1 10.2 9.4" fill="none" stroke="#bebebe" stroke-width="1.35" stroke-linecap="round"/>'
+    ),
+    "audio-volume-muted-symbolic": (
+        '<path d="M2 6.2 H4.5 L8 3.2 V12.8 L4.5 9.8 H2 Z" fill="none" stroke="#bebebe" stroke-width="1.35" stroke-linejoin="round"/>'
+        '<path d="M10.5 6 L14 10 M14 6 L10.5 10" fill="none" stroke="#bebebe" stroke-width="1.4" stroke-linecap="round"/>'
+    ),
+    "audio-volume-overamplified-symbolic": (
+        '<path d="M2 6.2 H4.5 L8 3.2 V12.8 L4.5 9.8 H2 Z" fill="none" stroke="#bebebe" stroke-width="1.35" stroke-linejoin="round"/>'
+        '<path d="M10.4 5.6 A3.2 3.2 0 0 1 10.4 10.4 M12.2 3.8 A5.8 5.8 0 0 1 12.2 12.2 M13.9 2.4 A7.8 7.8 0 0 1 13.9 13.6" fill="none" stroke="#bebebe" stroke-width="1.35" stroke-linecap="round"/>'
+    ),
+    "display-brightness-symbolic": (
+        '<circle cx="8" cy="8" r="2.7" fill="none" stroke="#bebebe" stroke-width="1.35"/>'
+        '<path d="M8 2 V3.4 M8 12.6 V14 M2 8 H3.4 M12.6 8 H14 M3.8 3.8 L4.8 4.8 M11.2 11.2 L12.2 12.2 M12.2 3.8 L11.2 4.8 M4.8 11.2 L3.8 12.2" fill="none" stroke="#bebebe" stroke-width="1.35" stroke-linecap="round"/>'
     ),
 }
 
@@ -180,57 +224,116 @@ def rgba(v, alpha=255):
     return (r, g, b, alpha)
 
 
-def render_folder_svg(name, toks, is_open=False):
-    back_lo = hexc(toks["accent-press"])
-    back_hi = hexc(toks["accent"])
-    front_hi = hexc(toks["accent-hi"])
-    front_lo = hexc(toks["accent"])
-    gold = hexc(toks["gold"])
-    paper = hexc(toks["on-accent"])
-    emblem = hexc(toks["on-accent"])
-
+def render_folder_svg(name, style, is_open=False):
     glyph = FOLDER_GLYPHS[name]
     if glyph in FOLDER_GLYPHS:
         glyph = FOLDER_GLYPHS[glyph]
-    glyph_svg = glyph.format(emblem=emblem) if glyph else ""
+    glyph_svg = glyph.format(emblem=style["emblem"], sw=style["sw"]) if glyph else ""
 
     front_top = 24 if is_open else 20
     paper_y = 14.5 if is_open else 16.5
+
+    if style["classic"]:
+        return f"""<!-- Copyright (C) Hamza Gouda -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="back" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="{style["back_hi"]}"/>
+      <stop offset="100%" stop-color="{style["back_lo"]}"/>
+    </linearGradient>
+    <linearGradient id="front" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="{style["front_hi"]}"/>
+      <stop offset="100%" stop-color="{style["front_lo"]}"/>
+    </linearGradient>
+  </defs>
+  <rect x="7" y="51.5" width="50" height="4" rx="2" fill="#000000" fill-opacity="0.22"/>
+  <path d="M8 14 C8 11.8 9.8 10 12 10 H24.5 C26.1 10 27.6 10.7 28.6 12 L31.2 15.2 H52 C54.2 15.2 56 17 56 19.2 V28 H8 Z" fill="url(#back)"/>
+  <rect x="11" y="{paper_y}" width="42" height="10" rx="2.2" fill="{style["paper"]}" fill-opacity="0.90"/>
+  <path d="M7 {front_top} C7 {front_top - 2} 8.6 {front_top - 3.5} 10.5 {front_top - 3.5} H53.5 C55.4 {front_top - 3.5} 57 {front_top - 2} 57 {front_top} V48.5 C57 51.5 54.5 54 51.5 54 H12.5 C9.5 54 7 51.5 7 48.5 Z" fill="url(#front)"/>
+  <path d="M10.5 {front_top - 3.0} H53.5" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <rect x="12" y="{front_top - 1}" width="11" height="2" rx="1" fill="{style["spine"]}"/>
+  {glyph_svg}
+</svg>
+"""
 
     return f"""<!-- Copyright (C) Hamza Gouda -->
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
   <defs>
     <linearGradient id="back" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="{back_hi}"/>
-      <stop offset="100%" stop-color="{back_lo}"/>
+      <stop offset="0%" stop-color="{style["back_hi"]}"/>
+      <stop offset="100%" stop-color="{style["back_lo"]}"/>
     </linearGradient>
     <linearGradient id="front" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="{front_hi}"/>
-      <stop offset="100%" stop-color="{front_lo}"/>
+      <stop offset="0%" stop-color="{style["front_hi"]}"/>
+      <stop offset="100%" stop-color="{style["front_lo"]}"/>
     </linearGradient>
   </defs>
-  <rect x="7" y="51.5" width="50" height="4" rx="2" fill="#000000" fill-opacity="0.22"/>
-  <path d="M8 14 C8 11.8 9.8 10 12 10 H24.5 C26.1 10 27.6 10.7 28.6 12 L31.2 15.2 H52 C54.2 15.2 56 17 56 19.2 V28 H8 Z" fill="url(#back)"/>
-  <rect x="11" y="{paper_y}" width="42" height="10" rx="2.2" fill="{paper}" fill-opacity="0.90"/>
-  <path d="M7 {front_top} C7 {front_top - 2} 8.6 {front_top - 3.5} 10.5 {front_top - 3.5} H53.5 C55.4 {front_top - 3.5} 57 {front_top - 2} 57 {front_top} V48.5 C57 51.5 54.5 54 51.5 54 H12.5 C9.5 54 7 51.5 7 48.5 Z" fill="url(#front)"/>
-  <path d="M10.5 {front_top - 3.0} H53.5" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
-  <rect x="12" y="{front_top - 1}" width="11" height="2" rx="1" fill="{gold}"/>
+  <rect x="8" y="52.5" width="48" height="3.2" rx="1.6" fill="#000000" fill-opacity="0.26"/>
+  <path d="M8 14 C8 11.8 9.8 10 12 10 H24.5 C26.1 10 27.6 10.7 28.6 12 L31.2 15.2 H52 C54.2 15.2 56 17 56 19.2 V28 H8 Z" fill="url(#back)" stroke="{style["border"]}" stroke-width="0.9"/>
+  <rect x="12" y="{paper_y}" width="40" height="8" rx="1.8" fill="{style["paper"]}" fill-opacity="0.82"/>
+  <path d="M7 {front_top} C7 {front_top - 2} 8.6 {front_top - 3.5} 10.5 {front_top - 3.5} H53.5 C55.4 {front_top - 3.5} 57 {front_top - 2} 57 {front_top} V48.5 C57 51.5 54.5 54 51.5 54 H12.5 C9.5 54 7 51.5 7 48.5 Z" fill="url(#front)" stroke="{style["border"]}" stroke-width="0.95"/>
+  <path d="M10.5 {front_top - 2.6} H53.5" stroke="{style["top_rim"]}" stroke-opacity="{style["top_opacity"]}" stroke-width="1" stroke-linecap="round"/>
+  <rect x="11.5" y="{front_top - 0.5}" width="12" height="1.8" rx="0.9" fill="{style["spine"]}"/>
   {glyph_svg}
 </svg>
 """
 
 
+def render_symbolic_svg(body):
+    return f"""<!-- Copyright (C) Hamza Gouda -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  {body}
+</svg>
+"""
+
+
 def build_folder_themes(data):
+    bordeaux = tl.variant_tokens(data, "Bordeaux")
+    merlot = tl.variant_tokens(data, "Merlot-Day")
+
     specs = (
-        ("Bordeaux-Folders", "Bordeaux", "Papirus-Dark,Yaru,hicolor", "Warm burgundy architectural folder icons"),
-        ("Bordeaux-Folders-Light", "Merlot-Day", "Papirus,Yaru,hicolor", "Warm merlot & ivory architectural folder icons"),
+        ("Bordeaux-Folders", "Papirus-Dark,Yaru,hicolor", "Smoked Alcantara architectural folders & clean symbolics", {
+            "back_hi": "#3D2930", "back_lo": "#2A1C21",
+            "front_hi": "#342429", "front_lo": "#22171B",
+            "border": "#48353B", "top_rim": "#FFF4F0", "top_opacity": "0.22",
+            "spine": "#B83856", "paper": "#ECE3DE", "emblem": "#F2EAE6", "sw": "1.65", "classic": False,
+        }),
+        ("Bordeaux-Folders-Light", "Papirus,Yaru,hicolor", "Ivory Linen architectural folders & clean symbolics", {
+            "back_hi": "#DDD1BF", "back_lo": "#CCBFA9",
+            "front_hi": "#F4EDE3", "front_lo": "#E6DCD0",
+            "border": "#B8A692", "top_rim": "#FFFFFF", "top_opacity": "0.85",
+            "spine": "#7A1C34", "paper": "#FFFFFF", "emblem": "#2B1A1E", "sw": "1.65", "classic": False,
+        }),
+        ("Bordeaux-Minimal", "Papirus-Dark,Yaru,hicolor", "Monochrome Graphite architectural folders", {
+            "back_hi": "#332E30", "back_lo": "#252122",
+            "front_hi": "#2B2627", "front_lo": "#1D1A1B",
+            "border": "#3E3638", "top_rim": "#FFFFFF", "top_opacity": "0.18",
+            "spine": "#B83348", "paper": "#E6E2E0", "emblem": "#EAE5E2", "sw": "1.55", "classic": False,
+        }),
+        ("Bordeaux-Folders-Classic", "Papirus-Dark,Yaru,hicolor", "Classic v1 warm burgundy folder icons", {
+            "back_hi": hexc(bordeaux["accent"]), "back_lo": hexc(bordeaux["accent-press"]),
+            "front_hi": hexc(bordeaux["accent-hi"]), "front_lo": hexc(bordeaux["accent"]),
+            "border": hexc(bordeaux["accent-press"]), "top_rim": "#FFFFFF", "top_opacity": "0.22",
+            "spine": hexc(bordeaux["gold"]), "paper": hexc(bordeaux["on-accent"]),
+            "emblem": hexc(bordeaux["on-accent"]), "sw": "2.0", "classic": True,
+        }),
+        ("Bordeaux-Folders-Classic-Light", "Papirus,Yaru,hicolor", "Classic v1 warm merlot & ivory folder icons", {
+            "back_hi": hexc(merlot["accent"]), "back_lo": hexc(merlot["accent-press"]),
+            "front_hi": hexc(merlot["accent-hi"]), "front_lo": hexc(merlot["accent"]),
+            "border": hexc(merlot["accent-press"]), "top_rim": "#FFFFFF", "top_opacity": "0.22",
+            "spine": hexc(merlot["gold"]), "paper": hexc(merlot["on-accent"]),
+            "emblem": hexc(merlot["on-accent"]), "sw": "2.0", "classic": True,
+        }),
     )
-    for theme_name, variant, inherits, comment in specs:
-        toks = tl.variant_tokens(data, variant)
+    for theme_name, inherits, comment, style in specs:
         root = ROOT / "icons" / theme_name
         places = root / "scalable" / "places"
+        status = root / "scalable" / "status"
         places.mkdir(parents=True, exist_ok=True)
+        status.mkdir(parents=True, exist_ok=True)
         index = "\n".join([
             "# Copyright (C) Hamza Gouda",
             "# SPDX-License-Identifier: GPL-3.0-or-later",
@@ -239,7 +342,7 @@ def build_folder_themes(data):
             f"Comment={comment}",
             f"Inherits={inherits}",
             "Example=folder",
-            "Directories=scalable/places",
+            "Directories=scalable/places,scalable/status",
             "",
             "[scalable/places]",
             "Context=Places",
@@ -248,11 +351,24 @@ def build_folder_themes(data):
             "MaxSize=256",
             "Type=Scalable",
             "",
+            "[scalable/status]",
+            "Context=Status",
+            "Size=16",
+            "MinSize=16",
+            "MaxSize=64",
+            "Type=Scalable",
+            "",
         ])
         (root / "index.theme").write_text(index, encoding="utf-8")
         for icon_name in FOLDER_GLYPHS:
-            svg = render_folder_svg(icon_name, toks, is_open=(icon_name in ("folder-open", "folder-visiting")))
+            svg = render_folder_svg(icon_name, style, is_open=(icon_name in ("folder-open", "folder-visiting")))
             (places / f"{icon_name}.svg").write_text(svg, encoding="utf-8")
+        for sym_name, sym_body in SYMBOLIC_PLACES.items():
+            if sym_body in SYMBOLIC_PLACES:
+                sym_body = SYMBOLIC_PLACES[sym_body]
+            (places / f"{sym_name}.svg").write_text(render_symbolic_svg(sym_body), encoding="utf-8")
+        for sym_name, sym_body in SYMBOLIC_STATUS.items():
+            (status / f"{sym_name}.svg").write_text(render_symbolic_svg(sym_body), encoding="utf-8")
 
 
 # ---- Pure-Python X11 Xcursor Compiler & PyCairo Precision Sculptor ---------

@@ -1,0 +1,22 @@
+# Copyright (C) Hamza Gouda
+# SPDX-License-Identifier: GPL-3.0-or-later
+[Icon Theme]
+Name=Bordeaux-Minimal
+Comment=Monochrome Graphite architectural folders
+Inherits=Papirus-Dark,Yaru,hicolor
+Example=folder
+Directories=scalable/places,scalable/status
+
+[scalable/places]
+Context=Places
+Size=64
+MinSize=16
+MaxSize=256
+Type=Scalable
+
+[scalable/status]
+Context=Status
+Size=16
+MinSize=16
+MaxSize=64
+Type=Scalable
