@@ -55,22 +55,50 @@ class AtelierAssetsAndAppsTests(unittest.TestCase):
                 self.assertTrue(exists, f"missing dynamic wallpaper target: {fname}")
 
     def test_icons_and_xcursor_binaries_valid(self):
-        for theme in ("Bordeaux-Folders", "Bordeaux-Folders-Light"):
+        icon_themes = (
+            "Bordeaux-Folders",
+            "Bordeaux-Folders-Light",
+            "Bordeaux-Minimal",
+            "Bordeaux-Folders-Classic",
+            "Bordeaux-Folders-Classic-Light",
+        )
+        for theme in icon_themes:
             places = ROOT / "icons" / theme / "scalable" / "places"
-            svgs = list(places.glob("*.svg"))
-            self.assertGreaterEqual(len(svgs), 15)
-            for svg in svgs:
+            status = ROOT / "icons" / theme / "scalable" / "status"
+            place_svgs = list(places.glob("*.svg"))
+            status_svgs = list(status.glob("*.svg"))
+            self.assertGreaterEqual(len(place_svgs), 24)
+            self.assertGreaterEqual(len(status_svgs), 6)
+            for svg in [*place_svgs, *status_svgs]:
                 ET.parse(svg)
-        for theme in ("Bordeaux-Cursor", "Bordeaux-Cursor-Light"):
+
+        cursor_themes = (
+            "Bordeaux-Cursor",
+            "Bordeaux-Cursor-Light",
+            "Bordeaux-Cursor-Alabaster",
+            "Bordeaux-Cursor-Vintage",
+            "Bordeaux-Cursor-Vintage-Light",
+        )
+        required_aliases = (
+            "default", "pointer", "text", "wait", "progress",
+            "col-resize", "row-resize", "ew-resize", "ns-resize",
+            "nwse-resize", "nesw-resize", "e-resize", "w-resize",
+            "n-resize", "s-resize", "nw-resize", "ne-resize", "sw-resize", "se-resize",
+        )
+        for theme in cursor_themes:
             cdir = ROOT / "icons" / theme / "cursors"
             files = [p for p in cdir.iterdir() if not p.is_symlink()]
             links = [p for p in cdir.iterdir() if p.is_symlink()]
-            self.assertGreaterEqual(len(files), 15)
-            self.assertGreaterEqual(len(links), 25)
+            self.assertGreaterEqual(len(files), 30)
+            self.assertGreaterEqual(len(links), 60)
+            for alias in required_aliases:
+                self.assertTrue((cdir / alias).exists(), f"missing/broken cursor {theme}/{alias}")
             for cur in files:
                 raw = cur.read_bytes()
                 magic, hdr, ver, ntoc = struct.unpack_from("<4sIII", raw, 0)
-                self.assertEqual((magic, hdr, ver, ntoc), (b"Xcur", 16, 0x10000, 3))
+                self.assertEqual((magic, hdr, ver), (b"Xcur", 16, 0x10000))
+                expected_tocs = 36 if cur.name in ("watch", "left_ptr_watch") else 3
+                self.assertEqual(ntoc, expected_tocs, f"unexpected ntoc in {theme}/{cur.name}")
                 for i in range(ntoc):
                     _t, nom, off = struct.unpack_from("<III", raw, 16 + i * 12)
                     ch_hdr, ch_t, _n, _v, w, h, _xh, _yh, _d = struct.unpack_from("<9I", raw, off)
