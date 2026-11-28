@@ -12,7 +12,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import * as Colour from './colour.js';
-import {motionTimings} from './motionLogic.js';
+import {clutterModeFor, motionTimings} from './motionLogic.js';
 
 const EASE_MS = 200;
 const REF_GRID_ICON = 96;
@@ -249,7 +249,7 @@ export class SurfaceAura {
                         scale_x: scale,
                         scale_y: scale,
                         duration: t.dockLift,
-                        mode: Clutter.AnimationMode.EASE_OUT_EXPO,
+                        mode: clutterModeFor(Clutter, t.liftMode),
                     });
                 }
             }

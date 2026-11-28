@@ -2,9 +2,84 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Hamza Gouda
 //
-// Pure timing presets for the Bordeaux Atelier Motion Engine (no gi imports).
+// Pure timing presets & geometry helpers for the Bordeaux Atelier Motion Engine (no gi imports).
 
 export const MOTION_PROFILES = {
+    silk: {
+        map: 230,
+        destroy: 170,
+        minimize: 270,
+        unminimize: 240,
+        size: 210,
+        workspace: 250,
+        popupOpen: 195,
+        popupClose: 140,
+        subMenu: 190,
+        osdShow: 185,
+        osdHide: 145,
+        osdLevel: 130,
+        dockLift: 150,
+        scaleIn: 0.965,
+        popupScale: 0.965,
+        liftHover: 1.06,
+        liftPress: 0.95,
+        slideY: 10,
+        popupSlideY: 8,
+        openMode: 'quart',
+        closeMode: 'cubic',
+        popupMode: 'quart',
+        liftMode: 'quart',
+    },
+    spring: {
+        map: 265,
+        destroy: 185,
+        minimize: 300,
+        unminimize: 270,
+        size: 230,
+        workspace: 280,
+        popupOpen: 230,
+        popupClose: 155,
+        subMenu: 220,
+        osdShow: 215,
+        osdHide: 155,
+        osdLevel: 145,
+        dockLift: 195,
+        scaleIn: 0.95,
+        popupScale: 0.95,
+        liftHover: 1.08,
+        liftPress: 0.93,
+        slideY: 12,
+        popupSlideY: 10,
+        openMode: 'quart',
+        closeMode: 'cubic',
+        popupMode: 'back',
+        liftMode: 'back',
+    },
+    cinema: {
+        map: 330,
+        destroy: 240,
+        minimize: 370,
+        unminimize: 330,
+        size: 290,
+        workspace: 360,
+        popupOpen: 270,
+        popupClose: 195,
+        subMenu: 260,
+        osdShow: 255,
+        osdHide: 195,
+        osdLevel: 170,
+        dockLift: 205,
+        scaleIn: 0.94,
+        popupScale: 0.94,
+        liftHover: 1.07,
+        liftPress: 0.94,
+        slideY: 16,
+        popupSlideY: 12,
+        openMode: 'quint',
+        closeMode: 'quint',
+        popupMode: 'quint',
+        liftMode: 'quint',
+    },
     atelier: {
         map: 360,
         destroy: 280,
@@ -25,6 +100,10 @@ export const MOTION_PROFILES = {
         liftPress: 0.94,
         slideY: 20,
         popupSlideY: 16,
+        openMode: 'expo',
+        closeMode: 'quint',
+        popupMode: 'expo',
+        liftMode: 'expo',
     },
     velvet: {
         map: 460,
@@ -46,6 +125,10 @@ export const MOTION_PROFILES = {
         liftPress: 0.93,
         slideY: 26,
         popupSlideY: 20,
+        openMode: 'expo',
+        closeMode: 'quint',
+        popupMode: 'expo',
+        liftMode: 'expo',
     },
     crisp: {
         map: 260,
@@ -67,10 +150,103 @@ export const MOTION_PROFILES = {
         liftPress: 0.95,
         slideY: 12,
         popupSlideY: 10,
+        openMode: 'expo',
+        closeMode: 'quint',
+        popupMode: 'expo',
+        liftMode: 'expo',
     },
 };
 
-export function motionTimings(profile = 'atelier') {
-    const base = MOTION_PROFILES[profile] ?? MOTION_PROFILES.atelier;
+export function motionTimings(profile = 'silk') {
+    const base = MOTION_PROFILES[profile] ?? MOTION_PROFILES.silk;
     return {...base};
+}
+
+export function clutterModeFor(Clutter, name) {
+    const M = Clutter.AnimationMode;
+    switch (name) {
+    case 'cubic':
+        return M.EASE_OUT_CUBIC;
+    case 'quart':
+        return M.EASE_OUT_QUART;
+    case 'quint':
+        return M.EASE_OUT_QUINT;
+    case 'back':
+        return M.EASE_OUT_BACK ?? M.EASE_OUT_EXPO;
+    case 'expo':
+    default:
+        return M.EASE_OUT_EXPO;
+    }
+}
+
+/**
+ * Compute flush partner rectangles to eliminate tiny (1..maxGap px) seams
+ * left between adjacent tiled windows after an interactive resize ends
+ * (commonly caused by CSD min-width rounding or Ubuntu Tiling Assistant race).
+ *
+ * Each candidate is `{id, rect: {x, y, width, height}}`.
+ * `grabDirs` is a list containing any of `'N'`, `'S'`, `'E'`, `'W'`.
+ * Returns `[{id, rect: {x, y, width, height}}]` updates.
+ */
+export function computeSeamSnap(resizedRect, grabDirs, candidates, {maxGap = 12, minOverlap = 80} = {}) {
+    if (!resizedRect || !Array.isArray(grabDirs) || !grabDirs.length || !Array.isArray(candidates))
+        return [];
+    const rx1 = resizedRect.x;
+    const ry1 = resizedRect.y;
+    const rx2 = rx1 + resizedRect.width;
+    const ry2 = ry1 + resizedRect.height;
+    const out = [];
+
+    for (const c of candidates) {
+        const r = c?.rect;
+        if (!r || r.width <= 0 || r.height <= 0)
+            continue;
+        let nx = r.x;
+        let ny = r.y;
+        let nw = r.width;
+        let nh = r.height;
+        let changed = false;
+
+        const vOverlap = Math.min(ry2, r.y + r.height) - Math.max(ry1, r.y);
+        const hOverlap = Math.min(rx2, r.x + r.width) - Math.max(rx1, r.x);
+
+        if (vOverlap >= minOverlap) {
+            if (grabDirs.includes('E')) {
+                const gap = r.x - rx2;
+                if (gap > 0 && gap <= maxGap && nw + gap > 120) {
+                    nx = rx2;
+                    nw += gap;
+                    changed = true;
+                }
+            }
+            if (grabDirs.includes('W')) {
+                const gap = rx1 - (r.x + r.width);
+                if (gap > 0 && gap <= maxGap && nw + gap > 120) {
+                    nw += gap;
+                    changed = true;
+                }
+            }
+        }
+        if (hOverlap >= minOverlap) {
+            if (grabDirs.includes('S')) {
+                const gap = ny - ry2;
+                if (gap > 0 && gap <= maxGap && nh + gap > 120) {
+                    ny = ry2;
+                    nh += gap;
+                    changed = true;
+                }
+            }
+            if (grabDirs.includes('N')) {
+                const gap = ry1 - (ny + nh);
+                if (gap > 0 && gap <= maxGap && nh + gap > 120) {
+                    nh += gap;
+                    changed = true;
+                }
+            }
+        }
+
+        if (changed)
+            out.push({id: c.id, rect: {x: nx, y: ny, width: nw, height: nh}});
+    }
+    return out;
 }

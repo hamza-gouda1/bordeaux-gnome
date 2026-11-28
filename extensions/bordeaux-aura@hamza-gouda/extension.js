@@ -21,7 +21,7 @@ import {ThemeFollower, pickVariant} from './follow.js';
 import {hasOverviewWallpaper} from './overview.js';
 import {SettingsWriter, applyVariant, loadDocs} from './followApply.js';
 import {MotionEngine} from './motion.js';
-import {motionTimings} from './motionLogic.js';
+import {clutterModeFor, motionTimings} from './motionLogic.js';
 import {AtelierChrome} from './chrome.js';
 import {SurfaceAura} from './surfaces.js';
 import {LockScreenTheme} from './lockscreen.js';
@@ -396,6 +396,7 @@ export default class BordeauxAuraExtension extends Extension {
             mode,
             thickAnimations: s.get_boolean('thick-animations'),
             animationProfile: s.get_string('animation-profile'),
+            fixTiledResizeGap: s.get_boolean('fix-tiled-resize-gap'),
             specularBevels: s.get_boolean('specular-bevels'),
             liveReadouts: s.get_boolean('live-readouts'),
             appGridAura: s.get_boolean('app-grid-aura'),
@@ -678,7 +679,7 @@ export default class BordeauxAuraExtension extends Extension {
                         scale_x: scale,
                         scale_y: scale,
                         duration: t.dockLift,
-                        mode: Clutter.AnimationMode.EASE_OUT_EXPO,
+                        mode: clutterModeFor(Clutter, t.liftMode),
                     });
                 }
             }

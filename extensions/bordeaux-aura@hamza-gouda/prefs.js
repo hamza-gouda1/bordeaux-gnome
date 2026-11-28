@@ -16,7 +16,7 @@ const ACCENTS = [
     ['Merlot Day', '#7A1C34'],
 ];
 const MODES = ['auto', 'dark', 'light'];
-const PROFILES = ['atelier', 'velvet', 'crisp'];
+const PROFILES = ['silk', 'spring', 'cinema', 'atelier', 'velvet', 'crisp'];
 
 function rgbaToHex(rgba) {
     const h = v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0');
@@ -184,7 +184,14 @@ export default class BordeauxAuraPreferences extends ExtensionPreferences {
         motionGroup.add(thickAnimations);
         const motionProfile = new Adw.ComboRow({
             title: 'Motion profile',
-            model: Gtk.StringList.new(['Atelier (Balanced)', 'Velvet (Richer)', 'Crisp (Quicker)']),
+            model: Gtk.StringList.new([
+                'Silk (Fluid — Recommended)',
+                'Quadrifoglio Spring (Snappy)',
+                'Grand Tourer Cinema (Measured)',
+                'Atelier v1 (Balanced)',
+                'Velvet v1 (Richer)',
+                'Crisp v1 (Quicker)',
+            ]),
         });
         const syncProfile = () => {
             motionProfile.set_selected(Math.max(0, PROFILES.indexOf(settings.get_string('animation-profile'))));
@@ -197,6 +204,13 @@ export default class BordeauxAuraPreferences extends ExtensionPreferences {
                 settings.set_string('animation-profile', v);
         });
         motionGroup.add(motionProfile);
+
+        const fixGap = new Adw.SwitchRow({
+            title: 'Snap tiled resize seams',
+            subtitle: 'Eliminate tiny gaps between adjacent tiled windows after resizing',
+        });
+        settings.bind('fix-tiled-resize-gap', fixGap, 'active', Gio.SettingsBindFlags.DEFAULT);
+        motionGroup.add(fixGap);
 
         const surfacesGroup = new Adw.PreferencesGroup({
             title: 'Atelier surfaces',

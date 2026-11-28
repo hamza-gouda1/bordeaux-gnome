@@ -2,11 +2,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Hamza Gouda
 //
-// Thick Atelier Motion Engine: weighted EASE_OUT_EXPO / EASE_OUT_QUINT
-// deceleration for GNOME Shell windows, workspace slides, BoxPointer popups,
-// Quick Settings accordion menus, and OSD overlays.
+// Thick Atelier Motion Engine: fluid quart/cubic/quint/expo/back deceleration
+// for GNOME Shell windows, workspace slides, BoxPointer popups, Quick Settings
+// accordion menus, OSD overlays, and flush tiled-resize seam snapping.
 
 import Clutter from 'gi://Clutter';
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 import Meta from 'gi://Meta';
 import St from 'gi://St';
 
@@ -14,7 +16,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {BoxPointer, PopupAnimation} from 'resource:///org/gnome/shell/ui/boxpointer.js';
 import {OsdWindow} from 'resource:///org/gnome/shell/ui/osdWindow.js';
 
-import {motionTimings} from './motionLogic.js';
+import {clutterModeFor, computeSeamSnap, motionTimings} from './motionLogic.js';
 
 function slideVector(side, distance) {
     switch (side) {
@@ -31,13 +33,30 @@ function slideVector(side, distance) {
     }
 }
 
+function grabDirections(grabOp) {
+    const op = grabOp & ~1024; // strip META_GRAB_OP_WINDOW_FLAG_UNCONSTRAINED
+    const dirs = [];
+    if (op === Meta.GrabOp.RESIZING_N || op === Meta.GrabOp.RESIZING_NW || op === Meta.GrabOp.RESIZING_NE)
+        dirs.push('N');
+    if (op === Meta.GrabOp.RESIZING_S || op === Meta.GrabOp.RESIZING_SW || op === Meta.GrabOp.RESIZING_SE)
+        dirs.push('S');
+    if (op === Meta.GrabOp.RESIZING_E || op === Meta.GrabOp.RESIZING_NE || op === Meta.GrabOp.RESIZING_SE)
+        dirs.push('E');
+    if (op === Meta.GrabOp.RESIZING_W || op === Meta.GrabOp.RESIZING_NW || op === Meta.GrabOp.RESIZING_SW)
+        dirs.push('W');
+    return dirs;
+}
+
 export class MotionEngine {
     constructor({getCfg}) {
         this._getCfg = getCfg;
         this._enabled = false;
         this._wmIds = [];
+        this._grabEndId = 0;
+        this._seamIdleId = 0;
+        this._tilingSettings = null;
         this._overviewWaiters = [];
-        this._trackedActors = new Set();
+        this._trackedActors = new Map();
         this._origBpOpen = null;
         this._origBpClose = null;
         this._origOsdShow = null;
@@ -60,12 +79,38 @@ export class MotionEngine {
         return motionTimings(this._getCfg?.()?.animationProfile);
     }
 
+    _mode(name) {
+        return clutterModeFor(Clutter, name);
+    }
+
+    _trackActor(actor) {
+        if (!actor || this._trackedActors.has(actor))
+            return;
+        const destroyId = actor.connect?.('destroy', () => this._trackedActors.delete(actor)) ?? 0;
+        this._trackedActors.set(actor, destroyId);
+    }
+
+    _untrackActor(actor) {
+        const destroyId = this._trackedActors.get(actor);
+        if (destroyId === undefined)
+            return;
+        this._trackedActors.delete(actor);
+        if (destroyId) {
+            try {
+                actor.disconnect?.(destroyId);
+            } catch {
+                // Actor already destroyed.
+            }
+        }
+    }
+
     enable() {
         if (this._enabled)
             return;
         this._enabled = true;
         this._hookWindowManager();
         this._hookWorkspaceSwitch();
+        this._hookResizeSeamSnap();
         this._patchBoxPointer();
         this._patchOsd();
         this._tryPatchQuickToggleMenu();
@@ -84,36 +129,39 @@ export class MotionEngine {
         this._wmIds.push(shellwm.connect_after('size-changed', (_s, actor) => this._onSizeChanged(wm, actor)));
     }
 
-    async _onMap(wm, actor) {
+    _onMap(wm, actor) {
         if (!this._active() || !actor)
             return;
         if (Main.overview?.visible) {
-            await new Promise(resolve => {
-                const waiter = {resolve, id: 0};
-                waiter.id = Main.overview.connect('hidden', () => {
-                    try {
-                        Main.overview.disconnect(waiter.id);
-                    } catch {
-                        // Overview already gone.
-                    }
-                    const idx = this._overviewWaiters.indexOf(waiter);
-                    if (idx >= 0)
-                        this._overviewWaiters.splice(idx, 1);
-                    resolve();
-                });
-                this._overviewWaiters.push(waiter);
+            const waiter = {resolve: null, id: 0};
+            waiter.id = Main.overview.connect('hidden', () => {
+                try {
+                    Main.overview.disconnect(waiter.id);
+                } catch {
+                    // Overview already gone.
+                }
+                const idx = this._overviewWaiters.indexOf(waiter);
+                if (idx >= 0)
+                    this._overviewWaiters.splice(idx, 1);
+                if (this._active() && !actor.is_destroyed?.() && wm._mapping?.has(actor))
+                    this._applyMapEase(wm, actor);
             });
+            this._overviewWaiters.push(waiter);
+            return;
         }
-        await Promise.resolve();
+        if (wm._mapping?.has(actor))
+            this._applyMapEase(wm, actor);
+    }
+
+    _applyMapEase(wm, actor) {
         if (!this._active() || actor.is_destroyed?.() || !wm._mapping?.has(actor))
             return;
-
         const t = this._timings();
-        // Take over safely: removing while absent from _mapping suppresses early completed_map().
+        // Take over synchronously: removing while absent from _mapping suppresses early completed_map().
         wm._mapping.delete(actor);
         actor.remove_all_transitions();
         wm._mapping.add(actor);
-        this._trackedActors.add(actor);
+        this._trackActor(actor);
 
         actor.set_pivot_point(0.5, 0.5);
         actor.scale_x = t.scaleIn;
@@ -126,9 +174,9 @@ export class MotionEngine {
             translation_y: 0,
             opacity: 255,
             duration: t.map,
-            mode: Clutter.AnimationMode.EASE_OUT_EXPO,
+            mode: this._mode(t.openMode),
             onStopped: () => {
-                this._trackedActors.delete(actor);
+                this._untrackActor(actor);
                 wm._mapWindowDone(global.window_manager, actor);
             },
         });
@@ -141,7 +189,7 @@ export class MotionEngine {
         wm._destroying.delete(actor);
         actor.remove_all_transitions();
         wm._destroying.add(actor);
-        this._trackedActors.add(actor);
+        this._trackActor(actor);
 
         actor.set_pivot_point(0.5, 0.5);
         actor.ease({
@@ -150,9 +198,9 @@ export class MotionEngine {
             translation_y: Math.round(t.slideY * 0.75),
             opacity: 0,
             duration: t.destroy,
-            mode: Clutter.AnimationMode.EASE_OUT_QUINT,
+            mode: this._mode(t.closeMode),
             onStopped: () => {
-                this._trackedActors.delete(actor);
+                this._untrackActor(actor);
                 wm._destroyWindowDone(global.window_manager, actor);
             },
         });
@@ -178,23 +226,24 @@ export class MotionEngine {
         if (!this._active() || !actor || !wm._minimizing?.has(actor))
             return;
         const t = this._timings();
-        if (this._retuneActor(actor, t.minimize, Clutter.AnimationMode.EASE_OUT_EXPO))
+        const mode = this._mode(t.openMode);
+        if (this._retuneActor(actor, t.minimize, mode))
             return;
         wm._minimizing.delete(actor);
         actor.remove_all_transitions();
         wm._minimizing.add(actor);
-        this._trackedActors.add(actor);
+        this._trackActor(actor);
 
         actor.set_pivot_point(0.5, 1.0);
         actor.ease({
-            scale_x: 0.86,
-            scale_y: 0.86,
+            scale_x: 0.88,
+            scale_y: 0.88,
             translation_y: Math.round(t.slideY * 1.4),
             opacity: 0,
             duration: t.minimize,
-            mode: Clutter.AnimationMode.EASE_OUT_EXPO,
+            mode,
             onStopped: () => {
-                this._trackedActors.delete(actor);
+                this._untrackActor(actor);
                 wm._minimizeWindowDone(global.window_manager, actor);
             },
         });
@@ -204,16 +253,17 @@ export class MotionEngine {
         if (!this._active() || !actor || !wm._unminimizing?.has(actor))
             return;
         const t = this._timings();
-        if (this._retuneActor(actor, t.unminimize, Clutter.AnimationMode.EASE_OUT_EXPO))
+        const mode = this._mode(t.openMode);
+        if (this._retuneActor(actor, t.unminimize, mode))
             return;
         wm._unminimizing.delete(actor);
         actor.remove_all_transitions();
         wm._unminimizing.add(actor);
-        this._trackedActors.add(actor);
+        this._trackActor(actor);
 
         actor.set_pivot_point(0.5, 1.0);
-        actor.scale_x = 0.88;
-        actor.scale_y = 0.88;
+        actor.scale_x = 0.90;
+        actor.scale_y = 0.90;
         actor.translation_y = Math.round(t.slideY * 1.2);
         actor.opacity = 0;
         actor.ease({
@@ -222,9 +272,9 @@ export class MotionEngine {
             translation_y: 0,
             opacity: 255,
             duration: t.unminimize,
-            mode: Clutter.AnimationMode.EASE_OUT_EXPO,
+            mode,
             onStopped: () => {
-                this._trackedActors.delete(actor);
+                this._untrackActor(actor);
                 wm._unminimizeWindowDone(global.window_manager, actor);
             },
         });
@@ -234,14 +284,14 @@ export class MotionEngine {
         if (!this._active() || !actor || !wm._resizing?.has(actor))
             return;
         const t = this._timings();
-        const mode = Clutter.AnimationMode.EASE_OUT_EXPO;
+        const mode = this._mode(t.openMode);
         this._retuneActor(actor.__animationInfo?.clone, t.size, mode);
         if (this._retuneActor(actor, t.size, mode))
             return;
         wm._resizing.delete(actor);
         actor.remove_all_transitions();
         wm._resizing.add(actor);
-        this._trackedActors.add(actor);
+        this._trackActor(actor);
 
         actor.ease({
             scale_x: 1,
@@ -252,7 +302,7 @@ export class MotionEngine {
             duration: t.size,
             mode,
             onStopped: () => {
-                this._trackedActors.delete(actor);
+                this._untrackActor(actor);
                 wm._sizeChangeWindowDone(global.window_manager, actor);
             },
         });
@@ -270,15 +320,85 @@ export class MotionEngine {
             orig.call(this, from, to, direction, onComplete);
             if (!engine._active())
                 return;
-            const dur = Math.round(engine._timings().workspace * (St.Settings.get().slow_down_factor || 1));
+            const t = engine._timings();
+            const dur = Math.round(t.workspace * (St.Settings.get().slow_down_factor || 1));
+            const mode = engine._mode(t.openMode);
             for (const group of this._monitorGroups ?? []) {
                 const tr = group?.get_transition?.('progress');
                 if (tr) {
                     tr.set_duration(dur);
-                    tr.set_progress_mode(Clutter.AnimationMode.EASE_OUT_EXPO);
+                    tr.set_progress_mode(mode);
                 }
             }
         };
+    }
+
+    _windowGapZero() {
+        if (!this._tilingSettings) {
+            const schema = Gio.SettingsSchemaSource.get_default()?.lookup('org.gnome.shell.extensions.tiling-assistant', true);
+            if (schema)
+                this._tilingSettings = new Gio.Settings({settings_schema: schema});
+        }
+        if (!this._tilingSettings)
+            return true;
+        try {
+            return this._tilingSettings.get_int('window-gap') === 0;
+        } catch {
+            return true;
+        }
+    }
+
+    _hookResizeSeamSnap() {
+        if (this._grabEndId || !global.display)
+            return;
+        this._grabEndId = global.display.connect('grab-op-end', (_d, win, grabOp) => {
+            const cfg = this._getCfg?.();
+            if (!this._enabled || !cfg?.enabled || !cfg?.fixTiledResizeGap || !win)
+                return;
+            const dirs = grabDirections(grabOp);
+            if (!dirs.length || !this._windowGapZero())
+                return;
+            if (this._seamIdleId) {
+                GLib.source_remove(this._seamIdleId);
+                this._seamIdleId = 0;
+            }
+            this._seamIdleId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+                this._seamIdleId = 0;
+                this._snapSeamFor(win, dirs);
+                return GLib.SOURCE_REMOVE;
+            });
+            GLib.Source.set_name_by_id(this._seamIdleId, '[bordeaux-aura] seam-snap');
+        });
+    }
+
+    _snapSeamFor(win, dirs) {
+        try {
+            if (!win || win.minimized)
+                return;
+            const ws = win.get_workspace?.() ?? global.workspace_manager?.get_active_workspace?.();
+            const mon = win.get_monitor?.();
+            const r = win.get_frame_rect();
+            const resizedRect = {x: r.x, y: r.y, width: r.width, height: r.height};
+            const byId = new Map();
+            const candidates = [];
+            for (const other of ws?.list_windows?.() ?? []) {
+                if (!other || other === win || other.minimized)
+                    continue;
+                if (other.get_monitor?.() !== mon || other.window_type !== Meta.WindowType.NORMAL)
+                    continue;
+                const fr = other.get_frame_rect();
+                const id = other.get_id();
+                byId.set(id, other);
+                candidates.push({id, rect: {x: fr.x, y: fr.y, width: fr.width, height: fr.height}});
+            }
+            const updates = computeSeamSnap(resizedRect, dirs, candidates);
+            for (const u of updates) {
+                const partner = byId.get(u.id);
+                partner?.move_resize_frame?.(false, u.rect.x, u.rect.y, u.rect.width, u.rect.height);
+            }
+        } catch {
+            // Window closed before idle ran.
+        }
     }
 
     _patchBoxPointer() {
@@ -311,7 +431,7 @@ export class MotionEngine {
                 translation_x: 0,
                 translation_y: 0,
                 duration: t.popupOpen,
-                mode: Clutter.AnimationMode.EASE_OUT_EXPO,
+                mode: engine._mode(t.popupMode),
                 onStopped: () => {
                     this._muteKeys = false;
                     this._muteInput = false;
@@ -341,7 +461,7 @@ export class MotionEngine {
                 translation_x: dx,
                 translation_y: dy,
                 duration: t.popupClose,
-                mode: Clutter.AnimationMode.EASE_OUT_QUINT,
+                mode: engine._mode(t.closeMode),
                 onStopped: () => {
                     this.hide();
                     this.opacity = 255;
@@ -372,29 +492,30 @@ export class MotionEngine {
             this._hbox.set_pivot_point(0.5, 1.0);
             this._hbox.opacity = 0;
             this._hbox.translation_y = t.popupSlideY;
-            this._hbox.set_scale(0.92, 0.92);
+            this._hbox.set_scale(0.94, 0.94);
             this._hbox.ease({
                 opacity: 255,
                 translation_y: 0,
                 scale_x: 1,
                 scale_y: 1,
                 duration: t.osdShow,
-                mode: Clutter.AnimationMode.EASE_OUT_EXPO,
+                mode: engine._mode(t.popupMode),
             });
         };
 
         OsdWindow.prototype._hide = function () {
             if (!engine._active() || !this._hbox)
                 return engine._origOsdHide.call(this);
+            const t = engine._timings();
             this._hideTimeoutId = 0;
             this._hbox.remove_all_transitions();
             this._hbox.ease({
                 opacity: 0,
-                translation_y: Math.round(engine._timings().popupSlideY * 0.7),
-                scale_x: 0.94,
-                scale_y: 0.94,
-                duration: engine._timings().osdHide,
-                mode: Clutter.AnimationMode.EASE_OUT_QUINT,
+                translation_y: Math.round(t.popupSlideY * 0.7),
+                scale_x: 0.95,
+                scale_y: 0.95,
+                duration: t.osdHide,
+                mode: engine._mode(t.closeMode),
                 onComplete: () => {
                     this._hbox.set_scale(1, 1);
                     this._hbox.translation_y = 0;
@@ -407,11 +528,12 @@ export class MotionEngine {
         OsdWindow.prototype.setLevel = function (value) {
             if (!engine._active() || !this._level)
                 return engine._origOsdSetLevel.call(this, value);
+            const t = engine._timings();
             this._level.visible = value !== undefined;
             if (value !== undefined) {
                 this._level.ease_property('value', value, {
-                    duration: engine._timings().osdLevel,
-                    mode: Clutter.AnimationMode.EASE_OUT_EXPO,
+                    duration: t.osdLevel,
+                    mode: engine._mode(t.openMode),
                 });
             }
         };
@@ -472,7 +594,7 @@ export class MotionEngine {
                 opacity: 255,
                 translation_y: 0,
                 duration: t.subMenu,
-                mode: Clutter.AnimationMode.EASE_OUT_EXPO,
+                mode: engine._mode(t.openMode),
                 onComplete: () => {
                     this.actor.height = -1;
                 },
@@ -492,7 +614,7 @@ export class MotionEngine {
                 opacity: 0,
                 translation_y: -6,
                 duration: Math.round(t.subMenu * 0.78),
-                mode: Clutter.AnimationMode.EASE_OUT_QUINT,
+                mode: engine._mode(t.closeMode),
                 onComplete: () => {
                     this.actor.hide();
                     this.actor.height = -1;
@@ -506,6 +628,19 @@ export class MotionEngine {
 
     destroy() {
         this._enabled = false;
+        if (this._seamIdleId) {
+            GLib.source_remove(this._seamIdleId);
+            this._seamIdleId = 0;
+        }
+        if (this._grabEndId) {
+            try {
+                global.display?.disconnect(this._grabEndId);
+            } catch {
+                // Already disconnected.
+            }
+            this._grabEndId = 0;
+        }
+        this._tilingSettings = null;
         const shellwm = global.window_manager;
         for (const id of this._wmIds) {
             try {
@@ -521,7 +656,7 @@ export class MotionEngine {
             } catch {
                 // Overview already gone.
             }
-            waiter.resolve();
+            waiter.resolve?.();
         }
 
         if (this._qsGridId) {
@@ -533,8 +668,10 @@ export class MotionEngine {
             this._qsGridId = 0;
         }
 
-        for (const actor of [...this._trackedActors]) {
+        for (const [actor, destroyId] of [...this._trackedActors.entries()]) {
             try {
+                if (destroyId)
+                    actor.disconnect?.(destroyId);
                 actor.remove_all_transitions();
             } catch {
                 // Actor already destroyed.

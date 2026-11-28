@@ -12,6 +12,9 @@
     <value nick="atelier" value="0"/>
     <value nick="velvet" value="1"/>
     <value nick="crisp" value="2"/>
+    <value nick="silk" value="3"/>
+    <value nick="spring" value="4"/>
+    <value nick="cinema" value="5"/>
   </enum>
 
   <schema id="org.gnome.shell.extensions.bordeaux-aura"
@@ -76,9 +79,14 @@
       <description>Weighted EASE_OUT_EXPO deceleration across windows, popups, OSD, and workspace transitions.</description>
     </key>
     <key name="animation-profile" enum="org.gnome.shell.extensions.bordeaux-aura.AtelierMotion">
-      <default>'atelier'</default>
+      <default>'silk'</default>
       <summary>Atelier motion profile</summary>
-      <description>atelier balances depth and responsiveness; velvet is slower and richer; crisp is faster.</description>
+      <description>silk is fluid and immediate; spring adds tactile overshoot; cinema gives measured deceleration; atelier, velvet, and crisp preserve v1 curves.</description>
+    </key>
+    <key name="fix-tiled-resize-gap" type="b">
+      <default>true</default>
+      <summary>Snap adjacent tiled resize seams flush</summary>
+      <description>Close tiny 1-12px gaps between side-by-side tiled windows after interactive resizing completes when window-gap is zero.</description>
     </key>
     <key name="specular-bevels" type="b">
       <default>true</default>
