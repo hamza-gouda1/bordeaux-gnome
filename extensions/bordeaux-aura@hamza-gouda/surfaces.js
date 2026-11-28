@@ -33,6 +33,7 @@ export class SurfaceAura {
         this._enabled = false;
         this._grids = new Map();
         this._gridIcons = new Map();
+        this._overviewShowId = 0;
         this._uiGroupId = 0;
         this._switchers = new Map();
         this._switcherItems = new Map();
@@ -72,6 +73,23 @@ export class SurfaceAura {
     // ---- App Grid & App Folders -------------------------------------------
 
     _syncAppGrid() {
+        if (this._grids.size > 0)
+            return;
+        if (!Main.overview?.visible && Main.overview?.connect) {
+            if (!this._overviewShowId) {
+                this._overviewShowId = Main.overview.connect('showing', () => {
+                    safeDisconnect(Main.overview, this._overviewShowId);
+                    this._overviewShowId = 0;
+                    if (this._enabled && this._getCfg?.()?.appGridAura)
+                        this._hookAppGridNow();
+                });
+            }
+            return;
+        }
+        this._hookAppGridNow();
+    }
+
+    _hookAppGridNow() {
         const appDisplay = Main.overview?._overview?._controls?._appDisplay ??
             Main.overview?._overview?.controls?.appDisplay;
         const rootGrid = appDisplay?._grid;
@@ -164,11 +182,17 @@ export class SurfaceAura {
             actor.remove_all_transitions?.();
             actor.set_scale?.(1, 1);
         }
-        if (rec.glow.get_parent?.())
+        if (rec.glow?.get_parent?.())
             rec.glow.destroy();
+        rec.glow = null;
+        rec.appIcon = null;
     }
 
     _clearAppGrid() {
+        if (this._overviewShowId) {
+            safeDisconnect(Main.overview, this._overviewShowId);
+            this._overviewShowId = 0;
+        }
         for (const grid of [...this._grids.keys()])
             this._unhookGrid(grid);
         for (const icon of [...this._gridIcons.keys()])
@@ -356,7 +380,10 @@ export class SurfaceAura {
         if (rec.glow?.get_parent?.())
             rec.glow.destroy();
         else if (rec.mode === 'app')
-            rec.inner._iconBin?.set_style(null);
+            rec.inner?._iconBin?.set_style(null);
+        rec.glow = null;
+        rec.inner = null;
+        rec.itemBox = null;
     }
 
     _requestSwitcherColour(rec) {

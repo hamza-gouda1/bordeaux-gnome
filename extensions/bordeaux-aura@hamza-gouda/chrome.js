@@ -84,14 +84,23 @@ export class AtelierChrome {
                 return;
             this._removeBevel(key);
         }
+        const arrowRise = target?._arrowSide === St.Side.TOP &&
+            typeof target.get_arrow_rise === 'function'
+            ? target.get_arrow_rise()
+            : 12;
         const area = new St.DrawingArea({
             name: 'bordeaux-specular-bevel',
             reactive: false,
             can_focus: false,
+            height: Math.ceil(radius + 4 + Math.max(0, arrowRise)),
         });
         area.add_constraint(new Clutter.BindConstraint({
             source: target,
-            coordinate: Clutter.BindCoordinate.ALL,
+            coordinate: Clutter.BindCoordinate.POSITION,
+        }));
+        area.add_constraint(new Clutter.BindConstraint({
+            source: target,
+            coordinate: Clutter.BindCoordinate.WIDTH,
         }));
         const rec = {area, parent, target, radius, dead: false, ids: []};
         rec.ids.push(area.connect('repaint', a => this._paintBevel(a, rec)));
@@ -119,7 +128,7 @@ export class AtelierChrome {
                 : 0;
             const inset = 1.0 * sf;
             const y0 = inset + arrowRise * sf;
-            const r = Math.max(2, Math.min(spec.radius * sf, w / 2 - inset, (h - y0) / 2 - inset));
+            const r = Math.max(2, Math.min(spec.radius * sf, w / 2 - inset, h - y0 - inset));
             const x0 = inset;
             const x1 = w - inset;
             cr.newPath();

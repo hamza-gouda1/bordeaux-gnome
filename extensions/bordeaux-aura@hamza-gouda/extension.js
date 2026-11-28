@@ -30,11 +30,11 @@ import {LockScreenTheme} from './lockscreen.js';
 // Dash to Dock is enabled, so the first active one with a manager wins.
 const DOCK_UUIDS = ['ubuntu-dock@ubuntu.com', 'dash-to-dock@micxgx.gmail.com'];
 
-const SAMPLE_SIZE = 64;
+const SAMPLE_SIZE = 32;
 const ICONS_PER_IDLE = 2;
 const EASE_MS = 200;
 const REF_ICON = 48;
-const MAX_CACHE = 256;
+const MAX_CACHE = 96;
 
 function safeDisconnect(obj, id) {
     try {
@@ -299,6 +299,7 @@ export default class BordeauxAuraExtension extends Extension {
                 });
                 this.lastFollow.variant = name;
                 this._chrome?.refresh();
+                this._scheduleIdleEviction();
             },
             log: m => console.warn(`[bordeaux-aura] ${m}`),
         });
@@ -314,10 +315,25 @@ export default class BordeauxAuraExtension extends Extension {
         }
     }
 
+    _scheduleIdleEviction() {
+        if (this._releaseDocsId)
+            GLib.source_remove(this._releaseDocsId);
+        this._releaseDocsId = GLib.timeout_add_seconds(GLib.PRIORITY_LOW, 5, () => {
+            this._releaseDocsId = 0;
+            this._docs = null;
+            this._writer?.invalidate();
+            return GLib.SOURCE_REMOVE;
+        });
+        GLib.Source.set_name_by_id(this._releaseDocsId, '[bordeaux-aura] idle-evict');
+    }
+
     _exitUserSession() {
         if (!this._userActive)
             return;
         this._userActive = false;
+        if (this._releaseDocsId)
+            GLib.source_remove(this._releaseDocsId);
+        this._releaseDocsId = 0;
         if (this._backdropCheckId)
             GLib.source_remove(this._backdropCheckId);
         this._backdropCheckId = 0;
