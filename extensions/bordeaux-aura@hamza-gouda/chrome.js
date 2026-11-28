@@ -11,7 +11,7 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import {bevelSpec, formatPercent} from './chromeLogic.js';
+import {bevelSpec, clampOverampVolume, formatPercent} from './chromeLogic.js';
 
 function safeDisconnect(obj, id) {
     try {
@@ -205,6 +205,17 @@ export class AtelierChrome {
             box.add_child(label);
 
         const sync = () => {
+            if (item._stream && item._control && !item._inDrag) {
+                const clamped = clampOverampVolume(
+                    item._stream.volume,
+                    item._control.get_vol_max_norm(),
+                    150,
+                );
+                if (clamped !== null) {
+                    item._stream.volume = clamped;
+                    item._stream.push_volume();
+                }
+            }
             label.text = formatPercent(item.slider.value, item.slider.maximumValue);
         };
         const rec = {

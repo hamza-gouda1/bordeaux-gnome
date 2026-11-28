@@ -5,7 +5,7 @@
 
 import System from 'system';
 import {MOTION_PROFILES, computeSeamSnap, motionTimings} from '../extensions/bordeaux-aura@hamza-gouda/motionLogic.js';
-import {bevelSpec, formatPercent} from '../extensions/bordeaux-aura@hamza-gouda/chromeLogic.js';
+import {bevelSpec, clampOverampVolume, formatPercent} from '../extensions/bordeaux-aura@hamza-gouda/chromeLogic.js';
 import {lockStylesheetPaths} from '../extensions/bordeaux-aura@hamza-gouda/lockscreenLogic.js';
 
 let passed = 0, failed = 0;
@@ -57,13 +57,17 @@ eq(flushAlready, [], 'zero gap leaves partner unchanged');
 // --- chrome formatters & bevels
 eq(formatPercent(0), '0%', 'zero percent');
 eq(formatPercent(0.624), '62%', 'rounded percentage');
-eq(formatPercent(1.25), '125%', 'over-amplified volume supported cleanly');
-eq(formatPercent(1.526245, 1.526245), '150%', 'over-amplified +11 dB max maps cleanly to 150%');
-eq(formatPercent(1.2631225, 1.526245), '125%', 'over-amplified midpoint maps cleanly to 125%');
-eq(formatPercent(1.0, 1.526245), '100%', '100% boundary preserved when over-amplified max set');
-eq(formatPercent(1.53), '150%', 'clamped at 150% without maxValue');
+eq(formatPercent(1.0), '100%', '100% boundary exact');
+eq(formatPercent(1.05), '105%', '105% over-amplified step exact');
+eq(formatPercent(1.45), '145%', '145% over-amplified step exact');
+eq(formatPercent(1.5), '150%', '150% ceiling exact');
+eq(formatPercent(1.526245, 1.526245), '150%', 'over-amplified +11 dB displays as 150%');
 eq(formatPercent(-0.4), '0%', 'negative clamped to 0%');
 eq(formatPercent('nan'), '0%', 'non-finite clamped to 0%');
+
+eq(clampOverampVolume(100024, 65536), 98304, 'clamps +11 dB (152.62%) stream down to exact 150%');
+eq(clampOverampVolume(98304, 65536), null, 'exact 150% ceiling untouched (no recursion)');
+eq(clampOverampVolume(65536, 65536), null, '100% normal ceiling untouched');
 
 const darkBevel = bevelSpec(false, 22);
 const lightBevel = bevelSpec(true, 22);

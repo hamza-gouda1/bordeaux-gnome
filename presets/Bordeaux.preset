@@ -42,6 +42,7 @@ core org.gnome.shell.extensions.appindicator icon-size 22
 core org.gnome.shell.extensions.just-perfection animation 1
 core org.gnome.shell.extensions.just-perfection workspace-peek false
 core org.gnome.Terminal.Legacy.Settings theme-variant 'dark'
+core org.gnome.settings-daemon.plugins.media-keys volume-step 5
 tiling org.gnome.shell.extensions.tiling-assistant active-window-hint-color 'rgb(142,42,68)'
 corners org.gnome.shell.extensions.rounded-window-corners border-width 1
 corners org.gnome.shell.extensions.rounded-window-corners border-color (0.451, 0.392, 0.408, 0.550)

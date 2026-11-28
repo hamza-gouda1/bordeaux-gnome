@@ -4,17 +4,19 @@
 //
 // Pure formatting & bevel calculations for Atelier chrome (no gi imports).
 
-export function formatPercent(value, maxValue = null) {
+export function clampOverampVolume(volume, maxNorm, maxPercent = 150) {
+    const v = Number(volume);
+    const norm = Number(maxNorm);
+    if (!Number.isFinite(v) || !Number.isFinite(norm) || norm <= 0)
+        return null;
+    const cap = Math.round((norm * maxPercent) / 100);
+    return v > cap ? cap : null;
+}
+
+export function formatPercent(value, _maxValue = null) {
     const n = Number(value);
     if (!Number.isFinite(n) || n <= 0)
         return '0%';
-    const max = Number(maxValue);
-    // PulseAudio/PipeWire over-amplification tops out at +11 dB (~1.5262),
-    // which naively rounds to 153%. Rescale (1.0..max] smoothly onto 100%..150%.
-    if (n > 1.0 && Number.isFinite(max) && max > 1.0 && max <= 1.6) {
-        const pct = 100 + Math.round(((n - 1.0) / (max - 1.0)) * 50);
-        return `${Math.min(150, pct)}%`;
-    }
     const pct = Math.max(0, Math.min(150, Math.round(n * 100)));
     return `${pct}%`;
 }

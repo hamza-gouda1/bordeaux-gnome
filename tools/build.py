@@ -193,6 +193,8 @@ def render_preset(toks):
         # No half-visible neighbouring workspace at the right edge of the overview.
         ("core", "org.gnome.shell.extensions.just-perfection", "workspace-peek", "false"),
         ("core", "org.gnome.Terminal.Legacy.Settings", "theme-variant", gv_str(scheme)),
+        # Even 5% volume steps (divides 100% and 150% cleanly instead of GNOME's 6% default).
+        ("core", "org.gnome.settings-daemon.plugins.media-keys", "volume-step", "5"),
         # Replace Ubuntu orange (#D34615) active-window-hint border on tiled windows with variant accent.
         ("tiling", "org.gnome.shell.extensions.tiling-assistant", "active-window-hint-color",
          gv_str("rgb({},{},{})".format(*(round(c) for c in tl.parse_color(toks["accent"])[:3])))),
