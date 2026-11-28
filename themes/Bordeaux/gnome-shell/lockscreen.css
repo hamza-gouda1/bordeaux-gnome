@@ -32,7 +32,7 @@ stage {
     font-family: "Geist", sans-serif;
     font-size: 96px;
     font-weight: 200;
-    letter-spacing: -2px;
+    font-feature-settings: "tnum";
     color: #EEE7E4;
     text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
 }
@@ -41,7 +41,6 @@ stage {
     font-family: "Geist Mono", monospace;
     font-size: 14px;
     font-weight: 500;
-    letter-spacing: 1px;
     color: #D4BC95;
     text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
 }
@@ -55,7 +54,6 @@ stage {
     font-family: "Geist Mono", monospace;
     font-size: 10.5px;
     font-weight: 500;
-    letter-spacing: 1.5px;
     color: #9E9390;
 }
 
@@ -128,62 +126,18 @@ stage {
 }
 
 #panel.unlock-screen {
-    background-color: transparent !important;
-    border-bottom: none !important;
-    box-shadow: none !important;
-    color: #EEE7E4;
-    height: 56px !important;
-}
-
-#panel.unlock-screen #panelLeft,
-#panel.unlock-screen #panelCenter,
-#panel.unlock-screen #panelRight {
-    background-gradient-direction: vertical;
-    background-gradient-start: rgba(32, 27, 28, 0.749);
-    background-gradient-end: rgba(22, 17, 18, 0.74);
-    border: 1px solid #332A2C;
-    border-radius: 20px;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-    margin: 8px 0;
-    padding: 0 3px;
-}
-
-#panel.unlock-screen #panelLeft {
-    margin-left: 16px;
-}
-
-#panel.unlock-screen #panelRight {
-    margin-right: 16px;
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
 }
 
 #panel.unlock-screen .panel-button {
     color: #EEE7E4;
-    font-family: "Geist", sans-serif;
-    font-size: 16px;
-    font-weight: 500 !important;
-    background-color: transparent;
-    border: none !important;
-    box-shadow: none !important;
-    padding: 0 12px;
-    margin: 3px 1px;
-    border-radius: 9999px !important;
 }
 
 #panel.unlock-screen .panel-button .system-status-icon,
 #panel.unlock-screen .panel-button StIcon {
-    icon-size: 22px;
     success-color: #4CD997;
     warning-color: #E2B06A;
     error-color: #EC7D86;
-}
-
-#panel.unlock-screen .panel-button.clock-display,
-#panel.unlock-screen .panel-button.clock-display .clock {
-    font-family: "Geist", sans-serif;
-    font-weight: 600;
-    font-size: 17px;
-    font-feature-settings: "tnum";
-    color: #EEE7E4;
-    background-color: transparent !important;
-    box-shadow: none !important;
 }
