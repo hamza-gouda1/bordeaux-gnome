@@ -1,0 +1,19 @@
+<!-- Copyright (C) Hamza Gouda -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2B1F23"/>
+      <stop offset="100%" stop-color="#140E10"/>
+    </linearGradient>
+    <linearGradient id="wine" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#B83856"/>
+      <stop offset="100%" stop-color="#7A1C34"/>
+    </linearGradient>
+  </defs>
+  <rect x="10" y="10" width="108" height="108" rx="26" fill="url(#bg)" stroke="#48353B" stroke-width="2"/>
+  <path d="M22 24 C22 18 26 14 32 14 H96 C102 14 106 18 106 24" fill="none" stroke="#FFF4F0" stroke-opacity="0.16" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="64" cy="64" r="34" fill="none" stroke="url(#wine)" stroke-width="7"/>
+  <path d="M51 86 L64 41 L77 86 M55.5 72 H72.5" fill="none" stroke="#F2EAE6" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="64" cy="30" r="3.5" fill="#C9AE86"/>
+</svg>

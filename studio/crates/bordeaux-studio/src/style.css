@@ -1,0 +1,46 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Copyright (C) Hamza Gouda */
+
+.atelier-card {
+    background-color: alpha(@card_bg_color, 0.92);
+    border: 1px solid alpha(@borders, 0.75);
+    border-radius: 14px;
+    padding: 14px;
+    transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.atelier-card:hover {
+    border-color: alpha(@accent_color, 0.7);
+}
+
+.atelier-card.active {
+    border: 2px solid @accent_bg_color;
+    background-color: alpha(@accent_bg_color, 0.14);
+}
+
+.swatch-dot {
+    min-width: 16px;
+    min-height: 16px;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.atelier-pill {
+    font-family: "Geist Mono", monospace;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    background-color: alpha(@accent_bg_color, 0.18);
+    color: @accent_color;
+}
+
+.thumb-frame {
+    border-radius: 10px;
+    border: 1px solid alpha(@borders, 0.7);
+}
+
+.sidebar-badge {
+    font-family: "Geist Mono", monospace;
+    font-size: 10px;
+    opacity: 0.75;
+}

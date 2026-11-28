@@ -1,0 +1,164 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) Hamza Gouda
+
+use std::cell::Cell;
+use std::rc::Rc;
+
+use bordeaux_core::apply_wallpaper;
+use gtk4::gdk;
+use gtk4::gdk_pixbuf::Pixbuf;
+use gtk4::prelude::*;
+use libadwaita as adw;
+use libadwaita::prelude::*;
+
+use crate::window::AppCtx;
+
+struct WallpaperCard {
+    id: &'static str,
+    title: &'static str,
+    subtitle: &'static str,
+    preview_rel: &'static str,
+}
+
+const WALLPAPERS: &[WallpaperCard] = &[
+    WallpaperCard {
+        id: "dynamic-24h",
+        title: "24-Hour Living Slideshow",
+        subtitle: "Transitions smoothly across Dawn, Merlot Day, Dusk, and Bordeaux Night (~66 MB VRAM)",
+        preview_rel: "wallpapers/dynamic/Bordeaux-Dusk.jpg",
+    },
+    WallpaperCard {
+        id: "drape-1080p",
+        title: "Signature Drape 1080p (Ultra-Low RAM)",
+        subtitle: "Velvet architectural drape scaled for crisp 1080p/1200p displays (~16 MB VRAM)",
+        preview_rel: "wallpapers/Bordeaux-1080p.jpg",
+    },
+    WallpaperCard {
+        id: "drape-4k",
+        title: "Signature Drape 4K",
+        subtitle: "Full 4K studio cloth drape for Bordeaux / Merlot-Day",
+        preview_rel: "wallpapers/Bordeaux.jpg",
+    },
+    WallpaperCard {
+        id: "cannocchiale",
+        title: "Cannocchiale — Quiet Wine",
+        subtitle: "Architectural telescope perspective in Bordeaux dark + Merlot Day",
+        preview_rel: "wallpapers/collections/Cannocchiale-Bordeaux.jpg",
+    },
+    WallpaperCard {
+        id: "cannocchiale-oxblood",
+        title: "Cannocchiale — Oxblood Noir",
+        subtitle: "Carbon obsidian & oxblood studio framing",
+        preview_rel: "wallpapers/collections/Cannocchiale-Oxblood-Noir.jpg",
+    },
+    WallpaperCard {
+        id: "scarpa",
+        title: "Scarpa — Quiet Wine",
+        subtitle: "Interlocking Brion geometric planes with subtle gold seam",
+        preview_rel: "wallpapers/collections/Scarpa-Bordeaux.jpg",
+    },
+    WallpaperCard {
+        id: "scarpa-oxblood",
+        title: "Scarpa — Oxblood Noir",
+        subtitle: "Sharp carbon geometric layers in Oxblood Noir",
+        preview_rel: "wallpapers/collections/Scarpa-Oxblood-Noir.jpg",
+    },
+];
+
+pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
+    let page = adw::PreferencesPage::new();
+    let group = adw::PreferencesGroup::builder()
+        .title("Wallpaper Collections")
+        .description("Thumbnails decode lazily when this view is opened so Studio uses zero extra VRAM while idle.")
+        .build();
+    page.add(&group);
+
+    let flow = gtk4::FlowBox::builder()
+        .selection_mode(gtk4::SelectionMode::None)
+        .min_children_per_line(2)
+        .max_children_per_line(3)
+        .row_spacing(12)
+        .column_spacing(12)
+        .homogeneous(true)
+        .build();
+    group.add(&flow);
+
+    let slots: Rc<Vec<(gtk4::Box, &'static str)>> = {
+        let mut s = Vec::new();
+        for w in WALLPAPERS {
+            let btn = gtk4::Button::builder()
+                .css_classes(["flat", "atelier-card"])
+                .build();
+            let vbox = gtk4::Box::builder()
+                .orientation(gtk4::Orientation::Vertical)
+                .spacing(8)
+                .build();
+            let thumb_holder = gtk4::Box::builder()
+                .halign(gtk4::Align::Center)
+                .valign(gtk4::Align::Center)
+                .width_request(220)
+                .height_request(124)
+                .css_classes(["thumb-frame"])
+                .build();
+            let title = gtk4::Label::builder()
+                .label(w.title)
+                .xalign(0.0)
+                .wrap(true)
+                .css_classes(["heading"])
+                .build();
+            let sub = gtk4::Label::builder()
+                .label(w.subtitle)
+                .xalign(0.0)
+                .wrap(true)
+                .css_classes(["dim-label", "caption"])
+                .build();
+            vbox.append(&thumb_holder);
+            vbox.append(&title);
+            vbox.append(&sub);
+            btn.set_child(Some(&vbox));
+
+            let ctx_w = ctx.clone();
+            let wid = w.id;
+            btn.connect_clicked(move |_| {
+                let res = {
+                    let mut gs = ctx_w.gs.borrow_mut();
+                    apply_wallpaper(&ctx_w.paths, &mut gs, wid)
+                };
+                match res {
+                    Ok(lbl) => ctx_w.notify(&format!("Wallpaper set: {lbl}")),
+                    Err(e) => ctx_w.notify(&format!("Wallpaper failed: {e}")),
+                }
+            });
+
+            flow.insert(&btn, -1);
+            s.push((thumb_holder, w.preview_rel));
+        }
+        Rc::new(s)
+    };
+
+    let loaded = Rc::new(Cell::new(false));
+    let ctx_m = ctx.clone();
+    page.connect_map(move |_| {
+        if loaded.replace(true) {
+            return;
+        }
+        let Some(repo) = ctx_m.paths.repo.as_deref() else {
+            return;
+        };
+        for (holder, rel) in slots.iter() {
+            let p = repo.join(rel);
+            if !p.is_file() {
+                continue;
+            }
+            if let Ok(pb) = Pixbuf::from_file_at_scale(&p, 220, 124, true) {
+                let tex = gdk::Texture::for_pixbuf(&pb);
+                let pic = gtk4::Picture::for_paintable(&tex);
+                pic.set_size_request(220, 124);
+                pic.set_content_fit(gtk4::ContentFit::Cover);
+                holder.append(&pic);
+            }
+        }
+    });
+
+    page.upcast()
+}

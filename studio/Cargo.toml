@@ -6,6 +6,7 @@ resolver = "2"
 members = [
     "crates/bordeaux-core",
     "crates/bordeaux-ctl",
+    "crates/bordeaux-studio",
 ]
 
 [workspace.package]

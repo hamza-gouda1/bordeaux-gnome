@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Bordeaux Atelier Studio
+GenericName=Desktop Atelier Control Center
+Comment=Configure Bordeaux GNOME variants, cursors, icons, motion profiles, wallpapers, sounds, and presets
+Exec=bordeaux-studio
+Icon=io.github.hamzagouda.BordeauxStudio
+Terminal=false
+Categories=Settings;DesktopSettings;GTK;
+Keywords=Bordeaux;Theme;Appearance;Cursor;Icons;Motion;
+StartupNotify=true
