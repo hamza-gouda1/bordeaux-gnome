@@ -13,9 +13,9 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {
     bevelSpec,
+    clampOverampVolume,
     formatPercent,
     snapBrightnessPercent,
-    snapVolumeToStep,
 } from './chromeLogic.js';
 
 function safeDisconnect(obj, id) {
@@ -226,14 +226,13 @@ export class AtelierChrome {
             if (!isDragging) {
                 if (item._stream && item._control) {
                     const maxPct = item.slider.maximumValue > 1.0 ? 150 : 100;
-                    const snapped = snapVolumeToStep(
+                    const clamped = clampOverampVolume(
                         item._stream.volume,
                         item._control.get_vol_max_norm(),
-                        5,
                         maxPct,
                     );
-                    if (snapped !== null) {
-                        item._stream.volume = snapped;
+                    if (clamped !== null) {
+                        item._stream.volume = clamped;
                         item._stream.push_volume();
                     }
                 } else if (item._proxy?.g_interface_name === 'org.gnome.SettingsDaemon.Power.Screen') {

@@ -306,6 +306,9 @@ export class SurfaceAura {
                 if (child._list && !rec.listIds.length) {
                     rec.listIds.push([child._list, child._list.connect('child-added',
                         (_l, itemBox) => this._hookSwitcherItem(itemBox))]);
+                    rec.listIds.push([child._list, child._list.connect('destroy', () => {
+                        rec.listIds = [];
+                    })]);
                 }
             }
         };
