@@ -4,56 +4,56 @@
 /* Bordeaux Design System - Oxblood-Noir GTK3 Atelier (Neutral carbon with oxblood) */
 
 /* Full GTK3 Named Color Palette (crushes stock grey & Yaru orange leaks) */
-@define-color theme_bg_color #141011;
-@define-color theme_fg_color #ECE6E4;
-@define-color theme_base_color #1A1617;
-@define-color theme_text_color #ECE6E4;
-@define-color theme_selected_bg_color #A3283A;
+@define-color theme_bg_color #1C1C1F;
+@define-color theme_fg_color #F0EEED;
+@define-color theme_base_color #28282C;
+@define-color theme_text_color #F0EEED;
+@define-color theme_selected_bg_color #A82A3E;
 @define-color theme_selected_fg_color #FFFFFF;
-@define-color theme_unfocused_bg_color #0E0D0D;
-@define-color theme_unfocused_fg_color #BDB4B2;
-@define-color theme_unfocused_base_color #141011;
-@define-color theme_unfocused_text_color #ECE6E4;
-@define-color theme_unfocused_selected_bg_color #2E161B;
-@define-color theme_unfocused_selected_fg_color #ECE6E4;
-@define-color insensitive_bg_color #171314;
-@define-color insensitive_fg_color #9A908E;
-@define-color insensitive_base_color #141011;
-@define-color borders #2E2829;
-@define-color unfocused_borders #2E2829;
-@define-color content_view_bg #0A0909;
-@define-color text_view_bg #0A0909;
-@define-color link_color #D6B787;
-@define-color link_visited_color #EC9AA6;
-@define-color warning_color #E2B06A;
-@define-color error_color #EE808A;
+@define-color theme_unfocused_bg_color #252529;
+@define-color theme_unfocused_fg_color #C8C5C4;
+@define-color theme_unfocused_base_color #1C1C1F;
+@define-color theme_unfocused_text_color #F0EEED;
+@define-color theme_unfocused_selected_bg_color #3D2029;
+@define-color theme_unfocused_selected_fg_color #F0EEED;
+@define-color insensitive_bg_color #212125;
+@define-color insensitive_fg_color #AEAAB0;
+@define-color insensitive_base_color #1C1C1F;
+@define-color borders #36353B;
+@define-color unfocused_borders #36353B;
+@define-color content_view_bg #161618;
+@define-color text_view_bg #161618;
+@define-color link_color #DEC092;
+@define-color link_visited_color #F2A0AC;
+@define-color warning_color #E5B46E;
+@define-color error_color #F0828C;
 @define-color success_color #4CD997;
-@define-color destructive_color #EE808A;
+@define-color destructive_color #F0828C;
 
 /* Note: font-family is never forced on *, keeping app monospace/serif choices intact. */
 
 window.background,
 .background {
-    background-color: #141011;
-    color: #ECE6E4;
+    background-color: #1C1C1F;
+    color: #F0EEED;
 }
 
 headerbar,
 .titlebar:not(headerbar) {
     min-height: 46px;
     font-weight: 600;
-    background-color: #141011;
+    background-color: #1C1C1F;
     background-image: linear-gradient(to bottom, rgba(255, 242, 236, 0.04), transparent 60%);
-    color: #ECE6E4;
-    border-bottom: 1px solid #2E2829;
+    color: #F0EEED;
+    border-bottom: 1px solid #36353B;
     box-shadow: inset 0 1px 0 rgba(255, 242, 236, 0.10);
 }
 
 headerbar:backdrop,
 .titlebar:not(headerbar):backdrop {
-    background-color: #0E0D0D;
+    background-color: #252529;
     background-image: none;
-    color: #BDB4B2;
+    color: #C8C5C4;
     box-shadow: none;
 }
 
@@ -61,83 +61,98 @@ headerbar button.titlebutton:not(.appmenu) {
     min-width: 26px;
     min-height: 26px;
     border-radius: 9999px;
-    color: #ECE6E4;
+    color: #F0EEED;
 }
 
 headerbar button.titlebutton.close:hover {
-    background-color: #A3283A;
+    background-color: #A82A3E;
     color: #FFFFFF;
 }
 
 button {
     font-weight: 500;
     border-radius: 8px;
-    background-color: #201B1C;
+    background-color: #2C2B30;
     background-image: none;
-    color: #ECE6E4;
-    border: 1px solid #2E2829;
+    color: #F0EEED;
+    border: 1px solid #36353B;
     box-shadow: inset 0 1px 0 rgba(255, 242, 236, 0.10);
 }
 
 button:hover {
-    background-color: #221E1F;
-    border-color: #706567;
+    background-color: #343338;
+    border-color: #827E86;
+}
+
+button.flat,
+headerbar button.flat,
+headerbar button.image-button:not(.suggested-action):not(.destructive-action) {
+    background-color: transparent;
+    border-color: transparent;
+    box-shadow: none;
+}
+
+button.flat:hover,
+headerbar button.flat:hover,
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):hover {
+    background-color: rgba(236, 230, 228, 0.05);
+    border-color: transparent;
 }
 
 button:checked {
-    background-color: #2E161B;
+    background-color: #3D2029;
     background-image: none;
-    color: #EC9AA6;
-    border-color: rgba(163, 40, 58, 0.5);
+    color: #F2A0AC;
+    border-color: rgba(168, 42, 62, 0.5);
 }
 
 button.suggested-action {
-    background-color: #A3283A;
-    background-image: linear-gradient(to bottom, #B83348, #A3283A);
-    border-color: #B83348;
+    background-color: #A82A3E;
+    background-image: linear-gradient(to bottom, #BF364C, #A82A3E);
+    border-color: #BF364C;
     color: #FFFFFF;
     font-weight: 600;
 }
 
 button.suggested-action:hover {
-    background-color: #B83348;
+    background-color: #BF364C;
     background-image: none;
 }
 
 button.destructive-action {
-    background-color: #EE808A;
+    background-color: #F0828C;
     background-image: none;
-    border-color: #EE808A;
-    color: #140C0D;
+    border-color: #F0828C;
+    color: #140E10;
 }
 
 entry {
     border-radius: 8px;
-    background-color: #1A1617;
-    color: #ECE6E4;
-    border: 1px solid #2E2829;
+    background-color: #28282C;
+    color: #F0EEED;
+    border: 1px solid #36353B;
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.52);
 }
 
 selection {
-    background-color: #2E161B;
-    color: #ECE6E4;
+    background-color: #3D2029;
+    color: #F0EEED;
 }
 
 /* Override Yaru GTK3 hardcoded orange (#E95420) on switches, checks, radios, scales, tabs */
 switch {
-    background-color: #221E1F;
-    border: 1px solid #706567;
+    background-color: #343338;
+    border: none;
     border-radius: 9999px;
 }
 
 switch:checked {
-    background-color: #A3283A;
-    border-color: #B83348;
+    background-color: #A82A3E;
+    border-color: #BF364C;
 }
 
 switch slider {
-    background-color: #ECE6E4;
+    background-color: #F0EEED;
     border-radius: 9999px;
 }
 
@@ -147,47 +162,47 @@ switch:checked slider {
 
 checkbutton check:checked,
 radiobutton radio:checked {
-    background-color: #A3283A;
+    background-color: #A82A3E;
     background-image: none;
-    border-color: #B83348;
+    border-color: #BF364C;
     color: #FFFFFF;
 }
 
 scale trough {
-    background-color: #090808;
-    border-color: #2E2829;
+    background-color: #131315;
+    border-color: #36353B;
 }
 
 scale highlight,
 progressbar progress {
-    background-color: #D64558;
+    background-color: #D9485C;
     background-image: none;
-    border-color: #B83348;
+    border-color: #BF364C;
 }
 
 notebook > header > tabs > tab:checked {
-    box-shadow: inset 0 -2px #A3283A;
-    color: #ECE6E4;
+    box-shadow: inset 0 -2px #A82A3E;
+    color: #F0EEED;
 }
 
 popover.background,
 menu,
 .menu {
-    background-color: #1A1617;
-    color: #ECE6E4;
-    border: 1px solid #2E2829;
+    background-color: #28282C;
+    color: #F0EEED;
+    border: 1px solid #36353B;
 }
 
 menuitem:hover,
 .menu > menuitem:hover {
-    background-color: #2E161B;
-    color: #ECE6E4;
+    background-color: #3D2029;
+    color: #F0EEED;
 }
 
 tooltip.background {
-    background-color: rgba(14, 12, 12, 0.96);
-    color: #ECE6E4;
-    border: 1px solid #2E2829;
+    background-color: rgba(26, 26, 30, 0.96);
+    color: #F0EEED;
+    border: 1px solid #36353B;
     border-radius: 8px;
 }
 
@@ -195,11 +210,11 @@ scrollbar slider {
     min-width: 5px;
     min-height: 5px;
     border-radius: 9999px;
-    background-color: rgba(154, 144, 142, 0.45);
+    background-color: rgba(174, 170, 176, 0.45);
 }
 
 scrollbar slider:hover {
-    background-color: rgba(189, 180, 178, 0.75);
+    background-color: rgba(200, 197, 196, 0.75);
 }
 
 window.tiled,
@@ -221,6 +236,6 @@ checkbutton:focus,
 radiobutton:focus,
 scale:focus,
 combobox:focus {
-    outline: 1px solid #C6A06E;
+    outline: 1px solid #CEAA78;
     outline-offset: 2px;
 }

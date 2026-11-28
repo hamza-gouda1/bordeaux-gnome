@@ -60,12 +60,12 @@
   {
    "schema": "org.gnome.shell.extensions.bordeaux-aura",
    "key": "accent",
-   "value": "'#A3283A'",
+   "value": "'#A82A3E'",
    "merge": false,
    "ifOneOf": [
     "'#7A1C34'",
-    "'#8E2A44'",
-    "'#A3283A'"
+    "'#9E2A47'",
+    "'#A82A3E'"
    ]
   },
   {
@@ -82,12 +82,12 @@
   {
    "schema": "org.gnome.shell.extensions.tiling-assistant",
    "key": "active-window-hint-color",
-   "value": "'rgb(163,40,58)'",
+   "value": "'rgb(168,42,62)'",
    "merge": false,
    "ifOneOf": [
     "'rgb(122,28,52)'",
-    "'rgb(142,42,68)'",
-    "'rgb(163,40,58)'"
+    "'rgb(158,42,71)'",
+    "'rgb(168,42,62)'"
    ]
   }
  ]

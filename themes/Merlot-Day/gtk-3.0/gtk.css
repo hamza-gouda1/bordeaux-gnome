@@ -84,6 +84,21 @@ button:hover {
     border-color: #8D7E71;
 }
 
+button.flat,
+headerbar button.flat,
+headerbar button.image-button:not(.suggested-action):not(.destructive-action) {
+    background-color: transparent;
+    border-color: transparent;
+    box-shadow: none;
+}
+
+button.flat:hover,
+headerbar button.flat:hover,
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):hover {
+    background-color: rgba(43, 26, 30, 0.045);
+    border-color: transparent;
+}
+
 button:checked {
     background-color: #EAD9D6;
     background-image: none;
@@ -127,7 +142,7 @@ selection {
 /* Override Yaru GTK3 hardcoded orange (#E95420) on switches, checks, radios, scales, tabs */
 switch {
     background-color: #E6DDCF;
-    border: 1px solid #8D7E71;
+    border: none;
     border-radius: 9999px;
 }
 

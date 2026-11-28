@@ -25,30 +25,30 @@
 @define-color yaru_link_color ${gold-text};
 @define-color yaru_link_visited_color ${accent-text};
 
-/* Warm Alcantara / Ivory-Merlot Surfaces (Libadwaita 1.5.0 verified roles) */
+/* Surface Roles (Libadwaita 1.5 pane elevation: view < window < sidebar ≈ card) */
 @define-color window_bg_color ${bg-1};
 @define-color window_fg_color ${fg-0};
 @define-color view_bg_color ${bg-0};
 @define-color view_fg_color ${fg-0};
 
-@define-color headerbar_bg_color ${bg-1};
+@define-color headerbar_bg_color ${bg-2};
 @define-color headerbar_fg_color ${fg-0};
-@define-color headerbar_border_color ${border};
-@define-color headerbar_backdrop_color ${sidebar};
+@define-color headerbar_border_color ${fg-0};
+@define-color headerbar_backdrop_color @window_bg_color;
 @define-color headerbar_shade_color ${lip};
 @define-color headerbar_darker_shade_color ${lip};
 
 @define-color sidebar_bg_color ${sidebar};
 @define-color sidebar_fg_color ${fg-0};
-@define-color sidebar_backdrop_color ${bg-0};
+@define-color sidebar_backdrop_color ${matte};
 @define-color sidebar_shade_color ${lip};
-@define-color sidebar_border_color ${border};
+@define-color sidebar_border_color ${lip};
 
 @define-color secondary_sidebar_bg_color ${matte};
 @define-color secondary_sidebar_fg_color ${fg-0};
-@define-color secondary_sidebar_backdrop_color ${sidebar};
+@define-color secondary_sidebar_backdrop_color ${bg-1};
 @define-color secondary_sidebar_shade_color ${lip};
-@define-color secondary_sidebar_border_color ${border};
+@define-color secondary_sidebar_border_color ${lip};
 
 @define-color card_bg_color ${bg-2};
 @define-color card_fg_color ${fg-0};
@@ -73,75 +73,39 @@
 
 /* Note: font-family is never forced on *, keeping app monospace/serif choices intact. */
 
-/* Carlo Scarpa headerbar seam + warm overhead specular lip */
-headerbar {
+/* Uniform single-floor headerbar geometry compatible with AdwToolbarView split views */
+headerbar,
+toolbarview > .top-bar headerbar {
     min-height: ${header-h};
-    font-weight: ${fw-semibold};
-    background-image: linear-gradient(to bottom, ${specular-wash}, transparent 55%);
-    box-shadow: inset 0 1px 0 ${specular-top}, inset 0 -1px 0 ${border};
 }
 
-headerbar.flat {
-    background-image: none;
-    box-shadow: none;
-}
-
-headerbar:backdrop {
-    background-image: none;
-    box-shadow: inset 0 -1px 0 ${border};
-}
-
-/* Sculpted window controls: quiet circular wells, burgundy bloom on close */
-windowcontrols > button {
-    min-width: 26px;
-    min-height: 26px;
+/* Sculpted window controls: preserve Libadwaita geometry and paint inner icon disk */
+windowcontrols > button > image {
     border-radius: ${r-pill};
-    margin: 0 2px;
     transition: background-color 150ms cubic-bezier(.2, 0, 0, 1), color 150ms cubic-bezier(.2, 0, 0, 1);
 }
 
-windowcontrols > button:hover {
-    background-color: ${hover};
-}
-
-windowcontrols > button.close:hover {
+windowcontrols > button.close:hover > image {
     background-color: ${accent};
     color: ${on-accent};
 }
 
-windowcontrols > button.close:active {
+windowcontrols > button.close:active > image {
     background-color: ${accent-press};
     color: ${on-accent};
 }
 
-/* Cards & boxed lists: matte surface, hairline seam, warm top catchlight + AO depth */
+/* Cards & boxed lists: subtle hairline ring + soft depth without heavy box borders */
 .card, card, list.boxed-list {
     border-radius: ${r-md};
-    border: 1px solid ${border};
-    box-shadow: inset 0 1px 0 ${specular-top}, 0 1px 2px ${shadow@18};
+    box-shadow: 0 0 0 1px ${border@55}, 0 1px 3px ${shadow@16};
 }
 
-/* Tactile buttons (no forced pill on standard/suggested buttons; only .pill is pill) */
+/* Tactile buttons (leave native flat/toolbar/headerbar/columnview buttons untouched) */
 button {
     font-weight: ${fw-medium};
     border-radius: ${r-sm};
     transition: background-color 150ms cubic-bezier(.2, 0, 0, 1), border-color 150ms cubic-bezier(.2, 0, 0, 1), box-shadow 150ms cubic-bezier(.2, 0, 0, 1);
-}
-
-button:not(.flat):not(.circular):not(.suggested-action):not(.destructive-action):not(.close):not(.minimize):not(.maximize) {
-    background-color: ${tile};
-    border: 1px solid ${border};
-    box-shadow: inset 0 1px 0 ${specular-top}, 0 1px 2px ${shadow@14};
-}
-
-button:not(.flat):not(.circular):not(.suggested-action):not(.destructive-action):not(.close):not(.minimize):not(.maximize):hover {
-    background-color: ${bg-3};
-    border-color: ${border-strong};
-}
-
-button:not(.flat):not(.circular):not(.suggested-action):not(.destructive-action):not(.close):not(.minimize):not(.maximize):active {
-    background-color: ${bg-4};
-    box-shadow: inset 0 1px 2px ${recess-shadow};
 }
 
 button.pill {
@@ -187,35 +151,28 @@ button.destructive-action:hover {
     color: ${on-status};
 }
 
-/* Cannocchiale recessed wells for inputs */
+/* Inputs: keep Libadwaita flat pathbars/search entries intact */
 entry, textview {
     border-radius: ${r-sm};
 }
 
-entry:not(.flat) {
-    background-color: ${bg-2};
-    border: 1px solid ${border};
-    box-shadow: inset 0 1px 2px ${recess-shadow};
-}
-
-/* Machined switches */
+/* Machined borderless capsule switches */
 switch {
-    background-color: ${bg-3};
-    border: 1px solid ${border-strong};
+    background-color: alpha(currentColor, 0.16);
+    border: none;
     border-radius: ${r-pill};
-    box-shadow: inset 0 1px 2px ${recess-shadow};
+    box-shadow: none;
 }
 
 switch:checked {
     background-color: ${accent};
     background-image: linear-gradient(to bottom, ${accent-hi}, ${accent});
-    border-color: ${accent-hi};
 }
 
 switch > slider {
     background-color: ${fg-0};
     border-radius: ${r-pill};
-    box-shadow: inset 0 1px 0 ${specular-top}, 0 1px 2px ${shadow@35};
+    box-shadow: 0 1px 3px ${shadow@35};
 }
 
 switch:checked > slider {
@@ -242,13 +199,13 @@ scale slider {
     box-shadow: 0 1px 3px ${shadow@35};
 }
 
-/* Popovers & Tooltips: sculptural border + specular lip + dual depth shadow */
+/* Popovers & Tooltips: sculptural border + soft dual depth shadow */
 popover > contents {
     background-color: @popover_bg_color;
     color: @popover_fg_color;
     border-radius: ${r-md};
     border: 1px solid ${border};
-    box-shadow: inset 0 1px 0 ${specular-top}, 0 2px 6px ${shadow@20}, 0 14px 32px ${shadow@32};
+    box-shadow: 0 2px 6px ${shadow@20}, 0 14px 32px ${shadow@32};
 }
 
 tooltip.background {
@@ -282,12 +239,17 @@ selection {
     color: ${fg-0};
 }
 
-/* Sidebar location: warm tile fill */
+/* Sidebar location: muted Bordeaux selection pill */
 .navigation-sidebar row:selected,
 .sidebar-pane row:selected {
-    background-color: ${tile};
+    background-color: ${sel};
     color: ${fg-0};
     font-weight: ${fw-semibold};
+}
+
+.navigation-sidebar row:selected:hover,
+.sidebar-pane row:selected:hover {
+    background-image: image(alpha(currentColor, 0.05));
 }
 
 window.tiled,

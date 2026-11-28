@@ -235,8 +235,21 @@ def main():
     assert len(pairs) == len(set(pairs)), "contrast coverage must not count duplicate pairs"
     for name in data["variant"]:
         gtk = (ROOT / "themes" / name / "gtk-4.0/gtk.css").read_text()
-        accent = tl.variant_tokens(data, name)["accent-text"]
+        toks = tl.variant_tokens(data, name)
+        accent = toks["accent-text"]
         assert f"@define-color accent_color {accent};" in gtk, "GTK accent must use the checked accent-text role"
+        assert "button:not(.flat)" not in gtk, f"{name}: gtk-4.0 must not hijack flat buttons"
+        hb = decls_for(gtk, "headerbar")
+        assert "box-shadow" not in hb and "background-image" not in hb, (
+            f"{name}: headerbar rule must stay flat for Libadwaita split views"
+        )
+        assert "windowcontrols > button > image" in gtk, f"{name}: windowcontrols must target inner > image"
+        if toks["scheme"] == "dark":
+            assert (
+                tl.luminance(tl.parse_color(toks["sidebar"]))
+                > tl.luminance(tl.parse_color(toks["bg-1"]))
+                > tl.luminance(tl.parse_color(toks["bg-0"]))
+            ), f"{name}: dark sidebar luminance must sit above bg-1 and bg-0"
         for svg in ("toggle-off.svg", "toggle-on.svg", "calendar-today.svg"):
             p = ROOT / "themes" / name / "gnome-shell" / svg
             assert p.is_file() and p.stat().st_size > 0, f"{name}: missing or empty {svg}"

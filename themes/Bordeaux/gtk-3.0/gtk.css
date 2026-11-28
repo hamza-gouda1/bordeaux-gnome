@@ -4,56 +4,56 @@
 /* Bordeaux Design System - Bordeaux GTK3 Atelier (Quiet Wine) */
 
 /* Full GTK3 Named Color Palette (crushes stock grey & Yaru orange leaks) */
-@define-color theme_bg_color #151112;
-@define-color theme_fg_color #EEE7E4;
-@define-color theme_base_color #1C1718;
-@define-color theme_text_color #EEE7E4;
-@define-color theme_selected_bg_color #8E2A44;
-@define-color theme_selected_fg_color #FFF3F1;
-@define-color theme_unfocused_bg_color #120E0F;
-@define-color theme_unfocused_fg_color #C3B8B5;
-@define-color theme_unfocused_base_color #151112;
-@define-color theme_unfocused_text_color #EEE7E4;
-@define-color theme_unfocused_selected_bg_color #32171E;
-@define-color theme_unfocused_selected_fg_color #EEE7E4;
-@define-color insensitive_bg_color #181314;
-@define-color insensitive_fg_color #9E9390;
-@define-color insensitive_base_color #151112;
-@define-color borders #332A2C;
-@define-color unfocused_borders #332A2C;
-@define-color content_view_bg #0E0B0C;
-@define-color text_view_bg #0E0B0C;
-@define-color link_color #D4BC95;
-@define-color link_visited_color #E09AAE;
-@define-color warning_color #E2B06A;
-@define-color error_color #EC7D86;
+@define-color theme_bg_color #242326;
+@define-color theme_fg_color #F2F0F0;
+@define-color theme_base_color #302F33;
+@define-color theme_text_color #F2F0F0;
+@define-color theme_selected_bg_color #9E2A47;
+@define-color theme_selected_fg_color #FFF5F6;
+@define-color theme_unfocused_bg_color #2E2D31;
+@define-color theme_unfocused_fg_color #CECACA;
+@define-color theme_unfocused_base_color #242326;
+@define-color theme_unfocused_text_color #F2F0F0;
+@define-color theme_unfocused_selected_bg_color #442631;
+@define-color theme_unfocused_selected_fg_color #F2F0F0;
+@define-color insensitive_bg_color #29282B;
+@define-color insensitive_fg_color #B4B0B2;
+@define-color insensitive_base_color #242326;
+@define-color borders #3E3C42;
+@define-color unfocused_borders #3E3C42;
+@define-color content_view_bg #1E1D1F;
+@define-color text_view_bg #1E1D1F;
+@define-color link_color #DFC79F;
+@define-color link_visited_color #F2A8BA;
+@define-color warning_color #E5B46E;
+@define-color error_color #F0828C;
 @define-color success_color #4CD997;
-@define-color destructive_color #EC7D86;
+@define-color destructive_color #F0828C;
 
 /* Note: font-family is never forced on *, keeping app monospace/serif choices intact. */
 
 window.background,
 .background {
-    background-color: #151112;
-    color: #EEE7E4;
+    background-color: #242326;
+    color: #F2F0F0;
 }
 
 headerbar,
 .titlebar:not(headerbar) {
     min-height: 46px;
     font-weight: 600;
-    background-color: #151112;
+    background-color: #242326;
     background-image: linear-gradient(to bottom, rgba(255, 240, 232, 0.045), transparent 60%);
-    color: #EEE7E4;
-    border-bottom: 1px solid #332A2C;
+    color: #F2F0F0;
+    border-bottom: 1px solid #3E3C42;
     box-shadow: inset 0 1px 0 rgba(255, 240, 232, 0.11);
 }
 
 headerbar:backdrop,
 .titlebar:not(headerbar):backdrop {
-    background-color: #120E0F;
+    background-color: #2E2D31;
     background-image: none;
-    color: #C3B8B5;
+    color: #CECACA;
     box-shadow: none;
 }
 
@@ -61,133 +61,148 @@ headerbar button.titlebutton:not(.appmenu) {
     min-width: 26px;
     min-height: 26px;
     border-radius: 9999px;
-    color: #EEE7E4;
+    color: #F2F0F0;
 }
 
 headerbar button.titlebutton.close:hover {
-    background-color: #8E2A44;
-    color: #FFF3F1;
+    background-color: #9E2A47;
+    color: #FFF5F6;
 }
 
 button {
     font-weight: 500;
     border-radius: 8px;
-    background-color: #231D1E;
+    background-color: #333136;
     background-image: none;
-    color: #EEE7E4;
-    border: 1px solid #332A2C;
+    color: #F2F0F0;
+    border: 1px solid #3E3C42;
     box-shadow: inset 0 1px 0 rgba(255, 240, 232, 0.11);
 }
 
 button:hover {
-    background-color: #262021;
-    border-color: #736468;
+    background-color: #3B393F;
+    border-color: #88848C;
+}
+
+button.flat,
+headerbar button.flat,
+headerbar button.image-button:not(.suggested-action):not(.destructive-action) {
+    background-color: transparent;
+    border-color: transparent;
+    box-shadow: none;
+}
+
+button.flat:hover,
+headerbar button.flat:hover,
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):hover {
+    background-color: rgba(238, 231, 228, 0.05);
+    border-color: transparent;
 }
 
 button:checked {
-    background-color: #32171E;
+    background-color: #442631;
     background-image: none;
-    color: #E09AAE;
-    border-color: rgba(142, 42, 68, 0.5);
+    color: #F2A8BA;
+    border-color: rgba(158, 42, 71, 0.5);
 }
 
 button.suggested-action {
-    background-color: #8E2A44;
-    background-image: linear-gradient(to bottom, #A8354F, #8E2A44);
-    border-color: #A8354F;
-    color: #FFF3F1;
+    background-color: #9E2A47;
+    background-image: linear-gradient(to bottom, #B63656, #9E2A47);
+    border-color: #B63656;
+    color: #FFF5F6;
     font-weight: 600;
 }
 
 button.suggested-action:hover {
-    background-color: #A8354F;
+    background-color: #B63656;
     background-image: none;
 }
 
 button.destructive-action {
-    background-color: #EC7D86;
+    background-color: #F0828C;
     background-image: none;
-    border-color: #EC7D86;
-    color: #1A0F11;
+    border-color: #F0828C;
+    color: #181214;
 }
 
 entry {
     border-radius: 8px;
-    background-color: #1C1718;
-    color: #EEE7E4;
-    border: 1px solid #332A2C;
+    background-color: #302F33;
+    color: #F2F0F0;
+    border: 1px solid #3E3C42;
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.44);
 }
 
 selection {
-    background-color: #32171E;
-    color: #EEE7E4;
+    background-color: #442631;
+    color: #F2F0F0;
 }
 
 /* Override Yaru GTK3 hardcoded orange (#E95420) on switches, checks, radios, scales, tabs */
 switch {
-    background-color: #262021;
-    border: 1px solid #736468;
+    background-color: #3B393F;
+    border: none;
     border-radius: 9999px;
 }
 
 switch:checked {
-    background-color: #8E2A44;
-    border-color: #A8354F;
+    background-color: #9E2A47;
+    border-color: #B63656;
 }
 
 switch slider {
-    background-color: #EEE7E4;
+    background-color: #F2F0F0;
     border-radius: 9999px;
 }
 
 switch:checked slider {
-    background-color: #FFF3F1;
+    background-color: #FFF5F6;
 }
 
 checkbutton check:checked,
 radiobutton radio:checked {
-    background-color: #8E2A44;
+    background-color: #9E2A47;
     background-image: none;
-    border-color: #A8354F;
-    color: #FFF3F1;
+    border-color: #B63656;
+    color: #FFF5F6;
 }
 
 scale trough {
-    background-color: #0D0A0B;
-    border-color: #332A2C;
+    background-color: #19181B;
+    border-color: #3E3C42;
 }
 
 scale highlight,
 progressbar progress {
-    background-color: #C84B69;
+    background-color: #CC4B6B;
     background-image: none;
-    border-color: #A8354F;
+    border-color: #B63656;
 }
 
 notebook > header > tabs > tab:checked {
-    box-shadow: inset 0 -2px #8E2A44;
-    color: #EEE7E4;
+    box-shadow: inset 0 -2px #9E2A47;
+    color: #F2F0F0;
 }
 
 popover.background,
 menu,
 .menu {
-    background-color: #1C1718;
-    color: #EEE7E4;
-    border: 1px solid #332A2C;
+    background-color: #302F33;
+    color: #F2F0F0;
+    border: 1px solid #3E3C42;
 }
 
 menuitem:hover,
 .menu > menuitem:hover {
-    background-color: #32171E;
-    color: #EEE7E4;
+    background-color: #442631;
+    color: #F2F0F0;
 }
 
 tooltip.background {
-    background-color: rgba(22, 17, 18, 0.96);
-    color: #EEE7E4;
-    border: 1px solid #332A2C;
+    background-color: rgba(32, 31, 35, 0.96);
+    color: #F2F0F0;
+    border: 1px solid #3E3C42;
     border-radius: 8px;
 }
 
@@ -195,11 +210,11 @@ scrollbar slider {
     min-width: 5px;
     min-height: 5px;
     border-radius: 9999px;
-    background-color: rgba(158, 147, 144, 0.45);
+    background-color: rgba(180, 176, 178, 0.45);
 }
 
 scrollbar slider:hover {
-    background-color: rgba(195, 184, 181, 0.75);
+    background-color: rgba(206, 202, 202, 0.75);
 }
 
 window.tiled,
@@ -221,6 +236,6 @@ checkbutton:focus,
 radiobutton:focus,
 scale:focus,
 combobox:focus {
-    outline: 1px solid #C9AE86;
+    outline: 1px solid #D2B88E;
     outline-offset: 2px;
 }

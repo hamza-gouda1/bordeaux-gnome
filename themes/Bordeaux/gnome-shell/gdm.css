@@ -4,7 +4,7 @@
 /* Bordeaux Atelier GDM login overrides layered onto active gdm-theme.gresource. */
 
 #lockDialogGroup {
-    background-color: #0E0B0C;
+    background-color: #1E1D1F;
     background-image: url("resource:///org/gnome/shell/theme/bordeaux-wallpaper.jpg");
     background-size: cover;
     background-position: center;
@@ -13,13 +13,13 @@
 
 .login-dialog {
     background-color: transparent;
-    color: #EEE7E4;
+    color: #F2F0F0;
     font-family: "Geist", sans-serif;
     border: none;
 }
 
 .login-dialog-banner {
-    color: #D4BC95;
+    color: #DFC79F;
     font-family: "Geist", sans-serif;
     font-size: 20px;
     font-weight: 600;
@@ -28,48 +28,48 @@
 .login-dialog-banner-subtitle,
 .login-dialog-not-listed-label,
 .login-dialog-message {
-    color: #C3B8B5;
+    color: #CECACA;
 }
 
 .login-dialog .user-widget .user-widget-label {
-    color: #EEE7E4;
+    color: #F2F0F0;
     font-size: 15px;
     font-weight: 600;
 }
 
 .login-dialog .user-widget .user-icon {
-    background-color: #231D1E;
-    color: #EEE7E4;
-    border: 1px solid #736468;
+    background-color: #333136;
+    color: #F2F0F0;
+    border: 1px solid #88848C;
     border-radius: 9999px;
 }
 
 .login-dialog-prompt-entry,
 .login-dialog .login-dialog-prompt-entry {
-    background-color: #1C1718;
-    color: #EEE7E4;
-    border: 1px solid #736468;
+    background-color: #302F33;
+    color: #F2F0F0;
+    border: 1px solid #88848C;
     border-radius: 8px;
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.44);
     padding: 8px 12px;
-    selection-background-color: #8E2A44;
-    selected-color: #FFF3F1;
+    selection-background-color: #9E2A47;
+    selected-color: #FFF5F6;
 }
 
 .login-dialog-prompt-entry:focus,
 .login-dialog .login-dialog-prompt-entry:focus {
-    background-color: #1C1718;
-    color: #EEE7E4;
-    border-color: #C9AE86;
+    background-color: #302F33;
+    color: #F2F0F0;
+    border-color: #D2B88E;
 }
 
 .login-dialog-button.cancel-button,
 .login-dialog-button.switch-user-button,
 .login-dialog-button.login-dialog-auth-menu-button,
 .login-dialog-button.login-dialog-session-list-button {
-    background-color: #231D1E;
-    color: #EEE7E4;
-    border: 1px solid #332A2C;
+    background-color: #333136;
+    color: #F2F0F0;
+    border: 1px solid #3E3C42;
     border-radius: 9999px;
 }
 
@@ -77,32 +77,32 @@
 .login-dialog-button.switch-user-button:hover,
 .login-dialog-button.login-dialog-auth-menu-button:hover,
 .login-dialog-button.login-dialog-session-list-button:hover {
-    background-color: #262021;
-    border-color: #736468;
+    background-color: #3B393F;
+    border-color: #88848C;
 }
 
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item {
-    background-color: #181314;
-    color: #EEE7E4;
-    border: 1px solid #332A2C;
+    background-color: #29282B;
+    color: #F2F0F0;
+    border: 1px solid #3E3C42;
     border-radius: 12px;
     padding: 8px;
 }
 
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:hover {
-    background-color: #231D1E;
-    border-color: #736468;
+    background-color: #333136;
+    border-color: #88848C;
 }
 
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:selected,
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:focus {
-    background-color: #32171E;
-    color: #EEE7E4;
-    border-color: #C9AE86;
+    background-color: #442631;
+    color: #F2F0F0;
+    border-color: #D2B88E;
 }
 
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item .login-dialog-timed-login-indicator {
-    background-color: #C9AE86;
+    background-color: #D2B88E;
 }
 
 .unlock-dialog-clock .unlock-dialog-clock-time {
@@ -110,7 +110,7 @@
     font-size: 96px;
     font-weight: 200;
     font-feature-settings: "tnum";
-    color: #EEE7E4;
+    color: #F2F0F0;
     text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
 }
 
@@ -118,6 +118,6 @@
     font-family: "Geist Mono", monospace;
     font-size: 14px;
     font-weight: 500;
-    color: #D4BC95;
+    color: #DFC79F;
     text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
 }

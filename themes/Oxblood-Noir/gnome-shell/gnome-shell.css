@@ -27,8 +27,8 @@ stage {
     font-size: 13px;
     font-weight: 400;
     success-color: #4CD997;
-    warning-color: #E2B06A;
-    error-color: #EE808A;
+    warning-color: #E5B46E;
+    error-color: #F0828C;
 }
 
 /* ==============================================================================
@@ -38,7 +38,7 @@ stage {
     background-color: transparent !important;
     border-bottom: none !important;
     box-shadow: none !important;
-    color: #ECE6E4;
+    color: #F0EEED;
     font-family: "Geist", sans-serif;
     font-size: 16px;
     font-weight: 500 !important;
@@ -47,14 +47,14 @@ stage {
 }
 
 /* Left, centre and right groups become the three island capsules with a gentle
-   top sheen (rgba(23, 21, 21, 0.748) -> rgba(14, 12, 12, 0.74)). */
+   top sheen (rgba(30, 30, 33, 0.787) -> rgba(22, 22, 25, 0.78)). */
 #panelLeft,
 #panelCenter,
 #panelRight {
     background-gradient-direction: vertical;
-    background-gradient-start: rgba(23, 21, 21, 0.748);
-    background-gradient-end: rgba(14, 12, 12, 0.74);
-    border: 1px solid #2E2829;
+    background-gradient-start: rgba(30, 30, 33, 0.787);
+    background-gradient-end: rgba(22, 22, 25, 0.78);
+    border: 1px solid #36353B;
     border-radius: 20px;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.34);
     margin: 8px 0;
@@ -73,7 +73,7 @@ stage {
 #panel:overview .panel-button,
 #panel.unlock-screen .panel-button,
 #panel.login-screen .panel-button {
-    color: #ECE6E4;
+    color: #F0EEED;
     font-family: "Geist", sans-serif;
     font-size: 16px;
     font-weight: 500 !important;
@@ -95,15 +95,15 @@ stage {
     padding: 0 6px;
     margin: 0 1px;
     success-color: #4CD997;
-    warning-color: #E2B06A;
-    error-color: #EE808A;
+    warning-color: #E5B46E;
+    error-color: #F0828C;
 }
 
 #panel .panel-button StIcon {
     icon-size: 22px;
     success-color: #4CD997;
-    warning-color: #E2B06A;
-    error-color: #EE808A;
+    warning-color: #E5B46E;
+    error-color: #F0828C;
 }
 
 #panel .panel-button StLabel {
@@ -116,7 +116,7 @@ stage {
 #panel.unlock-screen .panel-button:hover,
 #panel.login-screen .panel-button:hover {
     background-color: rgba(236, 230, 228, 0.05);
-    color: #ECE6E4;
+    color: #F0EEED;
     border-radius: 9999px !important;
     box-shadow: none !important;
 }
@@ -128,7 +128,7 @@ stage {
 #panel:overview .panel-button:active,
 #panel:overview .panel-button:checked,
 #panel:overview .panel-button:focus {
-    background-color: #A3283A !important;
+    background-color: #A82A3E !important;
     color: #FFFFFF !important;
     border-radius: 9999px !important;
     box-shadow: none !important;
@@ -144,7 +144,7 @@ stage {
     font-family: "Geist", sans-serif;
     font-weight: 600;
     font-size: 17px;
-    color: #ECE6E4;
+    color: #F0EEED;
     padding: 0 24px;
     border-radius: 9999px !important;
     box-shadow: none !important;
@@ -158,7 +158,7 @@ stage {
     font-weight: 600;
     font-size: 17px;
     font-feature-settings: "tnum";
-    color: #ECE6E4;
+    color: #F0EEED;
     border: none !important;
     background-color: transparent !important;
     box-shadow: none !important;
@@ -167,7 +167,7 @@ stage {
 #panel .clock-display:hover,
 #panel .panel-button.clock-display:hover .clock,
 #panel:overview .panel-button.clock-display:hover .clock {
-    color: #ECE6E4;
+    color: #F0EEED;
     box-shadow: none !important;
 }
 
@@ -175,7 +175,7 @@ stage {
 #panel .panel-button.clock-display:active,
 #panel .panel-button.clock-display:checked:hover,
 #panel .panel-button.clock-display:active:hover {
-    background-color: #A3283A !important;
+    background-color: #A82A3E !important;
     color: #FFFFFF !important;
 }
 
@@ -188,9 +188,9 @@ stage {
 }
 
 /* Workspace indicator: round 6px dots. In overview/active/checked the pill fills
-   with #A3283A, so dots switch to #FFFFFF (fixes 1.61:1 Merlot-Day contrast). */
+   with #A82A3E, so dots switch to #FFFFFF (fixes 1.61:1 Merlot-Day contrast). */
 #panel .panel-button#panelActivities .workspace-dot {
-    background-color: #ECE6E4;
+    background-color: #F0EEED;
     border-radius: 9999px;
     min-width: 6px;
     min-height: 6px;
@@ -209,27 +209,27 @@ stage {
 #panel:overview .panel-button.screen-recording-indicator,
 #panel.unlock-screen .panel-button.screen-recording-indicator,
 #panel.login-screen .panel-button.screen-recording-indicator {
-    background-color: #EE808A !important;
-    color: #140C0D !important;
+    background-color: #F0828C !important;
+    color: #140E10 !important;
 }
 
 #panel .panel-button.screen-sharing-indicator,
 #panel:overview .panel-button.screen-sharing-indicator,
 #panel.unlock-screen .panel-button.screen-sharing-indicator,
 #panel.login-screen .panel-button.screen-sharing-indicator {
-    background-color: #E2B06A !important;
-    color: #140C0D !important;
+    background-color: #E5B46E !important;
+    color: #140E10 !important;
 }
 
 #panel .panel-button.screen-recording-indicator StLabel,
 #panel .panel-button.screen-recording-indicator StIcon,
 #panel .panel-button.screen-sharing-indicator StLabel,
 #panel .panel-button.screen-sharing-indicator StIcon {
-    color: #140C0D !important;
+    color: #140E10 !important;
 }
 
 #panel .privacy-indicator {
-    color: #C6A06E;
+    color: #CEAA78;
 }
 
 /* ==============================================================================
@@ -238,10 +238,10 @@ stage {
 .popup-menu-content,
 .quick-settings {
     background-gradient-direction: vertical;
-    background-gradient-start: rgba(21, 19, 19, 0.961);
-    background-gradient-end: rgba(14, 12, 12, 0.96);
-    color: #ECE6E4;
-    border: 1px solid #2E2829;
+    background-gradient-start: rgba(33, 32, 36, 0.961);
+    background-gradient-end: rgba(26, 26, 30, 0.96);
+    color: #F0EEED;
+    border: 1px solid #36353B;
     border-radius: 22px !important;
     padding: 12px;
     /* No box-shadow here: a BoxPointer clips its child's shadow to a rectangle. */
@@ -269,10 +269,10 @@ stage {
 /* Inactive Toggle State with overhead specular catchlight */
 .quick-toggle,
 .quick-menu-toggle .quick-toggle {
-    background-color: #201B1C !important;
-    color: #ECE6E4;
+    background-color: #2C2B30 !important;
+    color: #F0EEED;
     border-radius: 16px !important;
-    border: 1px solid #2E2829;
+    border: 1px solid #36353B;
     box-shadow: inset 0 1px 0 rgba(255, 242, 236, 0.10) !important;
     min-height: 58px;
     transition-duration: 150ms;
@@ -280,20 +280,20 @@ stage {
 
 .quick-toggle:hover,
 .quick-menu-toggle .quick-toggle:hover {
-    background-color: #221E1F !important;
-    border-color: #706567;
-    color: #ECE6E4;
+    background-color: #343338 !important;
+    border-color: #827E86;
+    color: #F0EEED;
 }
 
 .quick-toggle:active,
 .quick-menu-toggle .quick-toggle:active {
-    background-color: #2B2627 !important;
+    background-color: #3E3D43 !important;
 }
 
 .quick-toggle:focus,
 .quick-menu-toggle .quick-toggle:focus {
-    border-color: #C6A06E;
-    box-shadow: inset 0 0 0 2px #C6A06E !important;
+    border-color: #CEAA78;
+    box-shadow: inset 0 0 0 2px #CEAA78 !important;
 }
 
 /* Active / Checked Toggle State: tri-coat Rosso Competizione depth (covers all
@@ -304,12 +304,12 @@ stage {
 .quick-menu-toggle .quick-toggle:hover:checked,
 .quick-menu-toggle .quick-toggle-arrow:checked,
 .quick-menu-toggle .quick-toggle-arrow:hover:checked {
-    background-color: #A3283A !important;
+    background-color: #A82A3E !important;
     background-gradient-direction: vertical !important;
-    background-gradient-start: #B83348 !important;
-    background-gradient-end: #A3283A !important;
+    background-gradient-start: #BF364C !important;
+    background-gradient-end: #A82A3E !important;
     color: #FFFFFF !important;
-    border: 1px solid #B83348 !important;
+    border: 1px solid #BF364C !important;
     box-shadow: inset 0 1px 0 rgba(255, 228, 222, 0.28) !important;
 }
 
@@ -319,19 +319,19 @@ stage {
 .quick-menu-toggle .quick-toggle:active:hover:checked,
 .quick-menu-toggle .quick-toggle-arrow:active:checked,
 .quick-menu-toggle .quick-toggle-arrow:active:hover:checked {
-    background-color: #8A2030 !important;
-    background-gradient-start: #A3283A !important;
-    background-gradient-end: #8A2030 !important;
+    background-color: #8C2032 !important;
+    background-gradient-start: #A82A3E !important;
+    background-gradient-end: #8C2032 !important;
     color: #FFFFFF !important;
-    border-color: #A3283A !important;
+    border-color: #A82A3E !important;
 }
 
 .quick-toggle:insensitive:checked,
 .quick-menu-toggle .quick-toggle:insensitive:checked,
 .quick-menu-toggle .quick-toggle-arrow:insensitive:checked {
-    background-color: rgba(163, 40, 58, 0.75) !important;
+    background-color: rgba(168, 42, 62, 0.75) !important;
     color: rgba(255, 255, 255, 0.75) !important;
-    border-color: #A3283A !important;
+    border-color: #A82A3E !important;
 }
 
 .quick-toggle:focus:checked,
@@ -342,10 +342,10 @@ stage {
 .quick-menu-toggle .quick-toggle-arrow:focus:checked,
 .quick-menu-toggle .quick-toggle-arrow:focus:hover:checked,
 .quick-menu-toggle .quick-toggle-arrow:active:focus:checked {
-    background-color: #A3283A !important;
+    background-color: #A82A3E !important;
     background-gradient-direction: vertical !important;
-    background-gradient-start: #B83348 !important;
-    background-gradient-end: #A3283A !important;
+    background-gradient-start: #BF364C !important;
+    background-gradient-end: #A82A3E !important;
     color: #FFFFFF !important;
     box-shadow: inset 0 0 0 2px #F4E1C1 !important;
 }
@@ -367,9 +367,9 @@ stage {
 }
 
 .quick-menu-toggle .quick-toggle-arrow {
-    background-color: #201B1C !important;
-    color: #ECE6E4;
-    border: 1px solid #2E2829;
+    background-color: #2C2B30 !important;
+    color: #F0EEED;
+    border: 1px solid #36353B;
     box-shadow: inset 0 1px 0 rgba(255, 242, 236, 0.10) !important;
 }
 
@@ -388,12 +388,12 @@ stage {
 }
 
 .quick-menu-toggle .quick-toggle-arrow:hover {
-    background-color: #221E1F !important;
-    border-color: #706567;
+    background-color: #343338 !important;
+    border-color: #827E86;
 }
 
 .quick-menu-toggle .quick-toggle-arrow:active {
-    background-color: #2B2627 !important;
+    background-color: #3E3D43 !important;
 }
 
 .quick-menu-toggle .quick-toggle-arrow:checked:ltr,
@@ -410,7 +410,7 @@ stage {
     font-family: "Geist", sans-serif;
     font-weight: 600;
     font-size: 13px;
-    color: #ECE6E4;
+    color: #F0EEED;
 }
 
 .quick-toggle:checked .quick-toggle-title {
@@ -421,7 +421,7 @@ stage {
     font-family: "Geist", sans-serif;
     font-weight: 400;
     font-size: 11px;
-    color: #BDB4B2;
+    color: #C8C5C4;
 }
 
 .quick-toggle:checked StBoxLayout > .quick-toggle-subtitle {
@@ -429,66 +429,66 @@ stage {
 }
 
 .quick-toggle-menu .header .icon {
-    background-color: #201B1C !important;
-    color: #ECE6E4 !important;
-    border: 1px solid #2E2829;
+    background-color: #2C2B30 !important;
+    color: #F0EEED !important;
+    border: 1px solid #36353B;
 }
 
 .quick-toggle-menu .header .icon.active {
-    background-color: #A3283A !important;
+    background-color: #A82A3E !important;
     color: #FFFFFF !important;
-    border-color: #B83348;
+    border-color: #BF364C;
 }
 
 .background-apps-quick-toggle {
     background-color: transparent !important;
-    color: #ECE6E4;
+    color: #F0EEED;
     border: none !important;
     box-shadow: none !important;
 }
 
 .background-app-item {
-    color: #ECE6E4;
+    color: #F0EEED;
 }
 
 .background-app-item .title {
     font-weight: 500;
-    color: #ECE6E4;
+    color: #F0EEED;
 }
 
 .background-app-item .subtitle {
-    color: #9A908E;
+    color: #AEAAB0;
 }
 
 .background-app-item .icon-button {
-    background-color: #201B1C !important;
-    color: #ECE6E4 !important;
-    border: 1px solid #2E2829;
+    background-color: #2C2B30 !important;
+    color: #F0EEED !important;
+    border: 1px solid #36353B;
     border-radius: 9999px;
 }
 
 .background-app-item .icon-button:hover {
-    background-color: #221E1F !important;
-    border-color: #706567;
+    background-color: #343338 !important;
+    border-color: #827E86;
 }
 
 /* Sliders (Volume, Brightness): Cannocchiale recessed track + high-contrast fill */
 .slider {
     -barlevel-height: 5px;
-    -barlevel-background-color: #090808;
+    -barlevel-background-color: #131315;
     -barlevel-border-width: 0;
-    -barlevel-active-background-color: #D64558;
-    -barlevel-overdrive-color: #EE808A;
+    -barlevel-active-background-color: #D9485C;
+    -barlevel-overdrive-color: #F0828C;
     -barlevel-active-border-color: transparent;
-    color: #ECE6E4;
+    color: #F0EEED;
     -slider-handle-radius: 7px;
     -slider-handle-border-width: 1px;
-    -slider-handle-border-color: #706567;
+    -slider-handle-border-color: #827E86;
 }
 
 /* Popover Menu Items */
 .popup-menu-item {
-    color: #ECE6E4;
+    color: #F0EEED;
     font-family: "Geist", sans-serif;
     border-radius: 12px !important;
     padding: 4px 12px;
@@ -499,13 +499,13 @@ stage {
 .popup-menu-item:hover,
 .popup-menu-item:selected,
 .popup-menu-item:focus {
-    background-color: #A3283A;
+    background-color: #A82A3E;
     color: #FFFFFF;
 }
 
 .popup-menu-ornament,
 .popup-menu-arrow {
-    color: #9A908E;
+    color: #AEAAB0;
 }
 
 /* Date & Notification Popover (#calendarArea, .message-list, .calendar) */
@@ -523,7 +523,7 @@ stage {
     background-color: transparent !important;
     border: 1px solid transparent !important;
     box-shadow: none !important;
-    color: #ECE6E4;
+    color: #F0EEED;
 }
 
 .datemenu-today-button:hover {
@@ -537,14 +537,14 @@ stage {
     font-family: "Geist Mono", monospace !important;
     font-size: 10.5px !important;
     font-weight: 500 !important;
-    color: #9A908E !important;
+    color: #AEAAB0 !important;
 }
 
 .datemenu-today-button .date-label {
     font-family: "Geist", sans-serif !important;
     font-size: 20px !important;
     font-weight: 600 !important;
-    color: #ECE6E4 !important;
+    color: #F0EEED !important;
 }
 
 /* Calendar month, pager buttons & day grid (eliminate Yaru dark/white discs) */
@@ -553,18 +553,18 @@ stage {
     font-family: "Geist", sans-serif !important;
     font-size: 13px !important;
     font-weight: 600 !important;
-    color: #ECE6E4 !important;
+    color: #F0EEED !important;
 }
 
 .calendar .calendar-month-header .pager-button {
     background-color: transparent !important;
-    color: #BDB4B2 !important;
+    color: #C8C5C4 !important;
     border-radius: 9999px !important;
 }
 
 .calendar .calendar-month-header .pager-button:hover {
-    background-color: #201B1C !important;
-    color: #ECE6E4 !important;
+    background-color: #2C2B30 !important;
+    color: #F0EEED !important;
 }
 
 .calendar .calendar-day-heading {
@@ -573,19 +573,19 @@ stage {
     font-size: 10.5px !important;
     font-weight: 500 !important;
     letter-spacing: 1.5px;
-    color: #9A908E !important;
+    color: #AEAAB0 !important;
 }
 
 .calendar .calendar-week-number {
     background-color: transparent !important;
     font-family: "Geist Mono", monospace !important;
     font-size: 10.5px !important;
-    color: #9A908E !important;
+    color: #AEAAB0 !important;
 }
 
 .calendar .calendar-day {
     background-color: transparent !important;
-    color: #ECE6E4 !important;
+    color: #F0EEED !important;
     font-family: "Geist Mono", monospace !important;
     font-size: 13px !important;
     font-weight: 500 !important;
@@ -594,22 +594,22 @@ stage {
 
 .calendar .calendar-day:hover {
     background-color: rgba(236, 230, 228, 0.05) !important;
-    color: #ECE6E4 !important;
+    color: #F0EEED !important;
 }
 
 .calendar .calendar-day:selected {
-    background-color: #2E161B !important;
-    color: #ECE6E4 !important;
-    border: 1px solid #C6A06E !important;
+    background-color: #3D2029 !important;
+    color: #F0EEED !important;
+    border: 1px solid #CEAA78 !important;
 }
 
 .calendar .calendar-day.calendar-weekend {
-    color: #BDB4B2 !important;
+    color: #C8C5C4 !important;
 }
 
 .calendar .calendar-day.calendar-other-month,
 .calendar .calendar-day.calendar-other-month.calendar-weekend {
-    color: rgba(154, 144, 142, 0.65) !important;
+    color: rgba(174, 170, 176, 0.65) !important;
     font-weight: 400 !important;
 }
 
@@ -619,17 +619,17 @@ stage {
 }
 
 .calendar .calendar-day.calendar-today {
-    background-color: #A3283A !important;
+    background-color: #A82A3E !important;
     background-gradient-direction: vertical !important;
-    background-gradient-start: #B83348 !important;
-    background-gradient-end: #A3283A !important;
+    background-gradient-start: #BF364C !important;
+    background-gradient-end: #A82A3E !important;
     color: #FFFFFF !important;
-    border: 1px solid #B83348 !important;
+    border: 1px solid #BF364C !important;
     border-radius: 9999px !important;
 }
 
 .calendar .calendar-day.calendar-today:hover {
-    background-color: #B83348 !important;
+    background-color: #BF364C !important;
 }
 
 .calendar .calendar-day.calendar-today.calendar-day-with-events {
@@ -640,9 +640,9 @@ stage {
 .events-button,
 .world-clocks-button,
 .weather-button {
-    background-color: #171314 !important;
-    color: #ECE6E4 !important;
-    border: 1px solid #2E2829 !important;
+    background-color: #212125 !important;
+    color: #F0EEED !important;
+    border: 1px solid #36353B !important;
     border-radius: 12px !important;
     box-shadow: inset 0 1px 0 rgba(255, 242, 236, 0.10) !important;
 }
@@ -650,8 +650,8 @@ stage {
 .events-button:hover,
 .world-clocks-button:hover,
 .weather-button:hover {
-    background-color: #201B1C !important;
-    border-color: #706567 !important;
+    background-color: #2C2B30 !important;
+    border-color: #827E86 !important;
 }
 
 .events-button .events-box .events-title,
@@ -661,14 +661,14 @@ stage {
 .world-clocks-button .world-clocks-grid .world-clocks-timezone,
 .weather-button .weather-box .weather-header-box .weather-header,
 .weather-button .weather-box .weather-grid .weather-forecast-time {
-    color: #9A908E !important;
+    color: #AEAAB0 !important;
 }
 
 .world-clocks-button .world-clocks-header.no-world-clocks,
 .events-button .events-box .events-list .event-box .event-summary,
 .world-clocks-button .world-clocks-grid .world-clocks-time,
 .weather-button .weather-box .weather-grid .weather-forecast-temp {
-    color: #ECE6E4 !important;
+    color: #F0EEED !important;
     font-family: "Geist Mono", monospace;
 }
 
@@ -695,12 +695,12 @@ stage {
 }
 
 .message-list-placeholder {
-    color: #9A908E;
+    color: #AEAAB0;
 }
 
 .message {
-    background-color: #171314 !important;
-    border: 1px solid #2E2829 !important;
+    background-color: #212125 !important;
+    border: 1px solid #36353B !important;
     border-radius: 12px !important;
     box-shadow: inset 0 1px 0 rgba(255, 242, 236, 0.10) !important;
     padding: 4px !important;
@@ -708,12 +708,12 @@ stage {
 }
 
 .message:hover {
-    background-color: #201B1C !important;
-    border-color: #706567 !important;
+    background-color: #2C2B30 !important;
+    border-color: #827E86 !important;
 }
 
 .message .message-header {
-    color: #9A908E !important;
+    color: #AEAAB0 !important;
     padding: 2px 4px !important;
 }
 
@@ -722,30 +722,30 @@ stage {
     font-family: "Geist Mono", monospace !important;
     font-size: 10.5px !important;
     font-weight: 500 !important;
-    color: #9A908E !important;
+    color: #AEAAB0 !important;
 }
 
 .message .message-header .message-expand-button,
 .message .message-header .message-close-button {
-    background-color: #201B1C !important;
-    color: #BDB4B2 !important;
-    border: 1px solid #2E2829;
+    background-color: #2C2B30 !important;
+    color: #C8C5C4 !important;
+    border: 1px solid #36353B;
     border-radius: 9999px;
     padding: 4px;
 }
 
 .message .message-header .message-expand-button:hover,
 .message .message-header .message-close-button:hover {
-    background-color: #221E1F !important;
-    color: #ECE6E4 !important;
-    border-color: #706567;
+    background-color: #343338 !important;
+    color: #F0EEED !important;
+    border-color: #827E86;
 }
 
 .message .message-box .message-content .message-title {
     font-family: "Geist", sans-serif !important;
     font-size: 15px !important;
     font-weight: 600 !important;
-    color: #ECE6E4 !important;
+    color: #F0EEED !important;
 }
 
 .message .message-box .message-content .message-body,
@@ -753,46 +753,46 @@ stage {
     font-family: "Geist", sans-serif !important;
     font-size: 13px !important;
     font-weight: 400 !important;
-    color: #BDB4B2 !important;
+    color: #C8C5C4 !important;
 }
 
 .media-message-cover-icon {
     border-radius: 8px;
-    background-color: #201B1C;
-    color: #BDB4B2;
+    background-color: #2C2B30;
+    color: #C8C5C4;
 }
 
 .message-media-control {
-    color: #BDB4B2;
+    color: #C8C5C4;
     border-radius: 9999px;
     padding: 8px;
 }
 
 .message-media-control:hover {
     background-color: rgba(236, 230, 228, 0.05);
-    color: #ECE6E4;
+    color: #F0EEED;
 }
 
 .message-media-control:active {
     background-color: rgba(236, 230, 228, 0.09);
-    color: #EC9AA6;
+    color: #F2A0AC;
 }
 
 .message-media-control:insensitive {
-    color: rgba(154, 144, 142, 0.55);
+    color: rgba(174, 170, 176, 0.55);
 }
 
 .message-list-controls {
-    color: #ECE6E4 !important;
+    color: #F0EEED !important;
     font-family: "Geist", sans-serif !important;
     font-size: 13px !important;
     font-weight: 500 !important;
 }
 
 .message-list-controls .button {
-    background-color: #201B1C !important;
-    color: #ECE6E4 !important;
-    border: 1px solid #2E2829 !important;
+    background-color: #2C2B30 !important;
+    color: #F0EEED !important;
+    border: 1px solid #36353B !important;
     border-radius: 9999px !important;
     padding: 4px 12px !important;
     font-family: "Geist", sans-serif !important;
@@ -801,9 +801,9 @@ stage {
 }
 
 .message-list-controls .button:hover {
-    background-color: #A3283A !important;
+    background-color: #A82A3E !important;
     color: #FFFFFF !important;
-    border-color: #B83348 !important;
+    border-color: #BF364C !important;
 }
 
 /* ==============================================================================
@@ -824,9 +824,9 @@ stage {
 #dashtodockContainer.right #dash .dash-background {
     background-color: transparent !important;
     background-gradient-direction: vertical !important;
-    background-gradient-start: rgba(21, 19, 19, 0.961) !important;
-    background-gradient-end: #171314 !important;
-    border: 1px solid #2E2829 !important;
+    background-gradient-start: rgba(33, 32, 36, 0.961) !important;
+    background-gradient-end: #212125 !important;
+    border: 1px solid #36353B !important;
     box-shadow: inset 0 1px 0 rgba(255, 242, 236, 0.10) !important;
     border-radius: 30px !important;
     margin-top: 0 !important;
@@ -840,9 +840,9 @@ stage {
 #dashtodockContainer.top #dash .dash-background {
     background-color: transparent !important;
     background-gradient-direction: vertical !important;
-    background-gradient-start: rgba(21, 19, 19, 0.961) !important;
-    background-gradient-end: #171314 !important;
-    border: 1px solid #2E2829 !important;
+    background-gradient-start: rgba(33, 32, 36, 0.961) !important;
+    background-gradient-end: #212125 !important;
+    border: 1px solid #36353B !important;
     box-shadow: inset 0 1px 0 rgba(255, 242, 236, 0.10) !important;
     border-radius: 30px !important;
     margin-left: 0 !important;
@@ -920,17 +920,17 @@ stage {
 #dashtodockContainer.bottom .dash-item-container .show-apps:focus .overview-icon,
 #dashtodockContainer.top .dash-item-container .show-apps:focus .overview-icon {
     background-color: rgba(236, 230, 228, 0.05) !important;
-    box-shadow: inset 0 0 0 2px #C6A06E !important;
+    box-shadow: inset 0 0 0 2px #CEAA78 !important;
 }
 
 /* The show-apps glyph is symbolic and Yaru paints it near-white, which vanished on
    the Merlot Day slab. */
 #dashtodockContainer .dash-item-container .show-apps .overview-icon {
-    color: #ECE6E4 !important;
+    color: #F0EEED !important;
 }
 
 #dashtodockContainer .dash-separator {
-    background-color: #2E2829 !important;
+    background-color: #36353B !important;
     height: 1px !important;
     margin: 4px 6px !important;
 }
@@ -939,7 +939,7 @@ stage {
    fg-2 for running apps and champagne gold for the focused one. */
 #dashtodockContainer .app-grid-running-dot,
 #dashtodockContainer .app-well-app-running-dot {
-    background-color: #9A908E !important;
+    background-color: #AEAAB0 !important;
     width: 4px !important;
     height: 4px !important;
     margin: 0 2px !important;
@@ -948,7 +948,7 @@ stage {
 
 #dashtodockContainer .app-well-app.focused .app-grid-running-dot,
 #dashtodockContainer .app-well-app.focused .app-well-app-running-dot {
-    background-color: #C6A06E !important;
+    background-color: #CEAA78 !important;
 }
 
 /* App Notification Counter, Window Preview Menu & Badges */
@@ -957,9 +957,9 @@ stage {
 #dashtodockContainer.bottom .notification-badge,
 #dashtodockContainer.top .notification-badge,
 #dashtodockContainer.right .notification-badge {
-    background-color: #A3283A !important;
+    background-color: #A82A3E !important;
     color: #FFFFFF !important;
-    border: 1px solid #B83348 !important;
+    border: 1px solid #BF364C !important;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.34) !important;
     border-radius: 9999px !important;
     font-family: "Geist Mono", monospace !important;
@@ -975,9 +975,9 @@ stage {
 }
 
 #dashtodockContainer .number-overlay {
-    color: #ECE6E4 !important;
-    background-color: rgba(14, 12, 12, 0.96) !important;
-    border: 1px solid #2E2829 !important;
+    color: #F0EEED !important;
+    background-color: rgba(26, 26, 30, 0.96) !important;
+    border: 1px solid #36353B !important;
     border-radius: 9999px !important;
     font-family: "Geist Mono", monospace !important;
     font-weight: 600 !important;
@@ -986,7 +986,7 @@ stage {
 
 .dashtodock-app-well-preview-menu-item {
     border-radius: 12px;
-    color: #ECE6E4;
+    color: #F0EEED;
 }
 
 .dashtodock-app-well-preview-menu-item:hover {
@@ -1062,7 +1062,7 @@ stage {
 .app-folder-dialog .overview-tile StLabel,
 .app-folder-dialog .app-well-app StLabel,
 #dashtodockContainer StLabel {
-    color: #ECE6E4;
+    color: #F0EEED;
     text-shadow: none;
 }
 
@@ -1080,7 +1080,7 @@ stage {
 .overview-tile:hover,
 .grid-search-result:hover {
     background-color: rgba(236, 230, 228, 0.05) !important;
-    border: 1px solid #2E2829 !important;
+    border: 1px solid #36353B !important;
     border-radius: 16px !important;
     box-shadow: none !important;
 }
@@ -1089,7 +1089,7 @@ stage {
 #appDisplay .app-well-app:active,
 .overview-tile:active {
     background-color: rgba(236, 230, 228, 0.09) !important;
-    border: 1px solid #706567 !important;
+    border: 1px solid #827E86 !important;
     border-radius: 16px !important;
 }
 
@@ -1122,22 +1122,22 @@ stage {
     font-family: "Geist", sans-serif;
     font-size: 20px;
     font-weight: 600;
-    color: #ECE6E4;
-    background-color: #1A1617;
-    border: 1px solid #2E2829;
+    color: #F0EEED;
+    background-color: #28282C;
+    border: 1px solid #36353B;
     border-radius: 8px;
 }
 
 .app-folder-dialog .icon-button {
-    background-color: #201B1C;
-    color: #ECE6E4;
-    border: 1px solid #2E2829;
+    background-color: #2C2B30;
+    color: #F0EEED;
+    border: 1px solid #36353B;
     border-radius: 9999px;
 }
 
 .app-folder-dialog .icon-button:hover {
-    background-color: #221E1F;
-    border-color: #706567;
+    background-color: #343338;
+    border-color: #827E86;
 }
 
 /* App-grid pagination indicators & arrows */
@@ -1146,42 +1146,42 @@ stage {
 }
 
 .page-navigation-arrow {
-    background-color: rgba(14, 12, 12, 0.74);
-    color: #ECE6E4;
-    border: 1px solid #2E2829;
+    background-color: rgba(22, 22, 25, 0.78);
+    color: #F0EEED;
+    border: 1px solid #36353B;
     border-radius: 9999px;
 }
 
 .page-navigation-arrow:hover {
-    background-color: #201B1C;
-    border-color: #706567;
+    background-color: #2C2B30;
+    border-color: #827E86;
 }
 
 /* Overview Window Close & Workspace Thumbnails */
 .window-close {
-    background-color: rgba(14, 12, 12, 0.96);
-    color: #ECE6E4;
-    border: 1px solid #2E2829;
+    background-color: rgba(26, 26, 30, 0.96);
+    color: #F0EEED;
+    border: 1px solid #36353B;
     border-radius: 9999px;
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.34);
 }
 
 .window-close:hover {
-    background-color: #A3283A;
+    background-color: #A82A3E;
     color: #FFFFFF;
-    border-color: #B83348;
+    border-color: #BF364C;
 }
 
 .workspace-thumbnails .workspace-thumbnail {
-    background-color: #171314;
-    border: 1px solid #2E2829;
+    background-color: #212125;
+    border: 1px solid #36353B;
     border-radius: 8px;
 }
 
 /* Search Entry */
 .search-entry {
     background-color: rgba(206, 190, 188, 0.30) !important;
-    color: #ECE6E4;
+    color: #F0EEED;
     font-family: "Geist", sans-serif;
     border: 1px solid rgba(236, 230, 228, 0.22) !important;
     border-radius: 9999px !important;
@@ -1193,16 +1193,16 @@ stage {
 
 .search-entry StLabel.hint-text,
 .search-entry .search-entry-icon {
-    color: #ECE6E4;
+    color: #F0EEED;
 }
 
 /* Modal Dialogs: slab */
 .modal-dialog {
     background-gradient-direction: vertical;
-    background-gradient-start: rgba(21, 19, 19, 0.961);
-    background-gradient-end: rgba(14, 12, 12, 0.96);
-    color: #ECE6E4;
-    border: 1px solid #2E2829;
+    background-gradient-start: rgba(33, 32, 36, 0.961);
+    background-gradient-end: rgba(26, 26, 30, 0.96);
+    color: #F0EEED;
+    border: 1px solid #36353B;
     border-radius: 22px;
     box-shadow: 0 18px 40px rgba(0, 0, 0, 0.48);
 }
@@ -1213,21 +1213,21 @@ stage {
 
 /* ---- Dock: focused app gets a tile fill and a gold dot (above) ---- */
 #dashtodockContainer .app-well-app.focused .overview-icon {
-    background-color: #201B1C !important;
+    background-color: #2C2B30 !important;
     border-radius: 22px !important;
 }
 
 #dashtodockContainer .dash-item-container .app-well-app:focus .overview-icon {
-    border: 1px solid #C6A06E !important;
+    border: 1px solid #CEAA78 !important;
 }
 
 /* ---- Tooltips: small slab ---- */
 .dash-label,
 .window-caption,
 .screenshot-ui-tooltip {
-    background-color: rgba(14, 12, 12, 0.96);
-    color: #ECE6E4;
-    border: 1px solid #2E2829;
+    background-color: rgba(26, 26, 30, 0.96);
+    color: #F0EEED;
+    border: 1px solid #36353B;
     border-radius: 8px;
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.34);
     padding: 4px 12px;
@@ -1239,10 +1239,10 @@ stage {
 /* ---- OSD: volume / brightness slab ---- */
 .osd-window {
     background-gradient-direction: vertical;
-    background-gradient-start: rgba(21, 19, 19, 0.961);
-    background-gradient-end: rgba(14, 12, 12, 0.96);
-    color: #ECE6E4;
-    border: 1px solid #2E2829;
+    background-gradient-start: rgba(33, 32, 36, 0.961);
+    background-gradient-end: rgba(26, 26, 30, 0.96);
+    color: #F0EEED;
+    border: 1px solid #36353B;
     border-radius: 22px;
     box-shadow: 0 18px 40px rgba(0, 0, 0, 0.48);
     padding: 12px 24px;
@@ -1253,19 +1253,19 @@ stage {
 
 .osd-window .level {
     -barlevel-height: 6px;
-    -barlevel-background-color: #090808;
+    -barlevel-background-color: #131315;
     -barlevel-border-width: 0;
-    -barlevel-active-background-color: #D64558;
+    -barlevel-active-background-color: #D9485C;
     -barlevel-active-border-width: 0;
-    -barlevel-overdrive-color: #EE808A;
+    -barlevel-overdrive-color: #F0828C;
     -barlevel-overdrive-separator-width: 2px;
 }
 
 /* Monitor identifiers use the accent fill; keep 42px readability and slab edge. */
 .osd-monitor-label {
-    background-color: #A3283A;
+    background-color: #A82A3E;
     color: #FFFFFF;
-    border: 1px solid #2E2829;
+    border: 1px solid #36353B;
     border-radius: 22px;
     font-family: "Geist", sans-serif;
     font-size: 42px;
@@ -1276,10 +1276,10 @@ stage {
 /* ---- Alt-Tab: slab list, the current item gets a thin gold full outline ---- */
 .switcher-list {
     background-gradient-direction: vertical;
-    background-gradient-start: rgba(21, 19, 19, 0.961);
-    background-gradient-end: rgba(14, 12, 12, 0.96);
-    color: #ECE6E4;
-    border: 1px solid #2E2829;
+    background-gradient-start: rgba(33, 32, 36, 0.961);
+    background-gradient-end: rgba(26, 26, 30, 0.96);
+    color: #F0EEED;
+    border: 1px solid #36353B;
     border-radius: 22px;
     box-shadow: 0 18px 40px rgba(0, 0, 0, 0.48);
     padding: 12px;
@@ -1287,7 +1287,7 @@ stage {
 
 .switcher-list .item-box {
     background-color: transparent;
-    color: #ECE6E4;
+    color: #F0EEED;
     border: 1px solid transparent;
     border-radius: 16px;
 }
@@ -1299,17 +1299,17 @@ stage {
 .switcher-list .item-box:selected,
 .switcher-list .item-box:highlighted,
 .switcher-list .item-box:checked {
-    background-color: #201B1C;
-    color: #ECE6E4;
-    border-color: #C6A06E;
+    background-color: #2C2B30;
+    color: #F0EEED;
+    border-color: #CEAA78;
 }
 
 .switcher-list .item-box:selected:hover {
-    background-color: #221E1F;
+    background-color: #343338;
 }
 
 .switcher-list .separator {
-    background-color: #2E2829;
+    background-color: #36353B;
 }
 
 .switcher-list .thumbnail-box {
@@ -1322,29 +1322,29 @@ stage {
 }
 
 .switcher-arrow {
-    border-color: #9A908E;
-    color: #9A908E;
+    border-color: #AEAAB0;
+    color: #AEAAB0;
 }
 
 .switcher-arrow:highlighted {
-    border-color: #ECE6E4;
-    color: #ECE6E4;
+    border-color: #F0EEED;
+    color: #F0EEED;
 }
 
 .input-source-switcher-symbol {
     font-family: "Geist Mono", monospace;
-    color: #ECE6E4;
+    color: #F0EEED;
 }
 
 /* Window cycling marks the selected window with a wider gold outline. */
 .cycler-highlight {
-    border: 5px solid #C6A06E;
+    border: 5px solid #CEAA78;
 }
 
 .resize-popup {
-    background-color: rgba(14, 12, 12, 0.96);
-    color: #ECE6E4;
-    border: 1px solid #2E2829;
+    background-color: rgba(26, 26, 30, 0.96);
+    color: #F0EEED;
+    border: 1px solid #36353B;
     border-radius: 8px;
     font-family: "Geist Mono", monospace;
 }
@@ -1352,30 +1352,30 @@ stage {
 /* ---- Workspace switcher popup: round dots ---- */
 .workspace-switcher {
     background-gradient-direction: vertical;
-    background-gradient-start: rgba(21, 19, 19, 0.961);
-    background-gradient-end: rgba(14, 12, 12, 0.96);
-    border: 1px solid #2E2829;
+    background-gradient-start: rgba(33, 32, 36, 0.961);
+    background-gradient-end: rgba(26, 26, 30, 0.96);
+    border: 1px solid #36353B;
     border-radius: 22px;
     box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
     padding: 8px 16px;
 }
 
 .ws-switcher-indicator {
-    background-color: #9A908E;
+    background-color: #AEAAB0;
     border-radius: 9999px;
     padding: 3px;
     margin: 12px 4px;
 }
 
 .ws-switcher-indicator:active {
-    background-color: #C6A06E;
+    background-color: #CEAA78;
     padding: 3px;
     margin: 12px 4px;
 }
 
 /* ---- Popup menus: panel menu, app menu, input-method candidates ---- */
 .popup-menu {
-    color: #ECE6E4;
+    color: #F0EEED;
 }
 
 .popup-menu-boxpointer,
@@ -1390,51 +1390,51 @@ stage {
 
 .candidate-popup-content {
     background-gradient-direction: vertical;
-    background-gradient-start: rgba(21, 19, 19, 0.961);
-    background-gradient-end: rgba(14, 12, 12, 0.96);
-    border: 1px solid #2E2829;
+    background-gradient-start: rgba(33, 32, 36, 0.961);
+    background-gradient-end: rgba(26, 26, 30, 0.96);
+    border: 1px solid #36353B;
     border-radius: 22px;
     box-shadow: none; /* boxpointer child, see .popup-menu-content */
 }
 
 .candidate-index {
-    color: #9A908E;
+    color: #AEAAB0;
     font-family: "Geist Mono", monospace;
 }
 
 .candidate-box {
     border-radius: 8px;
-    color: #ECE6E4;
+    color: #F0EEED;
 }
 
 .candidate-box:hover {
-    background-color: #2E161B;
-    color: #ECE6E4;
+    background-color: #3D2029;
+    color: #F0EEED;
 }
 
 .popup-sub-menu {
-    background-color: #171314;
-    border: 1px solid #2E2829;
+    background-color: #212125;
+    border: 1px solid #36353B;
     border-radius: 12px;
 }
 
 .popup-menu-item:checked {
-    background-color: #2E161B;
-    color: #EC9AA6;
+    background-color: #3D2029;
+    color: #F2A0AC;
 }
 
 .popup-menu-item:checked:hover,
 .popup-menu-item:checked:focus {
-    background-color: #A3283A;
+    background-color: #A82A3E;
     color: #FFFFFF;
 }
 
 .popup-menu-item:insensitive {
-    color: #9A908E;
+    color: #AEAAB0;
 }
 
 .popup-separator-menu-item .popup-separator-menu-item-separator {
-    background-color: #2E2829;
+    background-color: #36353B;
     height: 1px;
 }
 
@@ -1447,7 +1447,7 @@ stage {
 }
 
 .app-menu .popup-inactive-menu-item:first-child > StLabel {
-    color: #9A908E;
+    color: #AEAAB0;
     font-family: "Geist Mono", monospace;
     font-size: 10.5px;
     letter-spacing: 1.5px;
@@ -1456,9 +1456,9 @@ stage {
 /* ---- Notification banners (also .message above): eyebrow, title, split footer ---- */
 .notification-banner {
     background-gradient-direction: vertical !important;
-    background-gradient-start: rgba(21, 19, 19, 0.961) !important;
-    background-gradient-end: rgba(14, 12, 12, 0.96) !important;
-    border: 1px solid #2E2829 !important;
+    background-gradient-start: rgba(33, 32, 36, 0.961) !important;
+    background-gradient-end: rgba(26, 26, 30, 0.96) !important;
+    border: 1px solid #36353B !important;
     border-radius: 22px !important;
     box-shadow: 0 18px 40px rgba(0, 0, 0, 0.48) !important;
     padding: 8px 0 !important;
@@ -1466,17 +1466,17 @@ stage {
 }
 
 .notification-banner:hover {
-    border-color: #706567 !important;
+    border-color: #827E86 !important;
 }
 
 .notification-buttons-bin {
     spacing: 0;
-    border-top: 1px solid #2E2829;
+    border-top: 1px solid #36353B;
 }
 
 .notification-button {
     background-color: transparent;
-    color: #BDB4B2;
+    color: #C8C5C4;
     font-family: "Geist", sans-serif;
     font-size: 13px;
     font-weight: 500;
@@ -1484,11 +1484,11 @@ stage {
     margin: 0;
     border-radius: 0;
     border: none;
-    border-left: 1px solid #2E2829;
+    border-left: 1px solid #36353B;
 }
 
 .notification-button:first-child {
-    color: #EC9AA6;
+    color: #F2A0AC;
     border-left: none;
     border-radius: 0 0 0 22px;
 }
@@ -1505,11 +1505,11 @@ stage {
 .notification-button:focus:hover,
 .notification-button:active:focus {
     background-color: rgba(236, 230, 228, 0.05);
-    color: #ECE6E4;
+    color: #F0EEED;
 }
 
 .notification-button:first-child:hover {
-    color: #EC9AA6;
+    color: #F2A0AC;
 }
 
 .notification-button:active {
@@ -1526,13 +1526,13 @@ stage {
     font-family: "Geist", sans-serif;
     font-size: 15px;
     font-weight: 600;
-    color: #ECE6E4;
+    color: #F0EEED;
 }
 
 .message-dialog-content .message-dialog-description {
     font-family: "Geist", sans-serif;
     font-size: 13px;
-    color: #BDB4B2;
+    color: #C8C5C4;
 }
 
 .end-session-dialog .end-session-dialog-battery-warning,
@@ -1541,35 +1541,35 @@ stage {
 .conflicting-session-dialog-desc-warning,
 StEntry StIcon.capslock-warning,
 .caps-lock-warning-label {
-    color: #E2B06A;
+    color: #E5B46E;
 }
 
 .dialog-list .dialog-list-title {
     font-family: "Geist Mono", monospace;
     font-size: 10.5px;
     letter-spacing: 1.5px;
-    color: #9A908E;
+    color: #AEAAB0;
 }
 
 .dialog-list .dialog-list-box .dialog-list-item .dialog-list-item-title {
-    color: #ECE6E4;
+    color: #F0EEED;
 }
 
 .dialog-list .dialog-list-box .dialog-list-item .dialog-list-item-description {
-    color: #BDB4B2;
+    color: #C8C5C4;
 }
 
 .modal-dialog .modal-dialog-linked-button {
     background-color: transparent;
-    color: #BDB4B2;
+    color: #C8C5C4;
     font-family: "Geist", sans-serif;
     font-size: 13px;
     font-weight: 500 !important;
     padding: 12px 16px;
     margin: 0;
     border-radius: 0;
-    border-top: 1px solid #2E2829;
-    border-left: 1px solid #2E2829;
+    border-top: 1px solid #36353B;
+    border-left: 1px solid #36353B;
 }
 
 .modal-dialog .modal-dialog-linked-button:first-child {
@@ -1578,7 +1578,7 @@ StEntry StIcon.capslock-warning,
 }
 
 .modal-dialog .modal-dialog-linked-button:last-child {
-    color: #EC9AA6;
+    color: #F2A0AC;
     border-radius: 0 0 22px 0;
 }
 
@@ -1587,22 +1587,22 @@ StEntry StIcon.capslock-warning,
 }
 
 .modal-dialog .modal-dialog-linked-button.destructive-action {
-    color: #EE808A;
+    color: #F0828C;
 }
 
 .modal-dialog .modal-dialog-linked-button:hover,
 .modal-dialog .modal-dialog-linked-button:focus:hover,
 .modal-dialog .modal-dialog-linked-button:active:focus {
     background-color: rgba(236, 230, 228, 0.05);
-    color: #ECE6E4;
+    color: #F0EEED;
 }
 
 .modal-dialog .modal-dialog-linked-button:last-child:hover {
-    color: #EC9AA6;
+    color: #F2A0AC;
 }
 
 .modal-dialog .modal-dialog-linked-button.destructive-action:hover {
-    color: #EE808A;
+    color: #F0828C;
 }
 
 .modal-dialog .modal-dialog-linked-button:active {
@@ -1611,21 +1611,21 @@ StEntry StIcon.capslock-warning,
 
 .run-dialog .run-dialog-entry,
 .prompt-dialog-password-entry {
-    background-color: #1A1617;
-    color: #ECE6E4;
-    border: 1px solid #706567;
+    background-color: #28282C;
+    color: #F0EEED;
+    border: 1px solid #827E86;
     border-radius: 8px;
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.52);
 }
 
 .prompt-dialog-error-label {
-    color: #EE808A;
+    color: #F0828C;
 }
 
 .prompt-dialog-info-label,
 .prompt-dialog-null-label,
 .run-dialog .run-dialog-description {
-    color: #BDB4B2;
+    color: #C8C5C4;
 }
 
 /* ---- Search results ---- */
@@ -1634,23 +1634,23 @@ StEntry StIcon.capslock-warning,
 }
 
 .search-section-content {
-    background-color: #171314;
-    color: #ECE6E4;
-    border: 1px solid #2E2829;
+    background-color: #212125;
+    color: #F0EEED;
+    border: 1px solid #36353B;
     border-radius: 12px;
     padding: 8px;
     margin: 0 12px;
 }
 
 .search-section-separator {
-    background-color: #2E2829;
+    background-color: #36353B;
     height: 1px;
 }
 
 .list-search-result,
 .search-provider-icon {
     background-color: transparent;
-    color: #ECE6E4;
+    color: #F0EEED;
     border: 1px solid transparent;
     border-radius: 12px;
 }
@@ -1664,22 +1664,22 @@ StEntry StIcon.capslock-warning,
 .list-search-result:highlighted,
 .search-provider-icon:selected,
 .search-provider-icon:highlighted {
-    background-color: #2E161B;
-    color: #ECE6E4;
+    background-color: #3D2029;
+    color: #F0EEED;
 }
 
 .list-search-result .list-search-result-title {
     font-weight: 600;
-    color: #ECE6E4;
+    color: #F0EEED;
 }
 
 .list-search-result .list-search-result-description,
 .search-statustext {
-    color: #9A908E;
+    color: #AEAAB0;
 }
 
 .search-provider-icon .list-search-provider-content .list-search-provider-details {
-    color: #ECE6E4;
+    color: #F0EEED;
 }
 
 /* ---- Scrollbars: >= 3.0:1 resting visibility ---- */
@@ -1690,26 +1690,26 @@ StScrollBar StBin#trough {
 
 StScrollBar StButton#vhandle,
 StScrollBar StButton#hhandle {
-    background-color: rgba(154, 144, 142, 0.7);
+    background-color: rgba(174, 170, 176, 0.7);
     border: 3px solid transparent;
     border-radius: 9999px;
 }
 
 StScrollBar StButton#vhandle:hover,
 StScrollBar StButton#hhandle:hover {
-    background-color: rgba(189, 180, 178, 0.85);
+    background-color: rgba(200, 197, 196, 0.85);
 }
 
 StScrollBar StButton#vhandle:active,
 StScrollBar StButton#hhandle:active {
-    background-color: #ECE6E4;
+    background-color: #F0EEED;
 }
 
 /* ---- Check boxes: crisp >= 3.0:1 resting border ---- */
 .check-box StBin {
     background-image: none;
-    background-color: #1A1617;
-    border: 1px solid #706567;
+    background-color: #28282C;
+    border: 1px solid #827E86;
     border-radius: 4px;
     width: 18px;
     height: 18px;
@@ -1717,111 +1717,111 @@ StScrollBar StButton#hhandle:active {
 }
 
 .check-box:hover StBin {
-    border-color: #BDB4B2;
+    border-color: #C8C5C4;
 }
 
 .check-box:focus StBin {
     background-image: none;
-    border-color: #C6A06E;
+    border-color: #CEAA78;
 }
 
 .check-box:checked StBin,
 .check-box:focus:checked StBin {
     background-image: none;
     background-color: #FFFFFF;
-    border-color: #B83348;
-    box-shadow: inset 0 0 0 4px #A3283A;
+    border-color: #BF364C;
+    box-shadow: inset 0 0 0 4px #A82A3E;
 }
 
 .check-box:focus:checked StBin {
-    border-color: #C6A06E;
+    border-color: #CEAA78;
 }
 
 /* ---- Screenshot UI (complete coverage, zero Yaru orange leaks) ---- */
 .screenshot-ui-panel {
     background-gradient-direction: vertical;
-    background-gradient-start: rgba(21, 19, 19, 0.961);
-    background-gradient-end: rgba(14, 12, 12, 0.96);
-    color: #ECE6E4;
-    border: 1px solid #2E2829;
+    background-gradient-start: rgba(33, 32, 36, 0.961);
+    background-gradient-end: rgba(26, 26, 30, 0.96);
+    color: #F0EEED;
+    border: 1px solid #36353B;
     border-radius: 22px;
     box-shadow: 0 18px 40px rgba(0, 0, 0, 0.48);
 }
 
 .screenshot-ui-type-button,
 .screenshot-ui-show-pointer-button {
-    background-color: #201B1C;
-    color: #ECE6E4;
-    border: 1px solid #2E2829;
+    background-color: #2C2B30;
+    color: #F0EEED;
+    border: 1px solid #36353B;
     border-radius: 16px;
 }
 
 .screenshot-ui-type-button:hover,
 .screenshot-ui-show-pointer-button:hover {
-    background-color: #221E1F;
-    border-color: #706567;
+    background-color: #343338;
+    border-color: #827E86;
 }
 
 .screenshot-ui-type-button:checked,
 .screenshot-ui-show-pointer-button:checked {
-    background-color: #A3283A;
+    background-color: #A82A3E;
     color: #FFFFFF;
-    border-color: #B83348;
+    border-color: #BF364C;
 }
 
 .screenshot-ui-shot-cast-container {
-    background-color: #201B1C;
-    border: 1px solid #2E2829;
+    background-color: #2C2B30;
+    border: 1px solid #36353B;
 }
 
 .screenshot-ui-shot-cast-button {
-    color: #BDB4B2;
+    color: #C8C5C4;
     background-color: transparent;
 }
 
 .screenshot-ui-shot-cast-button:hover {
     background-color: rgba(236, 230, 228, 0.05);
-    color: #ECE6E4;
+    color: #F0EEED;
 }
 
 .screenshot-ui-shot-cast-button:checked {
-    background-color: #A3283A;
+    background-color: #A82A3E;
     color: #FFFFFF;
 }
 
 .screenshot-ui-capture-button {
-    border: 4px solid #ECE6E4;
+    border: 4px solid #F0EEED;
 }
 
 .screenshot-ui-capture-button .screenshot-ui-capture-button-circle {
-    background-color: #ECE6E4;
+    background-color: #F0EEED;
 }
 
 .screenshot-ui-capture-button:hover .screenshot-ui-capture-button-circle,
 .screenshot-ui-capture-button:focus .screenshot-ui-capture-button-circle {
-    background-color: #EC9AA6;
+    background-color: #F2A0AC;
 }
 
 .screenshot-ui-capture-button:cast .screenshot-ui-capture-button-circle,
 .screenshot-ui-capture-button:cast:hover .screenshot-ui-capture-button-circle,
 .screenshot-ui-capture-button:cast:active .screenshot-ui-capture-button-circle {
-    background-color: #EE808A;
+    background-color: #F0828C;
 }
 
 .screenshot-ui-close-button {
-    background-color: rgba(14, 12, 12, 0.96);
-    color: #ECE6E4;
-    border: 1px solid #2E2829;
+    background-color: rgba(26, 26, 30, 0.96);
+    color: #F0EEED;
+    border: 1px solid #36353B;
 }
 
 .screenshot-ui-close-button:hover {
-    background-color: #A3283A;
+    background-color: #A82A3E;
     color: #FFFFFF;
-    border-color: #B83348;
+    border-color: #BF364C;
 }
 
 .screenshot-ui-window-selector {
-    background-color: rgba(10, 9, 9, 0.75);
+    background-color: rgba(22, 22, 24, 0.75);
 }
 
 .screenshot-ui-window-selector-window:hover .screenshot-ui-window-selector-window-border {
@@ -1841,7 +1841,7 @@ StScrollBar StButton#hhandle:active {
 }
 
 .quick-slider {
-    background-color: #171314;
+    background-color: #212125;
     border: 1px solid transparent;
     border-radius: 12px;
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.52);
@@ -1849,19 +1849,19 @@ StScrollBar StButton#hhandle:active {
 }
 
 .quick-slider .icon-button {
-    background-color: #201B1C !important;
-    color: #ECE6E4 !important;
-    border: 1px solid #2E2829;
+    background-color: #2C2B30 !important;
+    color: #F0EEED !important;
+    border: 1px solid #36353B;
     border-radius: 9999px;
 }
 
 .quick-slider .icon-button:hover {
-    background-color: #221E1F !important;
-    border-color: #706567;
+    background-color: #343338 !important;
+    border-color: #827E86;
 }
 
 .quick-settings-system-item {
-    background-color: #171314;
+    background-color: #212125;
     border: 1px solid transparent;
     border-radius: 12px;
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.52);
@@ -1869,11 +1869,11 @@ StScrollBar StButton#hhandle:active {
 }
 
 .quick-settings-system-item .power-item {
-    background-color: #201B1C !important;
+    background-color: #2C2B30 !important;
     font-family: "Geist Mono", monospace;
     font-weight: 500;
-    color: #ECE6E4 !important;
-    border: 1px solid #2E2829;
+    color: #F0EEED !important;
+    border: 1px solid #36353B;
     box-shadow: inset 0 1px 0 rgba(255, 242, 236, 0.10);
     min-height: 40px;
     min-width: 0;
@@ -1882,14 +1882,14 @@ StScrollBar StButton#hhandle:active {
 }
 
 .quick-settings-system-item .power-item:hover {
-    background-color: #221E1F !important;
-    border-color: #706567;
+    background-color: #343338 !important;
+    border-color: #827E86;
 }
 
 .quick-settings-system-item .icon-button {
-    background-color: #201B1C !important;
-    color: #ECE6E4 !important;
-    border: 1px solid #2E2829;
+    background-color: #2C2B30 !important;
+    color: #F0EEED !important;
+    border: 1px solid #36353B;
     box-shadow: inset 0 1px 0 rgba(255, 242, 236, 0.10);
     min-width: 40px;
     min-height: 40px;
@@ -1898,112 +1898,112 @@ StScrollBar StButton#hhandle:active {
 }
 
 .quick-settings-system-item .icon-button:hover {
-    background-color: #221E1F !important;
-    border-color: #706567;
+    background-color: #343338 !important;
+    border-color: #827E86;
 }
 
 .quick-settings-system-item .icon-button:active {
-    background-color: #2B2627 !important;
+    background-color: #3E3D43 !important;
 }
 
 .quick-toggle-menu {
-    background-color: #171314 !important;
-    border: 1px solid #2E2829 !important;
+    background-color: #212125 !important;
+    border: 1px solid #36353B !important;
     border-radius: 12px;
 }
 
 .quick-toggle-menu:hover {
-    background-color: #171314 !important;
+    background-color: #212125 !important;
 }
 
 .quick-toggle-menu .header .title {
-    color: #ECE6E4;
+    color: #F0EEED;
 }
 
 .quick-toggle-menu .header .subtitle {
-    color: #9A908E;
+    color: #AEAAB0;
     font-family: "Geist Mono", monospace;
 }
 
 /* ---- Looking Glass & On-Screen Keyboard (eliminate cold grey & green/orange) ---- */
 #LookingGlassDialog,
 .lg-dialog {
-    background-color: rgba(14, 12, 12, 0.96);
-    color: #ECE6E4;
-    border: 1px solid #2E2829;
+    background-color: rgba(26, 26, 30, 0.96);
+    color: #F0EEED;
+    border: 1px solid #36353B;
     border-radius: 22px;
 }
 
 .lg-extension {
-    background-color: #171314;
-    color: #ECE6E4;
-    border: 1px solid #2E2829;
+    background-color: #212125;
+    color: #F0EEED;
+    border: 1px solid #36353B;
     border-radius: 12px;
 }
 
 .lg-extension:hover {
-    background-color: #201B1C;
+    background-color: #2C2B30;
 }
 
 #LookingGlassDialog .notebook-tab,
 #LookingGlassDialog > #Toolbar .lg-toolbar-button {
-    background-color: #201B1C;
-    color: #ECE6E4;
-    border: 1px solid #2E2829;
+    background-color: #2C2B30;
+    color: #F0EEED;
+    border: 1px solid #36353B;
     border-radius: 8px;
 }
 
 #LookingGlassDialog .notebook-tab:selected,
 #LookingGlassDialog > #Toolbar .lg-toolbar-button:hover {
-    background-color: #A3283A;
+    background-color: #A82A3E;
     color: #FFFFFF;
 }
 
 #keyboard {
-    background-color: rgba(14, 12, 12, 0.96);
-    border-top: 1px solid #2E2829;
+    background-color: rgba(26, 26, 30, 0.96);
+    border-top: 1px solid #36353B;
 }
 
 .keyboard-key {
-    background-color: #201B1C;
-    color: #ECE6E4;
-    border: 1px solid #2E2829;
+    background-color: #2C2B30;
+    color: #F0EEED;
+    border: 1px solid #36353B;
     border-radius: 8px;
 }
 
 .keyboard-key:hover {
-    background-color: #221E1F;
+    background-color: #343338;
 }
 
 .keyboard-key:active,
 .keyboard-key:checked {
-    background-color: #A3283A;
+    background-color: #A82A3E;
     color: #FFFFFF;
 }
 
 .keyboard-key.enter-key {
-    background-color: #A3283A;
+    background-color: #A82A3E;
     color: #FFFFFF;
-    border-color: #B83348;
+    border-color: #BF364C;
 }
 
 .keyboard-key.enter-key:hover {
-    background-color: #B83348;
+    background-color: #BF364C;
 }
 
 .keyboard-key.enter-key:active {
-    background-color: #8A2030;
+    background-color: #8C2032;
 }
 
 .keyboard-subkeys {
-    background-color: rgba(14, 12, 12, 0.96);
-    border: 1px solid #2E2829;
+    background-color: rgba(26, 26, 30, 0.96);
+    border: 1px solid #36353B;
     border-radius: 12px;
 }
 
 .word-suggestions StButton {
-    background-color: #201B1C;
-    color: #ECE6E4;
+    background-color: #2C2B30;
+    color: #F0EEED;
     border-radius: 8px;
 }
 
@@ -2013,7 +2013,7 @@ StScrollBar StButton#hhandle:active {
     font-family: "Geist Mono", monospace;
     font-size: 11px;
     font-weight: 500;
-    color: #BDB4B2;
+    color: #C8C5C4;
     min-width: 34px;
     text-align: right;
 }
@@ -2032,7 +2032,7 @@ StScrollBar StButton#hhandle:active {
 
 .unlock-dialog,
 .login-dialog {
-    color: #ECE6E4;
+    color: #F0EEED;
     font-family: "Geist", sans-serif;
 }
 
@@ -2043,7 +2043,7 @@ StScrollBar StButton#hhandle:active {
 }
 
 .unlock-dialog-clock {
-    color: #ECE6E4;
+    color: #F0EEED;
     spacing: 12px;
 }
 
@@ -2052,7 +2052,7 @@ StScrollBar StButton#hhandle:active {
     font-size: 96px;
     font-weight: 200;
     font-feature-settings: "tnum";
-    color: #ECE6E4;
+    color: #F0EEED;
     text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
 }
 
@@ -2060,44 +2060,44 @@ StScrollBar StButton#hhandle:active {
     font-family: "Geist Mono", monospace;
     font-size: 14px;
     font-weight: 500;
-    color: #D6B787;
+    color: #DEC092;
     text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
 }
 
 .unlock-dialog-clock .unlock-dialog-clock-hint {
     margin-top: 24px;
     padding: 4px 16px;
-    background-color: rgba(14, 12, 12, 0.74);
-    border: 1px solid #2E2829;
+    background-color: rgba(22, 22, 25, 0.78);
+    border: 1px solid #36353B;
     border-radius: 9999px;
     font-family: "Geist Mono", monospace;
     font-size: 10.5px;
     font-weight: 500;
-    color: #9A908E;
+    color: #AEAAB0;
 }
 
 .login-dialog .user-widget .user-widget-label,
 .unlock-dialog .user-widget .user-widget-label {
-    color: #ECE6E4;
+    color: #F0EEED;
     font-size: 15px;
     font-weight: 600;
 }
 
 .login-dialog .user-widget .user-icon,
 .unlock-dialog .user-widget .user-icon {
-    background-color: #201B1C;
-    color: #ECE6E4;
-    border: 1px solid #2E2829;
+    background-color: #2C2B30;
+    color: #F0EEED;
+    border: 1px solid #36353B;
     border-radius: 9999px;
 }
 
 .login-dialog .login-dialog-message-warning,
 .unlock-dialog .login-dialog-message-warning {
-    color: #E2B06A;
+    color: #E5B46E;
 }
 
 .login-dialog-message {
-    color: #BDB4B2;
+    color: #C8C5C4;
 }
 
 .login-dialog-prompt-layout {
@@ -2107,9 +2107,9 @@ StScrollBar StButton#hhandle:active {
 .login-dialog-prompt-entry,
 .login-dialog .login-dialog-prompt-entry,
 .unlock-dialog .login-dialog-prompt-entry {
-    background-color: #1A1617;
-    color: #ECE6E4;
-    border: 1px solid #706567;
+    background-color: #28282C;
+    color: #F0EEED;
+    border: 1px solid #827E86;
     border-radius: 8px;
     padding: 8px 12px;
     font-family: "Geist", sans-serif;
@@ -2118,16 +2118,16 @@ StScrollBar StButton#hhandle:active {
 
 .login-dialog-prompt-entry:hover,
 .unlock-dialog .login-dialog-prompt-entry:hover {
-    background-color: #1A1617;
-    border-color: #BDB4B2;
+    background-color: #28282C;
+    border-color: #C8C5C4;
 }
 
 .login-dialog-prompt-entry:focus,
 .login-dialog .login-dialog-prompt-entry:focus,
 .unlock-dialog .login-dialog-prompt-entry:focus {
-    background-color: #1A1617;
-    color: #ECE6E4;
-    border-color: #C6A06E;
+    background-color: #28282C;
+    color: #F0EEED;
+    border-color: #CEAA78;
 }
 
 .login-dialog-button.cancel-button,
@@ -2136,9 +2136,9 @@ StScrollBar StButton#hhandle:active {
 .login-dialog-button.login-dialog-session-list-button,
 .unlock-dialog .button,
 .unlock-dialog .icon-button {
-    background-color: #201B1C;
-    color: #ECE6E4;
-    border: 1px solid #2E2829;
+    background-color: #2C2B30;
+    color: #F0EEED;
+    border: 1px solid #36353B;
     border-radius: 9999px;
 }
 
@@ -2148,41 +2148,41 @@ StScrollBar StButton#hhandle:active {
 .login-dialog-button.login-dialog-session-list-button:hover,
 .unlock-dialog .button:hover,
 .unlock-dialog .icon-button:hover {
-    background-color: #221E1F;
-    border-color: #706567;
+    background-color: #343338;
+    border-color: #827E86;
 }
 
 .login-dialog-auth-list-item {
-    color: #BDB4B2;
+    color: #C8C5C4;
     border-radius: 12px;
 }
 
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item {
-    background-color: #171314;
-    color: #ECE6E4;
-    border: 1px solid #2E2829;
+    background-color: #212125;
+    color: #F0EEED;
+    border: 1px solid #36353B;
     border-radius: 12px;
     padding: 8px;
 }
 
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:hover {
-    background-color: #201B1C;
-    border-color: #706567;
+    background-color: #2C2B30;
+    border-color: #827E86;
 }
 
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:selected,
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:focus {
-    background-color: #2E161B;
-    color: #ECE6E4;
-    border-color: #C6A06E;
+    background-color: #3D2029;
+    color: #F0EEED;
+    border-color: #CEAA78;
 }
 
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item .login-dialog-timed-login-indicator {
-    background-color: #C6A06E;
+    background-color: #CEAA78;
 }
 
 .login-dialog-not-listed-label {
-    color: #BDB4B2;
+    color: #C8C5C4;
 }
 
 .login-dialog-not-listed-button {
@@ -2191,15 +2191,15 @@ StScrollBar StButton#hhandle:active {
 
 .unlock-dialog-notifications-container .notification,
 .unlock-dialog-notifications-container .unlock-dialog-notification-source {
-    background-color: rgba(14, 12, 12, 0.96);
-    color: #ECE6E4;
-    border: 1px solid #2E2829;
+    background-color: rgba(26, 26, 30, 0.96);
+    color: #F0EEED;
+    border: 1px solid #36353B;
     border-radius: 12px;
 }
 
 .unlock-dialog-notification-count-text {
     color: #FFFFFF;
-    background-color: #A3283A;
+    background-color: #A82A3E;
     font-family: "Geist Mono", monospace;
 }
 
@@ -2217,7 +2217,7 @@ StScrollBar StButton#hhandle:active {
 .message .message-header .message-close-button:focus,
 .calendar .calendar-month-header .pager-button:focus,
 .button:focus {
-    box-shadow: inset 0 0 0 2px #C6A06E !important;
+    box-shadow: inset 0 0 0 2px #CEAA78 !important;
 }
 .calendar .calendar-day-heading:focus,
 .calendar .calendar-day:focus,
@@ -2232,7 +2232,7 @@ StScrollBar StButton#hhandle:active {
 .message .message-header .flat.message-expand-button:focus,
 .message .message-header .flat.message-close-button:focus,
 .button.flat:focus {
-    box-shadow: inset 0 0 0 2px #C6A06E !important;
+    box-shadow: inset 0 0 0 2px #CEAA78 !important;
 }
 .keyboard-brightness-level .button:checked,
 .icon-button.default,
@@ -2246,15 +2246,15 @@ StScrollBar StButton#hhandle:active {
 .message .message-header .default.message-close-button,
 .calendar .calendar-month-header .default.pager-button,
 .button.default {
-    background-color: #A3283A;
+    background-color: #A82A3E;
     color: #FFFFFF;
 }
 .button.default:hover {
-    background-color: #B83348;
+    background-color: #BF364C;
     color: #FFFFFF;
 }
 .button.default:active {
-    background-color: #8A2030;
+    background-color: #8C2032;
     color: #FFFFFF;
 }
 .keyboard-brightness-level .button:focus:checked,
@@ -2271,7 +2271,7 @@ StScrollBar StButton#hhandle:active {
 .calendar .calendar-month-header .default.pager-button:focus,
 .button.default:focus {
     box-shadow: inset 0 0 0 2px #F4E1C1 !important;
-    background-color: #A3283A;
+    background-color: #A82A3E;
     color: #FFFFFF;
 }
 .keyboard-brightness-level .button:focus:hover:checked,
@@ -2287,7 +2287,7 @@ StScrollBar StButton#hhandle:active {
 .message .message-header .default.message-close-button:focus:hover,
 .calendar .calendar-month-header .default.pager-button:focus:hover,
 .button.default:focus:hover {
-    background-color: #B83348;
+    background-color: #BF364C;
 }
 .lg-extension:focus,
 .quick-toggle-menu:focus,
@@ -2295,11 +2295,11 @@ StScrollBar StButton#hhandle:active {
 .events-button:focus,
 .world-clocks-button:focus,
 .weather-button:focus {
-    box-shadow: inset 0 0 0 2px #C6A06E !important;
+    box-shadow: inset 0 0 0 2px #CEAA78 !important;
 }
 .calendar:focus,
 .datemenu-today-button:focus {
-    box-shadow: inset 0 0 0 2px #C6A06E !important;
+    box-shadow: inset 0 0 0 2px #CEAA78 !important;
 }
 .unlock-dialog .login-dialog-prompt-entry,
 .login-dialog-prompt-entry,
@@ -2308,40 +2308,40 @@ StScrollBar StButton#hhandle:active {
 .search-entry,
 .lg-dialog StEntry,
 StEntry {
-    selection-background-color: #A3283A;
+    selection-background-color: #A82A3E;
 }
 StEntry:focus {
-    box-shadow: inset 0 0 0 2px #C6A06E !important;
+    box-shadow: inset 0 0 0 2px #CEAA78 !important;
 }
 .modal-dialog .modal-dialog-linked-button:focus,
 .notification-button:focus {
     background-color: rgba(236, 230, 228, 0.05);
-    box-shadow: inset 0 0 0 1px #C6A06E !important;
+    box-shadow: inset 0 0 0 1px #CEAA78 !important;
 }
 .lg-dialog StEntry:focus {
-    box-shadow: inset 0 0 0 2px #C6A06E !important;
+    box-shadow: inset 0 0 0 2px #CEAA78 !important;
 }
 #LookingGlassDialog .notebook-tab:focus,
 #LookingGlassDialog > #Toolbar .lg-toolbar-button:focus {
-    box-shadow: inset 0 0 0 2px #C6A06E !important;
+    box-shadow: inset 0 0 0 2px #CEAA78 !important;
 }
 .screenshot-ui-show-pointer-button:focus,
 .screenshot-ui-type-button:focus {
-    background-color: #201B1C;
-    box-shadow: inset 0 0 0 2px #C6A06E !important;
+    background-color: #2C2B30;
+    box-shadow: inset 0 0 0 2px #CEAA78 !important;
 }
 .login-dialog-prompt-entry:focus,
 .app-folder-dialog .folder-name-container .folder-name-entry:focus,
 .search-entry:focus {
-    border-color: #C6A06E;
-    box-shadow: inset 0 0 0 2px #C6A06E !important;
+    border-color: #CEAA78;
+    box-shadow: inset 0 0 0 2px #CEAA78 !important;
 }
 .login-dialog-button.cancel-button:focus,
 .login-dialog-button.switch-user-button:focus,
 .login-dialog-button.login-dialog-auth-menu-button:focus,
 .login-dialog-button.login-dialog-session-list-button:focus,
 .login-dialog-button.web-login-intro-button:focus {
-    box-shadow: inset 0 0 0 2px #C6A06E !important;
+    box-shadow: inset 0 0 0 2px #CEAA78 !important;
 }
 .unlock-dialog .button:focus,
 .unlock-dialog .icon-button:focus,
@@ -2357,10 +2357,10 @@ StEntry:focus {
 .unlock-dialog .login-dialog-button.login-dialog-auth-menu-button:focus,
 .unlock-dialog .login-dialog-button.login-dialog-session-list-button:focus,
 .unlock-dialog .login-dialog-button.web-login-intro-button:focus {
-    box-shadow: inset 0 0 0 2px #C6A06E !important;
+    box-shadow: inset 0 0 0 2px #CEAA78 !important;
 }
 .unlock-dialog .login-dialog-prompt-entry:focus {
-    box-shadow: inset 0 0 0 2px #C6A06E !important;
+    box-shadow: inset 0 0 0 2px #CEAA78 !important;
 }
 .shell-link,
 .shell-link:hover,
@@ -2368,148 +2368,148 @@ StEntry:focus {
 .lg-dialog .shell-link,
 .lg-dialog .shell-link:hover,
 .lg-dialog .shell-link:active {
-    color: #D6B787;
+    color: #DEC092;
 }
 .message-list-controls .dnd-button:focus {
-    border-color: #C6A06E;
+    border-color: #CEAA78;
 }
 .url-highlighter {
-    link-color: #D6B787;
+    link-color: #DEC092;
 }
 .candidate-box:selected {
-    background-color: #A3283A;
+    background-color: #A82A3E;
     color: #FFFFFF;
 }
 .audio-selection-device:active {
-    background-color: #A3283A;
+    background-color: #A82A3E;
     color: #FFFFFF;
 }
 .switcher-list .item-box:focus {
     background-color: rgba(236, 230, 228, 0.05);
-    box-shadow: inset 0 0 0 2px #C6A06E !important;
+    box-shadow: inset 0 0 0 2px #CEAA78 !important;
 }
 .switcher-list .item-box:drop {
-    background-color: rgba(163, 40, 58, 0.2);
-    box-shadow: inset 0 0 0 2px #B83348;
+    background-color: rgba(168, 42, 62, 0.2);
+    box-shadow: inset 0 0 0 2px #BF364C;
 }
 .screenshot-ui-window-selector-window:checked .screenshot-ui-window-selector-window-border {
     border-color: #C6A06E;
-    background-color: rgba(163, 40, 58, 0.2);
+    background-color: rgba(168, 42, 62, 0.2);
 }
 .screenshot-ui-window-selector-window:checked .screenshot-ui-window-selector-check {
-    background-color: #A3283A;
+    background-color: #A82A3E;
 }
 .quick-slider .slider-bin:focus {
     background-color: transparent;
-    border: 1px solid #C6A06E;
-    box-shadow: inset 0 0 0 2px #C6A06E !important;
+    border: 1px solid #CEAA78;
+    box-shadow: inset 0 0 0 2px #CEAA78 !important;
 }
 .list-search-result:focus,
 .search-provider-icon:focus {
     background-color: rgba(236, 230, 228, 0.05);
-    border-color: #C6A06E;
-    box-shadow: inset 0 0 0 2px #C6A06E !important;
+    border-color: #CEAA78;
+    box-shadow: inset 0 0 0 2px #CEAA78 !important;
 }
 .list-search-result:drop,
 .search-provider-icon:drop {
-    background-color: rgba(163, 40, 58, 0.2);
-    box-shadow: inset 0 0 0 2px #B83348;
+    background-color: rgba(168, 42, 62, 0.2);
+    box-shadow: inset 0 0 0 2px #BF364C;
 }
 #dash .dash-item-container .show-apps:focus .overview-icon,
 #dash .dash-item-container .overview-tile:focus .overview-icon,
 #dash .dash-item-container .grid-search-result:focus .overview-icon {
-    box-shadow: inset 0 0 0 2px #C6A06E !important;
+    box-shadow: inset 0 0 0 2px #CEAA78 !important;
 }
 .overview-tile:focus,
 .grid-search-result:focus {
-    border: 1px solid #C6A06E !important;
-    box-shadow: inset 0 0 0 2px #C6A06E !important;
+    border: 1px solid #CEAA78 !important;
+    box-shadow: inset 0 0 0 2px #CEAA78 !important;
 }
 .overview-tile:drop,
 .grid-search-result:drop {
-    background-color: rgba(163, 40, 58, 0.2);
-    box-shadow: inset 0 0 0 2px #B83348;
+    background-color: rgba(168, 42, 62, 0.2);
+    box-shadow: inset 0 0 0 2px #BF364C;
 }
 .app-folder:focus {
-    box-shadow: inset 0 0 0 2px #C6A06E !important;
+    box-shadow: inset 0 0 0 2px #CEAA78 !important;
 }
 .app-folder:drop {
-    background-color: rgba(163, 40, 58, 0.2);
-    box-shadow: inset 0 0 0 2px #B83348;
+    background-color: rgba(168, 42, 62, 0.2);
+    box-shadow: inset 0 0 0 2px #BF364C;
 }
 .app-folder-dialog .overview-tile:focus,
 .app-folder-dialog .grid-search-result:focus {
-    box-shadow: inset 0 0 0 2px #C6A06E !important;
+    box-shadow: inset 0 0 0 2px #CEAA78 !important;
 }
 .app-folder-dialog .overview-tile:drop,
 .app-folder-dialog .grid-search-result:drop {
-    background-color: rgba(163, 40, 58, 0.2);
-    box-shadow: inset 0 0 0 2px #B83348;
+    background-color: rgba(168, 42, 62, 0.2);
+    box-shadow: inset 0 0 0 2px #BF364C;
 }
 .workspace-thumbnail-indicator {
-    border: 3px solid #C6A06E;
+    border: 3px solid #CEAA78;
 }
 .ripple-pointer-location {
-    background-color: rgba(198, 160, 110, 0.3);
-    border: 2px solid #C6A06E;
+    background-color: rgba(206, 170, 120, 0.3);
+    border: 2px solid #CEAA78;
 }
 .pie-timer {
-    -pie-background-color: rgba(163, 40, 58, 0.25);
-    -pie-border-color: #C6A06E;
+    -pie-background-color: rgba(168, 42, 62, 0.25);
+    -pie-border-color: #CEAA78;
 }
 .magnifier-zoom-region {
-    border: 2px solid #C6A06E;
+    border: 2px solid #CEAA78;
 }
 .select-area-rubberband {
-    background-color: rgba(163, 40, 58, 0.3);
-    border: 1px solid #C6A06E;
+    background-color: rgba(168, 42, 62, 0.3);
+    border: 1px solid #CEAA78;
 }
 .tile-preview {
-    background-color: rgba(163, 40, 58, 0.4);
+    background-color: rgba(168, 42, 62, 0.4);
     border: 2px solid #C6A06E;
     border-radius: 12px;
 }
 .keyboard-key:focus {
-    box-shadow: inset 0 0 0 2px #C6A06E !important;
+    box-shadow: inset 0 0 0 2px #CEAA78 !important;
 }
 .keyboard-key.default-key:latched {
-    background-color: #A3283A;
+    background-color: #A82A3E;
     color: #FFFFFF;
-    border-color: #B83348;
+    border-color: #BF364C;
 }
 .keyboard-subkeys .keyboard-key:focus {
-    box-shadow: inset 0 0 0 2px #C6A06E !important;
+    box-shadow: inset 0 0 0 2px #CEAA78 !important;
 }
 .emoji-panel .keyboard-key:latched {
-    background-color: #A3283A;
+    background-color: #A82A3E;
     color: #FFFFFF;
-    border-color: #B83348;
+    border-color: #BF364C;
 }
 .word-suggestions StButton:focus {
-    box-shadow: inset 0 0 0 2px #C6A06E !important;
+    box-shadow: inset 0 0 0 2px #CEAA78 !important;
 }
 /* Future-only lock/login accent rules */
 .login-dialog-not-listed-button:focus {
-    box-shadow: inset 0 0 0 2px #C6A06E !important;
+    box-shadow: inset 0 0 0 2px #CEAA78 !important;
 }
 .login-dialog-auth-list-item:focus,
 .login-dialog-auth-list-item:selected {
-    background-color: #A3283A;
+    background-color: #A82A3E;
     color: #FFFFFF;
 }
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:selected,
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:focus {
-    box-shadow: inset 0 0 0 2px #C6A06E !important;
+    box-shadow: inset 0 0 0 2px #CEAA78 !important;
 }
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:logged-in .user-icon {
-    border-color: #C6A06E;
+    border-color: #CEAA78;
 }
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:logged-in .user-icon StIcon {
-    background-color: rgba(163, 40, 58, 0.3);
+    background-color: rgba(168, 42, 62, 0.3);
 }
 #unlockDialogNotifications StButton#vhandle:active,
 #unlockDialogNotifications StButton#hhandle:active {
-    background-color: rgba(163, 40, 58, 0.5);
+    background-color: rgba(168, 42, 62, 0.5);
 }
 
 /* ==============================================================================
@@ -2521,5 +2521,5 @@ StEntry:focus {
 }
 
 #overviewGroup {
-    background-color: rgba(10, 9, 9, 0.55);
+    background-color: rgba(22, 22, 24, 0.55);
 }

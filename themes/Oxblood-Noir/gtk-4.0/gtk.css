@@ -4,145 +4,109 @@
 /* Bordeaux Design System - Oxblood-Noir GTK4 / Libadwaita 1.5 Atelier (Neutral carbon with oxblood) */
 
 /* Accents & Semantic Status */
-@define-color accent_color #EC9AA6;
-@define-color accent_bg_color #A3283A;
+@define-color accent_color #F2A0AC;
+@define-color accent_bg_color #A82A3E;
 @define-color accent_fg_color #FFFFFF;
-@define-color destructive_color #EE808A;
-@define-color destructive_bg_color #EE808A;
-@define-color destructive_fg_color #140C0D;
+@define-color destructive_color #F0828C;
+@define-color destructive_bg_color #F0828C;
+@define-color destructive_fg_color #140E10;
 @define-color success_color #4CD997;
 @define-color success_bg_color #4CD997;
-@define-color success_fg_color #140C0D;
-@define-color warning_color #E2B06A;
-@define-color warning_bg_color #E2B06A;
-@define-color warning_fg_color #140C0D;
-@define-color error_color #EE808A;
-@define-color error_bg_color #EE808A;
-@define-color error_fg_color #140C0D;
+@define-color success_fg_color #140E10;
+@define-color warning_color #E5B46E;
+@define-color warning_bg_color #E5B46E;
+@define-color warning_fg_color #140E10;
+@define-color error_color #F0828C;
+@define-color error_bg_color #F0828C;
+@define-color error_fg_color #140E10;
 
 /* Ubuntu-patched Libadwaita 1.5 accent variables */
-@define-color yaru_accent_bg_color #A3283A;
-@define-color yaru_accent_color #EC9AA6;
-@define-color yaru_link_color #D6B787;
-@define-color yaru_link_visited_color #EC9AA6;
+@define-color yaru_accent_bg_color #A82A3E;
+@define-color yaru_accent_color #F2A0AC;
+@define-color yaru_link_color #DEC092;
+@define-color yaru_link_visited_color #F2A0AC;
 
-/* Warm Alcantara / Ivory-Merlot Surfaces (Libadwaita 1.5.0 verified roles) */
-@define-color window_bg_color #141011;
-@define-color window_fg_color #ECE6E4;
-@define-color view_bg_color #0A0909;
-@define-color view_fg_color #ECE6E4;
+/* Surface Roles (Libadwaita 1.5 pane elevation: view < window < sidebar ≈ card) */
+@define-color window_bg_color #1C1C1F;
+@define-color window_fg_color #F0EEED;
+@define-color view_bg_color #161618;
+@define-color view_fg_color #F0EEED;
 
-@define-color headerbar_bg_color #141011;
-@define-color headerbar_fg_color #ECE6E4;
-@define-color headerbar_border_color #2E2829;
-@define-color headerbar_backdrop_color #0E0D0D;
-@define-color headerbar_shade_color rgba(0, 0, 0, 0.60);
-@define-color headerbar_darker_shade_color rgba(0, 0, 0, 0.60);
+@define-color headerbar_bg_color #28282C;
+@define-color headerbar_fg_color #F0EEED;
+@define-color headerbar_border_color #F0EEED;
+@define-color headerbar_backdrop_color @window_bg_color;
+@define-color headerbar_shade_color rgba(0, 0, 0, 0.42);
+@define-color headerbar_darker_shade_color rgba(0, 0, 0, 0.42);
 
-@define-color sidebar_bg_color #0E0D0D;
-@define-color sidebar_fg_color #ECE6E4;
-@define-color sidebar_backdrop_color #0A0909;
-@define-color sidebar_shade_color rgba(0, 0, 0, 0.60);
-@define-color sidebar_border_color #2E2829;
+@define-color sidebar_bg_color #252529;
+@define-color sidebar_fg_color #F0EEED;
+@define-color sidebar_backdrop_color #212125;
+@define-color sidebar_shade_color rgba(0, 0, 0, 0.42);
+@define-color sidebar_border_color rgba(0, 0, 0, 0.42);
 
-@define-color secondary_sidebar_bg_color #171314;
-@define-color secondary_sidebar_fg_color #ECE6E4;
-@define-color secondary_sidebar_backdrop_color #0E0D0D;
-@define-color secondary_sidebar_shade_color rgba(0, 0, 0, 0.60);
-@define-color secondary_sidebar_border_color #2E2829;
+@define-color secondary_sidebar_bg_color #212125;
+@define-color secondary_sidebar_fg_color #F0EEED;
+@define-color secondary_sidebar_backdrop_color #1C1C1F;
+@define-color secondary_sidebar_shade_color rgba(0, 0, 0, 0.42);
+@define-color secondary_sidebar_border_color rgba(0, 0, 0, 0.42);
 
-@define-color card_bg_color #1A1617;
-@define-color card_fg_color #ECE6E4;
-@define-color card_shade_color rgba(0, 0, 0, 0.60);
+@define-color card_bg_color #28282C;
+@define-color card_fg_color #F0EEED;
+@define-color card_shade_color rgba(0, 0, 0, 0.42);
 
-@define-color dialog_bg_color #1A1617;
-@define-color dialog_fg_color #ECE6E4;
-@define-color popover_bg_color #1A1617;
-@define-color popover_fg_color #ECE6E4;
-@define-color popover_shade_color rgba(0, 0, 0, 0.60);
-@define-color thumbnail_bg_color #221E1F;
-@define-color thumbnail_fg_color #ECE6E4;
-@define-color shade_color rgba(0, 0, 0, 0.60);
-@define-color scrollbar_outline_color rgba(10, 9, 9, 0.5);
+@define-color dialog_bg_color #28282C;
+@define-color dialog_fg_color #F0EEED;
+@define-color popover_bg_color #28282C;
+@define-color popover_fg_color #F0EEED;
+@define-color popover_shade_color rgba(0, 0, 0, 0.42);
+@define-color thumbnail_bg_color #343338;
+@define-color thumbnail_fg_color #F0EEED;
+@define-color shade_color rgba(0, 0, 0, 0.42);
+@define-color scrollbar_outline_color rgba(22, 22, 24, 0.5);
 
 /* Libadwaita 1.6+ CSS custom properties forward compatibility */
 :root {
-    --accent-bg-color: #A3283A;
+    --accent-bg-color: #A82A3E;
     --accent-fg-color: #FFFFFF;
-    --accent-color: #EC9AA6;
+    --accent-color: #F2A0AC;
 }
 
 /* Note: font-family is never forced on *, keeping app monospace/serif choices intact. */
 
-/* Carlo Scarpa headerbar seam + warm overhead specular lip */
-headerbar {
+/* Uniform single-floor headerbar geometry compatible with AdwToolbarView split views */
+headerbar,
+toolbarview > .top-bar headerbar {
     min-height: 46px;
-    font-weight: 600;
-    background-image: linear-gradient(to bottom, rgba(255, 242, 236, 0.04), transparent 55%);
-    box-shadow: inset 0 1px 0 rgba(255, 242, 236, 0.10), inset 0 -1px 0 #2E2829;
 }
 
-headerbar.flat {
-    background-image: none;
-    box-shadow: none;
-}
-
-headerbar:backdrop {
-    background-image: none;
-    box-shadow: inset 0 -1px 0 #2E2829;
-}
-
-/* Sculpted window controls: quiet circular wells, burgundy bloom on close */
-windowcontrols > button {
-    min-width: 26px;
-    min-height: 26px;
+/* Sculpted window controls: preserve Libadwaita geometry and paint inner icon disk */
+windowcontrols > button > image {
     border-radius: 9999px;
-    margin: 0 2px;
     transition: background-color 150ms cubic-bezier(.2, 0, 0, 1), color 150ms cubic-bezier(.2, 0, 0, 1);
 }
 
-windowcontrols > button:hover {
-    background-color: rgba(236, 230, 228, 0.05);
-}
-
-windowcontrols > button.close:hover {
-    background-color: #A3283A;
+windowcontrols > button.close:hover > image {
+    background-color: #A82A3E;
     color: #FFFFFF;
 }
 
-windowcontrols > button.close:active {
-    background-color: #8A2030;
+windowcontrols > button.close:active > image {
+    background-color: #8C2032;
     color: #FFFFFF;
 }
 
-/* Cards & boxed lists: matte surface, hairline seam, warm top catchlight + AO depth */
+/* Cards & boxed lists: subtle hairline ring + soft depth without heavy box borders */
 .card, card, list.boxed-list {
     border-radius: 12px;
-    border: 1px solid #2E2829;
-    box-shadow: inset 0 1px 0 rgba(255, 242, 236, 0.10), 0 1px 2px rgba(0, 0, 0, 0.18);
+    box-shadow: 0 0 0 1px rgba(54, 53, 59, 0.55), 0 1px 3px rgba(0, 0, 0, 0.16);
 }
 
-/* Tactile buttons (no forced pill on standard/suggested buttons; only .pill is pill) */
+/* Tactile buttons (leave native flat/toolbar/headerbar/columnview buttons untouched) */
 button {
     font-weight: 500;
     border-radius: 8px;
     transition: background-color 150ms cubic-bezier(.2, 0, 0, 1), border-color 150ms cubic-bezier(.2, 0, 0, 1), box-shadow 150ms cubic-bezier(.2, 0, 0, 1);
-}
-
-button:not(.flat):not(.circular):not(.suggested-action):not(.destructive-action):not(.close):not(.minimize):not(.maximize) {
-    background-color: #201B1C;
-    border: 1px solid #2E2829;
-    box-shadow: inset 0 1px 0 rgba(255, 242, 236, 0.10), 0 1px 2px rgba(0, 0, 0, 0.14);
-}
-
-button:not(.flat):not(.circular):not(.suggested-action):not(.destructive-action):not(.close):not(.minimize):not(.maximize):hover {
-    background-color: #221E1F;
-    border-color: #706567;
-}
-
-button:not(.flat):not(.circular):not(.suggested-action):not(.destructive-action):not(.close):not(.minimize):not(.maximize):active {
-    background-color: #2B2627;
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.52);
 }
 
 button.pill {
@@ -152,12 +116,12 @@ button.pill {
 /* Tri-coat Rosso Competizione primary action */
 button.suggested-action, .suggested-action button {
     background-color: @accent_bg_color;
-    background-image: linear-gradient(to bottom, #B83348, #A3283A);
+    background-image: linear-gradient(to bottom, #BF364C, #A82A3E);
     color: @accent_fg_color;
-    border: 1px solid #B83348;
+    border: 1px solid #BF364C;
     border-radius: 8px;
     font-weight: 600;
-    box-shadow: inset 0 1px 0 rgba(255, 228, 222, 0.28), 0 2px 6px rgba(163, 40, 58, 0.3);
+    box-shadow: inset 0 1px 0 rgba(255, 228, 222, 0.28), 0 2px 6px rgba(168, 42, 62, 0.3);
 }
 
 button.suggested-action.pill, .suggested-action button.pill {
@@ -165,58 +129,51 @@ button.suggested-action.pill, .suggested-action button.pill {
 }
 
 button.suggested-action:hover, .suggested-action button:hover {
-    background-color: #B83348;
-    background-image: linear-gradient(to bottom, #B83348, #B83348);
+    background-color: #BF364C;
+    background-image: linear-gradient(to bottom, #BF364C, #BF364C);
 }
 
 button.suggested-action:active, .suggested-action button:active {
-    background-color: #8A2030;
+    background-color: #8C2032;
     background-image: none;
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.52);
 }
 
 /* Restrained destructive action: hairline border, solid fill on hover */
 button.destructive-action:not(:hover):not(:active) {
-    background-color: rgba(238, 128, 138, 0.12);
-    color: #EE808A;
-    border: 1px solid rgba(238, 128, 138, 0.45);
+    background-color: rgba(240, 130, 140, 0.12);
+    color: #F0828C;
+    border: 1px solid rgba(240, 130, 140, 0.45);
     box-shadow: inset 0 1px 0 rgba(255, 242, 236, 0.10);
 }
 
 button.destructive-action:hover {
-    background-color: #EE808A;
-    color: #140C0D;
+    background-color: #F0828C;
+    color: #140E10;
 }
 
-/* Cannocchiale recessed wells for inputs */
+/* Inputs: keep Libadwaita flat pathbars/search entries intact */
 entry, textview {
     border-radius: 8px;
 }
 
-entry:not(.flat) {
-    background-color: #1A1617;
-    border: 1px solid #2E2829;
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.52);
-}
-
-/* Machined switches */
+/* Machined borderless capsule switches */
 switch {
-    background-color: #221E1F;
-    border: 1px solid #706567;
+    background-color: alpha(currentColor, 0.16);
+    border: none;
     border-radius: 9999px;
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.52);
+    box-shadow: none;
 }
 
 switch:checked {
-    background-color: #A3283A;
-    background-image: linear-gradient(to bottom, #B83348, #A3283A);
-    border-color: #B83348;
+    background-color: #A82A3E;
+    background-image: linear-gradient(to bottom, #BF364C, #A82A3E);
 }
 
 switch > slider {
-    background-color: #ECE6E4;
+    background-color: #F0EEED;
     border-radius: 9999px;
-    box-shadow: inset 0 1px 0 rgba(255, 242, 236, 0.10), 0 1px 2px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
 switch:checked > slider {
@@ -225,37 +182,37 @@ switch:checked > slider {
 
 /* Recessed slider tracks */
 scale trough {
-    background-color: #090808;
+    background-color: #131315;
     border-radius: 9999px;
     min-height: 4px;
     min-width: 4px;
 }
 
 scale highlight {
-    background-color: #D64558;
+    background-color: #D9485C;
     border-radius: 9999px;
 }
 
 scale slider {
-    background-color: #ECE6E4;
-    border: 1px solid #706567;
+    background-color: #F0EEED;
+    border: 1px solid #827E86;
     border-radius: 9999px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
-/* Popovers & Tooltips: sculptural border + specular lip + dual depth shadow */
+/* Popovers & Tooltips: sculptural border + soft dual depth shadow */
 popover > contents {
     background-color: @popover_bg_color;
     color: @popover_fg_color;
     border-radius: 12px;
-    border: 1px solid #2E2829;
-    box-shadow: inset 0 1px 0 rgba(255, 242, 236, 0.10), 0 2px 6px rgba(0, 0, 0, 0.2), 0 14px 32px rgba(0, 0, 0, 0.32);
+    border: 1px solid #36353B;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2), 0 14px 32px rgba(0, 0, 0, 0.32);
 }
 
 tooltip.background {
-    background-color: rgba(14, 12, 12, 0.96);
-    color: #ECE6E4;
-    border: 1px solid #2E2829;
+    background-color: rgba(26, 26, 30, 0.96);
+    color: #F0EEED;
+    border: 1px solid #36353B;
     border-radius: 8px;
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
 }
@@ -265,30 +222,35 @@ scrollbar slider {
     min-width: 5px;
     min-height: 5px;
     border-radius: 9999px;
-    background-color: rgba(154, 144, 142, 0.45);
+    background-color: rgba(174, 170, 176, 0.45);
     transition: background-color 150ms cubic-bezier(.2, 0, 0, 1);
 }
 
 scrollbar slider:hover {
-    background-color: rgba(189, 180, 178, 0.75);
+    background-color: rgba(200, 197, 196, 0.75);
 }
 
 scrollbar slider:active {
-    background-color: #EC9AA6;
+    background-color: #F2A0AC;
 }
 
 /* Text selection */
 selection {
-    background-color: #2E161B;
-    color: #ECE6E4;
+    background-color: #3D2029;
+    color: #F0EEED;
 }
 
-/* Sidebar location: warm tile fill */
+/* Sidebar location: muted Bordeaux selection pill */
 .navigation-sidebar row:selected,
 .sidebar-pane row:selected {
-    background-color: #201B1C;
-    color: #ECE6E4;
+    background-color: #3D2029;
+    color: #F0EEED;
     font-weight: 600;
+}
+
+.navigation-sidebar row:selected:hover,
+.sidebar-pane row:selected:hover {
+    background-image: image(alpha(currentColor, 0.05));
 }
 
 window.tiled,
@@ -309,7 +271,7 @@ checkbutton:focus-visible,
 radiobutton:focus-visible,
 scale:focus-visible,
 tab:focus-visible {
-    outline: 1px solid #C6A06E;
+    outline: 1px solid #CEAA78;
     outline-offset: 2px;
     box-shadow: 0 0 0 5px rgba(198, 160, 110, 0.14);
 }
