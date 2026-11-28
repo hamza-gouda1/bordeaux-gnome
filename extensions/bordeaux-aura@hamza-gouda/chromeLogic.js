@@ -69,6 +69,22 @@ export function formatPercent(value, opts = null) {
     return `${pct}%`;
 }
 
+const CONTINUOUS_OSD_ICON_RE =
+    /(?:^|[/\\])(audio-volume|microphone-sensitivity|audio-input-microphone|display-brightness|keyboard-brightness)/i;
+
+export function shouldShowOsdPercent({levelVisible, labelVisible = false, iconNames = []} = {}) {
+    if (!levelVisible)
+        return false;
+    const names = Array.isArray(iconNames)
+        ? iconNames.map(n => String(n ?? '').trim()).filter(Boolean)
+        : [];
+    if (names.some(n => CONTINUOUS_OSD_ICON_RE.test(n)))
+        return true;
+    if (names.length > 0)
+        return false;
+    return !labelVisible;
+}
+
 export function bevelSpec(isLight, radius = 22) {
     return {
         radius: Math.max(4, Number(radius) || 22),

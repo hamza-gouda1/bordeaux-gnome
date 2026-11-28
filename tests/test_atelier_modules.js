@@ -9,6 +9,7 @@ import {
     bevelSpec,
     clampOverampVolume,
     formatPercent,
+    shouldShowOsdPercent,
     snapBrightnessPercent,
     snapVolumeToStep,
 } from '../extensions/bordeaux-aura@hamza-gouda/chromeLogic.js';
@@ -111,6 +112,26 @@ eq(snapVolumeToStep(Math.round(0.67 * 65536), 65536, 5, 150), Math.round(0.65 * 
 const darkBevel = bevelSpec(false, 22);
 const lightBevel = bevelSpec(true, 22);
 ok(darkBevel.topRgba[3] < lightBevel.topRgba[3], 'light bevel stronger than dark catchlight');
+
+// --- OSD percentage readout visibility
+eq(shouldShowOsdPercent({levelVisible: true, labelVisible: true, iconNames: ['power-profile-power-saver-symbolic']}),
+    false, 'Quiet/power-saver mode OSD hides percentage');
+eq(shouldShowOsdPercent({levelVisible: true, labelVisible: true, iconNames: ['speedometer-symbolic.svg']}),
+    false, 'custom speedometer/fan mode OSD hides percentage');
+eq(shouldShowOsdPercent({levelVisible: true, labelVisible: true, iconNames: []}),
+    false, 'labeled OSD with unknown/empty icon names hides percentage');
+eq(shouldShowOsdPercent({levelVisible: false, labelVisible: false, iconNames: ['audio-volume-high-symbolic']}),
+    false, 'hidden level bar hides percentage');
+eq(shouldShowOsdPercent({levelVisible: true, labelVisible: false, iconNames: ['display-brightness-symbolic']}),
+    true, 'display brightness OSD shows percentage');
+eq(shouldShowOsdPercent({levelVisible: true, labelVisible: false, iconNames: ['keyboard-brightness-symbolic']}),
+    true, 'keyboard backlight OSD shows percentage');
+eq(shouldShowOsdPercent({levelVisible: true, labelVisible: true, iconNames: ['audio-volume-medium-symbolic']}),
+    true, 'volume OSD with Bluetooth device name label shows percentage');
+eq(shouldShowOsdPercent({levelVisible: true, labelVisible: true, iconNames: ['microphone-sensitivity-high-symbolic']}),
+    true, 'microphone sensitivity OSD shows percentage');
+eq(shouldShowOsdPercent({levelVisible: true, labelVisible: false, iconNames: []}),
+    true, 'unlabeled fallback level OSD shows percentage');
 
 // --- lockscreen stylesheet resolver
 eq(lockStylesheetPaths('/themes', 'Bordeaux', false),

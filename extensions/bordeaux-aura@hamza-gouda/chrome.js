@@ -15,8 +15,22 @@ import {
     bevelSpec,
     clampOverampVolume,
     formatPercent,
+    shouldShowOsdPercent,
     snapBrightnessPercent,
 } from './chromeLogic.js';
+
+function osdIconNames(osd) {
+    const names = [];
+    const gicon = osd?._icon?.gicon;
+    if (typeof gicon?.get_names === 'function')
+        names.push(...gicon.get_names());
+    const fileBase = gicon?.get_file?.()?.get_basename?.();
+    if (fileBase)
+        names.push(fileBase);
+    if (osd?._icon?.icon_name)
+        names.push(osd._icon.icon_name);
+    return names;
+}
 
 function safeDisconnect(obj, id) {
     try {
@@ -281,22 +295,34 @@ export class AtelierChrome {
             const label = new St.Label({
                 style_class: 'bordeaux-osd-value',
                 y_align: Clutter.ActorAlign.CENTER,
-                text: formatPercent(osd._level.value, osd._level.maximumValue),
-                visible: Boolean(osd._level.visible),
+                text: '',
+                visible: false,
             });
             osd._hbox.add_child(label);
             const sync = () => {
-                label.visible = Boolean(osd._level?.visible);
-                if (osd._level?.visible)
-                    label.text = formatPercent(osd._level.value, osd._level.maximumValue);
+                const show = shouldShowOsdPercent({
+                    levelVisible: Boolean(osd._level?.visible),
+                    labelVisible: Boolean(osd._label?.visible && osd._label?.text),
+                    iconNames: osdIconNames(osd),
+                });
+                label.visible = show;
+                if (show)
+                    label.text = formatPercent(osd._level.value);
             };
+            sync();
             const rec = {
                 osd,
                 level: osd._level,
+                icon: osd._icon,
+                osdLabel: osd._label,
                 label,
                 valId: osd._level.connect('notify::value', sync),
                 maxId: osd._level.connect('notify::maximum-value', sync),
                 visId: osd._level.connect('notify::visible', sync),
+                iconGiconId: osd._icon ? osd._icon.connect('notify::gicon', sync) : 0,
+                iconNameId: osd._icon ? osd._icon.connect('notify::icon-name', sync) : 0,
+                labelVisId: osd._label ? osd._label.connect('notify::visible', sync) : 0,
+                labelTextId: osd._label ? osd._label.connect('notify::text', sync) : 0,
                 destroyId: osd.connect('destroy', () => this._unhookOsd(osd)),
             };
             this._osds.set(osd, rec);
@@ -311,6 +337,10 @@ export class AtelierChrome {
         safeDisconnect(rec.level, rec.valId);
         safeDisconnect(rec.level, rec.maxId);
         safeDisconnect(rec.level, rec.visId);
+        safeDisconnect(rec.icon, rec.iconGiconId);
+        safeDisconnect(rec.icon, rec.iconNameId);
+        safeDisconnect(rec.osdLabel, rec.labelVisId);
+        safeDisconnect(rec.osdLabel, rec.labelTextId);
         safeDisconnect(rec.osd, rec.destroyId);
         if (rec.label.get_parent?.())
             rec.label.destroy();
