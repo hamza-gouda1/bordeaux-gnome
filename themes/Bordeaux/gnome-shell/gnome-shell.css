@@ -1243,7 +1243,7 @@ stage {
     background-gradient-end: rgba(22, 17, 18, 0.96);
     color: #EEE7E4;
     border: 1px solid #332A2C;
-    border-radius: 6px 22px 22px 22px;
+    border-radius: 22px;
     box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42);
     padding: 12px 24px;
     font-family: "Geist", sans-serif;

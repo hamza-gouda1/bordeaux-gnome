@@ -142,6 +142,8 @@ def structure_checks(name, css):
                                     ("border-radius", toks["r-slab"])):
         if monitor.get(property_name) != expected:
             bad.append(f"{name}: monitor identifier {property_name} lost its accent/slab styling")
+    if decls_for(css, ".osd-window").get("border-radius") != toks["r-xl"]:
+        bad.append(f"{name}: .osd-window must use uniform {toks['r-xl']} rounded corners")
     for selector in ("#panel .panel-button#panelActivities .workspace-dot", ".ws-switcher-indicator"):
         if decls_for(css, selector).get("border-radius") != toks["r-pill"]:
             bad.append(f"{name}: {selector} must use the shared pill radius")
