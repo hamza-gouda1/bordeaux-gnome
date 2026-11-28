@@ -5,7 +5,13 @@
 
 import System from 'system';
 import {MOTION_PROFILES, computeSeamSnap, motionTimings} from '../extensions/bordeaux-aura@hamza-gouda/motionLogic.js';
-import {bevelSpec, clampOverampVolume, formatPercent} from '../extensions/bordeaux-aura@hamza-gouda/chromeLogic.js';
+import {
+    bevelSpec,
+    clampOverampVolume,
+    formatPercent,
+    snapBrightnessPercent,
+    snapVolumeToStep,
+} from '../extensions/bordeaux-aura@hamza-gouda/chromeLogic.js';
 import {lockStylesheetPaths} from '../extensions/bordeaux-aura@hamza-gouda/lockscreenLogic.js';
 
 let passed = 0, failed = 0;
@@ -54,20 +60,53 @@ eq(seamS, [{id: 5, rect: {x: 0, y: 556, width: 1920, height: 506}}], 'closes 6px
 const flushAlready = computeSeamSnap(leftHalf, ['E'], [{id: 2, rect: {x: 900, y: 56, width: 1020, height: 1000}}]);
 eq(flushAlready, [], 'zero gap leaves partner unchanged');
 
-// --- chrome formatters & bevels
+// --- chrome formatters, step snapping & bevels
 eq(formatPercent(0), '0%', 'zero percent');
 eq(formatPercent(0.624), '62%', 'rounded percentage');
 eq(formatPercent(1.0), '100%', '100% boundary exact');
 eq(formatPercent(1.05), '105%', '105% over-amplified step exact');
 eq(formatPercent(1.45), '145%', '145% over-amplified step exact');
 eq(formatPercent(1.5), '150%', '150% ceiling exact');
-eq(formatPercent(1.526245, 1.526245), '150%', 'over-amplified +11 dB displays as 150%');
+eq(formatPercent(1.526245), '150%', 'over-amplified +11 dB displays as 150%');
 eq(formatPercent(-0.4), '0%', 'negative clamped to 0%');
 eq(formatPercent('nan'), '0%', 'non-finite clamped to 0%');
+
+// Hardware backlight quantization (+/-1% around 5% multiples)
+eq(formatPercent(0.49), '50%', '49% backlight quantization displays 50%');
+eq(formatPercent(0.51), '50%', '51% backlight quantization displays 50%');
+eq(formatPercent(0.44), '45%', '44% step-down quantization displays 45%');
+eq(formatPercent(0.96), '95%', '96% step-up quantization displays 95%');
+eq(formatPercent(0.04), '5%', '4% near-bottom step displays 5%');
+eq(formatPercent(0.01), '1%', 'minimum 1% backlight not collapsed to 0%');
+eq(formatPercent(0.33), '33%', 'discrete keyboard backlight 33% preserved');
+eq(formatPercent(0.67), '67%', 'discrete keyboard backlight 67% preserved');
+eq(formatPercent(0.64, {snapStep: 0}), '64%', 'manual drag disables snapping');
+
+// Full nvidia_wmi_ec_backlight (span 99) down & up hardware sequences map to clean 5% multiples
+const rawDown = [100, 95, 90, 85, 80, 75, 70, 65, 60, 55, 50, 45, 40, 35, 30, 25, 20, 15, 10, 5, 1];
+const reportedDown = rawDown.map(r => Math.round(((r - 1) * 100) / 99));
+eq(reportedDown.map(p => formatPercent(p / 100)),
+    Array.from({length: 21}, (_, i) => `${100 - i * 5}%`),
+    'full span=99 step-down sequence renders clean 100%..0%');
+const rawUp = [1, 6, 11, 16, 21, 26, 31, 36, 41, 46, 51, 56, 61, 66, 71, 76, 81, 86, 91, 96, 100];
+const reportedUp = rawUp.map(r => Math.round(((r - 1) * 100) / 99));
+eq(reportedUp.map(p => formatPercent(p / 100)),
+    Array.from({length: 21}, (_, i) => `${i * 5}%`),
+    'full span=99 step-up sequence renders clean 0%..100%');
 
 eq(clampOverampVolume(100024, 65536), 98304, 'clamps +11 dB (152.62%) stream down to exact 150%');
 eq(clampOverampVolume(98304, 65536), null, 'exact 150% ceiling untouched (no recursion)');
 eq(clampOverampVolume(65536, 65536), null, '100% normal ceiling untouched');
+
+eq(snapBrightnessPercent(49, 55), null, '49% around 50% skipped to avoid write loops');
+eq(snapBrightnessPercent(51, 45), null, '51% around 50% skipped to avoid write loops');
+eq(snapBrightnessPercent(47, 42), 50, 'off-grid increase from 42 to 47 snaps up to 50%');
+eq(snapBrightnessPercent(42, 47), 40, 'off-grid decrease from 47 to 42 snaps down to 40%');
+
+eq(snapVolumeToStep(100024, 65536, 5, 150), 98304, 'clamps over-amplified stream cleanly onto 150%');
+eq(snapVolumeToStep(65520, 65536, 5, 150), null, '99.98% stays untouched (already on 100% step)');
+eq(snapVolumeToStep(Math.round(0.67 * 65536), 65536, 5, 150), Math.round(0.65 * 65536),
+    'snaps off-grid 67% volume cleanly onto 65%');
 
 const darkBevel = bevelSpec(false, 22);
 const lightBevel = bevelSpec(true, 22);

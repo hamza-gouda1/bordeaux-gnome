@@ -4,6 +4,15 @@
 //
 // Pure formatting & bevel calculations for Atelier chrome (no gi imports).
 
+export function snapNearStep(pct, step = 5, tolerance = 1) {
+    if (!Number.isFinite(pct) || pct <= 0)
+        return 0;
+    const nearest = Math.round(pct / step) * step;
+    if (nearest > 0 && Math.abs(pct - nearest) <= tolerance)
+        return nearest;
+    return pct;
+}
+
 export function clampOverampVolume(volume, maxNorm, maxPercent = 150) {
     const v = Number(volume);
     const norm = Number(maxNorm);
@@ -13,11 +22,50 @@ export function clampOverampVolume(volume, maxNorm, maxPercent = 150) {
     return v > cap ? cap : null;
 }
 
-export function formatPercent(value, _maxValue = null) {
+export function snapVolumeToStep(volume, maxNorm, stepPercent = 5, maxPercent = 150) {
+    const v = Number(volume);
+    const norm = Number(maxNorm);
+    if (!Number.isFinite(v) || !Number.isFinite(norm) || norm <= 0)
+        return null;
+    const pct = (v / norm) * 100;
+    if (pct > maxPercent)
+        return Math.round((norm * maxPercent) / 100);
+    const target = Math.min(
+        maxPercent,
+        Math.max(0, Math.round(pct / stepPercent) * stepPercent),
+    );
+    if (Math.abs(pct - target) >= 1.2)
+        return Math.round((norm * target) / 100);
+    return null;
+}
+
+export function snapBrightnessPercent(currentPct, prevPct = null, step = 5) {
+    if (!Number.isFinite(currentPct))
+        return null;
+    const cur = Math.min(100, Math.max(0, Math.round(currentPct)));
+    const nearest = Math.round(cur / step) * step;
+    // Allow +/-1% hardware backlight quantization (e.g. 49/51 around 50%) without write loops.
+    if (Math.abs(cur - nearest) < 2)
+        return null;
+    if (Number.isFinite(prevPct)) {
+        if (cur > prevPct)
+            return Math.min(100, Math.ceil(cur / step) * step);
+        if (cur < prevPct)
+            return Math.max(0, Math.floor(cur / step) * step);
+    }
+    return Math.min(100, Math.max(0, nearest));
+}
+
+export function formatPercent(value, opts = null) {
     const n = Number(value);
     if (!Number.isFinite(n) || n <= 0)
         return '0%';
-    const pct = Math.max(0, Math.min(150, Math.round(n * 100)));
+    const cfg = opts && typeof opts === 'object' ? opts : {};
+    const maxPercent = Number.isFinite(cfg.maxPercent) ? cfg.maxPercent : 150;
+    const snapStep = Number.isFinite(cfg.snapStep) ? cfg.snapStep : 5;
+    const tolerance = Number.isFinite(cfg.tolerance) ? cfg.tolerance : 1;
+    const raw = Math.max(0, Math.min(maxPercent, Math.round(n * 100)));
+    const pct = snapStep > 1 && tolerance > 0 ? snapNearStep(raw, snapStep, tolerance) : raw;
     return `${pct}%`;
 }
 

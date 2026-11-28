@@ -11,7 +11,12 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
-import {bevelSpec, clampOverampVolume, formatPercent} from './chromeLogic.js';
+import {
+    bevelSpec,
+    formatPercent,
+    snapBrightnessPercent,
+    snapVolumeToStep,
+} from './chromeLogic.js';
 
 function safeDisconnect(obj, id) {
     try {
@@ -197,35 +202,62 @@ export class AtelierChrome {
         const label = new St.Label({
             style_class: 'bordeaux-slider-value',
             y_align: Clutter.ActorAlign.CENTER,
-            text: formatPercent(item.slider.value, item.slider.maximumValue),
+            text: formatPercent(item.slider.value),
         });
         if (item._menuButton && item._menuButton.get_parent?.() === box)
             box.insert_child_below(label, item._menuButton);
         else
             box.add_child(label);
 
-        const sync = () => {
-            if (item._stream && item._control && !item._inDrag) {
-                const clamped = clampOverampVolume(
-                    item._stream.volume,
-                    item._control.get_vol_max_norm(),
-                    150,
-                );
-                if (clamped !== null) {
-                    item._stream.volume = clamped;
-                    item._stream.push_volume();
-                }
-            }
-            label.text = formatPercent(item.slider.value, item.slider.maximumValue);
-        };
         const rec = {
             item,
             slider: item.slider,
             label,
-            sliderId: item.slider.connect('notify::value', sync),
-            maxId: item.slider.connect('notify::maximum-value', sync),
-            destroyId: item.connect('destroy', () => this._unhookSlider(item)),
+            dragging: Boolean(item._inDrag || item.slider._dragging),
+            lastPct: Math.round(item.slider.value * 100),
+            sliderId: 0,
+            maxId: 0,
+            dragBeginId: 0,
+            dragEndId: 0,
+            destroyId: 0,
         };
+        const sync = () => {
+            const isDragging = Boolean(rec.dragging || item._inDrag || item.slider._dragging);
+            if (!isDragging) {
+                if (item._stream && item._control) {
+                    const maxPct = item.slider.maximumValue > 1.0 ? 150 : 100;
+                    const snapped = snapVolumeToStep(
+                        item._stream.volume,
+                        item._control.get_vol_max_norm(),
+                        5,
+                        maxPct,
+                    );
+                    if (snapped !== null) {
+                        item._stream.volume = snapped;
+                        item._stream.push_volume();
+                    }
+                } else if (item._proxy?.g_interface_name === 'org.gnome.SettingsDaemon.Power.Screen') {
+                    const curPct = Math.round(item.slider.value * 100);
+                    const target = snapBrightnessPercent(curPct, rec.lastPct, 5);
+                    if (target !== null)
+                        item._proxy.Brightness = target;
+                }
+            }
+            rec.lastPct = Math.round(item.slider.value * 100);
+            label.text = isDragging
+                ? formatPercent(item.slider.value, {snapStep: 0})
+                : formatPercent(item.slider.value);
+        };
+        rec.sliderId = item.slider.connect('notify::value', sync);
+        rec.maxId = item.slider.connect('notify::maximum-value', sync);
+        rec.dragBeginId = item.slider.connect('drag-begin', () => {
+            rec.dragging = true;
+        });
+        rec.dragEndId = item.slider.connect('drag-end', () => {
+            rec.dragging = false;
+            sync();
+        });
+        rec.destroyId = item.connect('destroy', () => this._unhookSlider(item));
         this._sliders.set(item, rec);
     }
 
@@ -236,6 +268,8 @@ export class AtelierChrome {
         this._sliders.delete(item);
         safeDisconnect(rec.slider, rec.sliderId);
         safeDisconnect(rec.slider, rec.maxId);
+        safeDisconnect(rec.slider, rec.dragBeginId);
+        safeDisconnect(rec.slider, rec.dragEndId);
         safeDisconnect(rec.item, rec.destroyId);
         if (rec.label.get_parent?.())
             rec.label.destroy();
