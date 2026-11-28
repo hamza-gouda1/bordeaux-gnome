@@ -114,6 +114,64 @@ SYMBOLIC_STATUS = {
     ),
 }
 
+
+def _build_battery_symbolics():
+    """Horizontal architectural battery and emerald charging symbolic icons."""
+    out = {}
+    for lvl in range(0, 101, 10):
+        shell = (
+            '<rect x="1.2" y="4.0" width="11.6" height="8.0" rx="2.2" '
+            'fill="none" stroke="#bebebe" stroke-width="1.35"/>'
+            '<rect x="13.55" y="6.3" width="1.25" height="3.4" rx="0.62" fill="#bebebe"/>'
+        )
+        bar = ""
+        if lvl > 0:
+            w = max(1.3, round(8.6 * lvl / 100.0, 2))
+            if lvl <= 10:
+                fill_attr = 'class="error" fill="#EC7D86"'
+            elif lvl <= 20:
+                fill_attr = 'class="warning" fill="#E2B06A"'
+            else:
+                fill_attr = 'fill="#bebebe"'
+            bar = f'<rect x="2.7" y="5.55" width="{w}" height="4.9" rx="0.95" {fill_attr}/>'
+        out[f"battery-level-{lvl}-symbolic"] = shell + bar
+
+        ch_shell = (
+            '<rect x="0.8" y="4.0" width="9.8" height="8.0" rx="2.1" '
+            'fill="none" stroke="#bebebe" stroke-width="1.3"/>'
+            '<rect x="11.15" y="6.4" width="1.05" height="3.2" rx="0.5" fill="#bebebe"/>'
+        )
+        ch_w = max(1.3, round(6.9 * lvl / 100.0, 2))
+        ch_bar = f'<rect class="success" x="2.25" y="5.45" width="{ch_w}" height="5.1" rx="0.9" fill="#4CD997"/>'
+        bolt = '<path class="success" d="M14.8 3.3 L12.4 8.2 H14.0 L13.1 12.7 L15.7 7.6 H14.1 Z" fill="#4CD997"/>'
+        out[f"battery-level-{lvl}-charging-symbolic"] = ch_shell + ch_bar + bolt
+
+    out["battery-level-100-charged-symbolic"] = (
+        '<rect x="1.2" y="4.0" width="11.6" height="8.0" rx="2.2" '
+        'fill="none" stroke="#bebebe" stroke-width="1.35"/>'
+        '<rect x="13.55" y="6.3" width="1.25" height="3.4" rx="0.62" fill="#bebebe"/>'
+        '<rect class="success" x="2.7" y="5.55" width="8.6" height="4.9" rx="0.95" fill="#4CD997"/>'
+    )
+    aliases = {
+        "battery-full-charged-symbolic": "battery-level-100-charged-symbolic",
+        "battery-full-charging-symbolic": "battery-level-100-charging-symbolic",
+        "battery-good-charging-symbolic": "battery-level-70-charging-symbolic",
+        "battery-low-charging-symbolic": "battery-level-30-charging-symbolic",
+        "battery-caution-charging-symbolic": "battery-level-10-charging-symbolic",
+        "battery-empty-charging-symbolic": "battery-level-0-charging-symbolic",
+        "battery-full-symbolic": "battery-level-100-symbolic",
+        "battery-good-symbolic": "battery-level-70-symbolic",
+        "battery-low-symbolic": "battery-level-30-symbolic",
+        "battery-caution-symbolic": "battery-level-10-symbolic",
+        "battery-empty-symbolic": "battery-level-0-symbolic",
+    }
+    for legacy, target in aliases.items():
+        out[legacy] = out[target]
+    return out
+
+
+SYMBOLIC_STATUS.update(_build_battery_symbolics())
+
 CURSOR_SYMLINKS = {
     # Pointer / Default
     "default": "left_ptr",
