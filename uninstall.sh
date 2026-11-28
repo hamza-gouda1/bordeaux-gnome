@@ -224,7 +224,9 @@ if ! restore_asset wallpapers "$DATA/backgrounds/bordeaux-gnome"; then
     run rm -rf "${DATA:?}/backgrounds/bordeaux-gnome"
 fi
 restore_asset bg-props-bordeaux "$DATA/gnome-background-properties/bordeaux-24h.xml" || true
-for ic in Bordeaux-Folders Bordeaux-Folders-Light Bordeaux-Cursor Bordeaux-Cursor-Light; do
+for ic in \
+    Bordeaux-Folders Bordeaux-Folders-Light Bordeaux-Minimal Bordeaux-Folders-Classic Bordeaux-Folders-Classic-Light \
+    Bordeaux-Cursor Bordeaux-Cursor-Light Bordeaux-Cursor-Alabaster Bordeaux-Cursor-Vintage Bordeaux-Cursor-Vintage-Light; do
     restore_asset "icons-$ic" "$DATA/icons/$ic" || true
 done
 if ! restore_asset sound-bordeaux "$DATA/sounds/bordeaux"; then
@@ -239,6 +241,9 @@ restore_asset app-qt6ct "$CONF/qt6ct/colors" || true
 restore_asset app-kvantum "$CONF/Kvantum" || true
 restore_asset app-vscode "$HOME/.vscode/extensions/hamza-gouda.bordeaux-atelier-1.0.0" || true
 restore_asset bordeaux-ctl "$HOME/.local/bin/bordeaux-ctl" || true
+restore_asset bordeaux-studio "$HOME/.local/bin/bordeaux-studio" || true
+restore_asset studio-desktop "$DATA/applications/io.github.hamzagouda.BordeauxStudio.desktop" || true
+restore_asset studio-icon "$DATA/icons/hicolor/scalable/apps/io.github.hamzagouda.BordeauxStudio.svg" || true
 run rm -rf "${DATA:?}/sounds/bordeaux-velvet"
 run rm -rf "$STATE"
 

@@ -28,6 +28,7 @@ SOUNDS=0
 DYN_WALLPAPER=0
 APPS=0
 CEREMONIAL=0
+BUILD_STUDIO=0
 FOCUS_UUID=focus-keys@hamza-gouda
 FOCUS_SCHEMA=org.gnome.shell.extensions.focus-keys
 # App shortcuts the Focus Keys extension gets by default (ACCELERATOR=desktop id).
@@ -41,7 +42,7 @@ usage() {
     cat <<EOF
 usage: $(basename "$0") [--variant NAME] [--wallpaper] [--dynamic-wallpaper] [--dry-run]
        [--no-preset] [--icons] [--cursor] [--sounds] [--apps] [--ceremonial-font]
-       [--terminal-default] [--no-shortcuts] [--static] [--flatpak]
+       [--build-studio] [--terminal-default] [--no-shortcuts] [--static] [--flatpak]
 
   -v, --variant NAME   bordeaux (default), oxblood-noir, merlot-day: the one shown
                        now. The desktop then follows the Dark Style switch: Merlot
@@ -54,12 +55,13 @@ usage: $(basename "$0") [--variant NAME] [--wallpaper] [--dynamic-wallpaper] [--
   -n, --dry-run        print what would change, change nothing
       --no-preset      skip the desktop preset (fonts, Ubuntu Dock, Blur my Shell,
                        Just Perfection) and the GNOME Terminal profile
-      --icons          install & apply Bordeaux-Folders{,-Light} SVG folder icons
-      --cursor         install & apply Bordeaux-Cursor{,-Light} Xcursors
+      --icons          install & apply Bordeaux-Folders{,-Light} + Minimal/Classic sets
+      --cursor         install & apply Bordeaux-Cursor{,-Light,-Alabaster,-Vintage}
       --sounds         install & apply synthesized Bordeaux acoustic sound theme
       --apps           install Atelier themes for Ptyxis, Ghostty, Kitty, Alacritty,
                        GtkSourceView 5, qt6ct, Kvantum, and VS Code
       --ceremonial-font  enable Bodoni Moda / Instrument Serif lock-screen display clock
+      --build-studio   compile native Rust bordeaux-studio & bordeaux-ctl before installing
       --terminal-default  make the Bordeaux Terminal profile the default one
       --no-shortcuts   skip the Focus Keys extension (app shortcuts that bring an
                        open window to the front instead of an "is ready"
@@ -81,6 +83,7 @@ while [ $# -gt 0 ]; do
         --sounds) SOUNDS=1; shift ;;
         --apps) APPS=1; shift ;;
         --ceremonial-font) CEREMONIAL=1; shift ;;
+        --build-studio) BUILD_STUDIO=1; shift ;;
         --terminal-default) TERM_DEFAULT=1; shift ;;
         --no-shortcuts) SHORTCUTS=0; shift ;;
         --static) FOLLOW=0; shift ;;
@@ -679,9 +682,9 @@ elif [ "$WALLPAPER" = 1 ]; then
 fi
 
 if [ "$ICONS" = 1 ] && [ -d "$ROOT/icons/Bordeaux-Folders" ]; then
-    say "Installing Bordeaux folder icons"
+    say "Installing Bordeaux folder & symbolic icon themes"
     run mkdir -p "$DATA/icons"
-    for iname in Bordeaux-Folders Bordeaux-Folders-Light; do
+    for iname in Bordeaux-Folders Bordeaux-Folders-Light Bordeaux-Minimal Bordeaux-Folders-Classic Bordeaux-Folders-Classic-Light; do
         [ -d "$ROOT/icons/$iname" ] || continue
         snapshot_asset "icons-$iname" "$DATA/icons/$iname"
         run rm -rf "${DATA:?}/icons/$iname"
@@ -695,7 +698,7 @@ fi
 if [ "$CURSOR" = 1 ] && [ -d "$ROOT/icons/Bordeaux-Cursor" ]; then
     say "Installing Bordeaux Atelier cursors"
     run mkdir -p "$DATA/icons"
-    for cname in Bordeaux-Cursor Bordeaux-Cursor-Light; do
+    for cname in Bordeaux-Cursor Bordeaux-Cursor-Light Bordeaux-Cursor-Alabaster Bordeaux-Cursor-Vintage Bordeaux-Cursor-Vintage-Light; do
         [ -d "$ROOT/icons/$cname" ] || continue
         snapshot_asset "icons-$cname" "$DATA/icons/$cname"
         run rm -rf "${DATA:?}/icons/$cname"
@@ -779,11 +782,45 @@ if [ "$SHORTCUTS" = 1 ]; then
     install_focus_keys
 fi
 
-if [ -f "$ROOT/bin/bordeaux-ctl" ]; then
+if [ "$BUILD_STUDIO" = 1 ] && [ -f "$ROOT/studio/Cargo.toml" ]; then
+    if command -v cargo >/dev/null 2>&1; then
+        say "Building native Rust Bordeaux Atelier Studio & CLI"
+        run cargo build --release --manifest-path "$ROOT/studio/Cargo.toml"
+    else
+        warn "cargo not found; skipping --build-studio"
+    fi
+fi
+
+if [ -x "$ROOT/studio/target/release/bordeaux-ctl" ]; then
+    snapshot_asset bordeaux-ctl "$HOME/.local/bin/bordeaux-ctl"
+    run mkdir -p "$HOME/.local/bin"
+    run cp "$ROOT/studio/target/release/bordeaux-ctl" "$HOME/.local/bin/bordeaux-ctl"
+    run chmod +x "$HOME/.local/bin/bordeaux-ctl"
+elif [ -f "$ROOT/bin/bordeaux-ctl" ]; then
     snapshot_asset bordeaux-ctl "$HOME/.local/bin/bordeaux-ctl"
     run mkdir -p "$HOME/.local/bin"
     run cp "$ROOT/bin/bordeaux-ctl" "$HOME/.local/bin/bordeaux-ctl"
     run chmod +x "$HOME/.local/bin/bordeaux-ctl"
+fi
+
+if [ -x "$ROOT/studio/target/release/bordeaux-studio" ]; then
+    say "Installing Bordeaux Atelier Studio desktop application"
+    snapshot_asset bordeaux-studio "$HOME/.local/bin/bordeaux-studio"
+    run mkdir -p "$HOME/.local/bin"
+    run cp "$ROOT/studio/target/release/bordeaux-studio" "$HOME/.local/bin/bordeaux-studio"
+    run chmod +x "$HOME/.local/bin/bordeaux-studio"
+    if [ -f "$ROOT/studio/data/io.github.hamzagouda.BordeauxStudio.desktop" ]; then
+        snapshot_asset studio-desktop "$DATA/applications/io.github.hamzagouda.BordeauxStudio.desktop"
+        run mkdir -p "$DATA/applications"
+        run cp "$ROOT/studio/data/io.github.hamzagouda.BordeauxStudio.desktop" \
+            "$DATA/applications/io.github.hamzagouda.BordeauxStudio.desktop"
+    fi
+    if [ -f "$ROOT/studio/data/io.github.hamzagouda.BordeauxStudio.svg" ]; then
+        snapshot_asset studio-icon "$DATA/icons/hicolor/scalable/apps/io.github.hamzagouda.BordeauxStudio.svg"
+        run mkdir -p "$DATA/icons/hicolor/scalable/apps"
+        run cp "$ROOT/studio/data/io.github.hamzagouda.BordeauxStudio.svg" \
+            "$DATA/icons/hicolor/scalable/apps/io.github.hamzagouda.BordeauxStudio.svg"
+    fi
 fi
 
 if [ "$DRY" = 0 ]; then
