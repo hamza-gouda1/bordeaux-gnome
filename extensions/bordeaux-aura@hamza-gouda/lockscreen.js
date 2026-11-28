@@ -19,6 +19,7 @@ export class LockScreenTheme {
         this._getCeremonial = getCeremonial;
         this._loaded = [];
         this._themeChangedId = 0;
+        this._reloading = false;
     }
 
     _theme() {
@@ -34,22 +35,29 @@ export class LockScreenTheme {
     }
 
     reload() {
-        this._unloadAll();
-        const theme = this._theme();
-        if (!theme)
+        if (this._reloading)
             return;
-        const variant = this._getVariant?.() ?? 'Bordeaux';
-        const ceremonial = Boolean(this._getCeremonial?.());
-        for (const path of lockStylesheetPaths(this._themesDir, variant, ceremonial)) {
-            const file = Gio.File.new_for_path(path);
-            if (!file.query_exists(null))
-                continue;
-            try {
-                theme.load_stylesheet(file);
-                this._loaded.push(file);
-            } catch (e) {
-                console.warn(`[bordeaux-aura] lock stylesheet ${path}: ${e.message}`);
+        this._reloading = true;
+        try {
+            this._unloadAll();
+            const theme = this._theme();
+            if (!theme)
+                return;
+            const variant = this._getVariant?.() ?? 'Bordeaux';
+            const ceremonial = Boolean(this._getCeremonial?.());
+            for (const path of lockStylesheetPaths(this._themesDir, variant, ceremonial)) {
+                const file = Gio.File.new_for_path(path);
+                if (!file.query_exists(null))
+                    continue;
+                try {
+                    theme.load_stylesheet(file);
+                    this._loaded.push(file);
+                } catch (e) {
+                    console.warn(`[bordeaux-aura] lock stylesheet ${path}: ${e.message}`);
+                }
             }
+        } finally {
+            this._reloading = false;
         }
     }
 
