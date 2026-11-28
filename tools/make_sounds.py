@@ -39,6 +39,20 @@ def modal_note(freq, dur_s, decay_s=0.14, partials=(1.0, 0.28, 0.08), attack_s=0
     return sig
 
 
+def bandpass_noise(rng, n, low_hz, high_hz):
+    noise = rng.normal(0.0, 1.0, n)
+    spec = np.fft.rfft(noise)
+    freqs = np.fft.rfftfreq(n, 1.0 / SR)
+    weight = np.zeros_like(freqs)
+    in_band = (freqs >= low_hz) & (freqs <= high_hz)
+    if np.any(in_band):
+        span = max(1.0, high_hz - low_hz)
+        weight[in_band] = 0.5 * (1.0 - np.cos(2.0 * np.pi * (freqs[in_band] - low_hz) / span))
+    filtered = np.fft.irfft(spec * weight, n=n)
+    peak = float(np.max(np.abs(filtered)))
+    return filtered / peak if peak > 1e-9 else filtered
+
+
 def place_stereo(buf, offset_s, mono, pan=0.0):
     start = int(offset_s * SR)
     end = min(buf.shape[0], start + len(mono))
@@ -167,16 +181,17 @@ def build_clips():
     place_stereo(b, 0.18, modal_note(293.66, 0.22, decay_s=0.09), 0.05)
     clips["battery-low"] = b
 
-    # Camera shutter: damped titanium click + whisper tail
-    n_shut = int(0.14 * SR)
+    # Camera shutter: refined two-curtain mechanical leaf shutter
+    n_shut = int(0.135 * SR)
     b = np.zeros((n_shut, 2))
-    thud = modal_note(118.0, 0.06, decay_s=0.015, partials=(1.0, 0.4), attack_s=0.001)
-    noise = rng.normal(0.0, 0.35, n_shut)
-    # 3-tap moving average lowpass to warm transient
-    noise = (noise + np.roll(noise, 1) + np.roll(noise, 2)) / 3.0
-    place_stereo(b, 0.0, thud, 0.0)
-    place_stereo(b, 0.0, noise * env_attack_decay(n_shut, 0.001, 0.018), -0.05)
-    place_stereo(b, 0.048, thud * 0.65, 0.04)
+    blade_noise = bandpass_noise(rng, n_shut, 2200.0, 5200.0) * env_attack_decay(n_shut, 0.0006, 0.0055)
+    blade_body = modal_note(620.0, 0.032, decay_s=0.011, partials=(1.0, 0.35, 0.12), attack_s=0.0008) * 0.32
+    latch_noise = bandpass_noise(rng, n_shut, 2800.0, 6200.0) * env_attack_decay(n_shut, 0.0006, 0.0070) * 0.78
+    latch_body = modal_note(980.0, 0.036, decay_s=0.013, partials=(1.0, 0.25), attack_s=0.0008) * 0.22
+    place_stereo(b, 0.0, blade_noise, -0.04)
+    place_stereo(b, 0.0, blade_body, -0.04)
+    place_stereo(b, 0.048, latch_noise, 0.04)
+    place_stereo(b, 0.048, latch_body, 0.04)
     clips["screen-capture"] = b
 
     # Soft filtered brush sweep for trash empty
