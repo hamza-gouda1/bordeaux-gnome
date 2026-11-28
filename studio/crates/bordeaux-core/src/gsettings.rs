@@ -77,7 +77,9 @@ impl SchemaRegistry {
             .filter(|st| st.settings_schema().is_some_and(|sc| sc.has_key(key)))
             .ok_or_else(|| format!("schema {schema_id} / {key} unavailable"))?;
         s.set_string(key, val)
-            .map_err(|e| format!("failed setting {schema_id} {key}: {e}"))
+            .map_err(|e| format!("failed setting {schema_id} {key}: {e}"))?;
+        gio::Settings::sync();
+        Ok(())
     }
 
     pub fn get_bool(&mut self, schema_id: &str, key: &str) -> Option<bool> {
@@ -93,7 +95,9 @@ impl SchemaRegistry {
             .filter(|st| st.settings_schema().is_some_and(|sc| sc.has_key(key)))
             .ok_or_else(|| format!("schema {schema_id} / {key} unavailable"))?;
         s.set_boolean(key, val)
-            .map_err(|e| format!("failed setting {schema_id} {key}: {e}"))
+            .map_err(|e| format!("failed setting {schema_id} {key}: {e}"))?;
+        gio::Settings::sync();
+        Ok(())
     }
 
     pub fn get_int(&mut self, schema_id: &str, key: &str) -> Option<i32> {
@@ -109,7 +113,9 @@ impl SchemaRegistry {
             .filter(|st| st.settings_schema().is_some_and(|sc| sc.has_key(key)))
             .ok_or_else(|| format!("schema {schema_id} / {key} unavailable"))?;
         s.set_int(key, val)
-            .map_err(|e| format!("failed setting {schema_id} {key}: {e}"))
+            .map_err(|e| format!("failed setting {schema_id} {key}: {e}"))?;
+        gio::Settings::sync();
+        Ok(())
     }
 
     pub fn get_double(&mut self, schema_id: &str, key: &str) -> Option<f64> {
@@ -125,6 +131,8 @@ impl SchemaRegistry {
             .filter(|st| st.settings_schema().is_some_and(|sc| sc.has_key(key)))
             .ok_or_else(|| format!("schema {schema_id} / {key} unavailable"))?;
         s.set_double(key, val)
-            .map_err(|e| format!("failed setting {schema_id} {key}: {e}"))
+            .map_err(|e| format!("failed setting {schema_id} {key}: {e}"))?;
+        gio::Settings::sync();
+        Ok(())
     }
 }
