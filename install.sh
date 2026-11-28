@@ -817,12 +817,18 @@ if [ -x "$ROOT/studio/target/release/bordeaux-studio" ]; then
         run mkdir -p "$DATA/applications"
         run cp "$ROOT/studio/data/io.github.hamzagouda.BordeauxStudio.desktop" \
             "$DATA/applications/io.github.hamzagouda.BordeauxStudio.desktop"
+        if command -v update-desktop-database >/dev/null 2>&1; then
+            run update-desktop-database "$DATA/applications" || true
+        fi
     fi
     if [ -f "$ROOT/studio/data/io.github.hamzagouda.BordeauxStudio.svg" ]; then
         snapshot_asset studio-icon "$DATA/icons/hicolor/scalable/apps/io.github.hamzagouda.BordeauxStudio.svg"
         run mkdir -p "$DATA/icons/hicolor/scalable/apps"
         run cp "$ROOT/studio/data/io.github.hamzagouda.BordeauxStudio.svg" \
             "$DATA/icons/hicolor/scalable/apps/io.github.hamzagouda.BordeauxStudio.svg"
+        if command -v gtk-update-icon-cache >/dev/null 2>&1; then
+            run gtk-update-icon-cache -f -t -i "$DATA/icons/hicolor" || true
+        fi
     fi
 fi
 
