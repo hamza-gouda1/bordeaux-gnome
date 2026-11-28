@@ -144,6 +144,13 @@ def structure_checks(name, css):
             bad.append(f"{name}: monitor identifier {property_name} lost its accent/slab styling")
     if decls_for(css, ".osd-window").get("border-radius") != toks["r-xl"]:
         bad.append(f"{name}: .osd-window must use uniform {toks['r-xl']} rounded corners")
+    if len(toks["r-slab"].split()) != 1:
+        bad.append(f"{name}: r-slab token must be uniform, got {toks['r-slab']!r}")
+    for selector in (".popup-menu-content", ".quick-settings", ".switcher-list",
+                     ".workspace-switcher", ".modal-dialog", ".dash-label", ".resize-popup"):
+        radius = decls_for(css, selector).get("border-radius", "")
+        if len(radius.split()) != 1:
+            bad.append(f"{name}: {selector} must use uniform border-radius, got {radius!r}")
     for selector in ("#panel .panel-button#panelActivities .workspace-dot", ".ws-switcher-indicator"):
         if decls_for(css, selector).get("border-radius") != toks["r-pill"]:
             bad.append(f"{name}: {selector} must use the shared pill radius")

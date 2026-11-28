@@ -2,8 +2,8 @@
 /* Copyright (C) Hamza Gouda */
 /* ==============================================================================
  * Bordeaux Design System - GNOME Shell stylesheet, ${variant} (${description})
- * "Bordeaux Atelier": glass slabs with a uniform 1px hairline, cut top-left
- * corner, warm specular rims, recessed control wells, and tri-coat Rosso
+ * "Bordeaux Atelier": glass slabs with a uniform 1px hairline and uniform rounded
+ * corners, warm specular rims, recessed control wells, and tri-coat Rosso
  * Competizione active states. Gold only marks focus and place.
  * Tested target: GNOME 46 (Wayland), Ubuntu 24.04.
  * St notes: one box-shadow per node, no text-transform, no CSS variables.
@@ -1227,7 +1227,7 @@ stage {
     background-color: ${glass-strong};
     color: ${fg-0};
     border: 1px solid ${border};
-    border-radius: ${r-cut} ${r-sm} ${r-sm} ${r-sm};
+    border-radius: ${r-sm};
     box-shadow: ${elev-2};
     padding: ${sp-1} ${sp-3};
     font-family: ${font-sans};
@@ -1344,7 +1344,7 @@ stage {
     background-color: ${glass-strong};
     color: ${fg-0};
     border: 1px solid ${border};
-    border-radius: ${r-cut} ${r-sm} ${r-sm} ${r-sm};
+    border-radius: ${r-sm};
     font-family: ${font-mono};
 }
 

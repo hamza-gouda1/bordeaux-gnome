@@ -39,9 +39,8 @@ r-xl = "22px"
 r-window = "14px"
 r-island = "20px"          # half of island-h: a pill
 r-pill = "9999px"
-r-cut = "6px"               # the cut corner
 r-dock = "30px"            # the dock slab: near-pill
-r-slab = "6px 22px 22px 22px"   # cut top-left, then clockwise
+r-slab = "22px"             # uniform rounded slab corners
 r-folder = "26px"           # app-grid folder tile: all four corners round
 r-folder-dialog = "28px"    # opened folder
 

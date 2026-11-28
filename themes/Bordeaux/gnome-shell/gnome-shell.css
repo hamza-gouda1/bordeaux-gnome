@@ -3,8 +3,8 @@
 /* Copyright (C) Hamza Gouda */
 /* ==============================================================================
  * Bordeaux Design System - GNOME Shell stylesheet, Bordeaux (Quiet Wine)
- * "Bordeaux Atelier": glass slabs with a uniform 1px hairline, cut top-left
- * corner, warm specular rims, recessed control wells, and tri-coat Rosso
+ * "Bordeaux Atelier": glass slabs with a uniform 1px hairline and uniform rounded
+ * corners, warm specular rims, recessed control wells, and tri-coat Rosso
  * Competizione active states. Gold only marks focus and place.
  * Tested target: GNOME 46 (Wayland), Ubuntu 24.04.
  * St notes: one box-shadow per node, no text-transform, no CSS variables.
@@ -242,7 +242,7 @@ stage {
     background-gradient-end: rgba(22, 17, 18, 0.96);
     color: #EEE7E4;
     border: 1px solid #332A2C;
-    border-radius: 6px 22px 22px 22px !important;
+    border-radius: 22px !important;
     padding: 12px;
     /* No box-shadow here: a BoxPointer clips its child's shadow to a rectangle. */
     box-shadow: none;
@@ -514,7 +514,7 @@ stage {
 }
 
 .datemenu-popover {
-    border-radius: 6px 22px 22px 22px !important;
+    border-radius: 22px !important;
 }
 
 /* Reset Yaru's #2f2f2f / #FFFFFF wrapper fills inside calendar area */
@@ -1203,7 +1203,7 @@ stage {
     background-gradient-end: rgba(22, 17, 18, 0.96);
     color: #EEE7E4;
     border: 1px solid #332A2C;
-    border-radius: 6px 22px 22px 22px;
+    border-radius: 22px;
     box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42);
 }
 
@@ -1228,7 +1228,7 @@ stage {
     background-color: rgba(22, 17, 18, 0.96);
     color: #EEE7E4;
     border: 1px solid #332A2C;
-    border-radius: 6px 8px 8px 8px;
+    border-radius: 8px;
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
     padding: 4px 12px;
     font-family: "Geist", sans-serif;
@@ -1266,7 +1266,7 @@ stage {
     background-color: #8E2A44;
     color: #FFF3F1;
     border: 1px solid #332A2C;
-    border-radius: 6px 22px 22px 22px;
+    border-radius: 22px;
     font-family: "Geist", sans-serif;
     font-size: 42px;
     font-weight: 600;
@@ -1280,7 +1280,7 @@ stage {
     background-gradient-end: rgba(22, 17, 18, 0.96);
     color: #EEE7E4;
     border: 1px solid #332A2C;
-    border-radius: 6px 22px 22px 22px;
+    border-radius: 22px;
     box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42);
     padding: 12px;
 }
@@ -1345,7 +1345,7 @@ stage {
     background-color: rgba(22, 17, 18, 0.96);
     color: #EEE7E4;
     border: 1px solid #332A2C;
-    border-radius: 6px 8px 8px 8px;
+    border-radius: 8px;
     font-family: "Geist Mono", monospace;
 }
 
@@ -1355,7 +1355,7 @@ stage {
     background-gradient-start: rgba(30, 25, 26, 0.961);
     background-gradient-end: rgba(22, 17, 18, 0.96);
     border: 1px solid #332A2C;
-    border-radius: 6px 22px 22px 22px;
+    border-radius: 22px;
     box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36);
     padding: 8px 16px;
 }
@@ -1393,7 +1393,7 @@ stage {
     background-gradient-start: rgba(30, 25, 26, 0.961);
     background-gradient-end: rgba(22, 17, 18, 0.96);
     border: 1px solid #332A2C;
-    border-radius: 6px 22px 22px 22px;
+    border-radius: 22px;
     box-shadow: none; /* boxpointer child, see .popup-menu-content */
 }
 
@@ -1459,7 +1459,7 @@ stage {
     background-gradient-start: rgba(30, 25, 26, 0.961) !important;
     background-gradient-end: rgba(22, 17, 18, 0.96) !important;
     border: 1px solid #332A2C !important;
-    border-radius: 6px 22px 22px 22px !important;
+    border-radius: 22px !important;
     box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42) !important;
     padding: 8px 0 !important;
     margin: 8px !important;
@@ -1744,7 +1744,7 @@ StScrollBar StButton#hhandle:active {
     background-gradient-end: rgba(22, 17, 18, 0.96);
     color: #EEE7E4;
     border: 1px solid #332A2C;
-    border-radius: 6px 22px 22px 22px;
+    border-radius: 22px;
     box-shadow: 0 18px 40px rgba(0, 0, 0, 0.42);
 }
 
@@ -1931,7 +1931,7 @@ StScrollBar StButton#hhandle:active {
     background-color: rgba(22, 17, 18, 0.96);
     color: #EEE7E4;
     border: 1px solid #332A2C;
-    border-radius: 6px 22px 22px 22px;
+    border-radius: 22px;
 }
 
 .lg-extension {
