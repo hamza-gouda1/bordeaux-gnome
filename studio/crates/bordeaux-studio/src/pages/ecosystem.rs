@@ -184,13 +184,40 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
 
     let boot_row = adw::ActionRow::builder()
         .title("GRUB, Plymouth & GDM Login Theme")
-        .subtitle("Installs boot splash and reversible login backdrop via pkexec")
+        .subtitle("Installs boot splash and reversible login backdrop, or removes Plymouth logo")
+        .build();
+    let remove_ply_btn = gtk4::Button::builder()
+        .label("Remove Boot Splash")
+        .css_classes(["destructive-action"])
+        .valign(gtk4::Align::Center)
         .build();
     let boot_btn = gtk4::Button::builder()
         .label("Install Boot & GDM")
         .valign(gtk4::Align::Center)
         .build();
+    boot_row.add_suffix(&remove_ply_btn);
     boot_row.add_suffix(&boot_btn);
+    let ctx_rp = ctx.clone();
+    remove_ply_btn.connect_clicked(move |_| {
+        let Some(repo) = ctx_rp.paths.repo.as_deref() else {
+            ctx_rp.notify("Repository path not found");
+            return;
+        };
+        let script = repo.join("install-boot.sh");
+        match Command::new("pkexec")
+            .arg(script)
+            .args(["--only", "plymouth", "--remove"])
+            .spawn()
+        {
+            Ok(mut child) => {
+                std::thread::spawn(move || {
+                    let _ = child.wait();
+                });
+                ctx_rp.notify("Plymouth boot splash removal launched");
+            }
+            Err(e) => ctx_rp.notify(&format!("Could not launch pkexec: {e}")),
+        }
+    });
     let ctx_bt = ctx.clone();
     boot_btn.connect_clicked(move |_| {
         let Some(repo) = ctx_bt.paths.repo.as_deref() else {
