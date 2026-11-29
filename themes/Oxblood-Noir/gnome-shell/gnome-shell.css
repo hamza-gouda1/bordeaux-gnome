@@ -28,13 +28,13 @@ stage {
     font-weight: 400;
     success-color: #1FA855;
     warning-color: #E5B46E;
-    error-color: #F0828C;
+    error-color: #FF453A;
 }
 
 StIcon {
     success-color: #1FA855;
     warning-color: #E5B46E;
-    error-color: #F0828C;
+    error-color: #FF453A;
 }
 
 /* ==============================================================================
@@ -102,14 +102,14 @@ StIcon {
     margin: 0;
     success-color: #1FA855;
     warning-color: #E5B46E;
-    error-color: #F0828C;
+    error-color: #FF453A;
 }
 
 #panel .panel-button StIcon {
     icon-size: 22px;
     success-color: #1FA855;
     warning-color: #E5B46E;
-    error-color: #F0828C;
+    error-color: #FF453A;
 }
 
 #panel .panel-button StLabel {
@@ -215,7 +215,7 @@ StIcon {
 #panel:overview .panel-button.screen-recording-indicator,
 #panel.unlock-screen .panel-button.screen-recording-indicator,
 #panel.login-screen .panel-button.screen-recording-indicator {
-    background-color: #F0828C !important;
+    background-color: #FF453A !important;
     color: #140E10 !important;
 }
 
@@ -484,7 +484,7 @@ StIcon {
     -barlevel-background-color: #131315;
     -barlevel-border-width: 0;
     -barlevel-active-background-color: #D9485C;
-    -barlevel-overdrive-color: #F0828C;
+    -barlevel-overdrive-color: #FF453A;
     -barlevel-active-border-color: transparent;
     color: #F0EEED;
     -slider-handle-radius: 7px;
@@ -1263,7 +1263,7 @@ StIcon {
     -barlevel-border-width: 0;
     -barlevel-active-background-color: #D9485C;
     -barlevel-active-border-width: 0;
-    -barlevel-overdrive-color: #F0828C;
+    -barlevel-overdrive-color: #FF453A;
     -barlevel-overdrive-separator-width: 2px;
 }
 
@@ -1593,7 +1593,7 @@ StEntry StIcon.capslock-warning,
 }
 
 .modal-dialog .modal-dialog-linked-button.destructive-action {
-    color: #F0828C;
+    color: #FF453A;
 }
 
 .modal-dialog .modal-dialog-linked-button:hover,
@@ -1608,7 +1608,7 @@ StEntry StIcon.capslock-warning,
 }
 
 .modal-dialog .modal-dialog-linked-button.destructive-action:hover {
-    color: #F0828C;
+    color: #FF453A;
 }
 
 .modal-dialog .modal-dialog-linked-button:active {
@@ -1625,7 +1625,7 @@ StEntry StIcon.capslock-warning,
 }
 
 .prompt-dialog-error-label {
-    color: #F0828C;
+    color: #FF453A;
 }
 
 .prompt-dialog-info-label,
@@ -1811,7 +1811,7 @@ StScrollBar StButton#hhandle:active {
 .screenshot-ui-capture-button:cast .screenshot-ui-capture-button-circle,
 .screenshot-ui-capture-button:cast:hover .screenshot-ui-capture-button-circle,
 .screenshot-ui-capture-button:cast:active .screenshot-ui-capture-button-circle {
-    background-color: #F0828C;
+    background-color: #FF453A;
 }
 
 .screenshot-ui-close-button {

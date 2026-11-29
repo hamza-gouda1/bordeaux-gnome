@@ -7,7 +7,7 @@ stage {
     font-family: "Geist", sans-serif;
     success-color: #1FA855;
     warning-color: #E5B46E;
-    error-color: #F0828C;
+    error-color: #FF453A;
 }
 
 #lockDialogGroup,
@@ -139,5 +139,5 @@ stage {
 #panel.unlock-screen .panel-button StIcon {
     success-color: #1FA855;
     warning-color: #E5B46E;
-    error-color: #F0828C;
+    error-color: #FF453A;
 }

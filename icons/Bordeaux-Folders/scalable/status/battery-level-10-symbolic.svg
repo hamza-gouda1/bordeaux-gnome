@@ -1,5 +1,5 @@
 <!-- Copyright (C) Hamza Gouda -->
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
-  <path fill-rule="evenodd" fill="#bebebe" d="M3.10 3.60 H10.90 A2.30 2.30 0 0 1 13.20 5.90 V10.10 A2.30 2.30 0 0 1 10.90 12.40 H3.10 A2.30 2.30 0 0 1 0.80 10.10 V5.90 A2.30 2.30 0 0 1 3.10 3.60 Z M3.10 4.95 H10.90 A0.95 0.95 0 0 1 11.85 5.90 V10.10 A0.95 0.95 0 0 1 10.90 11.05 H3.10 A0.95 0.95 0 0 1 2.15 10.10 V5.90 A0.95 0.95 0 0 1 3.10 4.95 Z"/><rect x="13.7" y="6.1" width="1.4" height="3.8" rx="0.7" fill="#bebebe"/><rect x="2.8" y="5.6" width="1.2" height="4.8" rx="0.85" class="error" fill="#EC7D86"/>
+  <path fill-rule="evenodd" class="error" fill="#FF453A" d="M3.10 3.60 H10.90 A2.30 2.30 0 0 1 13.20 5.90 V10.10 A2.30 2.30 0 0 1 10.90 12.40 H3.10 A2.30 2.30 0 0 1 0.80 10.10 V5.90 A2.30 2.30 0 0 1 3.10 3.60 Z M3.10 4.95 H10.90 A0.95 0.95 0 0 1 11.85 5.90 V10.10 A0.95 0.95 0 0 1 10.90 11.05 H3.10 A0.95 0.95 0 0 1 2.15 10.10 V5.90 A0.95 0.95 0 0 1 3.10 4.95 Z"/><rect x="13.7" y="6.1" width="1.4" height="3.8" rx="0.7" class="error" fill="#FF453A"/><rect x="2.8" y="5.6" width="1.5" height="4.8" rx="0.85" class="error" fill="#FF453A"/>
 </svg>

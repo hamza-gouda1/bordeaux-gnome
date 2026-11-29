@@ -130,30 +130,32 @@ def _rounded_rect_d(x, y, w, h, r):
     )
 
 
-def _rounded_frame_path(x, y, w, h, r, t):
+def _rounded_frame_path(x, y, w, h, r, t, attrs='fill="#bebebe"'):
     """Hollow capsule rendered via fill-rule='evenodd' (immune to fill:fg symbolic overrides)."""
     outer = _rounded_rect_d(x, y, w, h, r)
     inner = _rounded_rect_d(x + t, y + t, w - 2.0 * t, h - 2.0 * t, max(0.4, r - t))
-    return f'<path fill-rule="evenodd" fill="#bebebe" d="{outer} {inner}"/>'
+    return f'<path fill-rule="evenodd" {attrs} d="{outer} {inner}"/>'
 
 
 def _build_battery_symbolics():
     """Horizontal architectural battery and emerald charging symbolic icons."""
     out = {}
     for lvl in range(0, 101, 10):
-        shell = (
-            _rounded_frame_path(0.8, 3.6, 12.4, 8.8, 2.3, 1.35)
-            + '<rect x="13.7" y="6.1" width="1.4" height="3.8" rx="0.7" fill="#bebebe"/>'
-        )
-        bar = ""
-        if lvl > 0:
+        if lvl <= 10:
+            crit = 'class="error" fill="#FF453A"'
+            shell = (
+                _rounded_frame_path(0.8, 3.6, 12.4, 8.8, 2.3, 1.35, crit)
+                + f'<rect x="13.7" y="6.1" width="1.4" height="3.8" rx="0.7" {crit}/>'
+            )
+            w = 1.1 if lvl == 0 else 1.5
+            bar = f'<rect x="2.8" y="5.6" width="{w}" height="4.8" rx="0.85" {crit}/>'
+        else:
+            shell = (
+                _rounded_frame_path(0.8, 3.6, 12.4, 8.8, 2.3, 1.35)
+                + '<rect x="13.7" y="6.1" width="1.4" height="3.8" rx="0.7" fill="#bebebe"/>'
+            )
             w = max(1.2, round(8.4 * lvl / 100.0, 2))
-            if lvl <= 10:
-                fill_attr = 'class="error" fill="#EC7D86"'
-            elif lvl <= 20:
-                fill_attr = 'class="warning" fill="#E2B06A"'
-            else:
-                fill_attr = 'fill="#bebebe"'
+            fill_attr = 'class="warning" fill="#E5B46E"' if lvl == 20 else 'fill="#bebebe"'
             bar = f'<rect x="2.8" y="5.6" width="{w}" height="4.8" rx="0.85" {fill_attr}/>'
         out[f"battery-level-{lvl}-symbolic"] = shell + bar
 
