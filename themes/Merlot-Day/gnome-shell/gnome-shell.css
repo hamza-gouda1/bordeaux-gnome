@@ -86,7 +86,7 @@ StIcon {
     background-color: transparent;
     border: none !important;
     box-shadow: none !important;
-    padding: 0 12px;
+    padding: 0 8px;
     margin: 3px 1px;
     border-radius: 9999px !important;
     transition-duration: 150ms;
@@ -98,8 +98,8 @@ StIcon {
 #panel .panel-button .app-menu-icon,
 #panel .panel-button .appindicator-icon {
     icon-size: 22px;
-    padding: 0 6px;
-    margin: 0 1px;
+    padding: 0 4px;
+    margin: 0;
     success-color: #136B44;
     warning-color: #7A4A0A;
     error-color: #A3232E;
@@ -151,7 +151,7 @@ StIcon {
     font-weight: 600;
     font-size: 17px;
     color: #2B1A1E;
-    padding: 0 24px;
+    padding: 0 16px;
     border-radius: 9999px !important;
     box-shadow: none !important;
 }
