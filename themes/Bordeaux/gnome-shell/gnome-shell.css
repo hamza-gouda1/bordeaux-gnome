@@ -26,7 +26,13 @@ stage {
     font-family: "Geist", sans-serif;
     font-size: 13px;
     font-weight: 400;
-    success-color: #4CD997;
+    success-color: #1FA855;
+    warning-color: #E5B46E;
+    error-color: #F0828C;
+}
+
+StIcon {
+    success-color: #1FA855;
     warning-color: #E5B46E;
     error-color: #F0828C;
 }
@@ -94,14 +100,14 @@ stage {
     icon-size: 22px;
     padding: 0 6px;
     margin: 0 1px;
-    success-color: #4CD997;
+    success-color: #1FA855;
     warning-color: #E5B46E;
     error-color: #F0828C;
 }
 
 #panel .panel-button StIcon {
     icon-size: 22px;
-    success-color: #4CD997;
+    success-color: #1FA855;
     warning-color: #E5B46E;
     error-color: #F0828C;
 }

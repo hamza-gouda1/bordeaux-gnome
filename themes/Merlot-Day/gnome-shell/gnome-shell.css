@@ -31,6 +31,12 @@ stage {
     error-color: #A3232E;
 }
 
+StIcon {
+    success-color: #136B44;
+    warning-color: #7A4A0A;
+    error-color: #A3232E;
+}
+
 /* ==============================================================================
  * 1. TOP BAR (#panel) - transparent strut holding three horological capsules
  * ============================================================================== */

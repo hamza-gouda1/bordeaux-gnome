@@ -162,14 +162,14 @@ def _build_battery_symbolics():
             + '<rect x="11.2" y="6.2" width="1.1" height="3.6" rx="0.55" fill="#bebebe"/>'
         )
         ch_w = max(1.1, round(6.4 * lvl / 100.0, 2))
-        ch_bar = f'<rect class="success" x="2.5" y="5.5" width="{ch_w}" height="5.0" rx="0.85" fill="#4CD997"/>'
-        bolt = '<path class="success" d="M14.8 3.2 L12.5 8.2 H14.1 L13.2 12.8 L15.7 7.6 H14.1 Z" fill="#4CD997"/>'
+        ch_bar = f'<rect class="success" x="2.5" y="5.5" width="{ch_w}" height="5.0" rx="0.85" fill="#1FA855"/>'
+        bolt = '<path class="success" d="M14.8 3.2 L12.5 8.2 H14.1 L13.2 12.8 L15.7 7.6 H14.1 Z" fill="#1FA855"/>'
         out[f"battery-level-{lvl}-charging-symbolic"] = ch_shell + ch_bar + bolt
 
     out["battery-level-100-charged-symbolic"] = (
         _rounded_frame_path(0.8, 3.6, 12.4, 8.8, 2.3, 1.35)
         + '<rect x="13.7" y="6.1" width="1.4" height="3.8" rx="0.7" fill="#bebebe"/>'
-        + '<rect class="success" x="2.8" y="5.6" width="8.4" height="4.8" rx="0.85" fill="#4CD997"/>'
+        + '<rect class="success" x="2.8" y="5.6" width="8.4" height="4.8" rx="0.85" fill="#1FA855"/>'
     )
     aliases = {
         "battery-full-charged-symbolic": "battery-level-100-charged-symbolic",

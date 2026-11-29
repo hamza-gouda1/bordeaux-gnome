@@ -17,6 +17,6 @@ cursor-foreground-color='#161618'
 highlight-colors-set=true
 highlight-background-color='#3d2029'
 highlight-foreground-color='#f0eeed'
-palette=['#3a3637', '#e07a86', '#4cd997', '#e2b06a', '#8faad6', '#d99ac4', '#7fc0bc', '#e6deda', '#918b90', '#f0949c', '#a6d6b8', '#eec689', '#a9bfe4', '#e8b4d6', '#99d3cf', '#f5efec']
+palette=['#3a3637', '#e07a86', '#1fa855', '#e2b06a', '#8faad6', '#d99ac4', '#7fc0bc', '#e6deda', '#918b90', '#f0949c', '#a6d6b8', '#eec689', '#a9bfe4', '#e8b4d6', '#99d3cf', '#f5efec']
 use-system-font=false
 font='Geist Mono 11'
