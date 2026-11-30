@@ -5,7 +5,7 @@
   "colors": {
     "focusBorder": "#ceaa78",
     "foreground": "#f0eeed",
-    "errorForeground": "#ff453a",
+    "errorForeground": "#ff857d",
     "editor.background": "#161618",
     "editor.foreground": "#e6e4e2",
     "editorCursor.foreground": "#ceaa78",

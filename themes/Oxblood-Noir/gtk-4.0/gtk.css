@@ -7,16 +7,16 @@
 @define-color accent_color #F2A0AC;
 @define-color accent_bg_color #A82A3E;
 @define-color accent_fg_color #FFFFFF;
-@define-color destructive_color #FF453A;
+@define-color destructive_color #FF857D;
 @define-color destructive_bg_color #FF453A;
 @define-color destructive_fg_color #140E10;
-@define-color success_color #1FA855;
+@define-color success_color #3DC479;
 @define-color success_bg_color #1FA855;
 @define-color success_fg_color #140E10;
 @define-color warning_color #E5B46E;
 @define-color warning_bg_color #E5B46E;
 @define-color warning_fg_color #140E10;
-@define-color error_color #FF453A;
+@define-color error_color #FF857D;
 @define-color error_bg_color #FF453A;
 @define-color error_fg_color #140E10;
 
@@ -142,7 +142,7 @@ button.suggested-action:active, .suggested-action button:active {
 /* Restrained destructive action: hairline border, solid fill on hover */
 button.destructive-action:not(:hover):not(:active) {
     background-color: rgba(255, 69, 58, 0.12);
-    color: #FF453A;
+    color: #FF857D;
     border: 1px solid rgba(255, 69, 58, 0.45);
     box-shadow: inset 0 1px 0 rgba(255, 242, 236, 0.10);
 }
@@ -222,12 +222,12 @@ scrollbar slider {
     min-width: 5px;
     min-height: 5px;
     border-radius: 9999px;
-    background-color: rgba(174, 170, 176, 0.45);
+    background-color: rgba(174, 170, 176, 0.75);
     transition: background-color 150ms cubic-bezier(.2, 0, 0, 1);
 }
 
 scrollbar slider:hover {
-    background-color: rgba(200, 197, 196, 0.75);
+    background-color: rgba(200, 197, 196, 0.9);
 }
 
 scrollbar slider:active {
@@ -273,5 +273,5 @@ scale:focus-visible,
 tab:focus-visible {
     outline: 1px solid #CEAA78;
     outline-offset: 2px;
-    box-shadow: 0 0 0 5px rgba(198, 160, 110, 0.14);
+    box-shadow: 0 0 0 5px rgba(206, 170, 120, 0.14);
 }

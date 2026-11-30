@@ -26,9 +26,9 @@
 @define-color link_color #DFC79F;
 @define-color link_visited_color #F2A8BA;
 @define-color warning_color #E5B46E;
-@define-color error_color #FF453A;
-@define-color success_color #1FA855;
-@define-color destructive_color #FF453A;
+@define-color error_color #FF857D;
+@define-color success_color #3DC479;
+@define-color destructive_color #FF857D;
 
 /* Note: font-family is never forced on *, keeping app monospace/serif choices intact. */
 
@@ -95,7 +95,7 @@ headerbar button.image-button:not(.suggested-action):not(.destructive-action) {
 button.flat:hover,
 headerbar button.flat:hover,
 headerbar button.image-button:not(.suggested-action):not(.destructive-action):hover {
-    background-color: rgba(238, 231, 228, 0.05);
+    background-color: rgba(242, 240, 240, 0.05);
     border-color: transparent;
 }
 
@@ -210,11 +210,11 @@ scrollbar slider {
     min-width: 5px;
     min-height: 5px;
     border-radius: 9999px;
-    background-color: rgba(180, 176, 178, 0.45);
+    background-color: rgba(180, 176, 178, 0.75);
 }
 
 scrollbar slider:hover {
-    background-color: rgba(206, 202, 202, 0.75);
+    background-color: rgba(206, 202, 202, 0.9);
 }
 
 window.tiled,

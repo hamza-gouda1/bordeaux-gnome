@@ -162,7 +162,7 @@ def render_vscode_theme(toks):
             "colors": {
                 "focusBorder": hexc(toks["focus"]),
                 "foreground": hexc(toks["fg-0"]),
-                "errorForeground": hexc(toks["danger"]),
+                "errorForeground": hexc(toks["danger-text"]),
                 "editor.background": hexc(toks["term-bg"]),
                 "editor.foreground": hexc(toks["term-fg"]),
                 "editorCursor.foreground": hexc(toks["cursor-bg"]),

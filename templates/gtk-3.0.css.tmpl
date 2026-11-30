@@ -25,9 +25,9 @@
 @define-color link_color ${gold-text};
 @define-color link_visited_color ${accent-text};
 @define-color warning_color ${warning};
-@define-color error_color ${danger};
-@define-color success_color ${success};
-@define-color destructive_color ${danger};
+@define-color error_color ${danger-text};
+@define-color success_color ${success-text};
+@define-color destructive_color ${danger-text};
 
 /* Note: font-family is never forced on *, keeping app monospace/serif choices intact. */
 
@@ -209,11 +209,11 @@ scrollbar slider {
     min-width: 5px;
     min-height: 5px;
     border-radius: ${r-pill};
-    background-color: ${fg-2@45};
+    background-color: ${fg-2@75};
 }
 
 scrollbar slider:hover {
-    background-color: ${fg-1@75};
+    background-color: ${fg-1@90};
 }
 
 window.tiled,

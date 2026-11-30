@@ -6,6 +6,7 @@
 Every [[contrast.pair]] (fg, bg, min) is checked against each variant's
 palette. A translucent background is composited over the `over` token
 (default bg-0); a translucent foreground is composited over its background.
+`bg-alpha` / `fg-alpha` apply a ${token@NN} percentage, as the templates do.
 Thresholds: 4.5 for text, 3.0 for UI components.
 
 Exit status is 1 if any pair is below its minimum.
@@ -30,11 +31,18 @@ def grade(r):
     return "AAA" if r >= AAA else ("AA" if r >= AA else ("UI" if r >= 3.0 else "below"))
 
 
+def pair_color(palette, pair, role):
+    """The token colour for `role` (fg or bg), at <role>-alpha percent when given."""
+    c = tl.parse_color(palette[pair[role]])
+    alpha = pair.get(f"{role}-alpha")
+    return c if alpha is None else (*c[:3], alpha / 100)
+
+
 def pair_ratio(palette, pair):
-    bg = tl.parse_color(palette[pair["bg"]])
+    bg = pair_color(palette, pair, "bg")
     if bg[3] < 1.0:
         bg = tl.over(bg, tl.parse_color(palette[pair.get("over", "bg-0")]))
-    fg = tl.over(tl.parse_color(palette[pair["fg"]]), bg)
+    fg = tl.over(pair_color(palette, pair, "fg"), bg)
     return tl.ratio(fg, bg)
 
 
@@ -73,7 +81,8 @@ def main():
             checked += 1
             failed += not ok
             flag = "" if ok else f"  FAIL (needs {pair['min']})"
-            print(f"  {pair['fg']:<12} on {pair['bg']:<13} {r:6.2f}:1  {grade(r)}{pair_scope(pair)}{flag}")
+            fg, bg = (pair[k] + (f"@{pair[f'{k}-alpha']}" if f"{k}-alpha" in pair else "") for k in ("fg", "bg"))
+            print(f"  {fg:<12} on {bg:<13} {r:6.2f}:1  {grade(r)}{pair_scope(pair)}{flag}")
     print(f"\n{checked - failed}/{checked} pairs pass.")
     print("Overview pairs use shipped-wallpaper references; custom wallpapers require rendered review.")
     sys.exit(1 if failed else 0)

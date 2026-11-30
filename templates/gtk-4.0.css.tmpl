@@ -6,16 +6,16 @@
 @define-color accent_color ${accent-text};
 @define-color accent_bg_color ${accent};
 @define-color accent_fg_color ${on-accent};
-@define-color destructive_color ${danger};
+@define-color destructive_color ${danger-text};
 @define-color destructive_bg_color ${danger};
 @define-color destructive_fg_color ${on-status};
-@define-color success_color ${success};
+@define-color success_color ${success-text};
 @define-color success_bg_color ${success};
 @define-color success_fg_color ${on-status};
 @define-color warning_color ${warning};
 @define-color warning_bg_color ${warning};
 @define-color warning_fg_color ${on-status};
-@define-color error_color ${danger};
+@define-color error_color ${danger-text};
 @define-color error_bg_color ${danger};
 @define-color error_fg_color ${on-status};
 
@@ -141,7 +141,7 @@ button.suggested-action:active, .suggested-action button:active {
 /* Restrained destructive action: hairline border, solid fill on hover */
 button.destructive-action:not(:hover):not(:active) {
     background-color: ${danger@12};
-    color: ${danger};
+    color: ${danger-text};
     border: 1px solid ${danger@45};
     box-shadow: inset 0 1px 0 ${specular-top};
 }
@@ -221,12 +221,12 @@ scrollbar slider {
     min-width: 5px;
     min-height: 5px;
     border-radius: ${r-pill};
-    background-color: ${fg-2@45};
+    background-color: ${fg-2@75};
     transition: background-color 150ms cubic-bezier(.2, 0, 0, 1);
 }
 
 scrollbar slider:hover {
-    background-color: ${fg-1@75};
+    background-color: ${fg-1@90};
 }
 
 scrollbar slider:active {

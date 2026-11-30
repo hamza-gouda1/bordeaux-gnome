@@ -210,11 +210,11 @@ scrollbar slider {
     min-width: 5px;
     min-height: 5px;
     border-radius: 9999px;
-    background-color: rgba(107, 87, 91, 0.45);
+    background-color: rgba(107, 87, 91, 0.75);
 }
 
 scrollbar slider:hover {
-    background-color: rgba(90, 69, 74, 0.75);
+    background-color: rgba(90, 69, 74, 0.9);
 }
 
 window.tiled,

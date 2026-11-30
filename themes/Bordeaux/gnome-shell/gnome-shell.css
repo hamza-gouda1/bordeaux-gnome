@@ -53,12 +53,12 @@ StIcon {
 }
 
 /* Left, centre and right groups become the three island capsules with a gentle
-   top sheen (rgba(37, 36, 39, 0.788) -> rgba(28, 27, 30, 0.78)). */
+   top sheen (rgba(38, 36, 39, 0.788) -> rgba(28, 27, 30, 0.78)). */
 #panelLeft,
 #panelCenter,
 #panelRight {
     background-gradient-direction: vertical;
-    background-gradient-start: rgba(37, 36, 39, 0.788);
+    background-gradient-start: rgba(38, 36, 39, 0.788);
     background-gradient-end: rgba(28, 27, 30, 0.78);
     border: 1px solid #3E3C42;
     border-radius: 20px;
@@ -121,7 +121,7 @@ StIcon {
 #panel:overview .panel-button:hover,
 #panel.unlock-screen .panel-button:hover,
 #panel.login-screen .panel-button:hover {
-    background-color: rgba(238, 231, 228, 0.05);
+    background-color: rgba(242, 240, 240, 0.05);
     color: #F2F0F0;
     border-radius: 9999px !important;
     box-shadow: none !important;
@@ -244,7 +244,7 @@ StIcon {
 .popup-menu-content,
 .quick-settings {
     background-gradient-direction: vertical;
-    background-gradient-start: rgba(39, 38, 42, 0.961);
+    background-gradient-start: rgba(40, 39, 42, 0.961);
     background-gradient-end: rgba(32, 31, 35, 0.96);
     color: #F2F0F0;
     border: 1px solid #3E3C42;
@@ -533,7 +533,7 @@ StIcon {
 }
 
 .datemenu-today-button:hover {
-    background-color: rgba(238, 231, 228, 0.05) !important;
+    background-color: rgba(242, 240, 240, 0.05) !important;
     border-radius: 12px !important;
 }
 
@@ -599,7 +599,7 @@ StIcon {
 }
 
 .calendar .calendar-day:hover {
-    background-color: rgba(238, 231, 228, 0.05) !important;
+    background-color: rgba(242, 240, 240, 0.05) !important;
     color: #F2F0F0 !important;
 }
 
@@ -615,7 +615,7 @@ StIcon {
 
 .calendar .calendar-day.calendar-other-month,
 .calendar .calendar-day.calendar-other-month.calendar-weekend {
-    color: rgba(180, 176, 178, 0.65) !important;
+    color: #B4B0B2 !important;
     font-weight: 400 !important;
 }
 
@@ -775,12 +775,12 @@ StIcon {
 }
 
 .message-media-control:hover {
-    background-color: rgba(238, 231, 228, 0.05);
+    background-color: rgba(242, 240, 240, 0.05);
     color: #F2F0F0;
 }
 
 .message-media-control:active {
-    background-color: rgba(238, 231, 228, 0.09);
+    background-color: rgba(242, 240, 240, 0.09);
     color: #F2A8BA;
 }
 
@@ -830,7 +830,7 @@ StIcon {
 #dashtodockContainer.right #dash .dash-background {
     background-color: transparent !important;
     background-gradient-direction: vertical !important;
-    background-gradient-start: rgba(39, 38, 42, 0.961) !important;
+    background-gradient-start: rgba(40, 39, 42, 0.961) !important;
     background-gradient-end: #29282B !important;
     border: 1px solid #3E3C42 !important;
     box-shadow: inset 0 1px 0 rgba(255, 240, 232, 0.11) !important;
@@ -846,7 +846,7 @@ StIcon {
 #dashtodockContainer.top #dash .dash-background {
     background-color: transparent !important;
     background-gradient-direction: vertical !important;
-    background-gradient-start: rgba(39, 38, 42, 0.961) !important;
+    background-gradient-start: rgba(40, 39, 42, 0.961) !important;
     background-gradient-end: #29282B !important;
     border: 1px solid #3E3C42 !important;
     box-shadow: inset 0 1px 0 rgba(255, 240, 232, 0.11) !important;
@@ -901,7 +901,7 @@ StIcon {
 #dashtodockContainer .dash-item-container .show-apps:hover .overview-icon,
 #dashtodockContainer .dash-item-container .overview-tile:hover .overview-icon,
 #dashtodockContainer .dash-item-container .overview-tile:hover {
-    background-color: rgba(238, 231, 228, 0.05) !important;
+    background-color: rgba(242, 240, 240, 0.05) !important;
     border: none !important;
     border-radius: 22px !important;
     box-shadow: none !important;
@@ -909,7 +909,7 @@ StIcon {
 
 #dashtodockContainer .dash-item-container .app-well-app:active .overview-icon,
 #dashtodockContainer .dash-item-container .show-apps:active .overview-icon {
-    background-color: rgba(238, 231, 228, 0.09) !important;
+    background-color: rgba(242, 240, 240, 0.09) !important;
 }
 
 /* Override Ubuntu Dock's high-specificity #ef8661 orange keyboard focus ring */
@@ -925,7 +925,7 @@ StIcon {
 #dashtodockContainer.right .dash-item-container .show-apps:focus .overview-icon,
 #dashtodockContainer.bottom .dash-item-container .show-apps:focus .overview-icon,
 #dashtodockContainer.top .dash-item-container .show-apps:focus .overview-icon {
-    background-color: rgba(238, 231, 228, 0.05) !important;
+    background-color: rgba(242, 240, 240, 0.05) !important;
     box-shadow: inset 0 0 0 2px #D2B88E !important;
 }
 
@@ -996,7 +996,7 @@ StIcon {
 }
 
 .dashtodock-app-well-preview-menu-item:hover {
-    background-color: rgba(238, 231, 228, 0.05);
+    background-color: rgba(242, 240, 240, 0.05);
 }
 
 /* ==============================================================================
@@ -1058,7 +1058,7 @@ StIcon {
     font-family: "Geist", sans-serif;
     font-size: 13px;
     font-weight: 500;
-    color: #EEE7E4;
+    color: #F2F0F0;
     text-shadow: none;
     text-align: center;
     min-width: 110px;
@@ -1074,7 +1074,7 @@ StIcon {
 
 #appDisplay .app-folder StLabel,
 .app-folder StLabel {
-    color: #EEE7E4;
+    color: #F2F0F0;
     text-shadow: none;
 }
 
@@ -1085,7 +1085,7 @@ StIcon {
 .app-folder-dialog .app-well-app:hover,
 .overview-tile:hover,
 .grid-search-result:hover {
-    background-color: rgba(238, 231, 228, 0.05) !important;
+    background-color: rgba(242, 240, 240, 0.05) !important;
     border: 1px solid #3E3C42 !important;
     border-radius: 16px !important;
     box-shadow: none !important;
@@ -1094,7 +1094,7 @@ StIcon {
 #appDisplay .overview-tile:active,
 #appDisplay .app-well-app:active,
 .overview-tile:active {
-    background-color: rgba(238, 231, 228, 0.09) !important;
+    background-color: rgba(242, 240, 240, 0.09) !important;
     border: 1px solid #88848C !important;
     border-radius: 16px !important;
 }
@@ -1102,7 +1102,7 @@ StIcon {
 /* Folders: light glass, all four corners round. */
 .app-folder {
     background-color: rgba(176, 84, 108, 0.34) !important;
-    border: 1px solid rgba(238, 231, 228, 0.24) !important;
+    border: 1px solid rgba(242, 240, 240, 0.24) !important;
     box-shadow: none !important;
     border-radius: 26px !important;
     min-width: 120px;
@@ -1111,15 +1111,15 @@ StIcon {
 
 .app-folder:hover {
     background-color: rgba(176, 84, 108, 0.46) !important;
-    border-color: rgba(238, 231, 228, 0.24) !important;
+    border-color: rgba(242, 240, 240, 0.24) !important;
     box-shadow: none !important;
 }
 
 /* App Folder Dialog */
 .app-folder-dialog {
-    color: #EEE7E4;
+    color: #F2F0F0;
     background-color: rgba(158, 70, 94, 0.50) !important;
-    border: 1px solid rgba(238, 231, 228, 0.24) !important;
+    border: 1px solid rgba(242, 240, 240, 0.24) !important;
     border-radius: 28px !important;
     box-shadow: none !important;
 }
@@ -1148,7 +1148,7 @@ StIcon {
 
 /* App-grid pagination indicators & arrows */
 .page-indicators .page-indicator .page-indicator-icon {
-    background-color: #EEE7E4;
+    background-color: #F2F0F0;
 }
 
 .page-navigation-arrow {
@@ -1189,7 +1189,7 @@ StIcon {
     background-color: rgba(176, 84, 108, 0.34) !important;
     color: #F2F0F0;
     font-family: "Geist", sans-serif;
-    border: 1px solid rgba(238, 231, 228, 0.24) !important;
+    border: 1px solid rgba(242, 240, 240, 0.24) !important;
     border-radius: 9999px !important;
     padding: 8px 18px;
     font-size: 14px;
@@ -1205,7 +1205,7 @@ StIcon {
 /* Modal Dialogs: slab */
 .modal-dialog {
     background-gradient-direction: vertical;
-    background-gradient-start: rgba(39, 38, 42, 0.961);
+    background-gradient-start: rgba(40, 39, 42, 0.961);
     background-gradient-end: rgba(32, 31, 35, 0.96);
     color: #F2F0F0;
     border: 1px solid #3E3C42;
@@ -1245,7 +1245,7 @@ StIcon {
 /* ---- OSD: volume / brightness slab ---- */
 .osd-window {
     background-gradient-direction: vertical;
-    background-gradient-start: rgba(39, 38, 42, 0.961);
+    background-gradient-start: rgba(40, 39, 42, 0.961);
     background-gradient-end: rgba(32, 31, 35, 0.96);
     color: #F2F0F0;
     border: 1px solid #3E3C42;
@@ -1282,7 +1282,7 @@ StIcon {
 /* ---- Alt-Tab: slab list, the current item gets a thin gold full outline ---- */
 .switcher-list {
     background-gradient-direction: vertical;
-    background-gradient-start: rgba(39, 38, 42, 0.961);
+    background-gradient-start: rgba(40, 39, 42, 0.961);
     background-gradient-end: rgba(32, 31, 35, 0.96);
     color: #F2F0F0;
     border: 1px solid #3E3C42;
@@ -1299,7 +1299,7 @@ StIcon {
 }
 
 .switcher-list .item-box:hover {
-    background-color: rgba(238, 231, 228, 0.05);
+    background-color: rgba(242, 240, 240, 0.05);
 }
 
 .switcher-list .item-box:selected,
@@ -1358,7 +1358,7 @@ StIcon {
 /* ---- Workspace switcher popup: round dots ---- */
 .workspace-switcher {
     background-gradient-direction: vertical;
-    background-gradient-start: rgba(39, 38, 42, 0.961);
+    background-gradient-start: rgba(40, 39, 42, 0.961);
     background-gradient-end: rgba(32, 31, 35, 0.96);
     border: 1px solid #3E3C42;
     border-radius: 22px;
@@ -1396,7 +1396,7 @@ StIcon {
 
 .candidate-popup-content {
     background-gradient-direction: vertical;
-    background-gradient-start: rgba(39, 38, 42, 0.961);
+    background-gradient-start: rgba(40, 39, 42, 0.961);
     background-gradient-end: rgba(32, 31, 35, 0.96);
     border: 1px solid #3E3C42;
     border-radius: 22px;
@@ -1462,7 +1462,7 @@ StIcon {
 /* ---- Notification banners (also .message above): eyebrow, title, split footer ---- */
 .notification-banner {
     background-gradient-direction: vertical !important;
-    background-gradient-start: rgba(39, 38, 42, 0.961) !important;
+    background-gradient-start: rgba(40, 39, 42, 0.961) !important;
     background-gradient-end: rgba(32, 31, 35, 0.96) !important;
     border: 1px solid #3E3C42 !important;
     border-radius: 22px !important;
@@ -1510,7 +1510,7 @@ StIcon {
 .notification-button:hover,
 .notification-button:focus:hover,
 .notification-button:active:focus {
-    background-color: rgba(238, 231, 228, 0.05);
+    background-color: rgba(242, 240, 240, 0.05);
     color: #F2F0F0;
 }
 
@@ -1519,7 +1519,7 @@ StIcon {
 }
 
 .notification-button:active {
-    background-color: rgba(238, 231, 228, 0.09);
+    background-color: rgba(242, 240, 240, 0.09);
 }
 
 /* ---- Modal and end-session dialogs ---- */
@@ -1593,13 +1593,13 @@ StEntry StIcon.capslock-warning,
 }
 
 .modal-dialog .modal-dialog-linked-button.destructive-action {
-    color: #FF453A;
+    color: #FF857D;
 }
 
 .modal-dialog .modal-dialog-linked-button:hover,
 .modal-dialog .modal-dialog-linked-button:focus:hover,
 .modal-dialog .modal-dialog-linked-button:active:focus {
-    background-color: rgba(238, 231, 228, 0.05);
+    background-color: rgba(242, 240, 240, 0.05);
     color: #F2F0F0;
 }
 
@@ -1608,11 +1608,11 @@ StEntry StIcon.capslock-warning,
 }
 
 .modal-dialog .modal-dialog-linked-button.destructive-action:hover {
-    color: #FF453A;
+    color: #FF857D;
 }
 
 .modal-dialog .modal-dialog-linked-button:active {
-    background-color: rgba(238, 231, 228, 0.09);
+    background-color: rgba(242, 240, 240, 0.09);
 }
 
 .run-dialog .run-dialog-entry,
@@ -1625,7 +1625,7 @@ StEntry StIcon.capslock-warning,
 }
 
 .prompt-dialog-error-label {
-    color: #FF453A;
+    color: #FF857D;
 }
 
 .prompt-dialog-info-label,
@@ -1663,7 +1663,7 @@ StEntry StIcon.capslock-warning,
 
 .list-search-result:hover,
 .search-provider-icon:hover {
-    background-color: rgba(238, 231, 228, 0.05);
+    background-color: rgba(242, 240, 240, 0.05);
 }
 
 .list-search-result:selected,
@@ -1746,7 +1746,7 @@ StScrollBar StButton#hhandle:active {
 /* ---- Screenshot UI (complete coverage, zero Yaru orange leaks) ---- */
 .screenshot-ui-panel {
     background-gradient-direction: vertical;
-    background-gradient-start: rgba(39, 38, 42, 0.961);
+    background-gradient-start: rgba(40, 39, 42, 0.961);
     background-gradient-end: rgba(32, 31, 35, 0.96);
     color: #F2F0F0;
     border: 1px solid #3E3C42;
@@ -1786,7 +1786,7 @@ StScrollBar StButton#hhandle:active {
 }
 
 .screenshot-ui-shot-cast-button:hover {
-    background-color: rgba(238, 231, 228, 0.05);
+    background-color: rgba(242, 240, 240, 0.05);
     color: #F2F0F0;
 }
 
@@ -1831,12 +1831,12 @@ StScrollBar StButton#hhandle:active {
 }
 
 .screenshot-ui-window-selector-window:hover .screenshot-ui-window-selector-window-border {
-    border-color: #C9AE86;
+    border-color: #D2B88E;
 }
 
 /* ---- Quick Settings bento: matte recessed cards inside the 2-column slab ---- */
 .quick-toggle .quick-toggle-icon {
-    background-color: rgba(238, 231, 228, 0.05);
+    background-color: rgba(242, 240, 240, 0.05);
     border-radius: 8px;
     padding: 5px;
     icon-size: 16px;
@@ -2321,7 +2321,7 @@ StEntry:focus {
 }
 .modal-dialog .modal-dialog-linked-button:focus,
 .notification-button:focus {
-    background-color: rgba(238, 231, 228, 0.05);
+    background-color: rgba(242, 240, 240, 0.05);
     box-shadow: inset 0 0 0 1px #D2B88E !important;
 }
 .lg-dialog StEntry:focus {
@@ -2391,7 +2391,7 @@ StEntry:focus {
     color: #FFF5F6;
 }
 .switcher-list .item-box:focus {
-    background-color: rgba(238, 231, 228, 0.05);
+    background-color: rgba(242, 240, 240, 0.05);
     box-shadow: inset 0 0 0 2px #D2B88E !important;
 }
 .switcher-list .item-box:drop {
@@ -2399,7 +2399,7 @@ StEntry:focus {
     box-shadow: inset 0 0 0 2px #B63656;
 }
 .screenshot-ui-window-selector-window:checked .screenshot-ui-window-selector-window-border {
-    border-color: #C9AE86;
+    border-color: #D2B88E;
     background-color: rgba(158, 42, 71, 0.2);
 }
 .screenshot-ui-window-selector-window:checked .screenshot-ui-window-selector-check {
@@ -2412,7 +2412,7 @@ StEntry:focus {
 }
 .list-search-result:focus,
 .search-provider-icon:focus {
-    background-color: rgba(238, 231, 228, 0.05);
+    background-color: rgba(242, 240, 240, 0.05);
     border-color: #D2B88E;
     box-shadow: inset 0 0 0 2px #D2B88E !important;
 }
@@ -2472,7 +2472,7 @@ StEntry:focus {
 }
 .tile-preview {
     background-color: rgba(158, 42, 71, 0.4);
-    border: 2px solid #C9AE86;
+    border: 2px solid #D2B88E;
     border-radius: 12px;
 }
 .keyboard-key:focus {

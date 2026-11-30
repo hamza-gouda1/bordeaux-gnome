@@ -201,6 +201,24 @@ def preset_checks():
     return bad
 
 
+def derived_token_checks():
+    """Translucent and alias tokens must track the colour they are derived from."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import tokenlib as tl
+
+    bad = []
+    for name, var in tl.load()["variant"].items():
+        pal = var["palette"]
+        pairs = [("ring-glow", "focus"), ("hover", "fg-0"), ("press", "fg-0")]
+        if var["scheme"] == "dark":
+            pairs += [("tile-border", "gold"), ("corner-border", "border-strong"), ("sheen", "fg-0"),
+                      ("folder-edge", "fg-0"), ("folder-fg", "fg-0"), ("overview-fg", "fg-0")]
+        for derived, base in pairs:
+            if tl.parse_color(pal[derived])[:3] != tl.parse_color(pal[base])[:3]:
+                bad.append(f"{name}: {derived} {pal[derived]} no longer matches {base} {pal[base]}")
+    return bad
+
+
 def backdrop_checks():
     sys.path.insert(0, str(ROOT / "tools"))
     from shell_qa import backdrop_sample, compare_backdrops
@@ -228,7 +246,7 @@ def backdrop_checks():
 
 def main():
     backdrop_checks()
-    bad = []
+    bad = derived_token_checks()
     import tokenlib as tl
     data = tl.load()
     pairs = [tuple(sorted(pair.items())) for pair in data["contrast"]["pair"]]
@@ -238,6 +256,9 @@ def main():
         toks = tl.variant_tokens(data, name)
         accent = toks["accent-text"]
         assert f"@define-color accent_color {accent};" in gtk, "GTK accent must use the checked accent-text role"
+        for role, token in (("error_color", "danger-text"), ("destructive_color", "danger-text"),
+                            ("success_color", "success-text")):
+            assert f"@define-color {role} {toks[token]};" in gtk, f"{name}: {role} must use the checked {token} role"
         assert "button:not(.flat)" not in gtk, f"{name}: gtk-4.0 must not hijack flat buttons"
         hb = decls_for(gtk, "headerbar")
         assert "box-shadow" not in hb and "background-image" not in hb, (

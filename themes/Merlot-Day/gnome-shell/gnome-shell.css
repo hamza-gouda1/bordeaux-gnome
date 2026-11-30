@@ -615,7 +615,7 @@ StIcon {
 
 .calendar .calendar-day.calendar-other-month,
 .calendar .calendar-day.calendar-other-month.calendar-weekend {
-    color: rgba(107, 87, 91, 0.65) !important;
+    color: #6B575B !important;
     font-weight: 400 !important;
 }
 

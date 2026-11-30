@@ -108,20 +108,19 @@ on-accent = "#FFF5F6"
 accent-text = "#F2A8BA"
 gold = "#D2B88E"
 gold-text = "#DFC79F"
-gold-line = "rgba(201, 174, 134, 0.30)"
-gold-edge = "rgba(201, 174, 134, 0.60)"
-gold-faint = "rgba(201, 174, 134, 0.16)"
 focus = "#D2B88E"
-ring-glow = "rgba(201, 174, 134, 0.14)"
+ring-glow = "rgba(210, 184, 142, 0.14)"
 border = "#3E3C42"
 border-strong = "#88848C"
 danger = "#FF453A"
+danger-text = "#FF857D"       # error text on cards, dialogs and the tinted destructive button
 success = "#1FA855"
+success-text = "#3DC479"
 warning = "#E5B46E"
 info = "#A4BCE0"
 on-status = "#181214"       # text on solid status fills
-hover = "rgba(238, 231, 228, 0.05)"
-press = "rgba(238, 231, 228, 0.09)"
+hover = "rgba(242, 240, 240, 0.05)"
+press = "rgba(242, 240, 240, 0.09)"
 specular-top = "rgba(255, 240, 232, 0.11)"
 specular-wash = "rgba(255, 240, 232, 0.045)"
 recess-shadow = "rgba(0, 0, 0, 0.44)"
@@ -129,24 +128,24 @@ accent-lip = "rgba(255, 228, 222, 0.28)"
 track = "#19181B"
 slider-fill = "#CC4B6B"
 focus-on-accent = "#F4E1C1"
-tile-border = "#C9AE86"
-corner-border = "rgba(115, 100, 104, 0.55)"
+tile-border = "#D2B88E"
+corner-border = "rgba(136, 132, 140, 0.55)"
 # shell overlays
 glass = "rgba(28, 27, 30, 0.78)"          # islands
 glass-strong = "rgba(32, 31, 35, 0.96)"   # slabs: near-opaque, popups have no blur
-sheen = "rgba(238, 231, 228, 0.035)"
+sheen = "rgba(242, 240, 240, 0.035)"
 # Overview labels sit on the wallpaper. overview-dim is a contrast-check reference
 # for the shipped wallpaper, not an enforced runtime colour. Historical intensity
 # calibration: tools/build.py OVERVIEW_EFFECTIVE_SRGB_DIM_REFERENCE; QA measures it.
-overview-fg = "#EEE7E4"
+overview-fg = "#F2F0F0"
 overview-dim = "#4F1826"
 overview-text-shadow = "none"
 # app-grid folders and the search pill: translucent glass, the wallpaper shows through
 folder-fill = "rgba(176, 84, 108, 0.34)"
 folder-fill-hover = "rgba(176, 84, 108, 0.46)"
 folder-dialog-fill = "rgba(158, 70, 94, 0.50)"
-folder-edge = "rgba(238, 231, 228, 0.24)"
-folder-fg = "#EEE7E4"
+folder-edge = "rgba(242, 240, 240, 0.24)"
+folder-fg = "#F2F0F0"
 folder-text-shadow = "none"
 lip = "rgba(0, 0, 0, 0.36)"
 shadow = "#000000"
@@ -200,20 +199,19 @@ on-accent = "#FFFFFF"
 accent-text = "#F2A0AC"
 gold = "#CEAA78"
 gold-text = "#DEC092"
-gold-line = "rgba(198, 160, 110, 0.32)"
-gold-edge = "rgba(198, 160, 110, 0.60)"
-gold-faint = "rgba(198, 160, 110, 0.16)"
 focus = "#CEAA78"
-ring-glow = "rgba(198, 160, 110, 0.14)"
+ring-glow = "rgba(206, 170, 120, 0.14)"
 border = "#36353B"
 border-strong = "#827E86"
 danger = "#FF453A"
+danger-text = "#FF857D"       # error text on cards, dialogs and the tinted destructive button
 success = "#1FA855"
+success-text = "#3DC479"
 warning = "#E5B46E"
 info = "#A4BCE0"
 on-status = "#140E10"
-hover = "rgba(236, 230, 228, 0.05)"
-press = "rgba(236, 230, 228, 0.09)"
+hover = "rgba(240, 238, 237, 0.05)"
+press = "rgba(240, 238, 237, 0.09)"
 specular-top = "rgba(255, 242, 236, 0.10)"
 specular-wash = "rgba(255, 242, 236, 0.04)"
 recess-shadow = "rgba(0, 0, 0, 0.52)"
@@ -221,23 +219,23 @@ accent-lip = "rgba(255, 228, 222, 0.28)"
 track = "#131315"
 slider-fill = "#D9485C"
 focus-on-accent = "#F4E1C1"
-tile-border = "#C6A06E"
-corner-border = "rgba(114, 102, 105, 0.55)"
+tile-border = "#CEAA78"
+corner-border = "rgba(130, 126, 134, 0.55)"
 glass = "rgba(22, 22, 25, 0.78)"
 glass-strong = "rgba(26, 26, 30, 0.96)"
-sheen = "rgba(236, 230, 228, 0.03)"
+sheen = "rgba(240, 238, 237, 0.03)"
 # Overview labels sit on the wallpaper. overview-dim is a contrast-check reference
 # for the shipped wallpaper, not an enforced runtime colour. Historical intensity
 # calibration: tools/build.py OVERVIEW_EFFECTIVE_SRGB_DIM_REFERENCE; QA measures it.
-overview-fg = "#ECE6E4"
+overview-fg = "#F0EEED"
 overview-dim = "#3D141A"
 overview-text-shadow = "none"
 # app-grid folders and the search pill: translucent glass, the wallpaper shows through
 folder-fill = "rgba(206, 190, 188, 0.30)"
 folder-fill-hover = "rgba(206, 190, 188, 0.40)"
 folder-dialog-fill = "rgba(120, 100, 104, 0.52)"
-folder-edge = "rgba(236, 230, 228, 0.22)"
-folder-fg = "#ECE6E4"
+folder-edge = "rgba(240, 238, 237, 0.22)"
+folder-fg = "#F0EEED"
 folder-text-shadow = "none"
 lip = "rgba(0, 0, 0, 0.42)"
 shadow = "#000000"
@@ -290,15 +288,14 @@ on-accent = "#FFF7F2"
 accent-text = "#7A1C34"
 gold = "#936E38"            # darkened from #A8844C so >=3.0:1 on tile, matte and glass-strong
 gold-text = "#6F5218"
-gold-line = "rgba(147, 110, 56, 0.55)"
-gold-edge = "rgba(147, 110, 56, 0.85)"
-gold-faint = "rgba(147, 110, 56, 0.28)"
 focus = "#8C6B33"
 ring-glow = "rgba(140, 107, 51, 0.16)"
 border = "#D6CAB9"
 border-strong = "#8D7E71"
 danger = "#A3232E"
+danger-text = "#A3232E"       # error text on cards, dialogs and the tinted destructive button
 success = "#136B44"
+success-text = "#136B44"
 warning = "#7A4A0A"
 info = "#2F558C"
 on-status = "#FFFFFF"
@@ -359,7 +356,8 @@ a15 = "#2B1A1E"
 # ---------------------------------------------------------------------------
 # WCAG pairs checked by tools/check_contrast.py for every variant.
 # fg/bg are palette token names. A translucent bg is composited over `over`
-# (default bg-0), a translucent fg over its bg. min: 4.5 text, 3.0 UI.
+# (default bg-0), a translucent fg over its bg. Optional bg-alpha / fg-alpha (%)
+# mirror the templates' ${token@NN}. min: 4.5 text, 3.0 UI.
 # ---------------------------------------------------------------------------
 
 [[contrast.pair]]
@@ -701,3 +699,99 @@ min = 4.5
 fg = "a15"
 bg = "term-bg"
 min = 4.5
+[[contrast.pair]]
+fg = "danger-text"
+bg = "bg-0"
+min = 4.5
+[[contrast.pair]]
+fg = "danger-text"
+bg = "bg-1"
+min = 4.5
+[[contrast.pair]]
+fg = "danger-text"
+bg = "bg-2"
+min = 4.5
+[[contrast.pair]]
+fg = "danger-text"
+bg = "bg-3"
+min = 4.5
+[[contrast.pair]]
+fg = "danger-text"
+bg = "sidebar"
+min = 4.5
+[[contrast.pair]]
+fg = "danger-text"
+bg = "matte"
+min = 4.5
+[[contrast.pair]]
+fg = "danger-text"
+bg = "tile"
+min = 4.5
+[[contrast.pair]]
+fg = "danger-text"
+bg = "glass-strong"
+over = "bg-0"
+min = 4.5
+[[contrast.pair]]
+fg = "success-text"
+bg = "bg-0"
+min = 4.5
+[[contrast.pair]]
+fg = "success-text"
+bg = "bg-1"
+min = 4.5
+[[contrast.pair]]
+fg = "success-text"
+bg = "bg-2"
+min = 4.5
+[[contrast.pair]]
+fg = "success-text"
+bg = "bg-3"
+min = 4.5
+[[contrast.pair]]
+fg = "success-text"
+bg = "sidebar"
+min = 4.5
+[[contrast.pair]]
+fg = "success-text"
+bg = "matte"
+min = 4.5
+[[contrast.pair]]
+fg = "success-text"
+bg = "tile"
+min = 4.5
+[[contrast.pair]]
+fg = "success-text"
+bg = "glass-strong"
+over = "bg-0"
+min = 4.5
+[[contrast.pair]]
+fg = "danger-text"          # GTK destructive button at rest
+bg = "danger"
+bg-alpha = 12
+over = "bg-1"
+min = 4.5
+[[contrast.pair]]
+fg = "danger-text"          # GTK destructive button at rest
+bg = "danger"
+bg-alpha = 12
+over = "bg-2"
+min = 4.5
+[[contrast.pair]]
+fg = "warning"
+bg = "bg-2"
+min = 4.5
+[[contrast.pair]]
+fg = "info"
+bg = "bg-2"
+min = 4.5
+[[contrast.pair]]
+fg = "fg-2"                 # GTK scrollbar slider at rest
+fg-alpha = 75
+bg = "bg-0"
+min = 3.0
+[[contrast.pair]]
+fg = "fg-2"                 # GTK scrollbar slider at rest
+fg-alpha = 75
+bg = "bg-1"
+min = 3.0
