@@ -219,6 +219,29 @@ def derived_token_checks():
     return bad
 
 
+# USER-priority sheets beat the theme whatever the specificity, so these bare nodes
+# must not set a radius (it breaks .circular, .linked and split buttons).
+NO_BARE_RADIUS = ("button", "entry", "textview", ".suggested-action button")
+# A colour set on these in GTK 3 hides the theme's disabled look unless we restyle it.
+GTK3_DISABLED = ("button", "button.suggested-action", "button.destructive-action", "entry", "switch")
+
+
+def gtk_state_checks(name):
+    bad = []
+    for ver in ("3", "4"):
+        css = (ROOT / "themes" / name / f"gtk-{ver}.0/gtk.css").read_text()
+        for sel in NO_BARE_RADIUS:
+            if "border-radius" in decls_for(css, sel):
+                bad.append(f"{name}: gtk-{ver}.0 sets border-radius on bare `{sel}`")
+        if ver == "3":
+            for sel in GTK3_DISABLED:
+                if "background-color" not in decls_for(css, f"{sel}:disabled"):
+                    bad.append(f"{name}: gtk-3.0 `{sel}` has no :disabled state, so it looks enabled")
+            if "background-color" not in decls_for(css, "button:active"):
+                bad.append(f"{name}: gtk-3.0 buttons have no pressed state")
+    return bad
+
+
 def backdrop_checks():
     sys.path.insert(0, str(ROOT / "tools"))
     from shell_qa import backdrop_sample, compare_backdrops
@@ -252,6 +275,7 @@ def main():
     pairs = [tuple(sorted(pair.items())) for pair in data["contrast"]["pair"]]
     assert len(pairs) == len(set(pairs)), "contrast coverage must not count duplicate pairs"
     for name in data["variant"]:
+        bad += gtk_state_checks(name)
         gtk = (ROOT / "themes" / name / "gtk-4.0/gtk.css").read_text()
         toks = tl.variant_tokens(data, name)
         accent = toks["accent-text"]

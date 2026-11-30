@@ -102,59 +102,47 @@ windowcontrols > button.close:active > image {
     box-shadow: 0 0 0 1px rgba(62, 60, 66, 0.55), 0 1px 3px rgba(0, 0, 0, 0.16);
 }
 
-/* Tactile buttons (leave native flat/toolbar/headerbar/columnview buttons untouched) */
+/* This sheet loads at USER priority, above the theme whatever the specificity, so
+   nothing here may set a radius on bare `button` or `entry`: it would square off
+   .circular buttons and round the inner corners of linked and split buttons. */
 button {
     font-weight: 500;
-    border-radius: 8px;
     transition: background-color 150ms cubic-bezier(.2, 0, 0, 1), border-color 150ms cubic-bezier(.2, 0, 0, 1), box-shadow 150ms cubic-bezier(.2, 0, 0, 1);
 }
 
-button.pill {
-    border-radius: 9999px;
-}
-
-/* Tri-coat Rosso Competizione primary action */
-button.suggested-action, .suggested-action button {
+/* Tri-coat primary action. A split button paints its own node, not its two halves. */
+button.suggested-action,
+splitbutton.suggested-action {
     background-color: @accent_bg_color;
     background-image: linear-gradient(to bottom, #B63656, #9E2A47);
     color: @accent_fg_color;
-    border: 1px solid #B63656;
-    border-radius: 8px;
     font-weight: 600;
-    box-shadow: inset 0 1px 0 rgba(255, 228, 222, 0.28), 0 2px 6px rgba(158, 42, 71, 0.3);
+    box-shadow: inset 0 0 0 1px #B63656, inset 0 1px 0 rgba(255, 228, 222, 0.28), 0 2px 6px rgba(158, 42, 71, 0.3);
 }
 
-button.suggested-action.pill, .suggested-action button.pill {
-    border-radius: 9999px;
-}
-
-button.suggested-action:hover, .suggested-action button:hover {
+button.suggested-action:hover {
     background-color: #B63656;
     background-image: linear-gradient(to bottom, #B63656, #B63656);
 }
 
-button.suggested-action:active, .suggested-action button:active {
+button.suggested-action:active {
     background-color: #84223B;
     background-image: none;
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.44);
 }
 
-/* Restrained destructive action: hairline border, solid fill on hover */
-button.destructive-action:not(:hover):not(:active) {
+/* Restrained destructive action: hairline ring, solid fill on hover. The ring is a
+   shadow, not a border, so the button keeps its size between states. */
+button.destructive-action:not(.flat):not(:hover):not(:active),
+splitbutton.destructive-action {
     background-color: rgba(255, 69, 58, 0.12);
     color: #FF857D;
-    border: 1px solid rgba(255, 69, 58, 0.45);
-    box-shadow: inset 0 1px 0 rgba(255, 240, 232, 0.11);
+    box-shadow: inset 0 0 0 1px rgba(255, 69, 58, 0.45);
 }
 
-button.destructive-action:hover {
+button.destructive-action:not(.flat):hover {
     background-color: #FF453A;
     color: #181214;
-}
-
-/* Inputs: keep Libadwaita flat pathbars/search entries intact */
-entry, textview {
-    border-radius: 8px;
 }
 
 /* Machined borderless capsule switches */
@@ -173,11 +161,12 @@ switch:checked {
 switch > slider {
     background-color: #F2F0F0;
     border-radius: 9999px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 0 0 1px #88848C, 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
 switch:checked > slider {
     background-color: #FFF5F6;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
 /* Recessed slider tracks */
@@ -207,6 +196,11 @@ popover > contents {
     border-radius: 12px;
     border: 1px solid #3E3C42;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2), 0 14px 32px rgba(0, 0, 0, 0.32);
+}
+
+popover > arrow {
+    background-color: @popover_bg_color;
+    border: 1px solid #3E3C42;
 }
 
 tooltip.background {

@@ -68,9 +68,11 @@ headerbar button.titlebutton.close:hover {
     color: ${on-accent};
 }
 
+/* This sheet loads at USER priority, above the theme whatever the specificity: every
+   property set on a bare node here also needs its own pressed and disabled state, and
+   no radius may be set on `button` or `entry` (it breaks .circular and .linked). */
 button {
     font-weight: ${fw-medium};
-    border-radius: ${r-sm};
     background-color: ${tile};
     background-image: none;
     color: ${fg-0};
@@ -81,6 +83,17 @@ button {
 button:hover {
     background-color: ${bg-3};
     border-color: ${border-strong};
+}
+
+button:active {
+    background-color: ${bg-4};
+    box-shadow: inset 0 1px 2px ${recess-shadow};
+}
+
+button:disabled {
+    background-color: ${matte};
+    color: ${fg-2@55};
+    box-shadow: none;
 }
 
 button.flat,
@@ -96,6 +109,18 @@ headerbar button.flat:hover,
 headerbar button.image-button:not(.suggested-action):not(.destructive-action):hover {
     background-color: ${hover};
     border-color: transparent;
+}
+
+button.flat:active,
+headerbar button.flat:active,
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):active {
+    background-color: ${press};
+}
+
+button.flat:disabled,
+headerbar button.flat:disabled,
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):disabled {
+    background-color: transparent;
 }
 
 button:checked {
@@ -118,6 +143,18 @@ button.suggested-action:hover {
     background-image: none;
 }
 
+button.suggested-action:active {
+    background-color: ${accent-press};
+    background-image: none;
+}
+
+button.suggested-action:disabled {
+    background-color: ${accent@40};
+    background-image: none;
+    border-color: transparent;
+    color: ${on-accent@55};
+}
+
 button.destructive-action {
     background-color: ${danger};
     background-image: none;
@@ -125,12 +162,32 @@ button.destructive-action {
     color: ${on-status};
 }
 
+button.destructive-action:active {
+    background-image: image(${recess-shadow});
+}
+
+button.destructive-action:disabled {
+    background-color: ${danger@40};
+    border-color: transparent;
+    color: ${fg-0@55};
+}
+
+button:checked:disabled {
+    color: ${accent-text@55};
+    border-color: ${border};
+}
+
 entry {
-    border-radius: ${r-sm};
     background-color: ${bg-2};
     color: ${fg-0};
     border: 1px solid ${border};
     box-shadow: inset 0 1px 2px ${recess-shadow};
+}
+
+entry:disabled {
+    background-color: ${matte};
+    color: ${fg-2@55};
+    box-shadow: none;
 }
 
 selection {
@@ -150,13 +207,28 @@ switch:checked {
     border-color: ${accent-hi};
 }
 
+switch:disabled {
+    background-color: ${matte};
+}
+
+switch:checked:disabled {
+    background-color: ${accent@40};
+    border-color: transparent;
+}
+
 switch slider {
-    background-color: ${fg-0};
+    background-color: ${knob};
+    border: 1px solid ${border-strong};
     border-radius: ${r-pill};
 }
 
 switch:checked slider {
     background-color: ${on-accent};
+}
+
+switch:disabled slider {
+    background-color: ${knob@70};
+    border-color: transparent;
 }
 
 checkbutton check:checked,
@@ -165,6 +237,13 @@ radiobutton radio:checked {
     background-image: none;
     border-color: ${accent-hi};
     color: ${on-accent};
+}
+
+checkbutton check:checked:disabled,
+radiobutton radio:checked:disabled {
+    background-color: ${accent@40};
+    border-color: transparent;
+    color: ${on-accent@55};
 }
 
 scale trough {

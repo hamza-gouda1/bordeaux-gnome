@@ -251,8 +251,7 @@ def render_shell_svgs(toks):
     """Per-variant crisp SVG assets for GNOME Shell switches and calendar event dot."""
     bg3 = hexc(tl.parse_color(toks["bg-3"]))
     border_s = hexc(tl.parse_color(toks["border-strong"]))
-    fg0 = hexc(tl.parse_color(toks["fg-0"]))
-    fg1 = hexc(tl.parse_color(toks["fg-1"]))
+    knob = hexc(tl.parse_color(toks["knob"]))
     accent = hexc(tl.parse_color(toks["accent"]))
     accent_hi = hexc(tl.parse_color(toks["accent-hi"]))
     on_accent = hexc(tl.parse_color(toks["on-accent"]))
@@ -261,8 +260,7 @@ def render_shell_svgs(toks):
     toggle_off = (
         '<svg xmlns="http://www.w3.org/2000/svg" width="46" height="26" viewBox="0 0 46 26">\n'
         f'  <rect x="0.5" y="1.5" width="45" height="23" rx="11.5" fill="{bg3}" stroke="{border_s}" stroke-width="1"/>\n'
-        f'  <circle cx="13" cy="13" r="8.5" fill="{fg1}"/>\n'
-        f'  <circle cx="13" cy="13" r="8.5" fill="none" stroke="{fg0}" stroke-opacity="0.25" stroke-width="0.75"/>\n'
+        f'  <circle cx="13" cy="13" r="8" fill="{knob}" stroke="{border_s}" stroke-width="1"/>\n'
         '</svg>\n'
     )
     toggle_on = (

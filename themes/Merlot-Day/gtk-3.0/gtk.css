@@ -69,9 +69,11 @@ headerbar button.titlebutton.close:hover {
     color: #FFF7F2;
 }
 
+/* This sheet loads at USER priority, above the theme whatever the specificity: every
+   property set on a bare node here also needs its own pressed and disabled state, and
+   no radius may be set on `button` or `entry` (it breaks .circular and .linked). */
 button {
     font-weight: 500;
-    border-radius: 8px;
     background-color: #ECE4D8;
     background-image: none;
     color: #2B1A1E;
@@ -82,6 +84,17 @@ button {
 button:hover {
     background-color: #E6DDCF;
     border-color: #8D7E71;
+}
+
+button:active {
+    background-color: #DCD1C1;
+    box-shadow: inset 0 1px 2px rgba(60, 30, 35, 0.11);
+}
+
+button:disabled {
+    background-color: #F3EEE6;
+    color: rgba(107, 87, 91, 0.55);
+    box-shadow: none;
 }
 
 button.flat,
@@ -97,6 +110,18 @@ headerbar button.flat:hover,
 headerbar button.image-button:not(.suggested-action):not(.destructive-action):hover {
     background-color: rgba(43, 26, 30, 0.045);
     border-color: transparent;
+}
+
+button.flat:active,
+headerbar button.flat:active,
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):active {
+    background-color: rgba(43, 26, 30, 0.08);
+}
+
+button.flat:disabled,
+headerbar button.flat:disabled,
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):disabled {
+    background-color: transparent;
 }
 
 button:checked {
@@ -119,6 +144,18 @@ button.suggested-action:hover {
     background-image: none;
 }
 
+button.suggested-action:active {
+    background-color: #64162A;
+    background-image: none;
+}
+
+button.suggested-action:disabled {
+    background-color: rgba(122, 28, 52, 0.4);
+    background-image: none;
+    border-color: transparent;
+    color: rgba(255, 247, 242, 0.55);
+}
+
 button.destructive-action {
     background-color: #A3232E;
     background-image: none;
@@ -126,12 +163,32 @@ button.destructive-action {
     color: #FFFFFF;
 }
 
+button.destructive-action:active {
+    background-image: image(rgba(60, 30, 35, 0.11));
+}
+
+button.destructive-action:disabled {
+    background-color: rgba(163, 35, 46, 0.4);
+    border-color: transparent;
+    color: rgba(43, 26, 30, 0.55);
+}
+
+button:checked:disabled {
+    color: rgba(122, 28, 52, 0.55);
+    border-color: #D6CAB9;
+}
+
 entry {
-    border-radius: 8px;
     background-color: #FDFBF7;
     color: #2B1A1E;
     border: 1px solid #D6CAB9;
     box-shadow: inset 0 1px 2px rgba(60, 30, 35, 0.11);
+}
+
+entry:disabled {
+    background-color: #F3EEE6;
+    color: rgba(107, 87, 91, 0.55);
+    box-shadow: none;
 }
 
 selection {
@@ -151,13 +208,28 @@ switch:checked {
     border-color: #8E2A44;
 }
 
+switch:disabled {
+    background-color: #F3EEE6;
+}
+
+switch:checked:disabled {
+    background-color: rgba(122, 28, 52, 0.4);
+    border-color: transparent;
+}
+
 switch slider {
-    background-color: #2B1A1E;
+    background-color: #FFFFFF;
+    border: 1px solid #8D7E71;
     border-radius: 9999px;
 }
 
 switch:checked slider {
     background-color: #FFF7F2;
+}
+
+switch:disabled slider {
+    background-color: rgba(255, 255, 255, 0.7);
+    border-color: transparent;
 }
 
 checkbutton check:checked,
@@ -166,6 +238,13 @@ radiobutton radio:checked {
     background-image: none;
     border-color: #8E2A44;
     color: #FFF7F2;
+}
+
+checkbutton check:checked:disabled,
+radiobutton radio:checked:disabled {
+    background-color: rgba(122, 28, 52, 0.4);
+    border-color: transparent;
+    color: rgba(255, 247, 242, 0.55);
 }
 
 scale trough {
