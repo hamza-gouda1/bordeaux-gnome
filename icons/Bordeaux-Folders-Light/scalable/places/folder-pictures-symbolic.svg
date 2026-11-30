@@ -1,5 +1,5 @@
 <!-- Copyright (C) Hamza Gouda -->
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
-  <rect x="2" y="2.5" width="12" height="11" rx="1.4" fill="none" stroke="#bebebe" stroke-width="1.35"/><circle cx="5.2" cy="5.6" r="1.1" fill="#bebebe"/><path d="M2.6 11.8 L6.4 8 L9.2 10.8 L11.2 8.8 L13.4 11.8" fill="none" stroke="#bebebe" stroke-width="1.35" stroke-linejoin="round"/>
+  <path fill-rule="evenodd" fill="#bebebe" d="M3.40 1.82 H12.60 A2.08 2.08 0 0 1 14.67 3.90 V12.10 A2.08 2.08 0 0 1 12.60 14.17 H3.40 A2.08 2.08 0 0 1 1.32 12.10 V3.90 A2.08 2.08 0 0 1 3.40 1.82 Z M3.40 3.17 H12.60 A0.73 0.73 0 0 1 13.32 3.90 V12.10 A0.73 0.73 0 0 1 12.60 12.82 H3.40 A0.73 0.73 0 0 1 2.67 12.10 V3.90 A0.73 0.73 0 0 1 3.40 3.17 Z"/><circle cx="5.2" cy="5.6" r="1.1" fill="#bebebe"/><path fill="#bebebe" d="M2.12 11.32L5.92 7.52A0.68 0.68 0 0 1 6.88 8.48L3.08 12.28A0.68 0.68 0 0 1 2.12 11.32ZM6.88 7.52L9.68 10.32A0.68 0.68 0 0 1 8.72 11.28L5.92 8.48A0.68 0.68 0 0 1 6.88 7.52ZM8.72 10.32L10.72 8.32A0.68 0.68 0 0 1 11.68 9.28L9.68 11.28A0.68 0.68 0 0 1 8.72 10.32ZM11.74 8.4L13.94 11.4A0.68 0.68 0 0 1 12.86 12.2L10.66 9.2A0.68 0.68 0 0 1 11.74 8.4Z"/>
 </svg>

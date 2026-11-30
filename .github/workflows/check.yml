@@ -22,7 +22,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends shellcheck nodejs gjs libglib2.0-bin \
             gsettings-desktop-schemas gnome-shell-extensions gnome-shell-extension-ubuntu-dock gnome-settings-daemon-common gnome-terminal dconf-gsettings-backend \
-            libgtk-4-dev libadwaita-1-dev
+            libgtk-4-dev libadwaita-1-dev python3-gi python3-cairo python3-pil
       - name: shellcheck
         run: shellcheck -S warning install.sh uninstall.sh install-boot.sh bin/bordeaux-ctl tests/*.sh
       - name: Generated themes are up to date

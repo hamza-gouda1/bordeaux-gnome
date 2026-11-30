@@ -1,5 +1,5 @@
 <!-- Copyright (C) Hamza Gouda -->
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
-  <path d="M8 2.2 V10.2 M4.8 7.2 L8 10.6 L11.2 7.2 M3 13.5 H13" fill="none" stroke="#bebebe" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+  <path fill="#bebebe" d="M8.68 2.2L8.68 10.2A0.68 0.68 0 0 1 7.33 10.2L7.33 2.2A0.68 0.68 0 0 1 8.68 2.2ZM5.29 6.74L8.49 10.14A0.68 0.68 0 0 1 7.51 11.06L4.31 7.66A0.68 0.68 0 0 1 5.29 6.74ZM7.51 10.14L10.71 6.74A0.68 0.68 0 0 1 11.69 7.66L8.49 11.06A0.68 0.68 0 0 1 7.51 10.14ZM3 12.82L13 12.82A0.68 0.68 0 0 1 13 14.18L3 14.18A0.68 0.68 0 0 1 3 12.82Z"/>
 </svg>

@@ -5,9 +5,11 @@
 
 import math
 import pathlib
+import re
 import shutil
 import struct
 import sys
+import xml.etree.ElementTree as ET
 
 import cairo
 from PIL import Image, ImageChops, ImageFilter
@@ -106,7 +108,7 @@ SYMBOLIC_STATUS = {
     ),
     "audio-volume-overamplified-symbolic": (
         '<path d="M2 6.2 H4.5 L8 3.2 V12.8 L4.5 9.8 H2 Z" fill="none" stroke="#bebebe" stroke-width="1.35" stroke-linejoin="round"/>'
-        '<path d="M10.4 5.6 A3.2 3.2 0 0 1 10.4 10.4 M12.2 3.8 A5.8 5.8 0 0 1 12.2 12.2 M13.9 2.4 A7.8 7.8 0 0 1 13.9 13.6" fill="none" stroke="#bebebe" stroke-width="1.35" stroke-linecap="round"/>'
+        '<path d="M9.7 6.2 A2.6 2.6 0 0 1 9.7 9.8 M11.2 4.5 A5 5 0 0 1 11.2 11.5 M12.7 2.9 A7.4 7.4 0 0 1 12.7 13.1" fill="none" stroke="#bebebe" stroke-width="1.2" stroke-linecap="round"/>'
     ),
     "display-brightness-symbolic": (
         '<circle cx="8" cy="8" r="2.7" fill="none" stroke="#bebebe" stroke-width="1.35"/>'
@@ -352,9 +354,9 @@ def render_folder_svg(name, style, is_open=False):
     </linearGradient>
   </defs>
   <rect x="8" y="52.5" width="48" height="3.2" rx="1.6" fill="#000000" fill-opacity="0.26"/>
-  <path d="M8 14 C8 11.8 9.8 10 12 10 H24.5 C26.1 10 27.6 10.7 28.6 12 L31.2 15.2 H52 C54.2 15.2 56 17 56 19.2 V28 H8 Z" fill="url(#back)" stroke="{style["border"]}" stroke-width="0.9"/>
+  <path d="M8 14 C8 11.8 9.8 10 12 10 H24.5 C26.1 10 27.6 10.7 28.6 12 L31.2 15.2 H52 C54.2 15.2 56 17 56 19.2 V28 H8 Z" fill="url(#back)" stroke="{style["border"]}" stroke-width="1.2"/>
   <rect x="12" y="{paper_y}" width="40" height="8" rx="1.8" fill="{style["paper"]}" fill-opacity="0.82"/>
-  <path d="M7 {front_top} C7 {front_top - 2} 8.6 {front_top - 3.5} 10.5 {front_top - 3.5} H53.5 C55.4 {front_top - 3.5} 57 {front_top - 2} 57 {front_top} V48.5 C57 51.5 54.5 54 51.5 54 H12.5 C9.5 54 7 51.5 7 48.5 Z" fill="url(#front)" stroke="{style["border"]}" stroke-width="0.95"/>
+  <path d="M7 {front_top} C7 {front_top - 2} 8.6 {front_top - 3.5} 10.5 {front_top - 3.5} H53.5 C55.4 {front_top - 3.5} 57 {front_top - 2} 57 {front_top} V48.5 C57 51.5 54.5 54 51.5 54 H12.5 C9.5 54 7 51.5 7 48.5 Z" fill="url(#front)" stroke="{style["border"]}" stroke-width="1.3"/>
   <path d="M10.5 {front_top - 2.6} H53.5" stroke="{style["top_rim"]}" stroke-opacity="{style["top_opacity"]}" stroke-width="1" stroke-linecap="round"/>
   <rect x="11.5" y="{front_top - 0.5}" width="12" height="1.8" rx="0.9" fill="{style["spine"]}"/>
   {glyph_svg}
@@ -362,7 +364,133 @@ def render_folder_svg(name, style, is_open=False):
 """
 
 
+def _num(v):
+    return f"{v:.2f}".rstrip("0").rstrip(".") if abs(v) >= 0.005 else "0"
+
+
+def _flatten_arc(x0, y0, r, large, sweep, x1, y1):
+    """Points along a circular SVG arc (rx == ry), start excluded."""
+    dx, dy = (x1 - x0) / 2.0, (y1 - y0) / 2.0
+    half = math.hypot(dx, dy)
+    r = max(r, half)
+    off = math.sqrt(max(0.0, r * r - half * half)) / (half or 1.0)
+    sign = 1.0 if large != sweep else -1.0
+    cx = (x0 + x1) / 2.0 - sign * off * dy
+    cy = (y0 + y1) / 2.0 + sign * off * dx
+    a0, a1 = math.atan2(y0 - cy, x0 - cx), math.atan2(y1 - cy, x1 - cx)
+    if sweep and a1 < a0:
+        a1 += math.tau
+    elif not sweep and a1 > a0:
+        a1 -= math.tau
+    steps = max(2, math.ceil(abs(a1 - a0) / math.radians(10)))
+    return [(cx + r * math.cos(a0 + (a1 - a0) * i / steps), cy + r * math.sin(a0 + (a1 - a0) * i / steps))
+            for i in range(1, steps + 1)]
+
+
+def _flatten_path(d):
+    """[(points, closed)] for the absolute M L H V C A Z paths used by the symbolics."""
+    toks = re.findall(r"[A-Za-z]|-?\d*\.?\d+", d)
+    out, pts, cmd, i = [], [], "", 0
+
+    def take(n):
+        nonlocal i
+        vals = [float(v) for v in toks[i:i + n]]
+        i += n
+        return vals
+
+    while i < len(toks):
+        if toks[i].isalpha():
+            cmd = toks[i]
+            i += 1
+        if cmd == "M":
+            if len(pts) > 1:
+                out.append((pts, False))
+            pts = [tuple(take(2))]
+            cmd = "L"
+        elif cmd == "L":
+            pts.append(tuple(take(2)))
+        elif cmd == "H":
+            pts.append((take(1)[0], pts[-1][1]))
+        elif cmd == "V":
+            pts.append((pts[-1][0], take(1)[0]))
+        elif cmd == "C":
+            x0, y0 = pts[-1]
+            x1, y1, x2, y2, x3, y3 = take(6)
+            for k in range(1, 7):
+                t = k / 6.0
+                m = 1.0 - t
+                pts.append(tuple(m**3 * a + 3 * m * m * t * b + 3 * m * t * t * c + t**3 * e
+                                 for a, b, c, e in ((x0, x1, x2, x3), (y0, y1, y2, y3))))
+        elif cmd == "A":
+            x0, y0 = pts[-1]
+            rx, _ry, _rot, large, sweep, x1, y1 = take(7)
+            pts.extend(_flatten_arc(x0, y0, rx, bool(large), bool(sweep), x1, y1))
+        elif cmd == "Z":
+            out.append((pts, True))
+            pts = [pts[0]]
+        else:
+            raise ValueError(f"unsupported path command {cmd!r} in {d!r}")
+    if len(pts) > 1:
+        out.append((pts, False))
+    return out
+
+
+def _capsule(p0, p1, hw):
+    """Round-capped segment. Every capsule winds the same way, so overlaps stay filled."""
+    (x0, y0), (x1, y1) = p0, p1
+    length = math.hypot(x1 - x0, y1 - y0)
+    if length < 1e-6:
+        return ""
+    nx, ny = -(y1 - y0) / length * hw, (x1 - x0) / length * hw
+    h = _num(hw)
+    return (f"M{_num(x0 - nx)} {_num(y0 - ny)}L{_num(x1 - nx)} {_num(y1 - ny)}"
+            f"A{h} {h} 0 0 1 {_num(x1 + nx)} {_num(y1 + ny)}L{_num(x0 + nx)} {_num(y0 + ny)}"
+            f"A{h} {h} 0 0 1 {_num(x0 - nx)} {_num(y0 - ny)}Z")
+
+
+def expand_strokes(body):
+    """Turn stroked shapes into filled outlines.
+
+    GTK and St recolour a symbolic icon with `rect,circle,path {fill: fg !important}`.
+    That overrides fill="none" and never touches strokes, so a stroked icon comes out
+    as a solid blob with fixed grey edges. Only filled shapes recolour correctly.
+    """
+    out = []
+    for el in ET.fromstring(f"<g>{body}</g>"):
+        a = dict(el.attrib)
+        if "stroke" not in a:
+            out.append(ET.tostring(el, encoding="unicode").replace(" />", "/>"))
+            continue
+        colour, width = a["stroke"], float(a["stroke-width"])
+        if el.tag == "rect":
+            x, y, w, h = (float(a[k]) for k in ("x", "y", "width", "height"))
+            out.append(_rounded_frame_path(
+                x - width / 2, y - width / 2, w + width, h + width,
+                float(a.get("rx", 0)) + width / 2, width, f'fill="{colour}"'))
+            continue
+        if el.tag == "circle":
+            cx, cy, rad = (float(a[k]) for k in ("cx", "cy", "r"))
+            ring = "".join(
+                f"M{_num(cx - q)} {_num(cy)}A{_num(q)} {_num(q)} 0 1 1 {_num(cx + q)} {_num(cy)}"
+                f"A{_num(q)} {_num(q)} 0 1 1 {_num(cx - q)} {_num(cy)}Z"
+                for q in (rad + width / 2, rad - width / 2))
+            out.append(f'<path fill-rule="evenodd" fill="{colour}" d="{ring}"/>')
+            continue
+        if el.tag == "polygon":
+            nums = [float(v) for v in re.findall(r"-?\d*\.?\d+", a["points"])]
+            runs = [(list(zip(nums[::2], nums[1::2])), True)]
+        else:
+            runs = _flatten_path(a["d"])
+        d = ""
+        for pts, closed in runs:
+            for p0, p1 in zip(pts, pts[1:] + ([pts[0]] if closed else [])):
+                d += _capsule(p0, p1, width / 2)
+        out.append(f'<path fill="{colour}" d="{d}"/>')
+    return "".join(out)
+
+
 def render_symbolic_svg(body):
+    body = expand_strokes(body)
     return f"""<!-- Copyright (C) Hamza Gouda -->
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
@@ -377,9 +505,9 @@ def build_folder_themes(data):
 
     specs = (
         ("Bordeaux-Folders", "Papirus-Dark,Yaru,hicolor", "Smoked Alcantara architectural folders & clean symbolics", {
-            "back_hi": "#3D2930", "back_lo": "#2A1C21",
-            "front_hi": "#342429", "front_lo": "#22171B",
-            "border": "#48353B", "top_rim": "#FFF4F0", "top_opacity": "0.22",
+            "back_hi": "#6A4854", "back_lo": "#49323B",
+            "front_hi": "#523843", "front_lo": "#38272E",
+            "border": "#8F6E79", "top_rim": "#FFF4F0", "top_opacity": "0.22",
             "spine": "#B83856", "paper": "#ECE3DE", "emblem": "#F2EAE6", "sw": "1.65", "classic": False,
         }),
         ("Bordeaux-Folders-Light", "Papirus,Yaru,hicolor", "Ivory Linen architectural folders & clean symbolics", {
@@ -389,9 +517,9 @@ def build_folder_themes(data):
             "spine": "#7A1C34", "paper": "#FFFFFF", "emblem": "#2B1A1E", "sw": "1.65", "classic": False,
         }),
         ("Bordeaux-Minimal", "Papirus-Dark,Yaru,hicolor", "Monochrome Graphite architectural folders", {
-            "back_hi": "#332E30", "back_lo": "#252122",
-            "front_hi": "#2B2627", "front_lo": "#1D1A1B",
-            "border": "#3E3638", "top_rim": "#FFFFFF", "top_opacity": "0.18",
+            "back_hi": "#5E575B", "back_lo": "#423D40",
+            "front_hi": "#4A4548", "front_lo": "#343033",
+            "border": "#857A7E", "top_rim": "#FFFFFF", "top_opacity": "0.18",
             "spine": "#B83348", "paper": "#E6E2E0", "emblem": "#EAE5E2", "sw": "1.55", "classic": False,
         }),
         ("Bordeaux-Folders-Classic", "Papirus-Dark,Yaru,hicolor", "Classic v1 warm burgundy folder icons", {
@@ -598,7 +726,9 @@ def _draw_badge(cr, cx, cy, kind, core_c, rim_c, accent_c):
     cr.arc(cx, cy, r, 0, math.tau)
     fill = accent_c if kind == "help" else core_c
     _stroke_fill(cr, fill, rim_c, 1.05)
-    cr.set_source_rgba(*rim_c)
+    # The help badge is filled with the accent: use whichever of core/rim is lighter on it.
+    glyph_c = max(core_c, rim_c, key=lambda c: sum(c[:3])) if kind == "help" else rim_c
+    cr.set_source_rgba(*glyph_c)
     cr.set_line_width(1.2)
     cr.set_line_cap(cairo.LINE_CAP_ROUND)
     if kind == "copy":
@@ -819,14 +949,16 @@ def draw_cursor(kind, size, colors, frame=0, n_frames=12):
         cr.stroke()
 
     elif kind in ("zoom-in", "zoom-out"):
+        # Handle first, two-tone like every other glyph, so it survives any backdrop.
+        cr.set_line_cap(cairo.LINE_CAP_ROUND)
+        for lw, col in ((4.0, rim), (1.9, core)):
+            cr.move_to(14.6, 14.6)
+            cr.line_to(19.2, 19.2)
+            cr.set_source_rgba(*col)
+            cr.set_line_width(lw)
+            cr.stroke()
         cr.arc(10.5, 10.5, 5.2, 0, math.tau)
         _stroke_fill(cr, core, rim, 1.2)
-        cr.move_to(14.3, 14.3)
-        cr.line_to(19.0, 19.0)
-        cr.set_source_rgba(*rim)
-        cr.set_line_width(2.0)
-        cr.set_line_cap(cairo.LINE_CAP_ROUND)
-        cr.stroke()
         cr.set_line_width(1.3)
         cr.move_to(8.3, 10.5)
         cr.line_to(12.7, 10.5)
@@ -895,7 +1027,6 @@ def draw_cursor(kind, size, colors, frame=0, n_frames=12):
 def build_cursor_themes(data):
     sizes = (24, 32, 48)
     bordeaux_toks = tl.variant_tokens(data, "Bordeaux")
-    merlot_toks = tl.variant_tokens(data, "Merlot-Day")
 
     specs = (
         ("Bordeaux-Cursor", "DMZ-Black", {
@@ -913,15 +1044,16 @@ def build_cursor_themes(data):
             "rim": (15, 12, 13, 255),
             "accent": rgba(bordeaux_toks["accent-hi"]),
         }),
+        # Vintage is the preserved v1 look: fixed colours, so palette changes leave it alone.
         ("Bordeaux-Cursor-Vintage", "DMZ-Black", {
-            "core": rgba(bordeaux_toks["bg-1"]),
-            "rim": rgba(bordeaux_toks["gold"]),
-            "accent": rgba(bordeaux_toks["accent-hi"]),
+            "core": rgba("#151112"),
+            "rim": rgba("#C9AE86"),
+            "accent": rgba("#A8354F"),
         }),
         ("Bordeaux-Cursor-Vintage-Light", "DMZ-White", {
-            "core": rgba(merlot_toks["bg-2"]),
-            "rim": rgba(merlot_toks["accent"]),
-            "accent": rgba(merlot_toks["gold"]),
+            "core": rgba("#FDFBF7"),
+            "rim": rgba("#7A1C34"),
+            "accent": rgba("#936E38"),
         }),
     )
     primaries = (
@@ -979,7 +1111,7 @@ def main():
     data = tl.load()
     build_folder_themes(data)
     build_cursor_themes(data)
-    print("generated Bordeaux-Folders and 5 PyCairo Bordeaux-Cursor themes")
+    print("generated 5 icon themes and 5 PyCairo Bordeaux-Cursor themes")
 
 
 if __name__ == "__main__":

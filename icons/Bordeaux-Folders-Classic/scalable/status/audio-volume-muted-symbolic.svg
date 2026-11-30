@@ -1,5 +1,5 @@
 <!-- Copyright (C) Hamza Gouda -->
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
-  <path d="M2 6.2 H4.5 L8 3.2 V12.8 L4.5 9.8 H2 Z" fill="none" stroke="#bebebe" stroke-width="1.35" stroke-linejoin="round"/><path d="M10.5 6 L14 10 M14 6 L10.5 10" fill="none" stroke="#bebebe" stroke-width="1.4" stroke-linecap="round"/>
+  <path fill="#bebebe" d="M2 5.53L4.5 5.53A0.68 0.68 0 0 1 4.5 6.88L2 6.88A0.68 0.68 0 0 1 2 5.53ZM4.06 5.69L7.56 2.69A0.68 0.68 0 0 1 8.44 3.71L4.94 6.71A0.68 0.68 0 0 1 4.06 5.69ZM8.68 3.2L8.68 12.8A0.68 0.68 0 0 1 7.33 12.8L7.33 3.2A0.68 0.68 0 0 1 8.68 3.2ZM7.56 13.31L4.06 10.31A0.68 0.68 0 0 1 4.94 9.29L8.44 12.29A0.68 0.68 0 0 1 7.56 13.31ZM4.5 10.48L2 10.48A0.68 0.68 0 0 1 2 9.12L4.5 9.12A0.68 0.68 0 0 1 4.5 10.48ZM1.32 9.8L1.32 6.2A0.68 0.68 0 0 1 2.67 6.2L2.67 9.8A0.68 0.68 0 0 1 1.32 9.8Z"/><path fill="#bebebe" d="M11.03 5.54L14.53 9.54A0.7 0.7 0 0 1 13.47 10.46L9.97 6.46A0.7 0.7 0 0 1 11.03 5.54ZM14.53 6.46L11.03 10.46A0.7 0.7 0 0 1 9.97 9.54L13.47 5.54A0.7 0.7 0 0 1 14.53 6.46Z"/>
 </svg>

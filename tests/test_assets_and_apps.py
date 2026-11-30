@@ -5,6 +5,7 @@
 import json
 import os
 import pathlib
+import re
 import struct
 import subprocess
 import sys
@@ -12,10 +13,13 @@ import tempfile
 import tomllib
 import unittest
 import xml.etree.ElementTree as ET
+from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import make_apps  # noqa: E402
+import make_icons  # noqa: E402
+import tokenlib as tl  # noqa: E402
 
 
 class AtelierAssetsAndAppsTests(unittest.TestCase):
@@ -103,6 +107,38 @@ class AtelierAssetsAndAppsTests(unittest.TestCase):
                     _t, nom, off = struct.unpack_from("<III", raw, 16 + i * 12)
                     ch_hdr, ch_t, _n, _v, w, h, _xh, _yh, _d = struct.unpack_from("<9I", raw, off)
                     self.assertEqual((ch_hdr, ch_t, w, h), (36, 0xFFFD0002, nom, nom))
+
+    def test_symbolics_are_fill_only_and_inside_the_canvas(self):
+        """GTK and St recolour fills only: a stroke or fill="none" renders as a grey-edged blob."""
+        for svg in ROOT.glob("icons/Bordeaux-*/scalable/*/*-symbolic.svg"):
+            for el in ET.parse(svg).getroot().iter():
+                where = f"{svg.relative_to(ROOT)}: {el.tag}"
+                self.assertNotIn("stroke", el.attrib, where)
+                self.assertNotEqual(el.get("fill"), "none", where)
+                # Capsule subpaths: both edges of every segment must sit on the 16px canvas.
+                for x, y in re.findall(r"[ML](-?[\d.]+) (-?[\d.]+)", el.get("d", "")):
+                    self.assertTrue(0 <= float(x) <= 16 and 0 <= float(y) <= 16, f"{where} clips at {x},{y}")
+
+    def test_dark_folders_stay_visible_on_dark_surfaces(self):
+        palettes = {n: v["palette"] for n, v in tl.load()["variant"].items() if v["scheme"] == "dark"}
+        for theme in ("Bordeaux-Folders", "Bordeaux-Minimal"):
+            svg = (ROOT / "icons" / theme / "scalable/places/folder.svg").read_text()
+            rim = re.search(r'fill="url\(#front\)" stroke="(#\w{6})"', svg).group(1)
+            for name, pal in palettes.items():
+                for surface in ("bg-0", "bg-1"):
+                    ratio = tl.ratio(tl.parse_color(rim), tl.parse_color(pal[surface]))
+                    self.assertGreaterEqual(ratio, 3.0, f"{theme} rim on {name} {surface}")
+
+    def test_icon_generator_output_is_committed(self):
+        """Folder and symbolic SVGs must match a fresh render (cursors are checked by structure)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(make_icons, "ROOT", pathlib.Path(tmp)):
+                make_icons.build_folder_themes(tl.load())
+            fresh = sorted(pathlib.Path(tmp).rglob("*.svg"))
+            self.assertGreater(len(fresh), 300)
+            for path in fresh:
+                rel = path.relative_to(tmp)
+                self.assertEqual((ROOT / rel).read_text(), path.read_text(), f"stale {rel}: run tools/make_icons.py")
 
     def test_sound_theme_present_and_nonempty(self):
         sdir = ROOT / "sounds" / "bordeaux"
