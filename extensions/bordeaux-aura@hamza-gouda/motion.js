@@ -16,7 +16,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {BoxPointer, PopupAnimation} from 'resource:///org/gnome/shell/ui/boxpointer.js';
 import {OsdWindow} from 'resource:///org/gnome/shell/ui/osdWindow.js';
 
-import {clutterModeFor, computeSeamSnap, motionTimings} from './motionLogic.js';
+import {clutterModeFor, computeSeamSnap, hasOsdLevel, motionTimings} from './motionLogic.js';
 
 function slideVector(side, distance) {
     switch (side) {
@@ -529,13 +529,19 @@ export class MotionEngine {
             if (!engine._active() || !this._level)
                 return engine._origOsdSetLevel.call(this, value);
             const t = engine._timings();
-            this._level.visible = value !== undefined;
-            if (value !== undefined) {
-                this._level.ease_property('value', value, {
-                    duration: t.osdLevel,
-                    mode: engine._mode(t.openMode),
-                });
+            const show = hasOsdLevel(value);
+            this._level.visible = show;
+            if (show) {
+                if (this.visible) {
+                    this._level.ease_property('value', value, {
+                        duration: t.osdLevel,
+                        mode: engine._mode(t.openMode),
+                    });
+                } else {
+                    this._level.value = value;
+                }
             }
+            this._updateBoxVisibility?.();
         };
     }
 

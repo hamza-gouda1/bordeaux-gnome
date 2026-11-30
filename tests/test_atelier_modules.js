@@ -4,7 +4,12 @@
 // Run: gjs -m tests/test_atelier_modules.js
 
 import System from 'system';
-import {MOTION_PROFILES, computeSeamSnap, motionTimings} from '../extensions/bordeaux-aura@hamza-gouda/motionLogic.js';
+import {
+    MOTION_PROFILES,
+    computeSeamSnap,
+    hasOsdLevel,
+    motionTimings,
+} from '../extensions/bordeaux-aura@hamza-gouda/motionLogic.js';
 import {
     bevelSpec,
     clampOverampVolume,
@@ -132,6 +137,14 @@ eq(shouldShowOsdPercent({levelVisible: true, labelVisible: true, iconNames: ['mi
     true, 'microphone sensitivity OSD shows percentage');
 eq(shouldShowOsdPercent({levelVisible: true, labelVisible: false, iconNames: []}),
     true, 'unlabeled fallback level OSD shows percentage');
+
+// --- OSD level bar visibility
+eq(hasOsdLevel(null), false, 'null OSD level hides level bar');
+eq(hasOsdLevel(undefined), false, 'undefined OSD level hides level bar');
+eq(hasOsdLevel(NaN), false, 'NaN OSD level hides level bar');
+eq(hasOsdLevel(0), true, '0 numeric level keeps muted/0% bar visible');
+eq(hasOsdLevel(0.65), true, 'fractional level keeps bar visible');
+eq(hasOsdLevel(1.5), true, 'overamplified level keeps bar visible');
 
 // --- lockscreen stylesheet resolver
 eq(lockStylesheetPaths('/themes', 'Bordeaux', false),

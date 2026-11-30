@@ -179,6 +179,10 @@ export function clutterModeFor(Clutter, name) {
     }
 }
 
+export function hasOsdLevel(value) {
+    return value != null && Number.isFinite(Number(value));
+}
+
 /**
  * Compute flush partner rectangles to eliminate tiny (1..maxGap px) seams
  * left between adjacent tiled windows after an interactive resize ends
