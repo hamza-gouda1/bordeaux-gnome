@@ -48,10 +48,10 @@ from xml.sax.saxutils import escape as xml_escape
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 QA = ROOT / "tools" / "qa"
 VARIANTS = {
-    # name: (color-scheme, gtk theme, icon theme), as install.sh sets them
-    "Bordeaux": ("prefer-dark", "Yaru-dark", "Yaru-dark"),
-    "Oxblood-Noir": ("prefer-dark", "Yaru-dark", "Yaru-dark"),
-    "Merlot-Day": ("prefer-light", "Yaru", "Yaru"),
+    # name: (color-scheme, gtk theme, icon theme), as install.sh --icons sets them
+    "Bordeaux": ("prefer-dark", "Yaru-dark", "Bordeaux-Folders"),
+    "Oxblood-Noir": ("prefer-dark", "Yaru-dark", "Bordeaux-Folders"),
+    "Merlot-Day": ("prefer-light", "Yaru", "Bordeaux-Folders-Light"),
 }
 SCENES = ["desktop", "dock", "aura-cpu", "quick-settings", "notifications", "osd", "overview",
           "alt-tab", "workspace-switcher", "run-dialog", "end-session", "profile-osd", "focus-keys", "show-desktop", "gesture-drag", "color-scheme", "lock"]
@@ -224,6 +224,8 @@ def build_tree(variant, base, args):
         "for i in 1 2 3 4 5 6; do printf '\\e[4%sm    \\e[0m' $i; done; printf '\\n\\n'\n")
 
     shutil.copytree(ROOT / "themes", data / "themes")
+    for theme in sorted((ROOT / "icons").glob("Bordeaux-Folders*")):
+        shutil.copytree(theme, data / "icons" / theme.name, symlinks=True)
     for v in ("3", "4"):
         (conf / f"gtk-{v}.0").mkdir(exist_ok=True)
         shutil.copy(ROOT / "themes" / variant / f"gtk-{v}.0/gtk.css", conf / f"gtk-{v}.0/gtk.css")
@@ -438,6 +440,22 @@ def inner(base):
 
 
 # ---------------------------------------------------------------------- outer side
+def remove_runtime_dir(rt):
+    """Unmount what the private session left under `rt` (the document portal's FUSE
+    mount outlives its killed process), and never delete through a live mount."""
+    def mounts():
+        points = (line.split()[1] for line in pathlib.Path("/proc/self/mounts").read_text().splitlines())
+        return [p for p in points if p.startswith(f"{rt}/")]
+
+    for point in reversed(mounts()):
+        subprocess.run(["fusermount3", "-u", "-z", point], check=False,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if mounts():
+        print(f"warning: {rt} still has mounts, leaving it in place", file=sys.stderr)
+        return
+    shutil.rmtree(rt, ignore_errors=True)
+
+
 def run_variant(variant, args):
     out = args.out / variant
     if out.exists():
@@ -466,7 +484,7 @@ def run_variant(variant, args):
         for verb in ("stop", "reset-failed"):  # nothing left running, no failed unit left behind
             subprocess.run(["systemctl", "--user", verb, f"{unit}.scope"],
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        shutil.rmtree(rt, ignore_errors=True)
+        remove_runtime_dir(rt)
         if not args.keep:
             shutil.rmtree(base, ignore_errors=True)
     return out, rc
