@@ -15,6 +15,8 @@ import unittest
 import xml.etree.ElementTree as ET
 from unittest import mock
 
+from PIL import Image
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import make_apps  # noqa: E402
@@ -120,6 +122,15 @@ class AtelierAssetsAndAppsTests(unittest.TestCase):
                     _t, nom, off = struct.unpack_from("<III", raw, 16 + i * 12)
                     ch_hdr, ch_t, _n, _v, w, h, _xh, _yh, _d = struct.unpack_from("<9I", raw, off)
                     self.assertEqual((ch_hdr, ch_t, w, h), (36, 0xFFFD0002, nom, nom))
+
+    def test_dark_collections_stay_in_wine_not_coral(self):
+        for path in sorted((ROOT / "wallpapers/collections").glob("*.jpg")):
+            if "Merlot-Day" in path.name:
+                continue
+            with Image.open(path) as im:
+                red = im.convert("RGB").resize((320, 200)).getchannel("R").histogram()
+            bright = sum(red[216:]) / sum(red)
+            self.assertLess(bright, 0.01, f"{path.name}: highlights blow out to coral")
 
     def test_symbolics_are_fill_only_and_inside_the_canvas(self):
         """GTK and St recolour fills only: a stroke or fill="none" renders as a grey-edged blob."""

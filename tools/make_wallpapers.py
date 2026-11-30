@@ -11,7 +11,7 @@ sheen + specular, mapped through a per-variant tone ramp, then grain and
 TPDF dither so there is no banding.
 
 Deterministic: the same --seed always gives the same pixels. Colours come from
-tokens/tokens.toml. Needs only Pillow and numpy.
+PIGMENTS below, not from the UI tokens. Needs only Pillow and numpy.
 
   tools/make_wallpapers.py                      # all variants -> wallpapers/
   tools/make_wallpapers.py --variant Bordeaux --seed 7 --out /tmp/wp
@@ -27,6 +27,26 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 F = np.float32
 MAX_BYTES = 1_500_000            # cap for the 3840x2400 JPEG
+
+# The art keeps its own pigments. The UI palette cannot feed it: lifting bg-0 to
+# charcoal for window surfaces would grey out the shadows between the folds.
+PIGMENTS = {
+    "Bordeaux": {
+        "bg-0": "#0E0B0C", "bg-1": "#151112", "accent": "#8E2A44",
+        "accent-hi": "#A8354F", "gold": "#C9AE86", "fg-0": "#EEE7E4",
+    },
+    "Oxblood-Noir": {
+        "bg-0": "#0A0909", "bg-1": "#141011", "accent": "#A3283A",
+        "accent-hi": "#B83348", "gold": "#C6A06E", "fg-0": "#ECE6E4",
+    },
+    "Merlot-Day": {
+        "bg-0": "#E8DFD3", "bg-1": "#F8F4EE", "accent": "#7A1C34",
+        "accent-hi": "#8E2A44", "gold": "#936E38", "fg-0": "#2B1A1E",
+    },
+}
+# Dark exposure per collection. Broad lit planes reach the top of the tone ramp far
+# more often than the drape does, which pushed them out of wine and into coral.
+EXPOSURE = {"cannocchiale": 0.66, "scarpa": 0.60}
 
 
 def hex_rgb(h):
@@ -62,7 +82,7 @@ def ramp(t, stops):
 
 
 # --------------------------------------------------------------------------
-# Per-variant look. Everything is derived from palette tokens.
+# Per-variant look. Everything is derived from PIGMENTS.
 # --------------------------------------------------------------------------
 def look(pal, name, dark):
     bg, acc, hi = hex_rgb(pal["bg-0"]), hex_rgb(pal["accent"]), hex_rgb(pal["accent-hi"])
@@ -215,7 +235,9 @@ def render_cannocchiale(pal, name, dark, w, h, seed):
     aniso = (np.cos(th1 * 2.0 + 0.8) ** 2) * smoothstep(0.12, 0.48, r1) * (1.0 - smoothstep(0.48, 0.78, r1))
     calm = smoothstep(0.0, 1.0, np.hypot(x * (0.9 * 1.6 / aspect), y * 1.1) / 0.95)
     tone = np.clip((0.18 + 0.66 * (ndl ** 1.3) + 0.20 * hgt + 0.16 * aniso) * (0.58 + 0.42 * calm), 0, 1)
-    if not dark:
+    if dark:
+        tone *= EXPOSURE["cannocchiale"]
+    else:
         tone = np.clip(0.32 + 0.68 * tone, 0, 1)
     img = ramp(tone, L["stops"])
 
@@ -259,7 +281,9 @@ def render_scarpa(pal, name, dark, w, h, seed):
     shaft = np.exp(-((v - 0.58 - 0.14 * u) ** 2) / 0.18) * smoothstep(0.15, 0.75, x)
     calm = smoothstep(0.0, 1.0, np.hypot(x * (0.9 * 1.6 / aspect), y * 1.1) / 0.95)
     tone = np.clip((0.20 + 0.58 * (ndl ** 1.2) + 0.24 * hgt) * (0.56 + 0.44 * calm) * (0.72 + 0.36 * shaft), 0, 1)
-    if not dark:
+    if dark:
+        tone *= EXPOSURE["scarpa"]
+    else:
         tone = np.clip(0.30 + 0.70 * tone, 0, 1)
     img = ramp(tone, L["stops"])
 
@@ -274,7 +298,9 @@ def render_scarpa(pal, name, dark, w, h, seed):
 def render_dawn_dusk(bordeaux_pal, merlot_pal, mode, w, h, seed):
     """Warm Dawn (rose-champagne) and Dusk (amber-merlot) dynamic slideshow stills."""
     if mode == "dawn":
+        # Rose the shadows: wine-black plus ivory alone averages out to a grey-green taupe.
         bg = mix(hex_rgb(bordeaux_pal["bg-1"]), hex_rgb(merlot_pal["bg-0"]), 0.42)
+        bg = mix(bg, hex_rgb(bordeaux_pal["accent-hi"]), 0.30)
         acc = mix(hex_rgb(bordeaux_pal["accent"]), hex_rgb(bordeaux_pal["gold"]), 0.35)
         crest = mix(hex_rgb(bordeaux_pal["gold"]), hex_rgb("#F7E5DA"), 0.50)
         stops = [(p, lin(c)) for p, c in (
@@ -399,7 +425,7 @@ def main():
     for n in names:
         v = variants[n]
         dark = v["scheme"] == "dark"
-        pal = v["palette"]
+        pal = PIGMENTS[n]
         if a.preview:
             w, h = (int(s) for s in a.preview.lower().split("x"))
             p = a.out / f"{n}-preview.png"
@@ -433,7 +459,7 @@ def main():
     if "dynamic" in cols and not a.preview:
         dyn = a.out / "dynamic"
         dyn.mkdir(exist_ok=True)
-        bp, mp = variants["Bordeaux"]["palette"], variants["Merlot-Day"]["palette"]
+        bp, mp = PIGMENTS["Bordeaux"], PIGMENTS["Merlot-Day"]
         for mode, fname in (("dawn", "Bordeaux-Dawn.jpg"), ("dusk", "Bordeaux-Dusk.jpg")):
             p = dyn / fname
             q = save_jpeg(render_dawn_dusk(bp, mp, mode, 1920, 1200, a.seed), p, a.quality, 350_000)
