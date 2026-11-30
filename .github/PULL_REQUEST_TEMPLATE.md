@@ -1,7 +1,5 @@
 ## What changed
 
 ## Checked
-- [ ] `python3 tools/build.py --check` is clean (generated files are not edited by hand)
-- [ ] `python3 tools/check_contrast.py` passes
-- [ ] `bash tests/test_install.sh` passes
+- [ ] `tools/check.sh` passes (generated files are not edited by hand)
 - [ ] Screenshots attached for visual changes

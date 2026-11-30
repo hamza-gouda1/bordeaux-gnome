@@ -24,7 +24,7 @@ jobs:
             gsettings-desktop-schemas gnome-shell-extensions gnome-shell-extension-ubuntu-dock gnome-settings-daemon-common gnome-terminal dconf-gsettings-backend \
             libgtk-4-dev libgtk-4-bin libadwaita-1-dev python3-gi python3-cairo python3-pil
       - name: shellcheck
-        run: shellcheck -S warning install.sh uninstall.sh install-boot.sh bin/bordeaux-ctl tests/*.sh
+        run: shellcheck -S warning install.sh uninstall.sh install-boot.sh bin/bordeaux-ctl tools/*.sh tests/*.sh
       - name: Generated themes are up to date
         run: |
           python3 tools/build.py --check
@@ -55,7 +55,7 @@ jobs:
         run: |
           cargo fmt --all --manifest-path studio/Cargo.toml -- --check
           cargo test --workspace --manifest-path studio/Cargo.toml
-          cargo clippy --workspace --manifest-path studio/Cargo.toml -- -D warnings
+          cargo clippy --workspace --all-targets --manifest-path studio/Cargo.toml -- -D warnings
       - name: Studio refresh test on an offscreen display
         env:
           GSETTINGS_BACKEND: memory
