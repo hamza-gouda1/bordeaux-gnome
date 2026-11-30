@@ -148,7 +148,7 @@ cmd_switch() {
         gs set "$AURA_SCHEMA" dark-variant "$var"
     fi
     for v in 3 4; do
-        if is_ours_gtk "$CONF/gtk-$v.0/gtk.css" "$v" && [ -f "$ROOT/themes/$var/gtk-$v.0/gtk.css" ]; then
+        if [ ! -L "$CONF/gtk-$v.0/gtk.css" ] && is_ours_gtk "$CONF/gtk-$v.0/gtk.css" "$v" && [ -f "$ROOT/themes/$var/gtk-$v.0/gtk.css" ]; then
             mkdir -p "$CONF/gtk-$v.0"
             cp "$ROOT/themes/$var/gtk-$v.0/gtk.css" "$CONF/gtk-$v.0/gtk.css"
         fi
@@ -208,7 +208,7 @@ cmd_doctor() {
     done
     if command -v fc-list >/dev/null 2>&1; then
         fam=$(fc-list : family 2>/dev/null || true)
-        for f in "Geist" "Geist Mono" "Bodoni Moda"; do
+        for f in "Geist" "Geist Mono"; do
             if grep -qE "^$f(,|$)" <<<"$fam"; then
                 printf '  [ok] font %s\n' "$f"
             else
@@ -223,10 +223,20 @@ cmd_doctor() {
         fi
     done
     if [ -f "$ROOT/tools/build.py" ]; then
-        python3 "$ROOT/tools/build.py" --check >/dev/null && echo "  [ok] generated shell/GTK themes up to date"
+        if python3 "$ROOT/tools/build.py" --check >/dev/null 2>&1; then
+            echo "  [ok] generated shell/GTK themes up to date"
+        else
+            echo "  [!!] generated shell/GTK themes are stale (run tools/build.py)"
+            ok=1
+        fi
     fi
     if [ -f "$ROOT/tools/make_apps.py" ]; then
-        python3 "$ROOT/tools/make_apps.py" --check >/dev/null && echo "  [ok] generated cross-app themes up to date"
+        if python3 "$ROOT/tools/make_apps.py" --check >/dev/null 2>&1; then
+            echo "  [ok] generated cross-app themes up to date"
+        else
+            echo "  [!!] generated cross-app themes are stale (run tools/make_apps.py)"
+            ok=1
+        fi
     fi
     return "$ok"
 }
@@ -287,9 +297,12 @@ usage: bordeaux-ctl <command> [args]
 Commands:
   status                         Show active variant, themes, sound, and motion state
   switch <bordeaux|noir|merlot>  Switch variant live across Shell, GTK, Terminal, Wallpaper
-  motion <atelier|velvet|crisp|off>  Switch Thick Atelier motion profile live
+  motion <silk|spring|cinema|atelier|velvet|crisp|off>  Switch motion profile live
   doctor                         Check GNOME Shell, extensions, fonts, and token sync
   apps [install|status]          Install or inspect generated cross-app themes
+
+This is the dependency-free script. ./install.sh --build-studio installs the native
+bordeaux-ctl, which adds the icons, cursor, wallpaper, preset and ram commands.
 EOF
 }
 

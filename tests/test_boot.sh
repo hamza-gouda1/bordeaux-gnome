@@ -26,6 +26,40 @@ with tempfile.TemporaryDirectory() as td:
     assert not (destination / "new").exists()
 print("boot snapshot tests passed (no privileged commands)")
 PYTHON
+
+# gdm_install with temp paths, a tiny base resource and no update-alternatives.
+if command -v glib-compile-resources >/dev/null && command -v gresource >/dev/null; then
+    T=$(mktemp -d)
+    trap 'rm -rf "$T"' EXIT
+    mkdir -p "$T/src" "$T/bin" "$T/gdm"
+    echo 'stage { color: red; }' > "$T/src/gdm.css"
+    echo '<gresources><gresource prefix="/org/gnome/shell/theme"><file>gdm.css</file></gresource></gresources>' > "$T/src/base.xml"
+    glib-compile-resources --sourcedir="$T/src" --target="$T/base.gresource" "$T/src/base.xml"
+    printf '#!/bin/sh\nexit 0\n' > "$T/bin/update-alternatives"
+    chmod +x "$T/bin/update-alternatives"
+    run_gdm() {
+        PATH="$1:$T/bin:$PATH" bash -c 'set -euo pipefail
+            ROOT=$1 T=$2 DRY=0 VARIANT=Bordeaux
+            BACKUP_DIR=$T/backup GDM_DIR=$T/gdm GDM_FILE=$T/gdm/gdm-theme.gresource GDM_LINK=$T/link
+            say() { :; }
+            run() { "$@"; }
+            gdm_base_resource() { printf "%s\n" "$T/base.gresource"; }
+            eval "$(sed -n "/^backup_asset() {$/,/^}/p; /^gdm_install() {$/,/^}/p" "$ROOT/install-boot.sh")"
+            gdm_install' _ "$ROOT" "$T"
+    }
+    echo "working theme" > "$T/gdm/gdm-theme.gresource"
+    mkdir -p "$T/broken"
+    printf '#!/bin/sh\nexit 1\n' > "$T/broken/glib-compile-resources"
+    chmod +x "$T/broken/glib-compile-resources"
+    if run_gdm "$T/broken" 2>/dev/null; then echo "FAIL: a failed GDM build was not reported" >&2; exit 1; fi
+    [ "$(cat "$T/gdm/gdm-theme.gresource")" = "working theme" ] || { echo "FAIL: a failed GDM build replaced the live theme" >&2; exit 1; }
+    run_gdm "$T/bin"
+    gresource extract "$T/gdm/gdm-theme.gresource" /org/gnome/shell/theme/gdm.css > "$T/out.css"
+    grep "Bordeaux Atelier GDM overrides" "$T/out.css" >/dev/null || { echo "FAIL: GDM overrides missing" >&2; exit 1; }
+    [ ! -e "$T/gdm/gdm-theme.gresource.new" ] || { echo "FAIL: staging file left behind" >&2; exit 1; }
+    echo "GDM build and failure tests passed (no privileged commands)"
+fi
+
 "$ROOT/install-boot.sh" --dry-run --only gdm >/dev/null
 "$ROOT/install-boot.sh" --dry-run --with-gdm >/dev/null
 "$ROOT/install-boot.sh" --dry-run --only gdm --remove >/dev/null

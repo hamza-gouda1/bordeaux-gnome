@@ -52,6 +52,47 @@ restore_asset() {
     fi
 }
 
+# restore_files KEY SRC DEST: undo our copy of SRC's files inside DEST, a folder the
+# user shares with us (~/.config/Kvantum, kitty/themes, ...). Only paths we ship are
+# touched, so anything added there since the install survives. The first-install
+# snapshot of DEST supplies the originals of files we replaced.
+restore_files() {
+    local src=$2 dest=$3 saved="$STATE/backup/assets/$1" f rel
+    [ -f "$saved.recorded" ] || return 0
+    # A saved symlink points back at the live folder: it holds no originals.
+    while IFS= read -r -d '' f; do
+        rel=${f#"$src"/}
+        if [ ! -L "$saved" ] && [ -f "$saved/$rel" ]; then
+            run mkdir -p "$(dirname "$dest/$rel")"
+            run cp -a -- "$saved/$rel" "$dest/$rel"
+        elif [ -e "$dest/$rel" ] || [ -L "$dest/$rel" ]; then
+            run rm -f -- "$dest/$rel"
+        fi
+    done < <(find "$src" -type f -print0)
+    # Drop the folders we leave empty; DEST itself only if it was not there before.
+    while IFS= read -r -d '' f; do
+        rel=${f#"$src"}
+        if [ -z "$rel" ] && { [ -e "$saved" ] || [ -L "$saved" ]; }; then continue; fi
+        if [ -d "$dest$rel" ] && [ ! -L "$dest$rel" ]; then
+            run rmdir --ignore-fail-on-non-empty -- "$dest$rel"
+        fi
+    done < <(find "$src" -depth -type d -print0)
+}
+
+# reset_if_gone SCHEMA KEY DIR...: reset a key still naming one of our themes once
+# no DIR has it (bordeaux-studio and bordeaux-ctl set these without a backup).
+reset_if_gone() {
+    local schema=$1 key=$2 cur d
+    shift 2
+    cur=$(gsettings get "$schema" "$key" 2>/dev/null) || return 0
+    cur=${cur//\'/}
+    case $cur in Bordeaux-*|bordeaux) ;; *) return 0 ;; esac
+    for d in "$@"; do
+        [ ! -e "$d/$cur" ] || return 0
+    done
+    run gsettings reset "$schema" "$key"
+}
+
 # GNOME extensions ship their schemas inside the extension, not in the system
 # schema dir. Find the dir that defines a schema (user dir first).
 schema_dir() {
@@ -227,24 +268,35 @@ restore_asset bg-props-bordeaux "$DATA/gnome-background-properties/bordeaux-24h.
 for ic in \
     Bordeaux-Folders Bordeaux-Folders-Light Bordeaux-Minimal Bordeaux-Folders-Classic Bordeaux-Folders-Classic-Light \
     Bordeaux-Cursor Bordeaux-Cursor-Light Bordeaux-Cursor-Alabaster Bordeaux-Cursor-Vintage Bordeaux-Cursor-Vintage-Light; do
-    restore_asset "icons-$ic" "$DATA/icons/$ic" || true
+    if ! restore_asset "icons-$ic" "$DATA/icons/$ic" &&
+       cmp -s "$ROOT/icons/$ic/index.theme" "$DATA/icons/$ic/index.theme"; then
+        run rm -rf "${DATA:?}/icons/$ic"    # copied by bordeaux-studio or bordeaux-ctl
+    fi
 done
 if ! restore_asset sound-bordeaux "$DATA/sounds/bordeaux"; then
     run rm -rf "${DATA:?}/sounds/bordeaux"
 fi
-restore_asset app-ptyxis "$DATA/org.gnome.Ptyxis/palettes" || true
-restore_asset app-ghostty "$CONF/ghostty/themes" || true
-restore_asset app-kitty "$CONF/kitty/themes" || true
-restore_asset app-alacritty "$CONF/alacritty/themes" || true
-restore_asset app-gtksourceview "$DATA/gtksourceview-5/styles" || true
-restore_asset app-qt6ct "$CONF/qt6ct/colors" || true
-restore_asset app-kvantum "$CONF/Kvantum" || true
+restore_files app-ptyxis "$ROOT/apps/ptyxis" "$DATA/org.gnome.Ptyxis/palettes"
+restore_files app-ghostty "$ROOT/apps/ghostty" "$CONF/ghostty/themes"
+restore_files app-kitty "$ROOT/apps/kitty" "$CONF/kitty/themes"
+restore_files app-alacritty "$ROOT/apps/alacritty" "$CONF/alacritty/themes"
+restore_files app-gtksourceview "$ROOT/apps/gtksourceview-5" "$DATA/gtksourceview-5/styles"
+restore_files app-qt6ct "$ROOT/apps/qt6ct" "$CONF/qt6ct/colors"
+restore_files app-kvantum "$ROOT/apps/kvantum" "$CONF/Kvantum"
 restore_asset app-vscode "$HOME/.vscode/extensions/hamza-gouda.bordeaux-atelier-1.0.0" || true
 restore_asset bordeaux-ctl "$HOME/.local/bin/bordeaux-ctl" || true
 restore_asset bordeaux-studio "$HOME/.local/bin/bordeaux-studio" || true
 restore_asset studio-desktop "$DATA/applications/io.github.hamzagouda.BordeauxStudio.desktop" || true
 restore_asset studio-icon "$DATA/icons/hicolor/scalable/apps/io.github.hamzagouda.BordeauxStudio.svg" || true
 run rm -rf "${DATA:?}/sounds/bordeaux-velvet"
-run rm -rf "$STATE"
+reset_if_gone org.gnome.desktop.interface icon-theme "$DATA/icons" "$HOME/.icons" /usr/share/icons
+reset_if_gone org.gnome.desktop.interface cursor-theme "$DATA/icons" "$HOME/.icons" /usr/share/icons
+reset_if_gone org.gnome.desktop.sound theme-name "$DATA/sounds" /usr/share/sounds
+if [ -n "$(ls -A "$STATE/presets" 2>/dev/null)" ]; then
+    say "Keeping your saved Studio presets in $STATE/presets"
+    run find "$STATE" -mindepth 1 -maxdepth 1 ! -name presets -exec rm -rf -- {} +
+else
+    run rm -rf "$STATE"
+fi
 
 say "Done."

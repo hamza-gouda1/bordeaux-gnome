@@ -256,6 +256,13 @@ cmp -s "$XDG_DATA_HOME/backgrounds/bordeaux-gnome/Oxblood-Noir.jpg" "$ROOT/wallp
 [ "$(gsettings get $BG picture-uri)" = "'file:///old.jpg'" ] || fail "picture-uri not restored"
 [ ! -e "$XDG_DATA_HOME/backgrounds/bordeaux-gnome" ] || fail "wallpaper left behind"
 # --sounds, --dynamic-wallpaper, --apps, --ceremonial-font and bordeaux-ctl install/restore cleanly.
+# The app folders are shared with the user: what was there, and what they add or change
+# after the install, must survive an uninstall.
+mkdir -p "$XDG_CONFIG_HOME/Kvantum/Mine" "$XDG_CONFIG_HOME/kitty/themes" "$T/dotfiles"
+echo "theme=Mine" > "$XDG_CONFIG_HOME/Kvantum/kvantum.kvconfig"
+echo "original" > "$XDG_CONFIG_HOME/kitty/themes/Bordeaux.conf"
+mkdir -p "$XDG_CONFIG_HOME/alacritty"
+ln -s "$T/dotfiles" "$XDG_CONFIG_HOME/alacritty/themes"
 "$ROOT/install.sh" --no-preset --sounds --dynamic-wallpaper --apps --ceremonial-font >/dev/null 2>&1
 [ -f "$XDG_DATA_HOME/sounds/bordeaux/index.theme" ] || fail "sound theme not copied"
 [ "$(gsettings get org.gnome.desktop.sound theme-name)" = "'bordeaux'" ] || fail "sound theme not activated"
@@ -265,7 +272,30 @@ cmp -s "$XDG_DATA_HOME/backgrounds/bordeaux-gnome/Oxblood-Noir.jpg" "$ROOT/wallp
 [ -f "$XDG_DATA_HOME/org.gnome.Ptyxis/palettes/Bordeaux-Adaptive.palette" ] || fail "ptyxis palette missing"
 [ -f "$XDG_CONFIG_HOME/ghostty/themes/Bordeaux" ] || fail "ghostty theme missing"
 [ -x "$HOME/.local/bin/bordeaux-ctl" ] || fail "bordeaux-ctl not installed"
+[ -f "$T/dotfiles/Bordeaux.toml" ] || fail "alacritty theme not written through the user's symlink"
+echo "theme=Later" > "$XDG_CONFIG_HOME/Kvantum/kvantum.kvconfig"
+echo "mine" > "$XDG_CONFIG_HOME/Kvantum/Mine/Mine.kvconfig"
+echo "mine" > "$XDG_CONFIG_HOME/ghostty/themes/MyTheme"
+echo "mine" > "$T/dotfiles/mine.toml"
+# Saved from Bordeaux Studio, and a cursor it copied without a backup.
+mkdir -p "$XDG_STATE_HOME/bordeaux-gnome/presets" "$XDG_DATA_HOME/icons"
+echo 'name = "Mine"' > "$XDG_STATE_HOME/bordeaux-gnome/presets/mine.toml"
+cp -a "$ROOT/icons/Bordeaux-Cursor-Alabaster" "$XDG_DATA_HOME/icons/"
+gsettings set org.gnome.desktop.interface cursor-theme "'Bordeaux-Cursor-Alabaster'"
+"$ROOT/uninstall.sh" --dry-run >/dev/null 2>&1
+[ -f "$XDG_CONFIG_HOME/ghostty/themes/Bordeaux" ] || fail "uninstall dry run removed app themes"
 "$ROOT/uninstall.sh" >/dev/null 2>&1
+grep -q Later "$XDG_CONFIG_HOME/Kvantum/kvantum.kvconfig" || fail "uninstall reverted the user's Kvantum settings"
+[ -f "$XDG_CONFIG_HOME/Kvantum/Mine/Mine.kvconfig" ] || fail "uninstall deleted the user's Kvantum theme"
+[ ! -e "$XDG_CONFIG_HOME/Kvantum/Bordeaux-Bordeaux" ] || fail "our Kvantum theme left behind"
+[ "$(cat "$XDG_CONFIG_HOME/kitty/themes/Bordeaux.conf")" = original ] || fail "the user's kitty theme was not restored"
+[ "$(ls "$XDG_CONFIG_HOME/ghostty/themes")" = MyTheme ] || fail "ghostty themes: ours left behind or the user's deleted"
+[ -L "$XDG_CONFIG_HOME/alacritty/themes" ] && [ "$(ls "$T/dotfiles")" = mine.toml ] || fail "symlinked themes folder not cleaned up"
+[ ! -e "$XDG_DATA_HOME/org.gnome.Ptyxis/palettes" ] || fail "empty Ptyxis folder left behind"
+[ "$(ls -A "$XDG_STATE_HOME/bordeaux-gnome")" = presets ] || fail "Studio presets deleted, or other state left behind"
+[ ! -e "$XDG_DATA_HOME/icons/Bordeaux-Cursor-Alabaster" ] || fail "cursor copied by Studio left behind"
+case $(gsettings get org.gnome.desktop.interface cursor-theme) in *Bordeaux*) fail "cursor-theme names a removed theme" ;; esac
+rm -rf "$XDG_STATE_HOME/bordeaux-gnome"
 [ ! -e "$XDG_DATA_HOME/sounds/bordeaux" ] || fail "sound theme left behind"
 [ ! -e "$XDG_DATA_HOME/gnome-background-properties/bordeaux-24h.xml" ] || fail "background properties left behind"
 [ ! -e "$HOME/.local/bin/bordeaux-ctl" ] || fail "bordeaux-ctl left behind"

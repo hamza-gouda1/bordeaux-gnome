@@ -60,7 +60,7 @@ usage: $(basename "$0") [--variant NAME] [--wallpaper] [--dynamic-wallpaper] [--
       --sounds         install & apply synthesized Bordeaux acoustic sound theme
       --apps           install Atelier themes for Ptyxis, Ghostty, Kitty, Alacritty,
                        GtkSourceView 5, qt6ct, Kvantum, and VS Code
-      --ceremonial-font  enable Bodoni Moda / Instrument Serif lock-screen display clock
+      --ceremonial-font  show the lock-screen clock in Georgia (or your system serif)
       --build-studio   compile native Rust bordeaux-studio & bordeaux-ctl before installing
       --terminal-default  make the Bordeaux Terminal profile the default one
       --no-shortcuts   skip the Focus Keys extension (app shortcuts that bring an

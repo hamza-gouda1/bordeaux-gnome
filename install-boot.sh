@@ -294,7 +294,7 @@ gdm_base_resource() {
 }
 
 gdm_install() {
-    local base work entry rel
+    local base work built entry rel
     base=$(gdm_base_resource) || { echo "error: cannot locate base gnome-shell-theme.gresource" >&2; exit 1; }
     say "Installing reversible GDM theme from $base ($VARIANT)"
     backup_asset gdm-theme "$GDM_DIR"
@@ -344,9 +344,19 @@ for rel in files:
 xml.extend(["  </gresource>", "</gresources>"])
 (root / "gnome-shell-theme.gresource.xml").write_text("\n".join(xml) + "\n")
 PY
-    run rm -rf -- "$GDM_DIR"
+    # Build and check before touching the live theme: a failed compile must not
+    # leave the login screen pointing at a missing file.
+    built=$work.gresource
+    if ! glib-compile-resources --sourcedir="$work" --target="$built" "$work/gnome-shell-theme.gresource.xml" ||
+       ! gresource list "$built" | grep -xF /org/gnome/shell/theme/gdm.css >/dev/null; then
+        rm -f -- "$built"
+        echo "error: could not build the GDM theme; the current login screen is unchanged" >&2
+        exit 1
+    fi
     run mkdir -p "$GDM_DIR"
-    run glib-compile-resources --sourcedir="$work" --target="$GDM_FILE" "$work/gnome-shell-theme.gresource.xml"
+    run install -m0644 "$built" "$GDM_FILE.new"
+    run mv -f -- "$GDM_FILE.new" "$GDM_FILE"
+    rm -f -- "$built"
     if ! grep -qxF "Alternative: $GDM_FILE" "$BACKUP_DIR/gdm-selection" 2>/dev/null; then
         run update-alternatives --install "$GDM_LINK" gdm-theme.gresource "$GDM_FILE" 50
     fi
