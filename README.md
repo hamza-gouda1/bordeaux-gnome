@@ -60,7 +60,7 @@ Built in Rust (`studio/crates/{bordeaux-core,bordeaux-studio,bordeaux-ctl}`) tal
 - **Flush Tiled Window Corners & Accent Hint**: Removes corner gaps on tiled/maximized GTK 3/4 windows and replaces Ubuntu Tiling Assistant's orange active-window hint with each variant's Bordeaux/Oxblood/Merlot RGB accent.
 
 ### 4. Engineered for Minimal Shell RAM
-- **Thin Cairo Specular Bevels**: Bevel `St.DrawingArea` overlays bind `POSITION` + `WIDTH` only (~34 px tall top band instead of full popup height — over **95% less** offscreen Cairo/Cogl allocation).
+- **Thin Cairo Specular Bevels**: Bevel `St.DrawingArea` overlays bind `POSITION` + `WIDTH` only (a thin band along the top corners instead of the full popup height, for a much smaller offscreen Cairo/Cogl allocation).
 - **32 px Icon Colour Sampling**: Downsized OKLCH sampling buffer (`SAMPLE_SIZE = 32`, `MAX_CACHE = 96` entries).
 - **Lazy App Grid Hooking**: App Grid glow actors aren't allocated at shell startup — deferred until Overview is actually opened (`showing` signal).
 - **Idle Variant Eviction**: Variant JSON docs and compiled schema sources auto-evict 5 seconds after dark/light switches.
