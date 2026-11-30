@@ -24,7 +24,8 @@ const WALLPAPERS: &[WallpaperCard] = &[
     WallpaperCard {
         id: "dynamic-24h",
         title: "24-Hour Living Slideshow",
-        subtitle: "Transitions smoothly across Dawn, Merlot Day, Dusk, and Bordeaux Night (~66 MB VRAM)",
+        subtitle:
+            "Transitions smoothly across Dawn, Merlot Day, Dusk, and Bordeaux Night (~66 MB VRAM)",
         preview_rel: "wallpapers/dynamic/Bordeaux-Dusk.jpg",
     },
     WallpaperCard {

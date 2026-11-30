@@ -150,14 +150,22 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
     let dark_choices = ["Bordeaux", "Oxblood-Noir"];
     let dark_row = adw::ComboRow::builder()
         .title("Dark variant")
-        .model(&gtk4::StringList::new(&["Bordeaux (Quiet Wine)", "Oxblood Noir"]))
+        .model(&gtk4::StringList::new(&[
+            "Bordeaux (Quiet Wine)",
+            "Oxblood Noir",
+        ]))
         .build();
     follow_group.add(&dark_row);
 
     {
         let mut gs = ctx.gs.borrow_mut();
-        follow_row.set_active(gs.get_bool(AURA_SCHEMA, "follow-color-scheme").unwrap_or(true));
-        let cur_dark = gs.get_string(AURA_SCHEMA, "dark-variant").unwrap_or_else(|| "Bordeaux".into());
+        follow_row.set_active(
+            gs.get_bool(AURA_SCHEMA, "follow-color-scheme")
+                .unwrap_or(true),
+        );
+        let cur_dark = gs
+            .get_string(AURA_SCHEMA, "dark-variant")
+            .unwrap_or_else(|| "Bordeaux".into());
         dark_row.set_selected(if cur_dark == "Oxblood-Noir" { 1 } else { 0 });
     }
 
@@ -181,7 +189,9 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
     // ---- Saved & Built-in Studio Presets ---------------------------------
     let preset_group = adw::PreferencesGroup::builder()
         .title("Studio Presets")
-        .description("Switch between Atelier v2, your saved v1 Classic setup, or your custom snapshots.")
+        .description(
+            "Switch between Atelier v2, your saved v1 Classic setup, or your custom snapshots.",
+        )
         .build();
     page.add(&preset_group);
 

@@ -81,18 +81,15 @@ fn main() {
             }
             Ok(())
         }
-        Cmd::Switch { variant } => {
-            switch_variant(&paths, &mut gs, &variant).map(|v| println!("Switched active Bordeaux Atelier variant to {v}"))
-        }
+        Cmd::Switch { variant } => switch_variant(&paths, &mut gs, &variant)
+            .map(|v| println!("Switched active Bordeaux Atelier variant to {v}")),
         Cmd::Motion { profile } => {
             set_motion(&mut gs, &profile).map(|p| println!("Atelier motion set to {p}"))
         }
-        Cmd::Icons { theme } => {
-            install_and_apply_icons(&paths, &mut gs, &theme).map(|()| println!("Icon theme set to {theme}"))
-        }
-        Cmd::Cursor { theme } => {
-            install_and_apply_cursor(&paths, &mut gs, &theme).map(|()| println!("Cursor theme set to {theme}"))
-        }
+        Cmd::Icons { theme } => install_and_apply_icons(&paths, &mut gs, &theme)
+            .map(|()| println!("Icon theme set to {theme}")),
+        Cmd::Cursor { theme } => install_and_apply_cursor(&paths, &mut gs, &theme)
+            .map(|()| println!("Cursor theme set to {theme}")),
         Cmd::Wallpaper { preset } => {
             apply_wallpaper(&paths, &mut gs, &preset).map(|lbl| println!("Wallpaper set to {lbl}"))
         }
@@ -106,7 +103,8 @@ fn main() {
             }
             PresetCmd::Save { name } => {
                 let snap = snapshot_current(&paths, &mut gs, &name);
-                save_user_preset(&paths, snap).map(|path| println!("Saved preset '{name}' to {path}"))
+                save_user_preset(&paths, snap)
+                    .map(|path| println!("Saved preset '{name}' to {path}"))
             }
             PresetCmd::Apply { name } => {
                 let all = list_presets(&paths);
@@ -127,12 +125,18 @@ fn main() {
                 .map(|n| println!("Installed {n} Bordeaux cross-app theme targets.")),
             "status" => {
                 for item in cross_app_status(&paths) {
-                    let tag = if item.installed { "[installed]" } else { "[missing]  " };
+                    let tag = if item.installed {
+                        "[installed]"
+                    } else {
+                        "[missing]  "
+                    };
                     println!("  {tag} {:<15} {}", item.name, item.target);
                 }
                 Ok(())
             }
-            other => Err(format!("unknown apps subcommand: {other} (use status or install)")),
+            other => Err(format!(
+                "unknown apps subcommand: {other} (use status or install)"
+            )),
         },
         Cmd::Ram => {
             let r = probe_ram();

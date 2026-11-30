@@ -25,7 +25,10 @@ const SOUND_PREVIEWS: &[(&str, &str)] = &[
 ];
 
 fn play_clip_nonblocking(ctx: &AppCtx, clip: &str) {
-    let mut path = ctx.paths.data_dir.join(format!("sounds/bordeaux/stereo/{clip}.oga"));
+    let mut path = ctx
+        .paths
+        .data_dir
+        .join(format!("sounds/bordeaux/stereo/{clip}.oga"));
     if !path.is_file() {
         if let Some(repo) = ctx.paths.repo.as_deref() {
             path = repo.join(format!("sounds/bordeaux/stereo/{clip}.oga"));
@@ -43,7 +46,10 @@ fn play_clip_nonblocking(ctx: &AppCtx, clip: &str) {
                 return;
             }
         }
-        if let Ok(mut child) = Command::new("canberra-gtk-play").args(["-i", &clip_id]).spawn() {
+        if let Ok(mut child) = Command::new("canberra-gtk-play")
+            .args(["-i", &clip_id])
+            .spawn()
+        {
             let _ = child.wait();
         }
     });
@@ -138,7 +144,11 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
                     .subtitle(&item.target)
                     .build();
                 let badge = gtk4::Label::builder()
-                    .label(if item.installed { "INSTALLED" } else { "MISSING" })
+                    .label(if item.installed {
+                        "INSTALLED"
+                    } else {
+                        "MISSING"
+                    })
                     .css_classes(["atelier-pill"])
                     .valign(gtk4::Align::Center)
                     .build();

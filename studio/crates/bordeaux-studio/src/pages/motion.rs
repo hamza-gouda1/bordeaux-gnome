@@ -106,7 +106,14 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
         .subtitle("Bodoni Moda / Instrument Serif display typography")
         .build();
 
-    for r in [&bevel_row, &readout_row, &grid_row, &alttab_row, &lock_row, &serif_row] {
+    for r in [
+        &bevel_row,
+        &readout_row,
+        &grid_row,
+        &alttab_row,
+        &lock_row,
+        &serif_row,
+    ] {
         surf_group.add(r);
     }
 
@@ -133,17 +140,30 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
                 .unwrap_or_else(|| "silk".into());
             let idx = PROFILES.iter().position(|&p| p == prof).unwrap_or(0);
             prof_c.set_selected(idx as u32);
-            seam_c.set_active(gs.get_bool(AURA_SCHEMA, "fix-tiled-resize-gap").unwrap_or(true));
+            seam_c.set_active(
+                gs.get_bool(AURA_SCHEMA, "fix-tiled-resize-gap")
+                    .unwrap_or(true),
+            );
             aura_c.set_active(gs.get_bool(AURA_SCHEMA, "enabled").unwrap_or(true));
-            scale_c.set_value(f64::from(gs.get_int(AURA_SCHEMA, "intensity").unwrap_or(38)));
+            scale_c.set_value(f64::from(
+                gs.get_int(AURA_SCHEMA, "intensity").unwrap_or(38),
+            ));
             hover_c.set_active(gs.get_bool(AURA_SCHEMA, "only-on-hover").unwrap_or(false));
-            blur_c.set_value(f64::from(gs.get_int(AURA_SCHEMA, "blur-radius").unwrap_or(22)));
+            blur_c.set_value(f64::from(
+                gs.get_int(AURA_SCHEMA, "blur-radius").unwrap_or(22),
+            ));
             bevel_c.set_active(gs.get_bool(AURA_SCHEMA, "specular-bevels").unwrap_or(true));
             read_c.set_active(gs.get_bool(AURA_SCHEMA, "live-readouts").unwrap_or(true));
             grid_c.set_active(gs.get_bool(AURA_SCHEMA, "app-grid-aura").unwrap_or(true));
             alt_c.set_active(gs.get_bool(AURA_SCHEMA, "alt-tab-aura").unwrap_or(true));
-            lock_c.set_active(gs.get_bool(AURA_SCHEMA, "lock-screen-theme").unwrap_or(true));
-            serif_c.set_active(gs.get_bool(AURA_SCHEMA, "ceremonial-display").unwrap_or(false));
+            lock_c.set_active(
+                gs.get_bool(AURA_SCHEMA, "lock-screen-theme")
+                    .unwrap_or(true),
+            );
+            serif_c.set_active(
+                gs.get_bool(AURA_SCHEMA, "ceremonial-display")
+                    .unwrap_or(false),
+            );
         })
     };
 

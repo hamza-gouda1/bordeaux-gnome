@@ -198,7 +198,9 @@ pub fn snapshot_current(paths: &Paths, gs: &mut SchemaRegistry, name: &str) -> S
             st.icon_theme
         ),
         variant: active_variant,
-        follow_dark_style: gs.get_bool(AURA_SCHEMA, "follow-color-scheme").unwrap_or(true),
+        follow_dark_style: gs
+            .get_bool(AURA_SCHEMA, "follow-color-scheme")
+            .unwrap_or(true),
         dark_variant,
         motion_enabled: st.thick_animations.unwrap_or(true),
         motion_profile: st.animation_profile.unwrap_or_else(|| "silk".to_string()),
@@ -240,7 +242,11 @@ pub fn delete_user_preset(paths: &Paths, name: &str) -> Result<(), String> {
     Ok(())
 }
 
-pub fn apply_preset(paths: &Paths, gs: &mut SchemaRegistry, preset: &StudioPreset) -> Result<(), String> {
+pub fn apply_preset(
+    paths: &Paths,
+    gs: &mut SchemaRegistry,
+    preset: &StudioPreset,
+) -> Result<(), String> {
     switch_variant(paths, gs, &preset.variant)?;
     if gs.has_key(AURA_SCHEMA, "enabled") {
         let _ = gs.set_bool(AURA_SCHEMA, "enabled", preset.aura_enabled);

@@ -57,7 +57,10 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
                 }
                 None => sh.set_subtitle("GNOME Shell process not detected in this session"),
             }
-            st.set_subtitle(&format!("RSS {:.1} MiB (exits cleanly when closed)", r.self_rss_mb));
+            st.set_subtitle(&format!(
+                "RSS {:.1} MiB (exits cleanly when closed)",
+                r.self_rss_mb
+            ));
         })
     };
     update_ram();
@@ -70,7 +73,10 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
 
     let ctx_lr = ctx.clone();
     low_ram_btn.connect_clicked(move |_| {
-        if let Some(diet) = builtin_presets().into_iter().find(|p| p.name == "Ultra-Low RAM") {
+        if let Some(diet) = builtin_presets()
+            .into_iter()
+            .find(|p| p.name == "Ultra-Low RAM")
+        {
             let res = {
                 let mut gs = ctx_lr.gs.borrow_mut();
                 apply_preset(&ctx_lr.paths, &mut gs, &diet)

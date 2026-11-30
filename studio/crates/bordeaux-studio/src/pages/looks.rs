@@ -57,7 +57,8 @@ const ICONS: &[LookItem] = &[
     LookItem {
         id: "Bordeaux-Folders",
         title: "Smoked Alcantara",
-        subtitle: "Dark matte architectural folios with jewel garnet spine & 16 px monoline symbolics",
+        subtitle:
+            "Dark matte architectural folios with jewel garnet spine & 16 px monoline symbolics",
         badge: "v2 DEFAULT",
     },
     LookItem {
@@ -88,7 +89,10 @@ const ICONS: &[LookItem] = &[
 
 fn folder_preview_widget(ctx: &AppCtx, id: &str) -> gtk4::Widget {
     if let Some(repo) = ctx.paths.repo.as_deref() {
-        let svg_path = repo.join("icons").join(id).join("scalable/places/folder-home.svg");
+        let svg_path = repo
+            .join("icons")
+            .join(id)
+            .join("scalable/places/folder-home.svg");
         if svg_path.is_file() {
             if let Ok(pb) = Pixbuf::from_file_at_scale(&svg_path, 42, 42, true) {
                 let tex = gdk::Texture::for_pixbuf(&pb);
@@ -111,7 +115,9 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
     // ---- Cursors --------------------------------------------------------
     let cur_group = adw::PreferencesGroup::builder()
         .title("Pointer & Resize Cursors")
-        .description("PyCairo 4x supersampled vectors with animated wait dial and complete resize coverage.")
+        .description(
+            "PyCairo 4x supersampled vectors with animated wait dial and complete resize coverage.",
+        )
         .build();
     page.add(&cur_group);
 
@@ -210,8 +216,12 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
         let ib = icon_buttons.clone();
         Rc::new(move || {
             let mut gs = ctx_s.gs.borrow_mut();
-            let cur = gs.get_string(IFACE_SCHEMA, "cursor-theme").unwrap_or_default();
-            let ico = gs.get_string(IFACE_SCHEMA, "icon-theme").unwrap_or_default();
+            let cur = gs
+                .get_string(IFACE_SCHEMA, "cursor-theme")
+                .unwrap_or_default();
+            let ico = gs
+                .get_string(IFACE_SCHEMA, "icon-theme")
+                .unwrap_or_default();
             for (id, btn) in cb.borrow().iter() {
                 if cur == *id {
                     btn.set_label("Active");

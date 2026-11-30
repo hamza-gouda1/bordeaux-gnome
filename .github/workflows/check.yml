@@ -53,5 +53,6 @@ jobs:
           for d in extensions/*/schemas; do glib-compile-schemas --strict --dry-run "$d"; done
       - name: Rust Studio & CLI checks
         run: |
+          cargo fmt --all --manifest-path studio/Cargo.toml -- --check
           cargo test --workspace --manifest-path studio/Cargo.toml
           cargo clippy --workspace --manifest-path studio/Cargo.toml -- -D warnings

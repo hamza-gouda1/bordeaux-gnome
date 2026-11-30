@@ -184,7 +184,8 @@ pub fn switch_variant(
             let dst_dir = paths.config_dir.join(format!("gtk-{v}.0"));
             let dst = dst_dir.join("gtk.css");
             if src.is_file() && is_ours_gtk(repo, &dst, v) {
-                fs::create_dir_all(&dst_dir).map_err(|e| format!("mkdir {}: {e}", dst_dir.display()))?;
+                fs::create_dir_all(&dst_dir)
+                    .map_err(|e| format!("mkdir {}: {e}", dst_dir.display()))?;
                 fs::copy(&src, &dst).map_err(|e| format!("copy {}: {e}", dst.display()))?;
             }
         }
@@ -199,7 +200,10 @@ pub fn switch_variant(
     }
 
     let _ = fs::create_dir_all(&paths.state_dir);
-    let _ = fs::write(paths.state_dir.join("variant"), format!("{}\n", var.to_ascii_lowercase()));
+    let _ = fs::write(
+        paths.state_dir.join("variant"),
+        format!("{}\n", var.to_ascii_lowercase()),
+    );
     Ok(var)
 }
 
@@ -277,7 +281,11 @@ pub fn install_and_apply_sound(
     gs.set_bool(SOUND_SCHEMA, "event-sounds", true)
 }
 
-pub fn apply_wallpaper(paths: &Paths, gs: &mut SchemaRegistry, spec: &str) -> Result<String, String> {
+pub fn apply_wallpaper(
+    paths: &Paths,
+    gs: &mut SchemaRegistry,
+    spec: &str,
+) -> Result<String, String> {
     let repo = paths
         .repo
         .as_deref()
@@ -307,8 +315,10 @@ pub fn apply_wallpaper(paths: &Paths, gs: &mut SchemaRegistry, spec: &str) -> Re
         fs::write(&xml_path, rendered).map_err(|e| format!("write {}: {e}", xml_path.display()))?;
 
         let props_dir = paths.data_dir.join("gnome-background-properties");
-        fs::create_dir_all(&props_dir).map_err(|e| format!("mkdir {}: {e}", props_dir.display()))?;
-        if let Ok(ptmpl) = fs::read_to_string(wdir.join("dynamic/bordeaux-24h-properties.xml.tmpl")) {
+        fs::create_dir_all(&props_dir)
+            .map_err(|e| format!("mkdir {}: {e}", props_dir.display()))?;
+        if let Ok(ptmpl) = fs::read_to_string(wdir.join("dynamic/bordeaux-24h-properties.xml.tmpl"))
+        {
             let p_rendered = ptmpl.replace("${BG_DIR}", &bg_dir.to_string_lossy());
             let _ = fs::write(props_dir.join("bordeaux-24h.xml"), p_rendered);
         }
@@ -320,8 +330,16 @@ pub fn apply_wallpaper(paths: &Paths, gs: &mut SchemaRegistry, spec: &str) -> Re
     }
 
     let (light_rel, dark_rel, label) = match norm.as_str() {
-        "drape" | "drape-4k" => ("wallpapers/Merlot-Day.jpg", "wallpapers/Bordeaux.jpg", "Signature Drape 4K"),
-        "drape-1080p" => ("wallpapers/Merlot-Day-1080p.jpg", "wallpapers/Bordeaux-1080p.jpg", "Signature Drape 1080p (Low RAM)"),
+        "drape" | "drape-4k" => (
+            "wallpapers/Merlot-Day.jpg",
+            "wallpapers/Bordeaux.jpg",
+            "Signature Drape 4K",
+        ),
+        "drape-1080p" => (
+            "wallpapers/Merlot-Day-1080p.jpg",
+            "wallpapers/Bordeaux-1080p.jpg",
+            "Signature Drape 1080p (Low RAM)",
+        ),
         "cannocchiale" | "cannocchiale-bordeaux" => (
             "wallpapers/collections/Cannocchiale-Merlot-Day.jpg",
             "wallpapers/collections/Cannocchiale-Bordeaux.jpg",
@@ -361,14 +379,35 @@ pub fn apply_wallpaper(paths: &Paths, gs: &mut SchemaRegistry, spec: &str) -> Re
 
 pub fn cross_app_status(paths: &Paths) -> Vec<CrossAppItem> {
     let items = [
-        ("Ptyxis", paths.data_dir.join("org.gnome.Ptyxis/palettes/Bordeaux-Adaptive.palette")),
+        (
+            "Ptyxis",
+            paths
+                .data_dir
+                .join("org.gnome.Ptyxis/palettes/Bordeaux-Adaptive.palette"),
+        ),
         ("Ghostty", paths.config_dir.join("ghostty/themes/Bordeaux")),
         ("Kitty", paths.config_dir.join("kitty/themes/Bordeaux.conf")),
-        ("Alacritty", paths.config_dir.join("alacritty/themes/Bordeaux.toml")),
-        ("GtkSourceView 5", paths.data_dir.join("gtksourceview-5/styles/bordeaux.xml")),
+        (
+            "Alacritty",
+            paths.config_dir.join("alacritty/themes/Bordeaux.toml"),
+        ),
+        (
+            "GtkSourceView 5",
+            paths.data_dir.join("gtksourceview-5/styles/bordeaux.xml"),
+        ),
         ("qt6ct", paths.config_dir.join("qt6ct/colors/Bordeaux.conf")),
-        ("Kvantum", paths.config_dir.join("Kvantum/Bordeaux-Bordeaux/Bordeaux-Bordeaux.kvconfig")),
-        ("VS Code", paths.home_dir.join(".vscode/extensions/hamza-gouda.bordeaux-atelier-1.0.0/package.json")),
+        (
+            "Kvantum",
+            paths
+                .config_dir
+                .join("Kvantum/Bordeaux-Bordeaux/Bordeaux-Bordeaux.kvconfig"),
+        ),
+        (
+            "VS Code",
+            paths
+                .home_dir
+                .join(".vscode/extensions/hamza-gouda.bordeaux-atelier-1.0.0/package.json"),
+        ),
     ];
     items
         .into_iter()
@@ -390,12 +429,36 @@ pub fn install_cross_apps(paths: &Paths) -> Result<usize, String> {
         return Err("apps/ directory missing in repository".to_string());
     }
     let dirs = [
-        (apps.join("ptyxis"), paths.data_dir.join("org.gnome.Ptyxis/palettes"), Some("palette")),
-        (apps.join("ghostty"), paths.config_dir.join("ghostty/themes"), None),
-        (apps.join("kitty"), paths.config_dir.join("kitty/themes"), Some("conf")),
-        (apps.join("alacritty"), paths.config_dir.join("alacritty/themes"), Some("toml")),
-        (apps.join("gtksourceview-5"), paths.data_dir.join("gtksourceview-5/styles"), Some("xml")),
-        (apps.join("qt6ct"), paths.config_dir.join("qt6ct/colors"), Some("conf")),
+        (
+            apps.join("ptyxis"),
+            paths.data_dir.join("org.gnome.Ptyxis/palettes"),
+            Some("palette"),
+        ),
+        (
+            apps.join("ghostty"),
+            paths.config_dir.join("ghostty/themes"),
+            None,
+        ),
+        (
+            apps.join("kitty"),
+            paths.config_dir.join("kitty/themes"),
+            Some("conf"),
+        ),
+        (
+            apps.join("alacritty"),
+            paths.config_dir.join("alacritty/themes"),
+            Some("toml"),
+        ),
+        (
+            apps.join("gtksourceview-5"),
+            paths.data_dir.join("gtksourceview-5/styles"),
+            Some("xml"),
+        ),
+        (
+            apps.join("qt6ct"),
+            paths.config_dir.join("qt6ct/colors"),
+            Some("conf"),
+        ),
     ];
     let mut copied = 0usize;
     for (src, dst, ext) in dirs {
@@ -403,7 +466,10 @@ pub fn install_cross_apps(paths: &Paths) -> Result<usize, String> {
             continue;
         }
         fs::create_dir_all(&dst).map_err(|e| format!("mkdir {}: {e}", dst.display()))?;
-        for ent in fs::read_dir(&src).map_err(|e| format!("readdir {}: {e}", src.display()))?.flatten() {
+        for ent in fs::read_dir(&src)
+            .map_err(|e| format!("readdir {}: {e}", src.display()))?
+            .flatten()
+        {
             let p = ent.path();
             if !p.is_file() {
                 continue;
@@ -423,10 +489,13 @@ pub fn install_cross_apps(paths: &Paths) -> Result<usize, String> {
         copy_dir_all(&apps.join("kvantum"), &paths.config_dir.join("Kvantum"))?;
         copied += 1;
     }
-    if paths.home_dir.join(".vscode/extensions").is_dir() || paths.config_dir.join("Code").is_dir() {
+    if paths.home_dir.join(".vscode/extensions").is_dir() || paths.config_dir.join("Code").is_dir()
+    {
         copy_dir_all(
             &apps.join("vscode"),
-            &paths.home_dir.join(".vscode/extensions/hamza-gouda.bordeaux-atelier-1.0.0"),
+            &paths
+                .home_dir
+                .join(".vscode/extensions/hamza-gouda.bordeaux-atelier-1.0.0"),
         )?;
         copied += 1;
     }
@@ -434,7 +503,10 @@ pub fn install_cross_apps(paths: &Paths) -> Result<usize, String> {
 }
 
 pub fn flatpak_css_enabled() -> bool {
-    let Ok(out) = Command::new("flatpak").args(["override", "--user", "--show"]).output() else {
+    let Ok(out) = Command::new("flatpak")
+        .args(["override", "--user", "--show"])
+        .output()
+    else {
         return false;
     };
     let text = String::from_utf8_lossy(&out.stdout);
@@ -442,7 +514,11 @@ pub fn flatpak_css_enabled() -> bool {
 }
 
 pub fn set_flatpak_css(enable: bool) -> Result<(), String> {
-    let flag = if enable { "--filesystem" } else { "--nofilesystem" };
+    let flag = if enable {
+        "--filesystem"
+    } else {
+        "--nofilesystem"
+    };
     for dir in ["xdg-config/gtk-3.0", "xdg-config/gtk-4.0"] {
         let arg = if enable {
             format!("{flag}={dir}:ro")
@@ -465,11 +541,19 @@ pub fn parse_smaps_rollup(text: &str) -> (f64, f64) {
     let mut pss_kb = 0.0f64;
     for line in text.lines() {
         if let Some(rest) = line.strip_prefix("Rss:") {
-            if let Some(kb) = rest.split_whitespace().next().and_then(|v| v.parse::<f64>().ok()) {
+            if let Some(kb) = rest
+                .split_whitespace()
+                .next()
+                .and_then(|v| v.parse::<f64>().ok())
+            {
                 rss_kb = kb;
             }
         } else if let Some(rest) = line.strip_prefix("Pss:") {
-            if let Some(kb) = rest.split_whitespace().next().and_then(|v| v.parse::<f64>().ok()) {
+            if let Some(kb) = rest
+                .split_whitespace()
+                .next()
+                .and_then(|v| v.parse::<f64>().ok())
+            {
                 pss_kb = kb;
             }
         }
@@ -536,12 +620,22 @@ pub fn run_doctor(paths: &Paths) -> Vec<DoctorCheck> {
         "bordeaux-aura@hamza-gouda",
         "focus-keys@hamza-gouda",
     ] {
-        let present = paths.data_dir.join("gnome-shell/extensions").join(ext).is_dir()
-            || Path::new("/usr/share/gnome-shell/extensions").join(ext).is_dir();
+        let present = paths
+            .data_dir
+            .join("gnome-shell/extensions")
+            .join(ext)
+            .is_dir()
+            || Path::new("/usr/share/gnome-shell/extensions")
+                .join(ext)
+                .is_dir();
         checks.push(DoctorCheck {
             ok: present,
             label: ext.to_string(),
-            detail: if present { "installed".to_string() } else { "optional / absent".to_string() },
+            detail: if present {
+                "installed".to_string()
+            } else {
+                "optional / absent".to_string()
+            },
         });
     }
 
@@ -555,13 +649,22 @@ pub fn run_doctor(paths: &Paths) -> Vec<DoctorCheck> {
             checks.push(DoctorCheck {
                 ok: found,
                 label: format!("Font {f}"),
-                detail: if found { "installed".to_string() } else { "missing (system fallback)".to_string() },
+                detail: if found {
+                    "installed".to_string()
+                } else {
+                    "missing (system fallback)".to_string()
+                },
             });
         }
     }
 
     for v in ["Bordeaux", "Oxblood-Noir", "Merlot-Day"] {
-        let shadowed = paths.home_dir.join(".themes").join(v).join("gnome-shell").exists();
+        let shadowed = paths
+            .home_dir
+            .join(".themes")
+            .join(v)
+            .join("gnome-shell")
+            .exists();
         if shadowed {
             checks.push(DoctorCheck {
                 ok: false,
