@@ -70,12 +70,16 @@ stage {
     border-radius: 9999px;
 }
 
+.unlock-dialog .user-widget .user-icon StIcon {
+    color: #F0EEED;
+}
+
 .unlock-dialog .login-dialog-message-warning {
     color: #E5B46E;
 }
 
 .login-dialog-message {
-    color: #C8C5C4;
+    color: #F0EEED;
 }
 
 .login-dialog-prompt-layout {

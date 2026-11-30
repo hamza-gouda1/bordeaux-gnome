@@ -141,6 +141,14 @@ sheen = "rgba(242, 240, 240, 0.035)"
 overview-fg = "#F2F0F0"
 overview-dim = "#4F1826"
 overview-text-shadow = "none"
+# Lock-screen text sits on the dimmed wallpaper too. lock-dim is the lightest area
+# behind it in the QA render of the shipped wallpaper: a reference, like overview-dim.
+lock-fg = "#F2F0F0"
+lock-date = "#DFC79F"
+lock-dim = "#4C1926"
+lock-success = "#1FA855"
+lock-warning = "#E5B46E"
+lock-danger = "#FF453A"
 # app-grid folders and the search pill: translucent glass, the wallpaper shows through
 folder-fill = "rgba(176, 84, 108, 0.34)"
 folder-fill-hover = "rgba(176, 84, 108, 0.46)"
@@ -232,6 +240,14 @@ sheen = "rgba(240, 238, 237, 0.03)"
 overview-fg = "#F0EEED"
 overview-dim = "#3D141A"
 overview-text-shadow = "none"
+# Lock-screen text sits on the dimmed wallpaper too. lock-dim is the lightest area
+# behind it in the QA render of the shipped wallpaper: a reference, like overview-dim.
+lock-fg = "#F0EEED"
+lock-date = "#DEC092"
+lock-dim = "#3D141A"
+lock-success = "#1FA855"
+lock-warning = "#E5B46E"
+lock-danger = "#FF453A"
 # app-grid folders and the search pill: translucent glass, the wallpaper shows through
 folder-fill = "rgba(206, 190, 188, 0.30)"
 folder-fill-hover = "rgba(206, 190, 188, 0.40)"
@@ -322,6 +338,14 @@ sheen = "rgba(255, 255, 255, 0.55)"
 overview-fg = "#FFFFFF"
 overview-dim = "#8C8880"
 overview-text-shadow = "0 1px 4px rgba(0, 0, 0, 0.8)"
+# Lock-screen text sits on the dimmed wallpaper too. lock-dim is the lightest area
+# behind it in the QA render of the shipped wallpaper: a reference, like overview-dim.
+lock-fg = "#FFFFFF"
+lock-date = "#FFF2DC"
+lock-dim = "#726D68"
+lock-success = "#A6EBC5"
+lock-warning = "#FFDB9C"
+lock-danger = "#FFD0CB"
 # app-grid folders and the search pill: translucent glass, the wallpaper shows through
 folder-fill = "rgba(252, 249, 244, 0.48)"
 folder-fill-hover = "rgba(252, 249, 244, 0.60)"
@@ -801,4 +825,24 @@ min = 3.0
 [[contrast.pair]]
 fg = "border-strong"        # ring around the switch and slider thumbs
 bg = "bg-1"
+min = 3.0
+[[contrast.pair]]
+fg = "lock-fg"
+bg = "lock-dim"
+min = 4.5
+[[contrast.pair]]
+fg = "lock-date"
+bg = "lock-dim"
+min = 4.5
+[[contrast.pair]]
+fg = "lock-success"
+bg = "lock-dim"
+min = 3.0
+[[contrast.pair]]
+fg = "lock-warning"
+bg = "lock-dim"
+min = 3.0
+[[contrast.pair]]
+fg = "lock-danger"
+bg = "lock-dim"
 min = 3.0

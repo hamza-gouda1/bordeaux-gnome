@@ -5,9 +5,9 @@
 
 stage {
     font-family: "Geist", sans-serif;
-    success-color: #136B44;
-    warning-color: #7A4A0A;
-    error-color: #A3232E;
+    success-color: #A6EBC5;
+    warning-color: #FFDB9C;
+    error-color: #FFD0CB;
 }
 
 #lockDialogGroup,
@@ -19,12 +19,12 @@ stage {
 }
 
 .unlock-dialog {
-    color: #2B1A1E;
+    color: #FFFFFF;
     font-family: "Geist", sans-serif;
 }
 
 .unlock-dialog-clock {
-    color: #2B1A1E;
+    color: #FFFFFF;
     spacing: 12px;
 }
 
@@ -33,7 +33,7 @@ stage {
     font-size: 96px;
     font-weight: 200;
     font-feature-settings: "tnum";
-    color: #2B1A1E;
+    color: #FFFFFF;
     text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
 }
 
@@ -41,7 +41,7 @@ stage {
     font-family: "Geist Mono", monospace;
     font-size: 14px;
     font-weight: 500;
-    color: #6F5218;
+    color: #FFF2DC;
     text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
 }
 
@@ -58,7 +58,7 @@ stage {
 }
 
 .unlock-dialog .user-widget .user-widget-label {
-    color: #2B1A1E;
+    color: #FFFFFF;
     font-size: 15px;
     font-weight: 600;
 }
@@ -70,12 +70,16 @@ stage {
     border-radius: 9999px;
 }
 
+.unlock-dialog .user-widget .user-icon StIcon {
+    color: #2B1A1E;
+}
+
 .unlock-dialog .login-dialog-message-warning {
-    color: #7A4A0A;
+    color: #FFDB9C;
 }
 
 .login-dialog-message {
-    color: #5A454A;
+    color: #FFFFFF;
 }
 
 .login-dialog-prompt-layout {
@@ -132,12 +136,12 @@ stage {
 }
 
 #panel.unlock-screen .panel-button {
-    color: #2B1A1E;
+    color: #FFFFFF;
 }
 
 #panel.unlock-screen .panel-button .system-status-icon,
 #panel.unlock-screen .panel-button StIcon {
-    success-color: #136B44;
-    warning-color: #7A4A0A;
-    error-color: #A3232E;
+    success-color: #A6EBC5;
+    warning-color: #FFDB9C;
+    error-color: #FFD0CB;
 }

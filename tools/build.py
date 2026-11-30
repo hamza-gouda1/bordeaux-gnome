@@ -70,7 +70,7 @@ CURSOR_THEME = {"dark": "Bordeaux-Cursor", "light": "Bordeaux-Cursor-Light"}
 BLUR_BRIGHTNESS = {"dark": 0.75, "light": 0.95}  # effect brightness
 # Extra dim on top of the component's own overview dim, not the final pixel ratio.
 OVERVIEW_BRIGHTNESS = {"dark": 0.8, "light": 0.92}
-LOCKSCREEN_BRIGHTNESS = {"dark": 0.92, "light": 0.72}
+LOCKSCREEN_BRIGHTNESS = {"dark": 0.92, "light": 0.60}  # lock-dim in the tokens assumes these
 # Historical Merlot-Day app-grid capture / matching shipped-wallpaper sample:
 # encoded-sRGB intensity ratio (not WCAG linear luminance). Runtime QA reports both.
 OVERVIEW_EFFECTIVE_SRGB_DIM_REFERENCE = 0.6
@@ -177,7 +177,7 @@ def render_preset(toks):
         ("core", blur + ".appfolder", "style-dialogs", "0"),
         ("core", blur + ".lockscreen", "blur", "true"),
         # Radius-0 lockscreen pipelines replace GNOME 46's heavy sigma-60 blur with the
-        # clear homescreen wallpaper (dark keeps 0.92 brightness; light dims to 0.72 so
+        # clear homescreen wallpaper (dark keeps 0.92 brightness; light dims to 0.60 so
         # clock typography remains crisp against pale wallpapers).
         ("core", blur + ".lockscreen", "pipeline",
          gv_str("pipeline_bordeaux_lockscreen" if scheme == "dark" else "pipeline_bordeaux_lockscreen_light")),

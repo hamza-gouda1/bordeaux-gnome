@@ -4,9 +4,9 @@
 
 stage {
     font-family: ${font-sans};
-    success-color: ${success};
-    warning-color: ${warning};
-    error-color: ${danger};
+    success-color: ${lock-success};
+    warning-color: ${lock-warning};
+    error-color: ${lock-danger};
 }
 
 #lockDialogGroup,
@@ -18,12 +18,12 @@ stage {
 }
 
 .unlock-dialog {
-    color: ${fg-0};
+    color: ${lock-fg};
     font-family: ${font-sans};
 }
 
 .unlock-dialog-clock {
-    color: ${fg-0};
+    color: ${lock-fg};
     spacing: ${sp-3};
 }
 
@@ -32,7 +32,7 @@ stage {
     font-size: 96px;
     font-weight: 200;
     font-feature-settings: "tnum";
-    color: ${fg-0};
+    color: ${lock-fg};
     text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
 }
 
@@ -40,7 +40,7 @@ stage {
     font-family: ${font-mono};
     font-size: ${fs-body-lg};
     font-weight: ${fw-medium};
-    color: ${gold-text};
+    color: ${lock-date};
     text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
 }
 
@@ -57,7 +57,7 @@ stage {
 }
 
 .unlock-dialog .user-widget .user-widget-label {
-    color: ${fg-0};
+    color: ${lock-fg};
     font-size: ${fs-title};
     font-weight: ${fw-semibold};
 }
@@ -69,12 +69,16 @@ stage {
     border-radius: ${r-pill};
 }
 
+.unlock-dialog .user-widget .user-icon StIcon {
+    color: ${fg-0};
+}
+
 .unlock-dialog .login-dialog-message-warning {
-    color: ${warning};
+    color: ${lock-warning};
 }
 
 .login-dialog-message {
-    color: ${fg-1};
+    color: ${lock-fg};
 }
 
 .login-dialog-prompt-layout {
@@ -131,12 +135,12 @@ stage {
 }
 
 #panel.unlock-screen .panel-button {
-    color: ${fg-0};
+    color: ${lock-fg};
 }
 
 #panel.unlock-screen .panel-button .system-status-icon,
 #panel.unlock-screen .panel-button StIcon {
-    success-color: ${success};
-    warning-color: ${warning};
-    error-color: ${danger};
+    success-color: ${lock-success};
+    warning-color: ${lock-warning};
+    error-color: ${lock-danger};
 }

@@ -2049,7 +2049,7 @@ StScrollBar StButton#hhandle:active {
 }
 
 .unlock-dialog-clock {
-    color: #2B1A1E;
+    color: #FFFFFF;
     spacing: 12px;
 }
 
@@ -2058,7 +2058,7 @@ StScrollBar StButton#hhandle:active {
     font-size: 96px;
     font-weight: 200;
     font-feature-settings: "tnum";
-    color: #2B1A1E;
+    color: #FFFFFF;
     text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
 }
 
@@ -2066,7 +2066,7 @@ StScrollBar StButton#hhandle:active {
     font-family: "Geist Mono", monospace;
     font-size: 14px;
     font-weight: 500;
-    color: #6F5218;
+    color: #FFF2DC;
     text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
 }
 
