@@ -7,7 +7,7 @@
 
 A complete burgundy design system for the GNOME desktop (`v0.2.0` **Bordeaux Atelier v2**) — pairing architectural dark and light desktop themes with a native **Rust GTK 4 + Libadwaita 1.5 Control Center (`bordeaux-studio`)**, a native Rust CLI (`bordeaux-ctl`), **4× supersampled PyCairo vector cursors**, **architectural icon themes with monoline symbolics**, an **acoustic soundscape**, **24-hour dynamic wallpapers**, **cross-app palettes**, and a **RAM-conscious GNOME Shell motion & surface companion**.
 
-All declared contrast pairs (243/243 across every variant) meet WCAG AA/AAA text or UI thresholds and are checked automatically in CI.
+Every declared contrast pair, in every variant, meets its WCAG 2.1 threshold (4.5:1 for text, 3:1 for UI parts). CI checks them all, including tinted and translucent surfaces.
 
 ![Bordeaux desktop](screenshots/bordeaux-desktop.jpg)
 
@@ -25,14 +25,14 @@ All declared contrast pairs (243/243 across every variant) meet WCAG AA/AAA text
 
 | Variant | Mode | Accent | Character |
 |---|---|---|---|
-| **Bordeaux** | dark | `#8E2A44` | wine-black surfaces, champagne-gold hairlines |
-| **Oxblood Noir** | dark | `#A3283A` | near-black neutrals, sharper oxblood highlight |
+| **Bordeaux** | dark | `#9E2A47` | charcoal surfaces, neutral hairlines, gold for focus and place |
+| **Oxblood Noir** | dark | `#A82A3E` | deeper carbon neutrals, sharper oxblood highlight |
 | **Merlot Day** | light | `#7A1C34` | warm ivory paper whites, deep merlot accents |
 
 ## What's in Atelier v2
 
 ### 1. Native Rust Control Center (`bordeaux-studio`) & CLI (`bordeaux-ctl`)
-Built in Rust (`studio/crates/{bordeaux-core,bordeaux-studio,bordeaux-ctl}`) talking directly to `libgio`, `gtk4`, and `libadwaita-1` with **zero background daemons** (`~809 KB` stripped GUI binary, `~944 KB` CLI binary, 0 MiB footprint when closed):
+Built in Rust (`studio/crates/{bordeaux-core,bordeaux-studio,bordeaux-ctl}`) talking directly to `libgio`, `gtk4`, and `libadwaita-1` with **zero background daemons** (each binary is under 1 MB, and nothing runs once they are closed):
 - **Atelier & Presets**: Live variant cards (*Bordeaux*, *Oxblood Noir*, *Merlot Day*), Dark Style following toggle, built-in presets (**Atelier v2 Signature**, **Atelier v1 Classic Saved**, **Quadrifoglio Dynamic**, **Ultra-Low RAM**), plus custom TOML snapshot saving under `~/.local/state/bordeaux-gnome/presets/`.
 - **Motion & Aura**: Toggle & configure all **6 motion profiles**, resize-seam snapping, OKLCH dock/grid/Alt-Tab aura controls, Cairo bevels, and ceremonial lock clock.
 - **Cursors & Icons**: Instant switching across all 5 cursor collections and 5 icon packs with live SVG previews.
@@ -41,12 +41,12 @@ Built in Rust (`studio/crates/{bordeaux-core,bordeaux-studio,bordeaux-ctl}`) tal
 - **RAM & Doctor**: Live `/proc/<pid>/smaps_rollup` memory telemetry for `gnome-shell` + one-click Ultra-Low RAM diet + diagnostics.
 
 ### 2. PyCairo Precision Cursors & Architectural Icons
-- **5 Cursor Themes** compiled cleanly into multi-size Xcursor binaries (`24`, `32`, `48` px, 85+ X11/Wayland/GTK4 resize & MD5 aliases, 12-frame animated dial for `watch` / `left_ptr_watch`):
+- **5 Cursor Themes** compiled cleanly into multi-size Xcursor binaries (`24`, `32`, `48` px, 82 X11/Wayland/GTK4 resize & MD5 aliases, 12-frame animated dial for `watch` / `left_ptr_watch`):
   - **`Bordeaux-Cursor`** (*Obsidian & Alabaster v2 Default*) — deep obsidian fill (`#0F0C0D`) with pure alabaster rim (`#F6F3F1`) and garnet functional accents.
   - **`Bordeaux-Cursor-Light`** (*Porcelain & Espresso v2*) — crisp porcelain fill with deep espresso stroke.
   - **`Bordeaux-Cursor-Alabaster`** (*Pure Alabaster v2*) — high-visibility white pointer with obsidian rim.
-  - **`Bordeaux-Cursor-Vintage{,-Light}`** (*Classic v1 Preserved*) — champagne-gold hairline variant kept selectable in Studio.
-- **5 Icon Themes** pairing matte architectural folios with 16×16 pixel-snapped monoline `scalable/status/` and `scalable/places/` symbolics:
+  - **`Bordeaux-Cursor-Vintage{,-Light}`** (*Classic v1 Preserved*) — champagne-gold hairline variant in its fixed v1 colours, kept selectable in Studio.
+- **5 Icon Themes** pairing matte architectural folios with 16×16 monoline `scalable/status/` and `scalable/places/` symbolics that recolour with the theme:
   - **`Bordeaux-Folders`** (*Smoked Alcantara v2 Default*) & **`Bordeaux-Folders-Light`** (*Ivory Linen v2*)
   - **`Bordeaux-Minimal`** (*Monochrome Graphite v2*)
   - **`Bordeaux-Folders-Classic{,-Light}`** (*Classic v1 Burgundy & Gold Preserved*)
@@ -67,8 +67,8 @@ Built in Rust (`studio/crates/{bordeaux-core,bordeaux-studio,bordeaux-ctl}`) tal
 
 ### 5. Audio, Cross-App Ecosystem, Lock Screen & Boot
 - **Bordeaux Soundscape**: Damped rosewood, felt, and crystal Freedesktop audio clips (`sounds/bordeaux/stereo/*.oga`), including the tactile `audio-volume-change` detent.
-- **Cross-App Palettes**: Generated directly from `tokens/tokens.toml` for **Ptyxis**, **Ghostty**, **Kitty**, **Alacritty**, **GtkSourceView 5**, **qt6ct**, **Kvantum**, **VS Code**, and **Chromium**.
-- **Dynamic Lock Screen & Ceremonial Clock**: Safe `unlock-dialog`-scoped styling with optional **Bodoni Moda / Instrument Serif** clock display (`--ceremonial-font`).
+- **Cross-App Palettes**: Generated directly from `tokens/tokens.toml` for **Ptyxis**, **Ghostty**, **Kitty**, **Alacritty**, **GtkSourceView 5**, **qt6ct**, **Kvantum** and **VS Code**. `--apps` installs those. **Firefox** (`apps/firefox`, a `userChrome.css`) and **Chromium** (`apps/chromium`, an unpacked theme) are generated too, for you to add by hand.
+- **Dynamic Lock Screen & Ceremonial Clock**: Safe `unlock-dialog`-scoped styling with an optional serif clock in Georgia, or your system serif (`--ceremonial-font`).
 - **Focus Keys**: Wayland-native raise-or-launch shortcuts plus animated **Show desktop**.
 - **Boot & GDM (`install-boot.sh`)**: Optional GRUB menu, Plymouth splash, and reversible `--with-gdm` theme.
 
@@ -89,7 +89,8 @@ cd bordeaux-gnome
 # Launch the native GTK4 Control Center (or open "Bordeaux Atelier Studio" from App Grid):
 bordeaux-studio
 
-# Live CLI control:
+# Live CLI control. Without --build-studio you get a script with status, switch,
+# motion, doctor and apps; the native build adds the other commands.
 bordeaux-ctl status
 bordeaux-ctl motion silk       # silk | spring | cinema | atelier | velvet | crisp | off
 bordeaux-ctl cursor Bordeaux-Cursor-Alabaster
@@ -110,21 +111,12 @@ sudo ./install-boot.sh --with-gdm
 ## Verification & Checks
 
 ```bash
-python3 tools/build.py --check
-python3 tools/make_apps.py --check
-python3 tools/check_contrast.py
-shellcheck -S warning install.sh uninstall.sh install-boot.sh bin/bordeaux-ctl tests/*.sh
-python3 tests/test_shell_css.py
-python3 tests/test_follow_json.py
-python3 -m unittest discover -s tests
-for f in extensions/*/*.js tests/*.js; do node --input-type=module --check < "$f"; done
-for f in tests/*.js; do gjs -m "$f"; done
-cargo test --workspace --manifest-path studio/Cargo.toml
-cargo clippy --workspace --manifest-path studio/Cargo.toml -- -D warnings
-bash tests/test_install.sh
-bash tests/test_boot.sh
+tools/check.sh                    # every check CI runs, in one go
+tools/shell_qa.py --variant all   # renders each surface in a private headless Shell
 ```
 
 ## License
 
 GPL-3.0-or-later — see [`LICENSE`](LICENSE).
+
+Preset and material names nod to cars, fabrics and architects. Any trademarks belong to their owners, and this project is not affiliated with or endorsed by them.

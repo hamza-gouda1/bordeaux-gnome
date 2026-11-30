@@ -13,8 +13,9 @@ JPEG (quality 90), crops are PNG; all are 1920 px wide or less and under 400 KB.
 | Oxblood Noir | `oxblood-noir-desktop`, `-quick-settings`, `-calendar`, `-overview`, `-lock` |
 | Merlot Day | `merlot-day-desktop`, `-dock`, `-quick-settings`, `-calendar`, `-overview`, `-app-grid`, `-end-session`, `-lock` |
 
-The lock screens show stock Yaru: GNOME turns extensions (User Themes included)
-off while the screen is locked. The window contents (Files, Terminal,
+The lock screens are styled by Bordeaux Aura, which loads the active variant's lock
+stylesheet because User Themes is off while the screen is locked. The icons are
+`Bordeaux-Folders` and `Bordeaux-Folders-Light`. The window contents (Files, Terminal,
 Calculator) are GTK apps, not the shell theme.
 
-Design previews of all variants live in `docs/v2-previews/`.
+The mock-ups in `docs/v2-previews/` are early design studies, not the shipped look.

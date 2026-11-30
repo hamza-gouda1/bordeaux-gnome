@@ -1,6 +1,6 @@
 # Focus Keys
 
-A GNOME Shell 46 extension for app shortcuts that behave like the dock: press
+A GNOME Shell 46–49 extension for app shortcuts that behave like the dock: press
 the shortcut and the app comes to the front if it is already open (on any
 workspace, unminimized if needed), or starts if it is not. Press it again while
 the app has the focus and it moves to the app's next window.

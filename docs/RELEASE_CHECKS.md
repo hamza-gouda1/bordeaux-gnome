@@ -1,5 +1,8 @@
 # Release checks
 
+This is the record for v0.1.1. Its counts describe that release, not `main`. Run
+`tools/check.sh` and `tools/shell_qa.py --variant all` for current results.
+
 Reviewed on 2026-11-04 for GNOME Shell 46.
 
 - Generated outputs: all 18 current.

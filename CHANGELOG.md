@@ -1,5 +1,33 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- `danger-text` and `success-text` tokens for readable status text, a `knob` token for switch and slider thumbs, and contrast checks for tinted surfaces.
+- `tools/check.sh`, which runs every CI check locally, plus CI checks for rustfmt, icon, boot and palette drift, and a Studio refresh test.
+
+### Changed
+- Dark surfaces are architectural charcoal with Libadwaita pane elevation. The Bordeaux accent is `#9E2A47`, success is emerald `#1FA855` and danger is `#FF453A`. The cross-app themes, GRUB, Plymouth and palette card follow.
+- All slabs have uniform 22px corners (the cut top-left corner is gone), and GTK keeps Libadwaita's native headerbars.
+- Charging batteries are emerald and critical ones red; the top bar has tighter spacing.
+- The Smoked and Graphite folders are lighter with a clear rim, so they stay visible on charcoal.
+- The wallpapers use fixed pigments instead of the UI tokens. The dark Scarpa and Cannocchiale sets are graded back to wine, and Dawn to rose.
+- The GRUB selection uses a full gold outline instead of a strip.
+
+### Fixed
+- Uninstalling no longer reverts or deletes your own files in shared folders (Kvantum, kitty, Ghostty, Alacritty, GtkSourceView, qt6ct, Ptyxis), and it keeps presets saved in Studio.
+- A failed GDM build leaves the current login screen untouched.
+- Studio no longer crashes when a preset changes the Motion page. Saved presets record the wallpaper in use, and turning Bordeaux sounds off restores the system sound theme.
+- Symbolic icons recolour correctly instead of showing as grey-edged blobs, and the overamplified speaker is no longer clipped.
+- GTK circular, linked and split buttons keep their native shapes. GTK 3 controls show pressed and disabled states.
+- The OSD no longer vanishes or sticks when it is shown again, or the screen locks, during its fade. The level bar is hidden for OSDs without a level. Unredirection works on GNOME 48 and later.
+- The highlight on Quick Settings sits on the panel's edge and opens with it. It used to float 8px above and to the right. Aura no longer adds one to the calendar, where it was never drawn and only logged layout warnings.
+- The Merlot Day lock screen is readable: light text and status icons on a deeper dim, and a visible default avatar.
+- Shell QA uses the Bordeaux icons and no longer leaves a mount behind.
+- The Aura accent presets match the variants, and upgrades move off retired accents.
+- The help cursor's question mark and the zoom cursor's handle are visible on any background.
+- The documentation now describes the lock clock font that is used (Georgia, or the system serif).
+
 ## [0.2.0] - 2026-11-28 (Bordeaux Atelier v2)
 
 ### Added
