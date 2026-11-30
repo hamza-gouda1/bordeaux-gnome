@@ -4,6 +4,7 @@
 """Generate Plymouth splash and GRUB boot assets from v2 design tokens."""
 
 import pathlib
+import re
 import subprocess
 import sys
 import tomllib
@@ -78,11 +79,9 @@ def build_plymouth_logo(pal):
 
     cx, cy = w // 2, 134
     r, cut = 76, 22
-    accent = hex_rgba(pal["accent"])
     accent_hi = hex_rgba(pal["accent-hi"])
     accent_press = hex_rgba(pal["accent-press"])
     gold = hex_rgba(pal["gold"])
-    gold_soft = hex_rgba(pal["gold"], 180)
     fg0 = hex_rgba(pal["fg-0"])
     on_accent = hex_rgba(pal["on-accent"])
 
@@ -137,14 +136,6 @@ def build_plymouth_logo(pal):
         draw.text((tx, ty), ch, font=font, fill=fg0)
         tx += adv + tracking
 
-    # Architectural champagne baseline rule
-    rule_w = 112
-    rule_y = 324
-    draw.rectangle(
-        [cx - rule_w // 2, rule_y, cx + rule_w // 2, rule_y + 3],
-        fill=gold_soft,
-    )
-
     return img.resize((520, 200), Image.Resampling.LANCZOS)
 
 
@@ -186,7 +177,7 @@ def build_bullet(pal):
 
 
 def build_grub_select(pal):
-    """Build 3-part horizontal selection slab with left champagne place-mark."""
+    """Build the 3-part selection slab: a thin gold full outline, as in Alt-Tab (no strips)."""
     h = 40
     scale = 4
     sw, sc, se = 10, 32, 10
@@ -198,17 +189,11 @@ def build_grub_select(pal):
         [0, 0, total_w * scale - 1, h * scale - 1],
         radius=rad,
         fill=hex_rgba(pal["sel"], 235),
-        outline=hex_rgba(pal["border-strong"], 150),
+        outline=hex_rgba(pal["gold"]),
         width=scale,
     )
     # Top specular lip inside selection card
-    d.line([(rad, scale), (total_w * scale - rad, scale)], fill=hex_rgba(pal["fg-0"], 28), width=scale)
-    # Left champagne place-mark bar (inside select_w.png slice)
-    d.rounded_rectangle(
-        [2 * scale, 6 * scale, 5 * scale - 1, (h - 6) * scale - 1],
-        radius=scale,
-        fill=hex_rgba(pal["gold"]),
-    )
+    d.line([(rad, 2 * scale), (total_w * scale - rad, 2 * scale)], fill=hex_rgba(pal["fg-0"], 28), width=scale)
     full = canvas.resize((total_w, h), Image.Resampling.LANCZOS)
     return (
         full.crop((0, 0, sw, h)),
@@ -268,6 +253,25 @@ def render_grub_theme(pal):
     )
 
 
+def render_plymouth_background(pal):
+    """The two background lines of bordeaux.script: bg-0 falling to a faint burgundy shadow."""
+    top = hex_rgba(pal["bg-0"])
+    bottom = lerp_rgba(top, hex_rgba(pal["accent-press"]), 0.18)
+    rows = (("Top", top), ("Bottom", bottom))
+    return "\n".join(
+        f"Window.SetBackground{edge}Color({', '.join(f'{v / 255:.3f}' for v in c[:3])});" for edge, c in rows
+    )
+
+
+def update_plymouth_script(text, pal):
+    out, n = re.subn(
+        r"Window\.SetBackgroundTopColor\(.*\);\nWindow\.SetBackgroundBottomColor\(.*\);",
+        render_plymouth_background(pal), text)
+    if n != 1:
+        raise SystemExit("bordeaux.script: expected one background colour block")
+    return out
+
+
 def main():
     with (ROOT / "tokens" / "tokens.toml").open("rb") as fh:
         data = tomllib.load(fh)
@@ -316,6 +320,8 @@ def main():
         c_img.save(GRUB_DIR / f"{prefix}_c.png", optimize=True)
         e_img.save(GRUB_DIR / f"{prefix}_e.png", optimize=True)
 
+    script = PLY_DIR / "bordeaux.script"
+    script.write_text(update_plymouth_script(script.read_text(encoding="utf-8"), pal), encoding="utf-8")
     (GRUB_DIR / "theme.txt").write_text(render_grub_theme(pal), encoding="utf-8")
     print(f"generated boot assets in {PLY_DIR.relative_to(ROOT)} and {GRUB_DIR.relative_to(ROOT)}")
 

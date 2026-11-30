@@ -2,9 +2,9 @@
 # Copyright (C) Hamza Gouda
 # Bordeaux Plymouth Theme
 
-# v2 bg-0 (#0E0B0C) -> subtle burgundy shadow bottom
-Window.SetBackgroundTopColor(0.055, 0.043, 0.047);
-Window.SetBackgroundBottomColor(0.110, 0.047, 0.067);
+# bg-0 -> subtle burgundy shadow bottom (written by tools/make_boot.py from the tokens)
+Window.SetBackgroundTopColor(0.118, 0.114, 0.122);
+Window.SetBackgroundBottomColor(0.188, 0.118, 0.141);
 
 screen_w = Window.GetWidth();
 screen_h = Window.GetHeight();

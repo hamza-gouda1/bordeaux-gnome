@@ -18,7 +18,9 @@ from unittest import mock
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import make_apps  # noqa: E402
+import make_boot  # noqa: E402
 import make_icons  # noqa: E402
+import make_palette  # noqa: E402
 import tokenlib as tl  # noqa: E402
 
 
@@ -44,6 +46,17 @@ class AtelierAssetsAndAppsTests(unittest.TestCase):
                 self.assertIn("active_colors=", text)
                 cols = [line for line in text.splitlines() if line.startswith("active_colors=")][0].split("=", 1)[1].split(",")
                 self.assertEqual(len(cols), 22)
+
+    def test_boot_and_palette_text_assets_up_to_date(self):
+        """PNG bytes depend on the Pillow build and fonts, so only the text output is compared."""
+        pal = tl.variant_tokens(tl.load(), "Bordeaux")
+        self.assertEqual((ROOT / "boot/grub/bordeaux/theme.txt").read_text(), make_boot.render_grub_theme(pal),
+                         "stale GRUB theme: run tools/make_boot.py")
+        script = (ROOT / "boot/plymouth/bordeaux/bordeaux.script").read_text()
+        self.assertEqual(script, make_boot.update_plymouth_script(script, pal),
+                         "stale Plymouth background: run tools/make_boot.py")
+        self.assertEqual((ROOT / "docs/palette.svg").read_text(), make_palette.render(),
+                         "stale palette: run tools/make_palette.py")
 
     def test_dynamic_24h_wallpaper_sums_to_86400_and_references_exist(self):
         dyn = ROOT / "wallpapers" / "dynamic"

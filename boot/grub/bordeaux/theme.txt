@@ -6,7 +6,7 @@ desktop-image: "background.png"
 desktop-image-scale-method: "crop"
 desktop-image-h-align: "center"
 desktop-image-v-align: "center"
-desktop-color: "#0E0B0C"
+desktop-color: "#1E1D1F"
 
 + boot_menu {
   left = 28%
@@ -14,8 +14,8 @@ desktop-color: "#0E0B0C"
   width = 44%
   height = 44%
   item_font = "Unifont Regular 16"
-  item_color = "#EEE7E4"
-  selected_item_color = "#FFF3F1"
+  item_color = "#F2F0F0"
+  selected_item_color = "#FFF5F6"
   item_height = 40
   item_padding = 12
   item_spacing = 10

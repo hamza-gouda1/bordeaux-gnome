@@ -178,7 +178,7 @@ a15 = "#F5EFEC"
 
 [variant.Oxblood-Noir]      # dark neutral: carbon blacks, oxblood accent, gold hairlines
 scheme = "dark"
-description = "Neutral carbon with oxblood"
+description = "Carbon Oxblood"
 
 [variant.Oxblood-Noir.palette]
 bg-0 = "#161618"
