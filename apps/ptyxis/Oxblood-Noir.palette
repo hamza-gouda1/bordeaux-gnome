@@ -6,20 +6,20 @@ Primary=true
 UseSystemAccent=false
 
 [Dark]
-Foreground=#dad2d0
-Background=#0c0a0a
-TitlebarForeground=#ece6e4
-TitlebarBackground=#1a1617
-Cursor=#c6a06e
+Foreground=#e6e4e2
+Background=#161618
+TitlebarForeground=#f0eeed
+TitlebarBackground=#28282c
+Cursor=#ceaa78
 Color0=#3a3637
 Color1=#e07a86
-Color2=#4cd997
+Color2=#1fa855
 Color3=#e2b06a
 Color4=#8faad6
 Color5=#d99ac4
 Color6=#7fc0bc
 Color7=#e6deda
-Color8=#857c7d
+Color8=#918b90
 Color9=#f0949c
 Color10=#a6d6b8
 Color11=#eec689

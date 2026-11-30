@@ -3,52 +3,52 @@
   "name": "Bordeaux Atelier \u2014 Oxblood Noir",
   "type": "dark",
   "colors": {
-    "focusBorder": "#c6a06e",
-    "foreground": "#ece6e4",
-    "errorForeground": "#ee808a",
-    "editor.background": "#0c0a0a",
-    "editor.foreground": "#dad2d0",
-    "editorCursor.foreground": "#c6a06e",
-    "editor.lineHighlightBackground": "#1a1617",
-    "editor.selectionBackground": "#2e161b",
-    "editorLineNumber.foreground": "#9a908e",
-    "editorLineNumber.activeForeground": "#d6b787",
-    "sideBar.background": "#0e0d0d",
-    "sideBar.foreground": "#bdb4b2",
-    "sideBar.border": "#2e2829",
-    "activityBar.background": "#0a0909",
-    "activityBar.foreground": "#ece6e4",
-    "activityBarBadge.background": "#a3283a",
+    "focusBorder": "#ceaa78",
+    "foreground": "#f0eeed",
+    "errorForeground": "#ff453a",
+    "editor.background": "#161618",
+    "editor.foreground": "#e6e4e2",
+    "editorCursor.foreground": "#ceaa78",
+    "editor.lineHighlightBackground": "#28282c",
+    "editor.selectionBackground": "#3d2029",
+    "editorLineNumber.foreground": "#aeaab0",
+    "editorLineNumber.activeForeground": "#dec092",
+    "sideBar.background": "#252529",
+    "sideBar.foreground": "#c8c5c4",
+    "sideBar.border": "#36353b",
+    "activityBar.background": "#161618",
+    "activityBar.foreground": "#f0eeed",
+    "activityBarBadge.background": "#a82a3e",
     "activityBarBadge.foreground": "#ffffff",
-    "titleBar.activeBackground": "#141011",
-    "titleBar.activeForeground": "#ece6e4",
-    "titleBar.border": "#2e2829",
-    "statusBar.background": "#0a0909",
-    "statusBar.foreground": "#bdb4b2",
-    "statusBar.border": "#2e2829",
-    "tab.activeBackground": "#1a1617",
-    "tab.activeForeground": "#ece6e4",
-    "tab.activeBorderTop": "#c6a06e",
-    "tab.inactiveBackground": "#141011",
-    "tab.inactiveForeground": "#9a908e",
-    "button.background": "#a3283a",
+    "titleBar.activeBackground": "#1c1c1f",
+    "titleBar.activeForeground": "#f0eeed",
+    "titleBar.border": "#36353b",
+    "statusBar.background": "#161618",
+    "statusBar.foreground": "#c8c5c4",
+    "statusBar.border": "#36353b",
+    "tab.activeBackground": "#28282c",
+    "tab.activeForeground": "#f0eeed",
+    "tab.activeBorderTop": "#ceaa78",
+    "tab.inactiveBackground": "#1c1c1f",
+    "tab.inactiveForeground": "#aeaab0",
+    "button.background": "#a82a3e",
     "button.foreground": "#ffffff",
-    "button.hoverBackground": "#b83348",
-    "input.background": "#1a1617",
-    "input.border": "#706567",
-    "list.activeSelectionBackground": "#2e161b",
-    "list.activeSelectionForeground": "#ece6e4",
-    "terminal.background": "#0c0a0a",
-    "terminal.foreground": "#dad2d0",
+    "button.hoverBackground": "#bf364c",
+    "input.background": "#28282c",
+    "input.border": "#827e86",
+    "list.activeSelectionBackground": "#3d2029",
+    "list.activeSelectionForeground": "#f0eeed",
+    "terminal.background": "#161618",
+    "terminal.foreground": "#e6e4e2",
     "terminal.ansiBlack": "#3a3637",
     "terminal.ansiRed": "#e07a86",
-    "terminal.ansiGreen": "#4cd997",
+    "terminal.ansiGreen": "#1fa855",
     "terminal.ansiYellow": "#e2b06a",
     "terminal.ansiBlue": "#8faad6",
     "terminal.ansiMagenta": "#d99ac4",
     "terminal.ansiCyan": "#7fc0bc",
     "terminal.ansiWhite": "#e6deda",
-    "terminal.ansiBrightBlack": "#857c7d",
+    "terminal.ansiBrightBlack": "#918b90",
     "terminal.ansiBrightRed": "#f0949c",
     "terminal.ansiBrightGreen": "#a6d6b8",
     "terminal.ansiBrightYellow": "#eec689",
@@ -64,7 +64,7 @@
         "punctuation.definition.comment"
       ],
       "settings": {
-        "foreground": "#9a908e",
+        "foreground": "#aeaab0",
         "fontStyle": "italic"
       }
     },
@@ -74,7 +74,7 @@
         "constant.other.symbol"
       ],
       "settings": {
-        "foreground": "#4cd997"
+        "foreground": "#1fa855"
       }
     },
     {
@@ -112,7 +112,7 @@
         "support.type"
       ],
       "settings": {
-        "foreground": "#d6b787"
+        "foreground": "#dec092"
       }
     },
     {
@@ -121,7 +121,7 @@
         "meta.definition.variable"
       ],
       "settings": {
-        "foreground": "#dad2d0"
+        "foreground": "#e6e4e2"
       }
     }
   ]

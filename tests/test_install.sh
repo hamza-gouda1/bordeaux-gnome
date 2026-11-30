@@ -372,7 +372,9 @@ done
 gsettings get org.gnome.shell enabled-extensions | grep -q "'bordeaux-aura@hamza-gouda'" || fail "aura not enabled"
 [ "$(auget follow-color-scheme)" = "true" ] || fail "following not turned on"
 [ "$(auget dark-variant)" = "'Bordeaux'" ] || fail "dark variant not Bordeaux"
-[ "$(auget accent)" = "'#8E2A44'" ] || fail "aura accent from the preset not set"
+want_accent=$(awk '$2 == "org.gnome.shell.extensions.bordeaux-aura" && $3 == "accent" {print $4}' "$ROOT/presets/Bordeaux.preset")
+[ -n "$want_accent" ] || fail "the Bordeaux preset has no aura accent"
+[ "$(auget accent)" = "$want_accent" ] || fail "aura accent from the preset not set"
 [ "$(gsettings get org.gnome.desktop.background picture-uri)" = "'file://$BGD/Merlot-Day.jpg'" ] || fail "light wallpaper"
 [ "$(gsettings get org.gnome.desktop.background picture-uri-dark)" = "'file://$BGD/Bordeaux.jpg'" ] || fail "dark wallpaper"
 tl=$(gsettings get $TL list)
