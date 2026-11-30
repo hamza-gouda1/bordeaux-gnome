@@ -7,6 +7,7 @@
 
 import Cairo from 'cairo';
 import Clutter from 'gi://Clutter';
+import GObject from 'gi://GObject';
 import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -16,6 +17,7 @@ import {
     clampOverampVolume,
     formatPercent,
     shouldShowOsdPercent,
+    slabInset,
     snapBrightnessPercent,
 } from './chromeLogic.js';
 
@@ -40,6 +42,11 @@ function safeDisconnect(obj, id) {
         // Object already destroyed.
     }
 }
+
+// Room above the slab for its arrow (-arrow-rise) and below the corner for the fade.
+const BEVEL_EXTRA = 20;
+// Followed from the target, so the highlight opens and closes with its surface.
+const BEVEL_BOUND = ['opacity', 'scale-x', 'scale-y', 'translation-x', 'translation-y'];
 
 export class AtelierChrome {
     constructor({getCfg, getVariant}) {
@@ -86,35 +93,35 @@ export class AtelierChrome {
         }
         const qs = Main.panel?.statusArea?.quickSettings;
         if (qs?.menu?.actor && qs.menu._boxPointer)
-            this._ensureBevel('qs', qs.menu.actor, qs.menu._boxPointer, 22);
-        const cal = Main.panel?.statusArea?.dateMenu;
-        if (cal?.menu?.actor && cal.menu._boxPointer)
-            this._ensureBevel('cal', cal.menu.actor, cal.menu._boxPointer, 22);
+            this._ensureBevel('qs', qs.menu.actor, qs.menu._boxPointer, qs.menu.box, 22);
+        // Not the calendar: an ordinary popup's `menu.actor` is its BoxPointer, which only
+        // allocates its own bin and border. A bevel there is never drawn, only warned about.
         for (const [i, osd] of (Main.osdWindowManager?._osdWindows ?? []).entries()) {
             if (osd && osd._hbox)
-                this._ensureBevel(`osd-${i}`, osd, osd._hbox, 22);
+                this._ensureBevel(`osd-${i}`, osd, osd._hbox, osd._hbox, 22);
         }
         for (const rec of this._bevels.values())
             rec.area.queue_repaint();
     }
 
-    _ensureBevel(key, parent, target, radius) {
+    /** A highlight in `parent`, laid over its child `target`, along the top of `slab`. */
+    _ensureBevel(key, parent, target, slab, radius) {
+        if (parent === target || !slab)
+            return;
         if (this._bevels.has(key)) {
             const existing = this._bevels.get(key);
             if (existing.target === target && !existing.dead)
                 return;
             this._removeBevel(key);
         }
-        const arrowRise = target?._arrowSide === St.Side.TOP &&
-            typeof target.get_arrow_rise === 'function'
-            ? target.get_arrow_rise()
-            : 12;
+        const sf = St.ThemeContext.get_for_stage(global.stage).scale_factor || 1;
         const area = new St.DrawingArea({
             name: 'bordeaux-specular-bevel',
             reactive: false,
             can_focus: false,
-            height: Math.ceil(radius + 4 + Math.max(0, arrowRise)),
+            height: Math.ceil((radius + BEVEL_EXTRA) * sf),
         });
+        area.set_pivot_point(0.5, 0);
         area.add_constraint(new Clutter.BindConstraint({
             source: target,
             coordinate: Clutter.BindCoordinate.POSITION,
@@ -123,10 +130,23 @@ export class AtelierChrome {
             source: target,
             coordinate: Clutter.BindCoordinate.WIDTH,
         }));
-        const rec = {area, parent, target, radius, dead: false, ids: []};
+        const rec = {area, parent, target, slab, radius, dead: false, ids: [], at: null, slabId: 0, bindings: []};
+        rec.bindings = BEVEL_BOUND.map(prop =>
+            target.bind_property(prop, area, prop, GObject.BindingFlags.SYNC_CREATE));
+        // Measure when the layout changes, never while painting (see slabInset).
+        const measure = () => {
+            const at = slabInset(slab, target);
+            if (at?.x === rec.at?.x && at?.y === rec.at?.y && at?.width === rec.at?.width)
+                return;
+            rec.at = at;
+            area.queue_repaint();
+        };
+        rec.slabId = slab.connect('notify::allocation', measure);
+        measure();
         rec.ids.push(area.connect('repaint', a => this._paintBevel(a, rec)));
         rec.ids.push(area.connect('destroy', () => {
             rec.dead = true;
+            this._releaseBevel(rec);
             this._bevels.delete(key);
         }));
         parent.add_child(area);
@@ -136,22 +156,19 @@ export class AtelierChrome {
     _paintBevel(area, rec) {
         if (rec.dead)
             return;
-        const [w, h] = area.get_surface_size();
-        if (w <= 8 || h <= 8)
+        const [, h] = area.get_surface_size();
+        const {at} = rec;
+        if (!at || at.width <= 8 || h <= 8)
             return;
         const cr = area.get_context();
         try {
             const sf = St.ThemeContext.get_for_stage(global.stage).scale_factor || 1;
             const spec = bevelSpec(this._isLight(), rec.radius);
-            const arrowRise = rec.target?._arrowSide === St.Side.TOP &&
-                typeof rec.target.get_arrow_rise === 'function'
-                ? rec.target.get_arrow_rise()
-                : 0;
             const inset = 1.0 * sf;
-            const y0 = inset + arrowRise * sf;
-            const r = Math.max(2, Math.min(spec.radius * sf, w / 2 - inset, h - y0 - inset));
-            const x0 = inset;
-            const x1 = w - inset;
+            const x0 = at.x + inset;
+            const x1 = at.x + at.width - inset;
+            const y0 = at.y + inset;
+            const r = Math.max(2, Math.min(spec.radius * sf, (x1 - x0) / 2, h - y0 - inset));
             cr.newPath();
             cr.moveTo(x0, y0 + r);
             cr.arc(x0 + r, y0 + r, r, Math.PI, 1.5 * Math.PI);
@@ -168,12 +185,20 @@ export class AtelierChrome {
         }
     }
 
+    _releaseBevel(rec) {
+        for (const binding of rec.bindings.splice(0))
+            binding.unbind();
+        safeDisconnect(rec.slab, rec.slabId);
+        rec.slabId = 0;
+    }
+
     _removeBevel(key) {
         const rec = this._bevels.get(key);
         if (!rec)
             return;
         this._bevels.delete(key);
         rec.dead = true;
+        this._releaseBevel(rec);
         for (const id of rec.ids)
             safeDisconnect(rec.area, id);
         if (rec.area.get_parent?.())

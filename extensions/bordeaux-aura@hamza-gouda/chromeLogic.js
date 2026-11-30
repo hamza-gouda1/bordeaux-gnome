@@ -85,6 +85,29 @@ export function shouldShowOsdPercent({levelVisible, labelVisible = false, iconNa
     return !labelVisible;
 }
 
+/**
+ * Where the painted `slab` sits inside `target` (itself or an ancestor), from their
+ * allocations, so arrow space and CSS margins around the slab are accounted for and
+ * running animations are not. Null when `target` does not contain `slab`.
+ *
+ * Reads the `allocation` property on purpose: get_allocation_box() forces a relayout
+ * when one is pending, and doing that from a repaint crashes the Shell.
+ */
+export function slabInset(slab, target) {
+    if (!slab || !target)
+        return null;
+    const own = slab.allocation;
+    let x = 0;
+    let y = 0;
+    let actor = slab;
+    for (; actor && actor !== target; actor = actor.get_parent()) {
+        const box = actor.allocation;
+        x += box.x1;
+        y += box.y1;
+    }
+    return actor ? {x, y, width: own.x2 - own.x1} : null;
+}
+
 export function bevelSpec(isLight, radius = 22) {
     return {
         radius: Math.max(4, Number(radius) || 22),

@@ -227,7 +227,7 @@ export default class BordeauxAuraPreferences extends ExtensionPreferences {
             return row;
         };
         const specularBevels = addBoolRow(surfacesGroup, 'specular-bevels',
-            'Cairo specular bevels', 'Warm champagne top-edge catchlight on menus and OSD');
+            'Cairo specular bevels', 'Warm champagne top-edge catchlight on Quick Settings and the OSD');
         const liveReadouts = addBoolRow(surfacesGroup, 'live-readouts',
             'Live mono readouts', 'Geist Mono percentages on sliders and the OSD');
         const appGridAura = addBoolRow(surfacesGroup, 'app-grid-aura',

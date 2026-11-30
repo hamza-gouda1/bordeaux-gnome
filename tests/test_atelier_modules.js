@@ -16,6 +16,7 @@ import {
     clampOverampVolume,
     formatPercent,
     shouldShowOsdPercent,
+    slabInset,
     snapBrightnessPercent,
     snapVolumeToStep,
 } from '../extensions/bordeaux-aura@hamza-gouda/chromeLogic.js';
@@ -138,6 +139,25 @@ eq(shouldShowOsdPercent({levelVisible: true, labelVisible: true, iconNames: ['mi
     true, 'microphone sensitivity OSD shows percentage');
 eq(shouldShowOsdPercent({levelVisible: true, labelVisible: false, iconNames: []}),
     true, 'unlabeled fallback level OSD shows percentage');
+
+// --- bevel geometry follows the painted slab, not its arrow space or margins
+{
+    const actor = (x1, y1, x2, y2, parent = null) => ({
+        allocation: {x1, y1, x2, y2},
+        get_allocation_box: () => {
+            throw new Error('forces a relayout, which crashes the Shell during a repaint');
+        },
+        get_parent: () => parent,
+    });
+    const boxPointer = actor(1400, 48, 1830, 520);
+    const bin = actor(0, 8, 430, 472, boxPointer);
+    const box = actor(0, 0, 422, 464, bin);
+    eq(slabInset(box, boxPointer), {x: 0, y: 8, width: 422},
+        'Quick Settings slab starts below the arrow rise and stops before its margin');
+    eq(slabInset(boxPointer, boxPointer), {x: 0, y: 0, width: 430}, 'a target can be its own slab');
+    eq(slabInset(box, actor(0, 0, 9, 9)), null, 'a slab outside the target has no inset');
+    eq(slabInset(null, boxPointer), null, 'a missing slab has no inset');
+}
 
 // --- OSD level bar visibility
 eq(hasOsdLevel(null), false, 'null OSD level hides level bar');
