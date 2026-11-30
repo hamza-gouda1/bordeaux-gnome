@@ -47,10 +47,25 @@ for v in presets:
                        and e["key"] == "pipeline"), None)
     if lockscreen is None or lockscreen.get("ifOneOf") != ["'pipeline_bordeaux_lockscreen'", "'pipeline_bordeaux_lockscreen_light'"]:
         bad.append(f"{v}: lockscreen pipeline must preserve a custom user choice")
+    accent = next(e for e in doc["keys"] if e["key"] == "accent")
+    if not {"'#8E2A44'", "'#A3283A'", accent["value"]} <= set(accent["ifOneOf"]):
+        bad.append(f"{v}: retired accents must still count as ours, or upgrades keep them")
     if doc["scheme"] == "dark" and doc["gtkTheme"] != "Yaru-dark" or doc["scheme"] == "light" and doc["gtkTheme"] != "Yaru":
         bad.append(f"{v}: GTK theme {doc['gtkTheme']} for a {doc['scheme']} variant")
     if doc["terminalProfile"] != build.TERMINAL_UUIDS[v]:
         bad.append(f"{v}: wrong Terminal profile")
+
+# The extension repeats the variant accents; they must follow the tokens.
+AURA = ROOT / "extensions" / "bordeaux-aura@hamza-gouda"
+accents = {v: t["palette"]["accent"].upper() for v, t in build.tl.load()["variant"].items()}
+prefs = (AURA / "prefs.js").read_text()
+for v, accent in accents.items():
+    if f"['{v.replace('-', ' ')}', '{accent}']" not in prefs:
+        bad.append(f"prefs.js: {v} preset is not {accent}")
+schema = next((AURA / "schemas").glob("*.gschema.xml")).read_text()
+for where, text in (("schema default", schema), ("extension.js fallback", (AURA / "extension.js").read_text())):
+    if f"'{accents['Bordeaux']}'" not in text:
+        bad.append(f"{where}: accent is not {accents['Bordeaux']}")
 
 if bad:
     print("\n".join(["FAIL:"] + bad))

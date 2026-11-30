@@ -7,6 +7,7 @@ import System from 'system';
 import {
     MOTION_PROFILES,
     computeSeamSnap,
+    enableUnredirect,
     hasOsdLevel,
     motionTimings,
 } from '../extensions/bordeaux-aura@hamza-gouda/motionLogic.js';
@@ -145,6 +146,17 @@ eq(hasOsdLevel(NaN), false, 'NaN OSD level hides level bar');
 eq(hasOsdLevel(0), true, '0 numeric level keeps muted/0% bar visible');
 eq(hasOsdLevel(0.65), true, 'fractional level keeps bar visible');
 eq(hasOsdLevel(1.5), true, 'overamplified level keeps bar visible');
+
+// --- unredirect moved from Meta to the compositor in GNOME 48
+{
+    const calls = [];
+    const meta = {enable_unredirect_for_display: d => calls.push(`meta:${d}`)};
+    const compositor = {enable_unredirect: () => calls.push('compositor')};
+    eq(enableUnredirect(meta, {display: 'd'}), true, 'GNOME 46-47 unredirect API found');
+    eq(enableUnredirect({}, {display: 'd', compositor}), true, 'GNOME 48+ unredirect API found');
+    eq(enableUnredirect({}, {display: 'd'}), false, 'missing unredirect API does not throw');
+    eq(calls, ['meta:d', 'compositor'], 'each Shell uses its own unredirect API once');
+}
 
 // --- lockscreen stylesheet resolver
 eq(lockStylesheetPaths('/themes', 'Bordeaux', false),

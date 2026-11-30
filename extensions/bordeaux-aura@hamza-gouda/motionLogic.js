@@ -179,6 +179,20 @@ export function clutterModeFor(Clutter, name) {
     }
 }
 
+/**
+ * Re-enable fullscreen unredirection. GNOME 48 moved it from Meta to the compositor.
+ * Returns false when neither API exists.
+ */
+export function enableUnredirect(Meta, global) {
+    if (typeof global?.compositor?.enable_unredirect === 'function')
+        global.compositor.enable_unredirect();
+    else if (typeof Meta?.enable_unredirect_for_display === 'function')
+        Meta.enable_unredirect_for_display(global.display);
+    else
+        return false;
+    return true;
+}
+
 export function hasOsdLevel(value) {
     return value != null && Number.isFinite(Number(value));
 }

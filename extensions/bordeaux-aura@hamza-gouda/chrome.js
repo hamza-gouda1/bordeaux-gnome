@@ -61,6 +61,11 @@ export class AtelierChrome {
         if (this._enabled)
             return;
         this._enabled = true;
+        // New monitors get new OSD windows, whether or not readouts are on.
+        this._monitorsId = Main.layoutManager?.connect('monitors-changed', () => {
+            this._clearOsds();
+            this.refresh();
+        }) ?? 0;
         this.refresh();
     }
 
@@ -197,14 +202,6 @@ export class AtelierChrome {
             }
         }
         this._hookOsds();
-        if (!this._monitorsId && Main.layoutManager) {
-            this._monitorsId = Main.layoutManager.connect('monitors-changed', () => {
-                this._clearOsds();
-                this._syncBevels(Boolean(this._getCfg?.()?.specularBevels));
-                if (this._getCfg?.()?.liveReadouts)
-                    this._hookOsds();
-            });
-        }
     }
 
     _hookSliderItem(item) {
@@ -356,10 +353,6 @@ export class AtelierChrome {
             safeDisconnect(Main.panel?.statusArea?.quickSettings?.menu?._grid, this._gridId);
             this._gridId = 0;
         }
-        if (this._monitorsId) {
-            safeDisconnect(Main.layoutManager, this._monitorsId);
-            this._monitorsId = 0;
-        }
         for (const item of [...this._sliders.keys()])
             this._unhookSlider(item);
         this._clearOsds();
@@ -367,6 +360,8 @@ export class AtelierChrome {
 
     destroy() {
         this._enabled = false;
+        safeDisconnect(Main.layoutManager, this._monitorsId);
+        this._monitorsId = 0;
         this._clearBevels();
         this._clearReadouts();
     }

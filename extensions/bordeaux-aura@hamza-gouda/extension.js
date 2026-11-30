@@ -408,7 +408,7 @@ export default class BordeauxAuraExtension extends Extension {
             hoverBoost: s.get_double('hover-boost'),
             onlyOnHover: s.get_boolean('only-on-hover'),
             blur: s.get_int('blur-radius'),
-            accent: Colour.parseHex(s.get_string('accent')) ?? Colour.parseHex('#8E2A44'),
+            accent: Colour.parseHex(s.get_string('accent')) ?? Colour.parseHex('#9E2A47'),
             mode,
             thickAnimations: s.get_boolean('thick-animations'),
             animationProfile: s.get_string('animation-profile'),

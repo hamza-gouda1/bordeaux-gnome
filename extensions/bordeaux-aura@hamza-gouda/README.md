@@ -1,12 +1,12 @@
 # Bordeaux Aura
 
-A small GNOME Shell 46 extension that puts a faint glow, in each app's own
+A small GNOME Shell 46–49 extension that puts a faint glow, in each app's own
 colour, behind the icons of Ubuntu Dock (or Dash to Dock). The icons
 themselves are never recoloured or restyled.
 
 ## How it works
 
-- **Colour.** The app's icon is loaded at 64 px or smaller. Pixels that are
+- **Colour.** The app's icon is loaded at about 32 px. Pixels that are
   almost transparent, almost white or almost black are skipped. The rest are
   weighted the Unity way (`0.1·255·α + 0.9·α·saturation`), and the strongest
   band of a hue histogram wins, so two-tone icons don't average into mud.
@@ -39,7 +39,7 @@ themselves are never recoloured or restyled.
 | `hover-boost` | `1.6` | |
 | `only-on-hover` | `false` | |
 | `blur-radius` | `22` | halo blur at 48 px icons |
-| `accent` | `'#8E2A44'` | Bordeaux; Oxblood Noir `#A3283A`, Merlot Day `#7A1C34` |
+| `accent` | `'#9E2A47'` | Bordeaux; Oxblood Noir `#A82A3E`, Merlot Day `#7A1C34` |
 | `theme-mode` | `'auto'` | `auto` uses dark clamps only for `prefer-dark` (Dark Style on) |
 | `follow-color-scheme` | `false` | switch the whole desktop between the light and dark variant with Dark Style (install.sh turns it on) |
 | `dark-variant` | `'Bordeaux'` | or `'Oxblood-Noir'` |
@@ -55,7 +55,7 @@ glib-compile-schemas "$dest/schemas"
 gnome-extensions enable bordeaux-aura@hamza-gouda
 # Optional, per variant:
 gsettings --schemadir "$dest/schemas" set \
-  org.gnome.shell.extensions.bordeaux-aura accent '#A3283A'
+  org.gnome.shell.extensions.bordeaux-aura accent '#A82A3E'
 ```
 
 `gschemas.compiled` is a build product and is not committed.

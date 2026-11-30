@@ -44,9 +44,9 @@
       <summary>Halo blur radius in pixels (at 48px icons)</summary>
     </key>
     <key name="accent" type="s">
-      <default>'#8E2A44'</default>
+      <default>'#9E2A47'</default>
       <summary>Theme accent, #RRGGBB</summary>
-      <description>The aura hue is pulled 15% toward it. Bordeaux #8E2A44, Oxblood Noir #A3283A, Merlot Day #7A1C34.</description>
+      <description>The aura hue is pulled 15% toward it. Bordeaux #9E2A47, Oxblood Noir #A82A3E, Merlot Day #7A1C34.</description>
     </key>
     <key name="theme-mode" enum="org.gnome.shell.extensions.bordeaux-aura.ThemeMode">
       <default>'auto'</default>
@@ -116,7 +116,7 @@
     <key name="ceremonial-display" type="b">
       <default>false</default>
       <summary>Ceremonial lock-screen display serif</summary>
-      <description>Use Bodoni Moda / Instrument Serif strictly for the lock-screen clock.</description>
+      <description>Use Georgia, or the system serif, for the lock-screen clock only.</description>
     </key>
   </schema>
 </schemalist>

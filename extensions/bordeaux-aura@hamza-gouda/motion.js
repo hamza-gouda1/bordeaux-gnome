@@ -16,7 +16,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {BoxPointer, PopupAnimation} from 'resource:///org/gnome/shell/ui/boxpointer.js';
 import {OsdWindow} from 'resource:///org/gnome/shell/ui/osdWindow.js';
 
-import {clutterModeFor, computeSeamSnap, hasOsdLevel, motionTimings} from './motionLogic.js';
+import {clutterModeFor, computeSeamSnap, enableUnredirect, hasOsdLevel, motionTimings} from './motionLogic.js';
 
 function slideVector(side, distance) {
     switch (side) {
@@ -62,6 +62,7 @@ export class MotionEngine {
         this._origOsdShow = null;
         this._origOsdHide = null;
         this._origOsdSetLevel = null;
+        this._hidingOsds = new Set();
         this._origWsSwitch = null;
         this._qtMenuProto = null;
         this._origQtOpen = null;
@@ -484,15 +485,23 @@ export class MotionEngine {
 
         OsdWindow.prototype.show = function () {
             const wasVisible = this.visible;
+            // Shown again while fading out: drop the fade so its end cannot hide the new OSD.
+            const revived = engine._hidingOsds.delete(this);
+            if (revived)
+                this._hbox?.remove_all_transitions();
             engine._origOsdShow.call(this);
-            if (!engine._active() || wasVisible || !this.visible || !this._hbox)
+            if (revived && !engine._active())
+                engine._resetOsdBox(this);
+            if (!engine._active() || (wasVisible && !revived) || !this.visible || !this._hbox)
                 return;
             const t = engine._timings();
             this._hbox.remove_all_transitions();
             this._hbox.set_pivot_point(0.5, 1.0);
-            this._hbox.opacity = 0;
-            this._hbox.translation_y = t.popupSlideY;
-            this._hbox.set_scale(0.94, 0.94);
+            if (!revived) {
+                this._hbox.opacity = 0;
+                this._hbox.translation_y = t.popupSlideY;
+                this._hbox.set_scale(0.94, 0.94);
+            }
             this._hbox.ease({
                 opacity: 255,
                 translation_y: 0,
@@ -508,6 +517,7 @@ export class MotionEngine {
                 return engine._origOsdHide.call(this);
             const t = engine._timings();
             this._hideTimeoutId = 0;
+            engine._hidingOsds.add(this);
             this._hbox.remove_all_transitions();
             this._hbox.ease({
                 opacity: 0,
@@ -516,13 +526,9 @@ export class MotionEngine {
                 scale_y: 0.95,
                 duration: t.osdHide,
                 mode: engine._mode(t.closeMode),
-                onComplete: () => {
-                    this._hbox.set_scale(1, 1);
-                    this._hbox.translation_y = 0;
-                    this._reset();
-                    Meta.enable_unredirect_for_display(global.display);
-                },
+                onComplete: () => engine._finishOsdHide(this),
             });
+            return GLib.SOURCE_REMOVE;
         };
 
         OsdWindow.prototype.setLevel = function (value) {
@@ -543,6 +549,21 @@ export class MotionEngine {
             }
             this._updateBoxVisibility?.();
         };
+    }
+
+    _resetOsdBox(osd) {
+        osd._hbox.remove_all_transitions();
+        osd._hbox.opacity = 255;
+        osd._hbox.set_scale(1, 1);
+        osd._hbox.translation_y = 0;
+    }
+
+    _finishOsdHide(osd) {
+        if (!this._hidingOsds.delete(osd))
+            return;
+        this._resetOsdBox(osd);
+        osd._reset();
+        enableUnredirect(Meta, global);
     }
 
     _tryPatchQuickToggleMenu() {
@@ -707,12 +728,16 @@ export class MotionEngine {
             this._origOsdSetLevel = null;
         }
         for (const osd of Main.osdWindowManager?._osdWindows ?? []) {
-            if (osd?._hbox) {
-                osd._hbox.remove_all_transitions();
-                osd._hbox.set_scale(1, 1);
-                osd._hbox.translation_y = 0;
-            }
+            if (!osd?._hbox)
+                continue;
+            // Stopping a fade-out skips its onComplete, which would leave the OSD on
+            // screen and unredirection off, so finish the hide here.
+            if (this._hidingOsds.has(osd))
+                this._finishOsdHide(osd);
+            else
+                this._resetOsdBox(osd);
         }
+        this._hidingOsds.clear();
 
         if (this._qtMenuProto && this._origQtOpen) {
             this._qtMenuProto.open = this._origQtOpen;

@@ -11,8 +11,8 @@ import Gtk from 'gi://Gtk';
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
 const ACCENTS = [
-    ['Bordeaux', '#8E2A44'],
-    ['Oxblood Noir', '#A3283A'],
+    ['Bordeaux', '#9E2A47'],
+    ['Oxblood Noir', '#A82A3E'],
     ['Merlot Day', '#7A1C34'],
 ];
 const MODES = ['auto', 'dark', 'light'];
@@ -40,7 +40,10 @@ export default class BordeauxAuraPreferences extends ExtensionPreferences {
         });
         page.add(look);
 
-        const enabled = new Adw.SwitchRow({title: 'Show the aura'});
+        const enabled = new Adw.SwitchRow({
+            title: 'Enable Bordeaux Aura',
+            subtitle: 'Master switch for the glow, motion, highlights and readouts',
+        });
         settings.bind('enabled', enabled, 'active', Gio.SettingsBindFlags.DEFAULT);
         look.add(enabled);
 
@@ -226,7 +229,7 @@ export default class BordeauxAuraPreferences extends ExtensionPreferences {
         const specularBevels = addBoolRow(surfacesGroup, 'specular-bevels',
             'Cairo specular bevels', 'Warm champagne top-edge catchlight on menus and OSD');
         const liveReadouts = addBoolRow(surfacesGroup, 'live-readouts',
-            'Live mono readouts & footer', 'Geist Mono percentages on sliders/OSD and Atelier QS signature');
+            'Live mono readouts', 'Geist Mono percentages on sliders and the OSD');
         const appGridAura = addBoolRow(surfacesGroup, 'app-grid-aura',
             'App Grid & folder aura', 'OKLCH glow behind Overview app grid icons and folders');
         const altTabAura = addBoolRow(surfacesGroup, 'alt-tab-aura',
@@ -240,7 +243,7 @@ export default class BordeauxAuraPreferences extends ExtensionPreferences {
         const lockTheme = addBoolRow(lockGroup, 'lock-screen-theme',
             'Theme lock screen dynamically', 'Load active variant stylesheet in unlock-dialog mode');
         const ceremonial = addBoolRow(lockGroup, 'ceremonial-display',
-            'Ceremonial display clock serif', 'Use Bodoni Moda / Instrument Serif strictly for the lock clock');
+            'Ceremonial display clock serif', 'Use Georgia, or your system serif, for the lock clock only');
 
         for (const target of [intensityRow, hoverOnly, boost, blur, colourGroup, motionGroup, surfacesGroup])
             enabled.bind_property('active', target, 'sensitive', GObject.BindingFlags.SYNC_CREATE);

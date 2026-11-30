@@ -294,6 +294,11 @@ PRESERVE_USER_KEYS = {
     ("org.gnome.shell.extensions.bordeaux-aura", "accent"),
     ("org.gnome.Terminal.Legacy.Settings", "theme-variant"),
 }
+# Values earlier releases wrote. They still count as ours, so an upgraded desktop
+# moves to the current value instead of keeping a retired one as a "user choice".
+RETIRED_VALUES = {
+    ("org.gnome.shell.extensions.bordeaux-aura", "accent"): {"'#8E2A44'", "'#A3283A'"},
+}
 
 
 def render_follow_json(presets, schemes):
@@ -328,7 +333,7 @@ def render_follow_json(presets, schemes):
             e = {"schema": k[0], "key": k[1], "value": value.removeprefix("merge:"),
                  "merge": value.startswith("merge:")}
             if group != "core" or k in PRESERVE_USER_KEYS:
-                e["ifOneOf"] = sorted(values)
+                e["ifOneOf"] = sorted(values | RETIRED_VALUES.get(k, set()))
             entries.append(e)
         doc = {
             "variant": variant, "scheme": schemes[variant], "shellTheme": variant,
