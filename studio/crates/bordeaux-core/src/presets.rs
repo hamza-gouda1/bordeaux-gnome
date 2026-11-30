@@ -7,9 +7,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::actions::{
     apply_wallpaper, install_and_apply_cursor, install_and_apply_icons, install_and_apply_sound,
-    read_status, set_motion, switch_variant,
+    read_status, set_motion, switch_variant, wallpaper_id_for_uri,
 };
-use crate::gsettings::{SchemaRegistry, AURA_SCHEMA};
+use crate::gsettings::{SchemaRegistry, AURA_SCHEMA, BG_SCHEMA};
 use crate::paths::Paths;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -189,6 +189,11 @@ pub fn snapshot_current(paths: &Paths, gs: &mut SchemaRegistry, name: &str) -> S
     let dark_variant = gs
         .get_string(AURA_SCHEMA, "dark-variant")
         .unwrap_or_else(|| "Bordeaux".to_string());
+    let wallpaper_id = wallpaper_id_for_uri(
+        &gs.get_string(BG_SCHEMA, "picture-uri-dark")
+            .unwrap_or_default(),
+        &paths.data_dir.join("backgrounds/bordeaux-gnome"),
+    );
     StudioPreset {
         name: name.to_string(),
         description: format!(
@@ -208,7 +213,7 @@ pub fn snapshot_current(paths: &Paths, gs: &mut SchemaRegistry, name: &str) -> S
         icon_theme: st.icon_theme,
         cursor_theme: st.cursor_theme,
         sound_enabled: st.sound_theme == "bordeaux",
-        wallpaper_id: "drape-4k".to_string(),
+        wallpaper_id: wallpaper_id.to_string(),
         aura_enabled: gs.get_bool(AURA_SCHEMA, "enabled").unwrap_or(true),
         aura_intensity: gs.get_int(AURA_SCHEMA, "intensity").unwrap_or(38),
         aura_blur: gs.get_int(AURA_SCHEMA, "blur-radius").unwrap_or(22),

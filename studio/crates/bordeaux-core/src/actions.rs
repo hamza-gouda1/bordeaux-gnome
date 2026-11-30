@@ -5,6 +5,8 @@ use std::fs;
 use std::path::Path;
 use std::process::Command;
 
+use gio::prelude::*;
+
 use crate::gsettings::{
     SchemaRegistry, AURA_SCHEMA, BG_SCHEMA, IFACE_SCHEMA, SCREENSAVER_SCHEMA, SOUND_SCHEMA,
     USER_THEME_SCHEMA,
@@ -183,7 +185,7 @@ pub fn switch_variant(
             let src = repo.join(format!("themes/{var}/gtk-{v}.0/gtk.css"));
             let dst_dir = paths.config_dir.join(format!("gtk-{v}.0"));
             let dst = dst_dir.join("gtk.css");
-            if src.is_file() && is_ours_gtk(repo, &dst, v) {
+            if src.is_file() && !dst.is_symlink() && is_ours_gtk(repo, &dst, v) {
                 fs::create_dir_all(&dst_dir)
                     .map_err(|e| format!("mkdir {}: {e}", dst_dir.display()))?;
                 fs::copy(&src, &dst).map_err(|e| format!("copy {}: {e}", dst.display()))?;
@@ -194,7 +196,7 @@ pub fn switch_variant(
     let bg = paths.data_dir.join("backgrounds/bordeaux-gnome");
     let bg_file = bg.join(format!("{var}.jpg"));
     if is_dark && bg_file.is_file() {
-        let uri = format!("file://{}", bg_file.display());
+        let uri = file_uri(&bg_file);
         let _ = gs.set_string(BG_SCHEMA, "picture-uri-dark", &uri);
         let _ = gs.set_string(SCREENSAVER_SCHEMA, "picture-uri", &uri);
     }
@@ -268,7 +270,11 @@ pub fn install_and_apply_sound(
     enable: bool,
 ) -> Result<(), String> {
     if !enable {
-        return gs.set_string(SOUND_SCHEMA, "theme-name", "freedesktop");
+        // Back to the distribution's default, and only if the theme in use is ours.
+        return match gs.get_string(SOUND_SCHEMA, "theme-name").as_deref() {
+            Some("bordeaux") => gs.reset(SOUND_SCHEMA, "theme-name"),
+            _ => Ok(()),
+        };
     }
     if let Some(repo) = paths.repo.as_deref() {
         let src = repo.join("sounds/bordeaux");
@@ -279,6 +285,77 @@ pub fn install_and_apply_sound(
     }
     gs.set_string(SOUND_SCHEMA, "theme-name", "bordeaux")?;
     gs.set_bool(SOUND_SCHEMA, "event-sounds", true)
+}
+
+struct WallpaperSet {
+    /// First id is canonical, the rest are aliases.
+    ids: &'static [&'static str],
+    light: &'static str,
+    dark: &'static str,
+    label: &'static str,
+}
+
+const DYNAMIC_XML: &str = "bordeaux-24h.xml";
+const WALLPAPER_SETS: &[WallpaperSet] = &[
+    WallpaperSet {
+        ids: &["drape-4k", "drape"],
+        light: "Merlot-Day.jpg",
+        dark: "Bordeaux.jpg",
+        label: "Signature Drape 4K",
+    },
+    WallpaperSet {
+        ids: &["drape-1080p"],
+        light: "Merlot-Day-1080p.jpg",
+        dark: "Bordeaux-1080p.jpg",
+        label: "Signature Drape 1080p (Low RAM)",
+    },
+    WallpaperSet {
+        ids: &["cannocchiale", "cannocchiale-bordeaux"],
+        light: "collections/Cannocchiale-Merlot-Day.jpg",
+        dark: "collections/Cannocchiale-Bordeaux.jpg",
+        label: "Cannocchiale (Bordeaux / Merlot-Day)",
+    },
+    WallpaperSet {
+        ids: &["cannocchiale-oxblood", "cannocchiale-oxblood-noir"],
+        light: "collections/Cannocchiale-Merlot-Day.jpg",
+        dark: "collections/Cannocchiale-Oxblood-Noir.jpg",
+        label: "Cannocchiale (Oxblood Noir)",
+    },
+    WallpaperSet {
+        ids: &["scarpa", "scarpa-bordeaux"],
+        light: "collections/Scarpa-Merlot-Day.jpg",
+        dark: "collections/Scarpa-Bordeaux.jpg",
+        label: "Scarpa (Bordeaux / Merlot-Day)",
+    },
+    WallpaperSet {
+        ids: &["scarpa-oxblood", "scarpa-oxblood-noir"],
+        light: "collections/Scarpa-Merlot-Day.jpg",
+        dark: "collections/Scarpa-Oxblood-Noir.jpg",
+        label: "Scarpa (Oxblood Noir)",
+    },
+];
+
+fn file_uri(path: &Path) -> String {
+    gio::File::for_path(path).uri().to_string()
+}
+
+/// The wallpaper id for a `picture-uri-dark` value, or "" when it is not one of our
+/// sets. An empty id makes a preset leave the wallpaper alone.
+pub fn wallpaper_id_for_uri(uri: &str, bg_dir: &Path) -> &'static str {
+    let Some(name) = gio::File::for_uri(uri)
+        .path()
+        .filter(|p| p.parent() == Some(bg_dir))
+        .and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned()))
+    else {
+        return "";
+    };
+    if name == DYNAMIC_XML {
+        return "dynamic-24h";
+    }
+    WALLPAPER_SETS
+        .iter()
+        .find(|w| w.dark.rsplit('/').next() == Some(name.as_str()))
+        .map_or("", |w| w.ids[0])
 }
 
 pub fn apply_wallpaper(
@@ -322,59 +399,30 @@ pub fn apply_wallpaper(
             let p_rendered = ptmpl.replace("${BG_DIR}", &bg_dir.to_string_lossy());
             let _ = fs::write(props_dir.join("bordeaux-24h.xml"), p_rendered);
         }
-        let uri = format!("file://{}", xml_path.display());
+        let uri = file_uri(&xml_path);
         gs.set_string(BG_SCHEMA, "picture-uri", &uri)?;
         gs.set_string(BG_SCHEMA, "picture-uri-dark", &uri)?;
         let _ = gs.set_string(SCREENSAVER_SCHEMA, "picture-uri", &uri);
         return Ok("24-hour dynamic slideshow".to_string());
     }
 
-    let (light_rel, dark_rel, label) = match norm.as_str() {
-        "drape" | "drape-4k" => (
-            "wallpapers/Merlot-Day.jpg",
-            "wallpapers/Bordeaux.jpg",
-            "Signature Drape 4K",
-        ),
-        "drape-1080p" => (
-            "wallpapers/Merlot-Day-1080p.jpg",
-            "wallpapers/Bordeaux-1080p.jpg",
-            "Signature Drape 1080p (Low RAM)",
-        ),
-        "cannocchiale" | "cannocchiale-bordeaux" => (
-            "wallpapers/collections/Cannocchiale-Merlot-Day.jpg",
-            "wallpapers/collections/Cannocchiale-Bordeaux.jpg",
-            "Cannocchiale (Bordeaux / Merlot-Day)",
-        ),
-        "cannocchiale-oxblood" | "cannocchiale-oxblood-noir" => (
-            "wallpapers/collections/Cannocchiale-Merlot-Day.jpg",
-            "wallpapers/collections/Cannocchiale-Oxblood-Noir.jpg",
-            "Cannocchiale (Oxblood Noir)",
-        ),
-        "scarpa" | "scarpa-bordeaux" => (
-            "wallpapers/collections/Scarpa-Merlot-Day.jpg",
-            "wallpapers/collections/Scarpa-Bordeaux.jpg",
-            "Scarpa (Bordeaux / Merlot-Day)",
-        ),
-        "scarpa-oxblood" | "scarpa-oxblood-noir" => (
-            "wallpapers/collections/Scarpa-Merlot-Day.jpg",
-            "wallpapers/collections/Scarpa-Oxblood-Noir.jpg",
-            "Scarpa (Oxblood Noir)",
-        ),
-        _ => return Err(format!("unknown wallpaper preset: {spec}")),
-    };
+    let set = WALLPAPER_SETS
+        .iter()
+        .find(|w| w.ids.contains(&norm.as_str()))
+        .ok_or_else(|| format!("unknown wallpaper preset: {spec}"))?;
 
-    let src_l = repo.join(light_rel);
-    let src_d = repo.join(dark_rel);
+    let src_l = repo.join("wallpapers").join(set.light);
+    let src_d = repo.join("wallpapers").join(set.dark);
     let dst_l = bg_dir.join(src_l.file_name().ok_or("invalid light file")?);
     let dst_d = bg_dir.join(src_d.file_name().ok_or("invalid dark file")?);
     fs::copy(&src_l, &dst_l).map_err(|e| format!("copy {}: {e}", src_l.display()))?;
     fs::copy(&src_d, &dst_d).map_err(|e| format!("copy {}: {e}", src_d.display()))?;
-    let uri_l = format!("file://{}", dst_l.display());
-    let uri_d = format!("file://{}", dst_d.display());
+    let uri_l = file_uri(&dst_l);
+    let uri_d = file_uri(&dst_d);
     gs.set_string(BG_SCHEMA, "picture-uri", &uri_l)?;
     gs.set_string(BG_SCHEMA, "picture-uri-dark", &uri_d)?;
     let _ = gs.set_string(SCREENSAVER_SCHEMA, "picture-uri", &uri_d);
-    Ok(label.to_string())
+    Ok(set.label.to_string())
 }
 
 pub fn cross_app_status(paths: &Paths) -> Vec<CrossAppItem> {
@@ -641,7 +689,7 @@ pub fn run_doctor(paths: &Paths) -> Vec<DoctorCheck> {
 
     if let Ok(out) = Command::new("fc-list").args([":", "family"]).output() {
         let fam = String::from_utf8_lossy(&out.stdout);
-        for f in ["Geist", "Geist Mono", "Bodoni Moda"] {
+        for f in ["Geist", "Geist Mono"] {
             let found = fam.lines().any(|line| {
                 line.split(',')
                     .any(|part| part.trim().eq_ignore_ascii_case(f))
@@ -688,6 +736,20 @@ mod tests {
         assert_eq!(normalize_variant("Oxblood-Noir").unwrap(), "Oxblood-Noir");
         assert_eq!(normalize_variant("merlot").unwrap(), "Merlot-Day");
         assert!(normalize_variant("unknown").is_err());
+    }
+
+    #[test]
+    fn test_wallpaper_id_for_uri() {
+        let bg = Path::new("/home/a b/.local/share/backgrounds/bordeaux-gnome");
+        let id = |name: &str| wallpaper_id_for_uri(&file_uri(&bg.join(name)), bg);
+        assert_eq!(id("Bordeaux.jpg"), "drape-4k");
+        assert_eq!(id("Bordeaux-1080p.jpg"), "drape-1080p");
+        assert_eq!(id("Scarpa-Oxblood-Noir.jpg"), "scarpa-oxblood");
+        assert_eq!(id("bordeaux-24h.xml"), "dynamic-24h");
+        assert_eq!(id("holiday.jpg"), "");
+        assert_eq!(wallpaper_id_for_uri("file:///tmp/Bordeaux.jpg", bg), "");
+        assert_eq!(wallpaper_id_for_uri("", bg), "");
+        assert!(file_uri(bg).contains("a%20b"), "URIs must be escaped");
     }
 
     #[test]

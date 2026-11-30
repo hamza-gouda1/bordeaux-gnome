@@ -28,17 +28,17 @@ const VARIANTS: &[VariantCardSpec] = &[
         id: "Bordeaux",
         title: "Bordeaux",
         subtitle: "Quiet Wine",
-        bg: "#151112",
-        accent: "#8E2A44",
-        gold: "#C9AE86",
+        bg: "#242326",
+        accent: "#9E2A47",
+        gold: "#D2B88E",
     },
     VariantCardSpec {
         id: "Oxblood-Noir",
         title: "Oxblood Noir",
-        subtitle: "Carbon & Oxblood",
-        bg: "#141011",
-        accent: "#A3283A",
-        gold: "#C6A06E",
+        subtitle: "Carbon Oxblood",
+        bg: "#1C1C1F",
+        accent: "#A82A3E",
+        gold: "#CEAA78",
     },
     VariantCardSpec {
         id: "Merlot-Day",
@@ -169,8 +169,30 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
         dark_row.set_selected(if cur_dark == "Oxblood-Noir" { 1 } else { 0 });
     }
 
+    ctx.on_refresh({
+        let ctx_r = ctx.clone();
+        let follow = follow_row.clone();
+        let dark = dark_row.clone();
+        Rc::new(move || {
+            // Read first: setting the rows runs handlers that borrow the settings.
+            let (on, variant) = {
+                let mut gs = ctx_r.gs.borrow_mut();
+                (
+                    gs.get_bool(AURA_SCHEMA, "follow-color-scheme")
+                        .unwrap_or(true),
+                    gs.get_string(AURA_SCHEMA, "dark-variant"),
+                )
+            };
+            follow.set_active(on);
+            dark.set_selected(u32::from(variant.as_deref() == Some("Oxblood-Noir")));
+        })
+    });
+
     let ctx_f = ctx.clone();
     follow_row.connect_active_notify(move |row| {
+        if ctx_f.is_refreshing() {
+            return;
+        }
         let mut gs = ctx_f.gs.borrow_mut();
         if let Err(e) = gs.set_bool(AURA_SCHEMA, "follow-color-scheme", row.is_active()) {
             ctx_f.notify(&e);
@@ -179,6 +201,9 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
 
     let ctx_d = ctx.clone();
     dark_row.connect_selected_notify(move |row| {
+        if ctx_d.is_refreshing() {
+            return;
+        }
         let idx = row.selected() as usize;
         if let Some(choice) = dark_choices.get(idx) {
             let mut gs = ctx_d.gs.borrow_mut();
@@ -277,6 +302,8 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
                         .valign(gtk4::Align::Center)
                         .tooltip_text("Delete preset")
                         .build();
+                    let del_name = format!("Delete preset {}", p.name);
+                    del_btn.update_property(&[gtk4::accessible::Property::Label(&del_name)]);
                     let ctx_del = ctx_p.clone();
                     let pname = p.name.clone();
                     del_btn.connect_clicked(move |_| {

@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) Hamza Gouda
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use bordeaux_core::{Paths, SchemaRegistry};
 use gtk4::prelude::*;
 use libadwaita as adw;
+use libadwaita::prelude::AdwApplicationWindowExt;
 
 use crate::pages;
 
@@ -15,9 +16,26 @@ pub struct AppCtx {
     pub gs: RefCell<SchemaRegistry>,
     pub toast_overlay: adw::ToastOverlay,
     refresh_cbs: RefCell<Vec<Rc<dyn Fn()>>>,
+    refreshing: Cell<bool>,
 }
 
 impl AppCtx {
+    pub fn new(paths: Paths, gs: SchemaRegistry, toast_overlay: adw::ToastOverlay) -> Rc<Self> {
+        Rc::new(Self {
+            paths,
+            gs: RefCell::new(gs),
+            toast_overlay,
+            refresh_cbs: RefCell::new(Vec::new()),
+            refreshing: Cell::new(false),
+        })
+    }
+
+    /// True while widgets are being set from the settings. Their change handlers must
+    /// return early then: the change is ours, not the user's.
+    pub fn is_refreshing(&self) -> bool {
+        self.refreshing.get()
+    }
+
     pub fn notify(&self, msg: &str) {
         self.toast_overlay.add_toast(adw::Toast::new(msg));
     }
@@ -28,9 +46,11 @@ impl AppCtx {
 
     pub fn trigger_refresh(&self) {
         let cbs = self.refresh_cbs.borrow().clone();
+        self.refreshing.set(true);
         for cb in cbs {
             cb();
         }
+        self.refreshing.set(false);
     }
 }
 
@@ -77,12 +97,7 @@ pub fn build_window(app: &adw::Application) -> adw::ApplicationWindow {
     let paths = Paths::discover();
     let gs = SchemaRegistry::new(&paths.extension_dirs());
     let toast_overlay = adw::ToastOverlay::new();
-    let ctx = Rc::new(AppCtx {
-        paths,
-        gs: RefCell::new(gs),
-        toast_overlay: toast_overlay.clone(),
-        refresh_cbs: RefCell::new(Vec::new()),
-    });
+    let ctx = AppCtx::new(paths, gs, toast_overlay.clone());
 
     let stack = gtk4::Stack::builder()
         .transition_type(gtk4::StackTransitionType::Crossfade)
@@ -126,7 +141,7 @@ pub fn build_window(app: &adw::Application) -> adw::ApplicationWindow {
     }
 
     let content_header = adw::HeaderBar::new();
-    let content_title = adw::WindowTitle::new("Atelier & Presets", "Bordeaux Design System v2");
+    let content_title = adw::WindowTitle::new("Atelier & Presets", "Bordeaux Design System");
     content_header.set_title_widget(Some(&content_title));
 
     let content_toolbar = adw::ToolbarView::new();
@@ -138,7 +153,8 @@ pub fn build_window(app: &adw::Application) -> adw::ApplicationWindow {
         .build();
 
     let sidebar_header = adw::HeaderBar::new();
-    let sidebar_title = adw::WindowTitle::new("Bordeaux Studio", "v0.2");
+    let sidebar_title =
+        adw::WindowTitle::new("Bordeaux Studio", concat!("v", env!("CARGO_PKG_VERSION")));
     sidebar_header.set_title_widget(Some(&sidebar_title));
     let sidebar_scroll = gtk4::ScrolledWindow::builder()
         .hscrollbar_policy(gtk4::PolicyType::Never)
@@ -159,6 +175,11 @@ pub fn build_window(app: &adw::Application) -> adw::ApplicationWindow {
         .max_sidebar_width(260.0)
         .build();
 
+    // Activation, not selection: when collapsed, tapping the current page reopens it.
+    sidebar_list.connect_row_activated({
+        let split = split.clone();
+        move |_, _| split.set_show_content(true)
+    });
     sidebar_list.connect_row_selected(move |_, row| {
         if let Some(row) = row {
             let id = row.widget_name();
@@ -171,11 +192,86 @@ pub fn build_window(app: &adw::Application) -> adw::ApplicationWindow {
 
     toast_overlay.set_child(Some(&split));
 
-    adw::ApplicationWindow::builder()
+    let window = adw::ApplicationWindow::builder()
         .application(app)
         .title("Bordeaux Atelier Studio")
         .default_width(980)
         .default_height(680)
+        .width_request(360)
+        .height_request(320)
         .content(&toast_overlay)
-        .build()
+        .build();
+    let narrow = adw::Breakpoint::new(adw::BreakpointCondition::new_length(
+        adw::BreakpointConditionLengthType::MaxWidth,
+        700.0,
+        adw::LengthUnit::Sp,
+    ));
+    narrow.add_setter(&split, "collapsed", Some(&true.to_value()));
+    window.add_breakpoint(narrow);
+    window
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bordeaux_core::gsettings::AURA_SCHEMA;
+
+    /// Setting a widget runs its notify handler at once. A refresh that still holds the
+    /// settings borrow then panics, and release builds abort on panic.
+    ///
+    /// Needs a display, the aura schema in GSETTINGS_SCHEMA_DIR and
+    /// GSETTINGS_BACKEND=memory, so it only runs with `--ignored`.
+    #[test]
+    #[ignore = "needs a display and the aura schema"]
+    fn refresh_after_settings_change_does_not_panic() {
+        assert_eq!(
+            std::env::var("GSETTINGS_BACKEND").as_deref(),
+            Ok("memory"),
+            "refusing to write real settings"
+        );
+        adw::init().expect("display");
+        let paths = Paths::discover();
+        let gs = SchemaRegistry::new(&[]);
+        let ctx = AppCtx::new(paths, gs, adw::ToastOverlay::new());
+        let _pages = [
+            pages::atelier::build(ctx.clone()),
+            pages::motion::build(ctx.clone()),
+            pages::looks::build(ctx.clone()),
+            pages::ecosystem::build(ctx.clone()),
+        ];
+        {
+            let mut gs = ctx.gs.borrow_mut();
+            assert!(
+                gs.has_key(AURA_SCHEMA, "enabled"),
+                "aura schema not in GSETTINGS_SCHEMA_DIR"
+            );
+            for key in [
+                "specular-bevels",
+                "app-grid-aura",
+                "alt-tab-aura",
+                "follow-color-scheme",
+            ] {
+                let now = gs.get_bool(AURA_SCHEMA, key).unwrap();
+                gs.set_bool(AURA_SCHEMA, key, !now).unwrap();
+            }
+            gs.set_int(AURA_SCHEMA, "intensity", 32).unwrap();
+            gs.set_int(AURA_SCHEMA, "blur-radius", 16).unwrap();
+            gs.set_string(AURA_SCHEMA, "animation-profile", "spring")
+                .unwrap();
+            gs.set_string(AURA_SCHEMA, "dark-variant", "Oxblood-Noir")
+                .unwrap();
+        }
+        ctx.trigger_refresh();
+        // A refresh only reads: it must not write anything back.
+        let mut gs = ctx.gs.borrow_mut();
+        assert_eq!(gs.get_int(AURA_SCHEMA, "intensity"), Some(32));
+        assert_eq!(
+            gs.get_string(AURA_SCHEMA, "animation-profile").as_deref(),
+            Some("spring")
+        );
+        assert_eq!(
+            gs.get_string(AURA_SCHEMA, "dark-variant").as_deref(),
+            Some("Oxblood-Noir")
+        );
+    }
 }

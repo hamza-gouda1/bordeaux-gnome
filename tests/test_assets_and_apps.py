@@ -49,6 +49,16 @@ class AtelierAssetsAndAppsTests(unittest.TestCase):
                 cols = [line for line in text.splitlines() if line.startswith("active_colors=")][0].split("=", 1)[1].split(",")
                 self.assertEqual(len(cols), 22)
 
+    def test_studio_variant_cards_match_the_tokens(self):
+        cards = (ROOT / "studio/crates/bordeaux-studio/src/pages/atelier.rs").read_text()
+        for name, var in tl.load()["variant"].items():
+            pal = var["palette"]
+            want = [pal["bg-1"], pal["accent"], pal["gold"]]
+            card = re.search(
+                rf'id: "{name}",.*?subtitle: "(.*?)",\s*bg: "(.*?)",\s*accent: "(.*?)",\s*gold: "(.*?)"', cards, re.S)
+            self.assertIsNotNone(card, f"no Studio card for {name}")
+            self.assertEqual([card[1], *card.groups()[1:]], [var["description"], *want], name)
+
     def test_boot_and_palette_text_assets_up_to_date(self):
         """PNG bytes depend on the Pillow build and fonts, so only the text output is compared."""
         pal = tl.variant_tokens(tl.load(), "Bordeaux")

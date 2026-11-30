@@ -74,14 +74,25 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
         let active = gs.get_string(SOUND_SCHEMA, "theme-name").as_deref() == Some("bordeaux");
         sound_switch.set_active(active);
     }
+    ctx.on_refresh({
+        let ctx_r = ctx.clone();
+        let switch = sound_switch.clone();
+        Rc::new(move || {
+            let theme = ctx_r.gs.borrow_mut().get_string(SOUND_SCHEMA, "theme-name");
+            switch.set_active(theme.as_deref() == Some("bordeaux"));
+        })
+    });
     let ctx_s = ctx.clone();
     sound_switch.connect_active_notify(move |r| {
+        if ctx_s.is_refreshing() {
+            return;
+        }
         let mut gs = ctx_s.gs.borrow_mut();
         match install_and_apply_sound(&ctx_s.paths, &mut gs, r.is_active()) {
             Ok(()) => ctx_s.notify(if r.is_active() {
                 "Bordeaux soundscape enabled"
             } else {
-                "Reverted to Freedesktop sound theme"
+                "Restored the system sound theme"
             }),
             Err(e) => ctx_s.notify(&format!("Sound error: {e}")),
         }
@@ -95,6 +106,8 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
             .valign(gtk4::Align::Center)
             .tooltip_text("Preview sound")
             .build();
+        let name = format!("Preview {label}");
+        btn.update_property(&[gtk4::accessible::Property::Label(&name)]);
         let ctx_p = ctx.clone();
         let clip_name = *clip;
         btn.connect_clicked(move |_| play_clip_nonblocking(&ctx_p, clip_name));

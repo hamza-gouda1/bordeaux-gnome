@@ -27,6 +27,7 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
         .valign(gtk4::Align::Center)
         .tooltip_text("Refresh metrics")
         .build();
+    refresh_btn.update_property(&[gtk4::accessible::Property::Label("Refresh metrics")]);
     shell_row.add_suffix(&refresh_btn);
 
     let low_ram_row = adw::ActionRow::builder()

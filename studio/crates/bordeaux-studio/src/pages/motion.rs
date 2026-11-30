@@ -52,8 +52,8 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
     page.add(&aura_group);
 
     let aura_enabled = adw::SwitchRow::builder()
-        .title("Show icon aura")
-        .subtitle("OKLCH per-app glow behind dock, grid, and Alt-Tab icons")
+        .title("Enable Bordeaux Aura")
+        .subtitle("Master switch for the glow, motion, highlights and readouts")
         .build();
     let intensity_row = adw::ActionRow::builder()
         .title("Glow intensity")
@@ -87,10 +87,10 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
 
     let bevel_row = adw::SwitchRow::builder()
         .title("Cairo specular bevels")
-        .subtitle("Thin top-edge catchlight on menus and OSD")
+        .subtitle("Thin top-edge catchlight on Quick Settings and the OSD")
         .build();
     let readout_row = adw::SwitchRow::builder()
-        .title("Live Geist Mono readouts & QS footer")
+        .title("Live Geist Mono readouts")
         .build();
     let grid_row = adw::SwitchRow::builder()
         .title("Overview App Grid aura (lazy-loaded)")
@@ -103,7 +103,7 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
         .build();
     let serif_row = adw::SwitchRow::builder()
         .title("Ceremonial serif lock clock")
-        .subtitle("Bodoni Moda / Instrument Serif display typography")
+        .subtitle("Georgia, or your system serif")
         .build();
 
     for r in [
@@ -133,37 +133,37 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
         let lock_c = lock_row.clone();
         let serif_c = serif_row.clone();
         Rc::new(move || {
-            let mut gs = ctx_r.gs.borrow_mut();
-            thick_c.set_active(gs.get_bool(AURA_SCHEMA, "thick-animations").unwrap_or(true));
-            let prof = gs
-                .get_string(AURA_SCHEMA, "animation-profile")
-                .unwrap_or_else(|| "silk".into());
-            let idx = PROFILES.iter().position(|&p| p == prof).unwrap_or(0);
+            // Each read drops its borrow before the widget is set: setters run the
+            // change handlers at once, and those borrow the settings too.
+            let flag = |key: &str, default: bool| {
+                let mut gs = ctx_r.gs.borrow_mut();
+                gs.get_bool(AURA_SCHEMA, key).unwrap_or(default)
+            };
+            let number = |key: &str, default: i32| {
+                let mut gs = ctx_r.gs.borrow_mut();
+                f64::from(gs.get_int(AURA_SCHEMA, key).unwrap_or(default))
+            };
+            let profile = {
+                let mut gs = ctx_r.gs.borrow_mut();
+                gs.get_string(AURA_SCHEMA, "animation-profile")
+            };
+            let idx = PROFILES
+                .iter()
+                .position(|&p| Some(p) == profile.as_deref())
+                .unwrap_or(0);
             prof_c.set_selected(idx as u32);
-            seam_c.set_active(
-                gs.get_bool(AURA_SCHEMA, "fix-tiled-resize-gap")
-                    .unwrap_or(true),
-            );
-            aura_c.set_active(gs.get_bool(AURA_SCHEMA, "enabled").unwrap_or(true));
-            scale_c.set_value(f64::from(
-                gs.get_int(AURA_SCHEMA, "intensity").unwrap_or(38),
-            ));
-            hover_c.set_active(gs.get_bool(AURA_SCHEMA, "only-on-hover").unwrap_or(false));
-            blur_c.set_value(f64::from(
-                gs.get_int(AURA_SCHEMA, "blur-radius").unwrap_or(22),
-            ));
-            bevel_c.set_active(gs.get_bool(AURA_SCHEMA, "specular-bevels").unwrap_or(true));
-            read_c.set_active(gs.get_bool(AURA_SCHEMA, "live-readouts").unwrap_or(true));
-            grid_c.set_active(gs.get_bool(AURA_SCHEMA, "app-grid-aura").unwrap_or(true));
-            alt_c.set_active(gs.get_bool(AURA_SCHEMA, "alt-tab-aura").unwrap_or(true));
-            lock_c.set_active(
-                gs.get_bool(AURA_SCHEMA, "lock-screen-theme")
-                    .unwrap_or(true),
-            );
-            serif_c.set_active(
-                gs.get_bool(AURA_SCHEMA, "ceremonial-display")
-                    .unwrap_or(false),
-            );
+            thick_c.set_active(flag("thick-animations", true));
+            seam_c.set_active(flag("fix-tiled-resize-gap", true));
+            aura_c.set_active(flag("enabled", true));
+            scale_c.set_value(number("intensity", 38));
+            hover_c.set_active(flag("only-on-hover", false));
+            blur_c.set_value(number("blur-radius", 22));
+            bevel_c.set_active(flag("specular-bevels", true));
+            read_c.set_active(flag("live-readouts", true));
+            grid_c.set_active(flag("app-grid-aura", true));
+            alt_c.set_active(flag("alt-tab-aura", true));
+            lock_c.set_active(flag("lock-screen-theme", true));
+            serif_c.set_active(flag("ceremonial-display", false));
         })
     };
 
@@ -173,6 +173,9 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
     let bind_bool = |row: &adw::SwitchRow, key: &'static str| {
         let ctx_b = ctx.clone();
         row.connect_active_notify(move |r| {
+            if ctx_b.is_refreshing() {
+                return;
+            }
             let mut gs = ctx_b.gs.borrow_mut();
             let _ = gs.set_bool(AURA_SCHEMA, key, r.is_active());
         });
@@ -190,6 +193,9 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
 
     let ctx_pr = ctx.clone();
     profile_row.connect_selected_notify(move |r| {
+        if ctx_pr.is_refreshing() {
+            return;
+        }
         if let Some(p) = PROFILES.get(r.selected() as usize) {
             let mut gs = ctx_pr.gs.borrow_mut();
             let _ = gs.set_string(AURA_SCHEMA, "animation-profile", p);
@@ -198,12 +204,18 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
 
     let ctx_sc = ctx.clone();
     scale.connect_value_changed(move |s| {
+        if ctx_sc.is_refreshing() {
+            return;
+        }
         let mut gs = ctx_sc.gs.borrow_mut();
         let _ = gs.set_int(AURA_SCHEMA, "intensity", s.value().round() as i32);
     });
 
     let ctx_bl = ctx.clone();
     blur_row.connect_value_notify(move |s| {
+        if ctx_bl.is_refreshing() {
+            return;
+        }
         let mut gs = ctx_bl.gs.borrow_mut();
         let _ = gs.set_int(AURA_SCHEMA, "blur-radius", s.value().round() as i32);
     });

@@ -22,7 +22,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends shellcheck nodejs gjs libglib2.0-bin \
             gsettings-desktop-schemas gnome-shell-extensions gnome-shell-extension-ubuntu-dock gnome-settings-daemon-common gnome-terminal dconf-gsettings-backend \
-            libgtk-4-dev libadwaita-1-dev python3-gi python3-cairo python3-pil
+            libgtk-4-dev libgtk-4-bin libadwaita-1-dev python3-gi python3-cairo python3-pil
       - name: shellcheck
         run: shellcheck -S warning install.sh uninstall.sh install-boot.sh bin/bordeaux-ctl tests/*.sh
       - name: Generated themes are up to date
@@ -56,3 +56,17 @@ jobs:
           cargo fmt --all --manifest-path studio/Cargo.toml -- --check
           cargo test --workspace --manifest-path studio/Cargo.toml
           cargo clippy --workspace --manifest-path studio/Cargo.toml -- -D warnings
+      - name: Studio refresh test on an offscreen display
+        env:
+          GSETTINGS_BACKEND: memory
+          GDK_BACKEND: broadway
+          BROADWAY_DISPLAY: ":7"
+          GSK_RENDERER: cairo
+        run: |
+          export XDG_RUNTIME_DIR="$(mktemp -d)" GSETTINGS_SCHEMA_DIR="$(mktemp -d)"
+          cp extensions/bordeaux-aura@hamza-gouda/schemas/*.gschema.xml "$GSETTINGS_SCHEMA_DIR/"
+          glib-compile-schemas --strict "$GSETTINGS_SCHEMA_DIR"
+          gtk4-broadwayd :7 &
+          trap 'kill %1' EXIT
+          sleep 2
+          cargo test -p bordeaux-studio --manifest-path studio/Cargo.toml -- --ignored --test-threads=1

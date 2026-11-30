@@ -83,6 +83,17 @@ impl SchemaRegistry {
         Ok(())
     }
 
+    pub fn reset(&mut self, schema_id: &str, key: &str) -> Result<(), String> {
+        if !self.has_key(schema_id, key) {
+            return Err(format!("schema {schema_id} / {key} unavailable"));
+        }
+        if let Some(s) = self.settings(schema_id) {
+            s.reset(key);
+            gio::Settings::sync();
+        }
+        Ok(())
+    }
+
     pub fn get_bool(&mut self, schema_id: &str, key: &str) -> Option<bool> {
         if !self.has_key(schema_id, key) {
             return None;
