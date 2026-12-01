@@ -283,6 +283,10 @@ def main():
         for role, token in (("error_color", "danger-text"), ("destructive_color", "danger-text"),
                             ("success_color", "success-text")):
             assert f"@define-color {role} {toks[token]};" in gtk, f"{name}: {role} must use the checked {token} role"
+        code = re.sub(r"/\*.*?\*/", "", gtk, flags=re.S)
+        assert ":root" not in code and "var(" not in code and not re.search(r"[{;]\s*--", code), (
+            f"{name}: gtk-4.0 must not use :root or custom properties, GTK before 4.16 cannot parse them"
+        )
         assert "button:not(.flat)" not in gtk, f"{name}: gtk-4.0 must not hijack flat buttons"
         hb = decls_for(gtk, "headerbar")
         assert "box-shadow" not in hb and "background-image" not in hb, (

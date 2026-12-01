@@ -65,12 +65,10 @@
 @define-color shade_color rgba(0, 0, 0, 0.42);
 @define-color scrollbar_outline_color rgba(22, 22, 24, 0.5);
 
-/* Libadwaita 1.6+ CSS custom properties forward compatibility */
-:root {
-    --accent-bg-color: #A82A3E;
-    --accent-fg-color: #FFFFFF;
-    --accent-color: #F2A0AC;
-}
+/* No :root or custom properties here: GTK before 4.16 cannot parse them, so every app
+   would log an error. Libadwaita 1.6+ reads the accent fill and its text from the named
+   colours above, which also override the system accent. It derives accent text from the
+   fill. */
 
 /* Note: font-family is never forced on *, keeping app monospace/serif choices intact. */
 

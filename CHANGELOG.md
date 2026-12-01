@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- GTK 4 apps on GTK 4.14 no longer log `Theme parser error: gtk.css:69` at startup. The stylesheet's `:root` block is gone, because GTK before 4.16 cannot parse it. Colours do not change there. On GNOME 47 and later, Libadwaita derives the accent text colour from the accent, so in the dark variants it is a slightly different pink, with contrast of at least 5.9:1 on view, window, card, raised, tile and selection surfaces. Every GTK stylesheet is now tested with GTK's own parser.
+
 ## [0.2.0] - 2026-12-01 (Bordeaux Atelier v2)
 
 ### Added
