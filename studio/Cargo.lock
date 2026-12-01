@@ -66,7 +66,7 @@ checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
 
 [[package]]
 name = "bordeaux-core"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "gio",
  "glib",
@@ -77,7 +77,7 @@ dependencies = [
 
 [[package]]
 name = "bordeaux-ctl"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "bordeaux-core",
  "clap",
@@ -85,7 +85,7 @@ dependencies = [
 
 [[package]]
 name = "bordeaux-studio"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "bordeaux-core",
  "gio",
