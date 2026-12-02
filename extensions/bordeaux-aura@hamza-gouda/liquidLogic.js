@@ -1,0 +1,457 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) Hamza Gouda
+//
+// Pure liquid math, analytical springs, wave ring buffer, and buffer/seed
+// geometry for Bordeaux Atelier v3. Zero gi:// imports, runs under `gjs -m`.
+
+export const WAVE_COUNT = 4;
+const WAVE_LIFE = 1.9;
+const MAX_STEP = 0.1;
+
+export const DARK_TEXT_LUMINANCE_CAP = 0.118;
+export const LIGHT_TEXT_LUMINANCE_FLOOR = 0.78;
+export const TEXT_INSET = 6;
+export const MARGIN_CLOSED = 28;
+export const MARGIN_OPEN = 56;
+
+const HEX_RE = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i;
+
+export function parseHexUnit(hex) {
+    if (typeof hex !== 'string')
+        return null;
+    const m = HEX_RE.exec(hex.trim());
+    if (!m)
+        return null;
+    let h = m[1];
+    if (h.length === 3)
+        h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    const n = parseInt(h, 16);
+    return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+}
+
+const _PALETTES = {
+    Bordeaux: {
+        isLight: false,
+        base: '#140F12',
+        deep: '#5E1D31',
+        vein: '#9E2A47',
+        key: '#F2DEC2',
+        rim: '#D2B88E',
+    },
+    'Oxblood-Noir': {
+        isLight: false,
+        base: '#100E11',
+        deep: '#661B2A',
+        vein: '#A82A3E',
+        key: '#F4E5D2',
+        rim: '#CEAA78',
+    },
+    'Merlot-Day': {
+        isLight: true,
+        base: '#F6F0E8',
+        deep: '#E7D5CE',
+        vein: '#B87A88',
+        key: '#FFFFFF',
+        rim: '#9A5A6A',
+    },
+};
+
+function _compilePalette(spec) {
+    return Object.freeze({
+        isLight: Boolean(spec.isLight),
+        base: Object.freeze(parseHexUnit(spec.base)),
+        deep: Object.freeze(parseHexUnit(spec.deep)),
+        vein: Object.freeze(parseHexUnit(spec.vein)),
+        key: Object.freeze(parseHexUnit(spec.key)),
+        rim: Object.freeze(parseHexUnit(spec.rim)),
+    });
+}
+
+export const DEFAULT_LIQUID_PALETTES = Object.freeze({
+    Bordeaux: _compilePalette(_PALETTES.Bordeaux),
+    'Oxblood-Noir': _compilePalette(_PALETTES['Oxblood-Noir']),
+    'Merlot-Day': _compilePalette(_PALETTES['Merlot-Day']),
+});
+
+function _clonePalette(pal) {
+    return {
+        isLight: pal.isLight,
+        base: pal.base.slice(),
+        deep: pal.deep.slice(),
+        vein: pal.vein.slice(),
+        key: pal.key.slice(),
+        rim: pal.rim.slice(),
+    };
+}
+
+export function parseLiquidPalette(docOrName) {
+    if (typeof docOrName === 'string')
+        return _clonePalette(DEFAULT_LIQUID_PALETTES[docOrName] ?? DEFAULT_LIQUID_PALETTES.Bordeaux);
+    if (!docOrName || typeof docOrName !== 'object')
+        return _clonePalette(DEFAULT_LIQUID_PALETTES.Bordeaux);
+
+    const isLight = typeof docOrName.isLight === 'boolean'
+        ? docOrName.isLight
+        : docOrName.scheme === 'light' || docOrName.variant === 'Merlot-Day';
+    const fallbackName = typeof docOrName.variant === 'string' && DEFAULT_LIQUID_PALETTES[docOrName.variant]
+        ? docOrName.variant
+        : (isLight ? 'Merlot-Day' : 'Bordeaux');
+    const fb = DEFAULT_LIQUID_PALETTES[fallbackName];
+    const src = docOrName.liquid && typeof docOrName.liquid === 'object' ? docOrName.liquid : docOrName;
+
+    return {
+        isLight,
+        base: (Array.isArray(src.base) ? src.base.slice(0, 3) : parseHexUnit(src.base)) ?? fb.base.slice(),
+        deep: (Array.isArray(src.deep) ? src.deep.slice(0, 3) : parseHexUnit(src.deep)) ?? fb.deep.slice(),
+        vein: (Array.isArray(src.vein) ? src.vein.slice(0, 3) : parseHexUnit(src.vein)) ?? fb.vein.slice(),
+        key: (Array.isArray(src.key) ? src.key.slice(0, 3) : parseHexUnit(src.key)) ?? fb.key.slice(),
+        rim: (Array.isArray(src.rim) ? src.rim.slice(0, 3) : parseHexUnit(src.rim)) ?? fb.rim.slice(),
+    };
+}
+
+export function clamp(x, lo, hi) {
+    return x < lo ? lo : x > hi ? hi : x;
+}
+
+export function approach(rate, dt) {
+    if (!Number.isFinite(rate) || !Number.isFinite(dt) || !(rate > 0) || !(dt > 0))
+        return 0;
+    return 1 - Math.exp(-rate * dt);
+}
+
+export function foldTime(clock, limit) {
+    if (!Number.isFinite(clock) || !Number.isFinite(limit) || !(limit > 0))
+        return 0;
+    const period = 2 * limit;
+    const phase = ((clock % period) + period) % period;
+    return phase <= limit ? phase : period - phase;
+}
+
+/** Exact analytical 1D damped harmonic spring. */
+export class SpringValue {
+    constructor(initial = 0) {
+        this.pos = Number.isFinite(initial) ? initial : 0;
+        this.vel = 0;
+        this.target = this.pos;
+    }
+
+    aim(target) {
+        if (Number.isFinite(target))
+            this.target = target;
+    }
+
+    snap(value = this.target) {
+        this.pos = Number.isFinite(value) ? value : 0;
+        this.target = this.pos;
+        this.vel = 0;
+    }
+
+    step(dt, stiffness = 280, damping = 0.68) {
+        if (!Number.isFinite(dt) || !(dt > 0))
+            return;
+        const k = Math.max(1, Number(stiffness) || 280);
+        const zeta = clamp(damping, 0.05, 0.99);
+        const omega = Math.sqrt(k);
+        const decay = zeta * omega;
+        const ringing = omega * Math.sqrt(1 - zeta * zeta);
+        const offset = this.pos - this.target;
+        const b = (this.vel + decay * offset) / ringing;
+        const fade = Math.exp(-decay * dt);
+        const c = Math.cos(ringing * dt);
+        const s = Math.sin(ringing * dt);
+        this.pos = this.target + fade * (offset * c + b * s);
+        this.vel = fade * ((b * ringing - decay * offset) * c -
+            (offset * ringing + decay * b) * s);
+    }
+
+    get settled() {
+        return Math.abs(this.pos - this.target) <= 0.05 && Math.abs(this.vel) <= 0.5;
+    }
+}
+
+/**
+ * Exact analytical 4D rectangle [x, y, width, height] damped harmonic spring.
+ * One long step lands at the same point as many short steps, so motion is
+ * identical across 60/120/144 Hz panels and resilient to dropped frames.
+ */
+export class SpringRect {
+    constructor() {
+        this.pos = new Float64Array(4);
+        this.vel = new Float64Array(4);
+        this.target = new Float64Array(4);
+    }
+
+    aim(x, y, width, height) {
+        this.target[0] = x;
+        this.target[1] = y;
+        this.target[2] = width;
+        this.target[3] = height;
+    }
+
+    snap() {
+        this.pos.set(this.target);
+        this.vel.fill(0);
+    }
+
+    step(dt, stiffness, damping) {
+        if (!Number.isFinite(dt) || !(dt > 0))
+            return;
+        const zeta = clamp(damping, 0.05, 0.99);
+        for (let i = 0; i < 4; i++) {
+            const k = Array.isArray(stiffness) ? stiffness[i] : stiffness;
+            const omega = Math.sqrt(Math.max(1, k));
+            const decay = zeta * omega;
+            const ringing = omega * Math.sqrt(1 - zeta * zeta);
+            const offset = this.pos[i] - this.target[i];
+            const b = (this.vel[i] + decay * offset) / ringing;
+            const fade = Math.exp(-decay * dt);
+            const c = Math.cos(ringing * dt);
+            const s = Math.sin(ringing * dt);
+            this.pos[i] = this.target[i] + fade * (offset * c + b * s);
+            this.vel[i] = fade * ((b * ringing - decay * offset) * c -
+                (offset * ringing + decay * b) * s);
+        }
+    }
+
+    get speed() {
+        return Math.abs(this.vel[0]) + Math.abs(this.vel[1]) +
+            Math.abs(this.vel[2]) + Math.abs(this.vel[3]);
+    }
+
+    get settled() {
+        for (let i = 0; i < 4; i++) {
+            if (Math.abs(this.pos[i] - this.target[i]) > 0.1 || Math.abs(this.vel[i]) > 1)
+                return false;
+        }
+        return true;
+    }
+}
+
+/** Shockwaves packed as [x, y, age, power] for vec4 uniforms. */
+export class Waves {
+    constructor() {
+        this.data = new Float32Array(WAVE_COUNT * 4);
+        this._next = 0;
+        this.clear();
+    }
+
+    add(x, y, power) {
+        if (!Number.isFinite(x) || !Number.isFinite(y) ||
+            !Number.isFinite(power) || !(power > 0))
+            return;
+        const at = this._next * 4;
+        this._next = (this._next + 1) % WAVE_COUNT;
+        this.data[at] = x;
+        this.data[at + 1] = y;
+        this.data[at + 2] = 0;
+        this.data[at + 3] = clamp(power, 0, 1);
+    }
+
+    step(dt) {
+        if (!Number.isFinite(dt) || !(dt > 0))
+            return;
+        for (let at = 0; at < this.data.length; at += 4) {
+            if (this.data[at + 3] === 0)
+                continue;
+            this.data[at + 2] += dt;
+            if (this.data[at + 2] >= WAVE_LIFE)
+                this.data[at + 3] = 0;
+        }
+    }
+
+    get active() {
+        for (let at = 3; at < this.data.length; at += 4) {
+            if (this.data[at] > 0)
+                return true;
+        }
+        return false;
+    }
+
+    clear() {
+        this.data.fill(0);
+    }
+}
+
+export class FramePacer {
+    constructor(fps = 60) {
+        this.setRate(fps);
+        this.reset();
+    }
+
+    setRate(fps) {
+        const rate = Number.isFinite(fps) && fps > 0 ? fps : 60;
+        this._interval = 1e6 / rate;
+    }
+
+    reset() {
+        this._last = null;
+        this._due = null;
+    }
+
+    tick(nowUs) {
+        if (!Number.isFinite(nowUs))
+            return 0;
+        if (this._last === null) {
+            this._last = nowUs;
+            this._due = nowUs + this._interval;
+            return 1 / 60;
+        }
+        if (nowUs < this._due - this._interval * 0.1)
+            return 0;
+        const dt = (nowUs - this._last) / 1e6;
+        this._last = nowUs;
+        this._due += this._interval;
+        if (this._due < nowUs)
+            this._due = nowUs + this._interval;
+        return clamp(dt, 0, MAX_STEP);
+    }
+}
+
+export function pourTimingsForProfile(profile = 'liquid') {
+    switch (profile) {
+    case 'atelier':
+    case 'cinema':
+        return {
+            dropSeconds: 0.12,
+            pourSeconds: 0.62,
+            stiffness: [210, 260, 220, 175],
+            damping: 0.66,
+        };
+    case 'velvet':
+        return {
+            dropSeconds: 0.15,
+            pourSeconds: 0.78,
+            stiffness: [165, 210, 180, 145],
+            damping: 0.62,
+        };
+    case 'liquid':
+    case 'silk':
+    case 'spring':
+    case 'crisp':
+    default:
+        return {
+            dropSeconds: 0.09,
+            pourSeconds: 0.45,
+            stiffness: [280, 340, 300, 240],
+            damping: 0.68,
+        };
+    }
+}
+
+/**
+ * Initial droplet-neck rect directly beneath the notch, clamped horizontally
+ * inside `bodyRect` so right-aligned Quick Settings and left-aligned menus
+ * never spawn a seed outside their slab.
+ */
+export function computePourSeed(notchRect, bodyRect, {align = 'center', dropSize = 54, dropGap = 12} = {}) {
+    if (!notchRect || !(notchRect.width > 0) || !(notchRect.height > 0))
+        return {x: 0, y: 0, width: dropSize, height: dropSize};
+
+    const notchCenter = notchRect.x + notchRect.width * 0.5;
+    let cx = notchCenter;
+
+    if (bodyRect && bodyRect.width > 0) {
+        const overlapL = Math.max(notchRect.x, bodyRect.x);
+        const overlapR = Math.min(notchRect.x + notchRect.width, bodyRect.x + bodyRect.width);
+        if (overlapR > overlapL)
+            cx = (overlapL + overlapR) * 0.5;
+        else if (align === 'right')
+            cx = Math.min(notchCenter, bodyRect.x + bodyRect.width - 12);
+        else if (align === 'left')
+            cx = Math.max(notchCenter, bodyRect.x + 12);
+
+        const minX = bodyRect.x + 12;
+        const maxX = Math.max(minX, bodyRect.x + bodyRect.width - dropSize - 12);
+        return {
+            x: clamp(cx - dropSize * 0.5, minX, maxX),
+            y: notchRect.y + notchRect.height + dropGap,
+            width: dropSize,
+            height: dropSize,
+        };
+    }
+
+    return {
+        x: cx - dropSize * 0.5,
+        y: notchRect.y + notchRect.height + dropGap,
+        width: dropSize,
+        height: dropSize,
+    };
+}
+
+/**
+ * Buffer rectangle in stage coordinates covering `notchRect` (or standalone)
+ * plus optional `bodyRect`, expanded by `margin` and clamped to `monitorBounds`
+ * so glow never bleeds onto adjacent monitors.
+ */
+export function computeBufferBounds(notchRect, bodyRect, margin, monitorBounds = null) {
+    const base = notchRect ?? bodyRect ?? {x: 0, y: 0, width: 1, height: 1};
+    const r = bodyRect ?? base;
+    const minX = Math.min(base.x, r.x);
+    const minY = Math.min(base.y, r.y);
+    const maxX = Math.max(base.x + base.width, r.x + r.width);
+    const maxY = Math.max(base.y + base.height, r.y + r.height);
+
+    const rawX1 = Math.floor(minX - margin);
+    const rawY1 = Math.floor(minY - margin);
+    const rawX2 = Math.ceil(maxX + margin);
+    const rawY2 = Math.ceil(maxY + margin);
+
+    let x1 = rawX1;
+    let y1 = rawY1;
+    let x2 = rawX2;
+    let y2 = rawY2;
+    let clampLeft = 0;
+    let clampRight = 0;
+    let clampTop = 0;
+    let clampBottom = 0;
+
+    if (monitorBounds && monitorBounds.width > 0 && monitorBounds.height > 0) {
+        const mx1 = Math.floor(monitorBounds.x);
+        const my1 = Math.floor(monitorBounds.y);
+        const mx2 = Math.ceil(monitorBounds.x + monitorBounds.width);
+        const my2 = Math.ceil(monitorBounds.y + monitorBounds.height);
+        if (rawX1 < mx1) {
+            x1 = mx1;
+            clampLeft = 1;
+        }
+        if (rawY1 < my1) {
+            y1 = my1;
+            clampTop = 1;
+        }
+        if (rawX2 > mx2) {
+            x2 = mx2;
+            clampRight = 1;
+        }
+        if (rawY2 > my2) {
+            y2 = my2;
+            clampBottom = 1;
+        }
+    }
+
+    return {
+        x: x1,
+        y: y1,
+        width: Math.max(1, x2 - x1),
+        height: Math.max(1, y2 - y1),
+        reach: Math.max(4, margin - 6),
+        clampLeft,
+        clampRight,
+        clampTop,
+        clampBottom,
+    };
+}
+
+/** True when Hippocrene owns the joined center notch and Bordeaux must yield. */
+export function shouldYieldCenterNotch(styleClasses) {
+    if (!styleClasses)
+        return false;
+    if (typeof styleClasses === 'string')
+        return styleClasses.split(/\s+/).includes('hippocrene-joined');
+    if (typeof styleClasses[Symbol.iterator] === 'function') {
+        for (const cls of styleClasses) {
+            if (cls === 'hippocrene-joined')
+                return true;
+        }
+    }
+    return false;
+}
