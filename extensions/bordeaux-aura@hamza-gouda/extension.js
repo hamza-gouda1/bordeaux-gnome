@@ -36,9 +36,13 @@ const EASE_MS = 200;
 const REF_ICON = 48;
 const MAX_CACHE = 96;
 
+// Handlers that were never connected keep an ID of 0 or undefined. The Shell
+// logs a critical warning when asked to remove one, so skip them.
 function safeDisconnect(obj, id) {
+    if (!obj || !id)
+        return;
     try {
-        obj?.disconnect(id);
+        obj.disconnect(id);
     } catch {
         // Already gone with its owner.
     }

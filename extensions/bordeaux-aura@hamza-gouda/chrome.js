@@ -130,7 +130,7 @@ export class AtelierChrome {
             source: target,
             coordinate: Clutter.BindCoordinate.WIDTH,
         }));
-        const rec = {area, parent, target, slab, radius, dead: false, ids: [], at: null, slabId: 0, bindings: []};
+        const rec = {area, parent, target, slab, radius, dead: false, ids: [], at: null, slabId: 0, slabDestroyId: 0, bindings: []};
         rec.bindings = BEVEL_BOUND.map(prop =>
             target.bind_property(prop, area, prop, GObject.BindingFlags.SYNC_CREATE));
         // Measure when the layout changes, never while painting (see slabInset).
@@ -142,6 +142,13 @@ export class AtelierChrome {
             area.queue_repaint();
         };
         rec.slabId = slab.connect('notify::allocation', measure);
+        // A menu can dispose its slab before this overlay. Disconnecting from a
+        // disposed actor logs a critical warning that try/catch cannot catch,
+        // so forget its handlers as soon as it goes.
+        rec.slabDestroyId = slab.connect('destroy', () => {
+            rec.slabId = 0;
+            rec.slabDestroyId = 0;
+        });
         measure();
         rec.ids.push(area.connect('repaint', a => this._paintBevel(a, rec)));
         rec.ids.push(area.connect('destroy', () => {
@@ -189,7 +196,9 @@ export class AtelierChrome {
         for (const binding of rec.bindings.splice(0))
             binding.unbind();
         safeDisconnect(rec.slab, rec.slabId);
+        safeDisconnect(rec.slab, rec.slabDestroyId);
         rec.slabId = 0;
+        rec.slabDestroyId = 0;
     }
 
     _removeBevel(key) {
