@@ -1,0 +1,1478 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) Hamza Gouda
+//
+// Direct-stage GLSL liquid notches (#panelLeft, #panelCenter, #panelRight),
+// metaball pours (Quick Settings, Calendar), and floating slabs (Dock, OSD,
+// Alt-Tab, Notification Banners) for Bordeaux Atelier v3.
+
+import Clutter from 'gi://Clutter';
+import Cogl from 'gi://Cogl';
+import GLib from 'gi://GLib';
+import GObject from 'gi://GObject';
+import Meta from 'gi://Meta';
+import St from 'gi://St';
+
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+
+import {
+    FramePacer,
+    MARGIN_CLOSED,
+    MARGIN_OPEN,
+    SpringRect,
+    WAVE_COUNT,
+    Waves,
+    approach,
+    clamp,
+    computeBufferBounds,
+    computePourSeed,
+    foldTime,
+    parseLiquidPalette,
+    pourTimingsForProfile,
+    shouldYieldCenterNotch,
+} from './liquidLogic.js';
+import {LIQUID_DECLARATIONS, LIQUID_FRAGMENT} from './liquidShaders.js';
+
+const OPEN_FPS = 60;
+const CLOSED_FPS = 30;
+const TIME_LIMIT = 900;
+const SLAB_MARGIN = 22;
+
+const WAVE_UNIFORM_NAMES = Array.from({length: WAVE_COUNT}, (_, i) =>
+    [`u_w${i}x`, `u_w${i}y`, `u_w${i}z`, `u_w${i}w`]).flat();
+
+const UNIFORM_NAMES = [
+    'u_size_x', 'u_size_y', 'u_reach', 'u_time', 'u_motion', 'u_gain',
+    'u_opacity', 'u_intensity', 'u_is_light', 'u_has_body',
+    'u_notch_radius', 'u_body_radius',
+    'u_clamp_l', 'u_clamp_r', 'u_clamp_t', 'u_clamp_b',
+    'u_base_r', 'u_base_g', 'u_base_b',
+    'u_deep_r', 'u_deep_g', 'u_deep_b',
+    'u_vein_r', 'u_vein_g', 'u_vein_b',
+    'u_key_r', 'u_key_g', 'u_key_b',
+    'u_rim_r', 'u_rim_g', 'u_rim_b',
+    'u_notch_x', 'u_notch_y', 'u_notch_w', 'u_notch_h',
+    'u_body_x', 'u_body_y', 'u_body_w', 'u_body_h',
+    ...WAVE_UNIFORM_NAMES,
+];
+
+let _basePipeline = null;
+let _dummyTex = null;
+let _uniformLocs = null;
+
+function ensureLiquidPipeline() {
+    if (_basePipeline)
+        return;
+    const ctx = Clutter.get_default_backend().get_cogl_context();
+    const tex = Cogl.Texture2D.new_from_data(ctx, 1, 1,
+        Cogl.PixelFormat.RGBA_8888_PRE, 4, new Uint8Array([255, 255, 255, 255]));
+    const base = Cogl.Pipeline.new(ctx);
+    base.set_layer_texture(0, tex);
+    base.set_blend('RGBA = ADD(SRC_COLOR, DST_COLOR*(1-SRC_COLOR[A]))');
+    const fs = Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, LIQUID_DECLARATIONS, null);
+    fs.set_replace(LIQUID_FRAGMENT);
+    base.add_snippet(fs);
+
+    _uniformLocs = Object.create(null);
+    for (const name of UNIFORM_NAMES)
+        _uniformLocs[name] = base.get_uniform_location(name);
+    _dummyTex = tex;
+    _basePipeline = base;
+}
+
+function safeDisconnect(obj, id) {
+    if (!obj || !id)
+        return;
+    try {
+        obj.disconnect(id);
+    } catch {
+        // Object already destroyed.
+    }
+}
+
+function primaryMonitorBounds() {
+    const m = Main.layoutManager?.primaryMonitor;
+    if (!m)
+        return null;
+    return {x: m.x, y: m.y, width: m.width, height: m.height};
+}
+
+function measureStageRect(actor) {
+    if (!actor || !actor.mapped)
+        return null;
+    const [x, y] = actor.get_transformed_position();
+    const [width, height] = actor.get_transformed_size();
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !(width > 1) || !(height > 1))
+        return null;
+    return {x, y, width, height};
+}
+
+function paletteEqual(a, b) {
+    if (a.isLight !== b.isLight)
+        return false;
+    for (const role of ['base', 'deep', 'vein', 'key', 'rim']) {
+        for (let j = 0; j < 3; j++) {
+            if (Math.abs(a[role][j] - b[role][j]) > 2e-3)
+                return false;
+        }
+    }
+    return true;
+}
+
+function setPaletteUniforms(setScalar, pal) {
+    setScalar('u_is_light', pal.isLight ? 1 : 0);
+    for (const role of ['base', 'deep', 'vein', 'key', 'rim']) {
+        const c = pal[role];
+        setScalar(`u_${role}_r`, c[0]);
+        setScalar(`u_${role}_g`, c[1]);
+        setScalar(`u_${role}_b`, c[2]);
+    }
+}
+
+const LiquidEffect = GObject.registerClass(
+class BordeauxLiquidEffect extends Clutter.Effect {
+    _init() {
+        super._init();
+        ensureLiquidPipeline();
+        this._pipeline = _basePipeline.copy();
+    }
+
+    setScalar(name, value) {
+        if (!this._pipeline)
+            return;
+        const loc = _uniformLocs[name];
+        if (loc >= 0)
+            this._pipeline.set_uniform_1f(loc, value);
+    }
+
+    release() {
+        this._pipeline = null;
+    }
+
+    vfunc_paint_node(node, _paintContext) {
+        const actor = this.get_actor();
+        if (!actor || !this._pipeline)
+            return;
+        const alloc = actor.get_allocation_box();
+        const width = alloc.get_width();
+        const height = alloc.get_height();
+        if (width <= 0 || height <= 0)
+            return;
+        const opacity = actor.get_paint_opacity() / 255;
+        if (opacity <= 0)
+            return;
+        this.setScalar('u_opacity', opacity);
+        const pipelineNode = new Clutter.PipelineNode(this._pipeline);
+        node.add_child(pipelineNode);
+        const box = new Clutter.ActorBox();
+        box.set_origin(0, 0);
+        box.set_size(width, height);
+        pipelineNode.add_texture_rectangle(box, 0, 0, 1, 1);
+    }
+});
+
+/**
+ * Standalone direct-stage liquid effect attached directly to a floating Shell
+ * actor (Dock background, OSD box, Alt-Tab switcher, Notification Banner, or
+ * fallback popup box). Draws the liquid background underneath the actor's own
+ * content via `PipelineNode` + `ActorNode(actor, -1)` with zero FBO overhead.
+ */
+const SlabLiquidEffect = GObject.registerClass(
+class BordeauxSlabLiquidEffect extends Clutter.Effect {
+    _init({palette, intensity = 0.70, radius = 22, margin = SLAB_MARGIN} = {}) {
+        super._init();
+        ensureLiquidPipeline();
+        this._pipeline = _basePipeline.copy();
+        this._palette = parseLiquidPalette(palette);
+        this._intensity = intensity;
+        this._radius = radius;
+        this._margin = margin;
+        this._waves = new Waves();
+        this._pacer = new FramePacer(OPEN_FPS);
+        this._timeline = null;
+        this._frameId = 0;
+        this._time = 3;
+        this._gain = 0.25;
+        this._gainGoal = 0.25;
+        this._dead = false;
+    }
+
+    setScalar(name, value) {
+        if (!this._pipeline)
+            return;
+        const loc = _uniformLocs[name];
+        if (loc >= 0)
+            this._pipeline.set_uniform_1f(loc, value);
+    }
+
+    setPalette(pal) {
+        this._palette = parseLiquidPalette(pal);
+        this.queue_repaint();
+    }
+
+    setIntensity(v) {
+        this._intensity = clamp(v, 0, 1);
+        this.queue_repaint();
+    }
+
+    setRadius(r) {
+        this._radius = Math.max(0, r);
+        this.queue_repaint();
+    }
+
+    ripple(stageX, stageY, power = 0.65) {
+        const actor = this.get_actor();
+        if (!actor || !actor.mapped || !St.Settings.get().enable_animations || this._dead)
+            return;
+        const [ax, ay] = actor.get_transformed_position();
+        this._waves.add(stageX - ax + this._margin, stageY - ay + this._margin, power);
+        this._gainGoal = 0.7;
+        this._wake();
+    }
+
+    pulse(power = 0.55) {
+        const actor = this.get_actor();
+        if (!actor || !actor.mapped)
+            return;
+        const [ax, ay] = actor.get_transformed_position();
+        const [aw, ah] = actor.get_transformed_size();
+        this.ripple(ax + aw * 0.5, ay + ah * 0.5, power);
+    }
+
+    _ensureTimeline() {
+        const actor = this.get_actor();
+        if (this._timeline || !actor || this._dead)
+            return;
+        this._timeline = new Clutter.Timeline({
+            actor,
+            duration: 1000,
+            repeat_count: -1,
+        });
+        this._frameId = this._timeline.connect('new-frame', () => this._onFrame());
+    }
+
+    _wake() {
+        if (this._dead || !St.Settings.get().enable_animations)
+            return;
+        this._ensureTimeline();
+        if (this._timeline && !this._timeline.is_playing()) {
+            this._pacer.reset();
+            this._timeline.start();
+        }
+        this.queue_repaint();
+    }
+
+    _onFrame() {
+        if (this._dead)
+            return;
+        const dt = this._pacer.tick(GLib.get_monotonic_time());
+        if (dt === 0)
+            return;
+        this._waves.step(dt);
+        if (!this._waves.active)
+            this._gainGoal = 0.25;
+        this._gain += (this._gainGoal - this._gain) * approach(5, dt);
+        if (Math.abs(this._gain - this._gainGoal) < 2e-3)
+            this._gain = this._gainGoal;
+        this._time += dt * 0.4;
+        this.queue_repaint();
+        if (!this._waves.active && this._gain === this._gainGoal)
+            this._timeline?.stop();
+    }
+
+    release() {
+        this._dead = true;
+        if (this._timeline) {
+            this._timeline.stop();
+            safeDisconnect(this._timeline, this._frameId);
+            this._timeline.actor = null;
+            this._timeline = null;
+        }
+        this._frameId = 0;
+        this._pipeline = null;
+    }
+
+    vfunc_modify_paint_volume(pv) {
+        const actor = this.get_actor();
+        if (!actor)
+            return false;
+        const alloc = actor.get_allocation_box();
+        const m = this._margin;
+        const box = new Clutter.ActorBox();
+        box.set_origin(-m, -m);
+        box.set_size(alloc.get_width() + 2 * m, alloc.get_height() + 2 * m);
+        pv.union_box(box);
+        return true;
+    }
+
+    vfunc_paint_node(node, _paintContext) {
+        const actor = this.get_actor();
+        if (!actor)
+            return;
+        if (!this._pipeline || this._dead) {
+            node.add_child(new Clutter.ActorNode(actor, -1));
+            return;
+        }
+        const alloc = actor.get_allocation_box();
+        const width = alloc.get_width();
+        const height = alloc.get_height();
+        if (width <= 0 || height <= 0) {
+            node.add_child(new Clutter.ActorNode(actor, -1));
+            return;
+        }
+        const opacity = actor.get_paint_opacity() / 255;
+        if (opacity <= 0) {
+            node.add_child(new Clutter.ActorNode(actor, -1));
+            return;
+        }
+
+        const m = this._margin;
+        const bw = width + 2 * m;
+        const bh = height + 2 * m;
+        const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
+        const themeRadius = actor.get_theme_node?.()?.get_border_radius?.(St.Corner.TOPLEFT);
+        const radius = Number.isFinite(themeRadius) && themeRadius > 0
+            ? themeRadius : this._radius * sf;
+
+        this.setScalar('u_size_x', bw);
+        this.setScalar('u_size_y', bh);
+        this.setScalar('u_reach', Math.max(4, m - 4));
+        this.setScalar('u_time', foldTime(this._time, TIME_LIMIT));
+        this.setScalar('u_motion', 0);
+        this.setScalar('u_gain', this._gain);
+        this.setScalar('u_opacity', opacity);
+        this.setScalar('u_intensity', this._intensity);
+        this.setScalar('u_has_body', 0);
+        this.setScalar('u_notch_radius', radius);
+        this.setScalar('u_body_radius', radius);
+        this.setScalar('u_clamp_l', 0);
+        this.setScalar('u_clamp_r', 0);
+        this.setScalar('u_clamp_t', 0);
+        this.setScalar('u_clamp_b', 0);
+        setPaletteUniforms((n, v) => this.setScalar(n, v), this._palette);
+        this.setScalar('u_notch_x', m);
+        this.setScalar('u_notch_y', m);
+        this.setScalar('u_notch_w', width);
+        this.setScalar('u_notch_h', height);
+        this.setScalar('u_body_x', m);
+        this.setScalar('u_body_y', m);
+        this.setScalar('u_body_w', width);
+        this.setScalar('u_body_h', height);
+
+        const waves = this._waves.data;
+        for (let i = 0; i < WAVE_COUNT; i++) {
+            const at = i * 4;
+            this.setScalar(`u_w${i}x`, waves[at]);
+            this.setScalar(`u_w${i}y`, waves[at + 1]);
+            this.setScalar(`u_w${i}z`, waves[at + 2]);
+            this.setScalar(`u_w${i}w`, waves[at + 3]);
+        }
+
+        const pipelineNode = new Clutter.PipelineNode(this._pipeline);
+        node.add_child(pipelineNode);
+        const box = new Clutter.ActorBox();
+        box.set_origin(-m, -m);
+        box.set_size(width + 2 * m, height + 2 * m);
+        pipelineNode.add_texture_rectangle(box, 0, 0, 1, 1);
+
+        node.add_child(new Clutter.ActorNode(actor, -1));
+    }
+});
+
+/**
+ * Animated top-bar liquid notch + metaball pour body attached to a 0x0 fixed
+ * holder inside `#panelLeft`, `#panelCenter`, or `#panelRight`.
+ * Strict 0 fps when settled (unless `ambient` is explicitly enabled).
+ */
+class NotchLiquidSurface {
+    constructor({parent, align = 'center', palette, profile = 'liquid',
+        ambient = false, intensity = 0.70, pourEnabled = true} = {}) {
+        this._parent = parent;
+        this._align = align;
+        this._profile = profile;
+        this._ambient = Boolean(ambient);
+        this._intensity = clamp(intensity, 0, 1);
+        this._pourEnabled = Boolean(pourEnabled);
+        this._palette = parseLiquidPalette(palette);
+        this._paletteGoal = parseLiquidPalette(palette);
+
+        this._notch = {x: 0, y: 0, width: 1, height: 1};
+        this._card = null;
+        this._bounds = {x: 0, y: 0, width: 1, height: 1, reach: 20, clampLeft: 0, clampRight: 0, clampTop: 0, clampBottom: 0};
+        this._origin = {x: 0, y: 0};
+        this._body = new SpringRect();
+        this._waves = new Waves();
+        this._pacer = new FramePacer(CLOSED_FPS);
+        this._time = 4;
+        this._since = 10;
+        this._motion = 0;
+        this._gain = 0.18;
+        this._highlight = 0;
+        this._highlightGoal = 0;
+        this._timerId = 0;
+        this._gone = false;
+
+        this.actor = new St.Widget({
+            name: `bordeaux-liquid-notch-${align}`,
+            reactive: false,
+            can_focus: false,
+        });
+        this._effect = new LiquidEffect();
+        this.actor.add_effect(this._effect);
+        parent.add_child(this.actor);
+
+        this._timeline = new Clutter.Timeline({
+            actor: this.actor,
+            duration: 1000,
+            repeat_count: -1,
+        });
+        this._frameId = this._timeline.connect('new-frame', () => this._onFrame());
+        this._mappedId = this.actor.connect('notify::mapped', () => this._wake());
+        this._destroyId = this.actor.connect('destroy', () => {
+            this._gone = true;
+            this._rest();
+        });
+        St.Settings.get().connectObject('notify::enable-animations', () => this._wake(), this);
+        this._resetBody();
+        this._resize();
+        this._draw();
+    }
+
+    get isOpen() {
+        return this._card !== null;
+    }
+
+    setOrigin(x, y) {
+        if (this._origin.x === x && this._origin.y === y)
+            return;
+        this._origin.x = x;
+        this._origin.y = y;
+        this._applyActorPlacement();
+        this._draw();
+    }
+
+    setNotch(rect) {
+        if (this._gone || !rect)
+            return;
+        const n = this._notch;
+        if (Math.abs(rect.x - n.x) < 0.5 && Math.abs(rect.y - n.y) < 0.5 &&
+            Math.abs(rect.width - n.width) < 0.5 && Math.abs(rect.height - n.height) < 0.5)
+            return;
+        this._notch = {...rect};
+        if (!this.isOpen && this._since >= this._timings().pourSeconds)
+            this._resetBody();
+        this._resize();
+        this._draw();
+        this._wake();
+    }
+
+    open(rect) {
+        if (this._gone || !rect)
+            return;
+        const opening = !this.isOpen;
+        this._card = {...rect};
+        if (opening) {
+            this._since = 0;
+            this._pacer.setRate(OPEN_FPS);
+            this._pacer.reset();
+            if (!this._pourEnabled || !this._animated)
+                this._jump();
+        }
+        this._resize();
+        this._wake();
+        this._draw();
+    }
+
+    close() {
+        if (this._gone || !this.isOpen)
+            return;
+        this._card = null;
+        this._since = 0;
+        if (!this._pourEnabled || !this._animated)
+            this._jump();
+        this._resize();
+        this._wake();
+        this._draw();
+    }
+
+    ripple(stageX, stageY, power = 0.65) {
+        if (this._gone || !this._animated)
+            return;
+        this._waves.add(stageX, stageY, power);
+        this._wake();
+    }
+
+    setPalette(palette, instant = false) {
+        if (this._gone)
+            return;
+        this._paletteGoal = parseLiquidPalette(palette);
+        if (instant || !this._animated) {
+            this._snapPalette();
+            this._draw();
+            return;
+        }
+        this._wake();
+    }
+
+    setProfile(profile) {
+        this._profile = profile || 'liquid';
+    }
+
+    setPourEnabled(enabled) {
+        this._pourEnabled = Boolean(enabled);
+    }
+
+    setAmbient(ambient) {
+        const next = Boolean(ambient);
+        if (this._ambient === next)
+            return;
+        this._ambient = next;
+        this._wake();
+    }
+
+    setIntensity(v) {
+        const next = clamp(v, 0, 1);
+        if (Math.abs(this._intensity - next) < 1e-3)
+            return;
+        this._intensity = next;
+        this._draw();
+    }
+
+    setHighlight(amount) {
+        const goal = clamp(amount, 0, 1);
+        if (Math.abs(this._highlightGoal - goal) < 1e-3)
+            return;
+        this._highlightGoal = goal;
+        if (!this._animated) {
+            this._highlight = goal;
+            this._draw();
+            return;
+        }
+        this._wake();
+    }
+
+    destroy() {
+        if (this._gone)
+            return;
+        this._gone = true;
+        St.Settings.get().disconnectObject(this);
+        this._rest();
+        if (this._timeline) {
+            this._timeline.disconnect(this._frameId);
+            this._timeline.actor = null;
+            this._timeline = null;
+        }
+        safeDisconnect(this.actor, this._mappedId);
+        safeDisconnect(this.actor, this._destroyId);
+        if (this._effect) {
+            if (this._effect.get_actor?.() === this.actor)
+                this.actor?.remove_effect(this._effect);
+            this._effect.release();
+            this._effect = null;
+        }
+        this.actor?.destroy();
+        this.actor = null;
+        this._parent = null;
+    }
+
+    get _animated() {
+        return St.Settings.get().enable_animations;
+    }
+
+    _timings() {
+        return pourTimingsForProfile(this._profile);
+    }
+
+    _resetBody() {
+        const n = this._notch;
+        const size = Math.max(4, Math.min(20, n.height - 4, n.width));
+        this._body.aim(n.x + (n.width - size) * 0.5, n.y + (n.height - size) * 0.5, size, size);
+        this._body.snap();
+    }
+
+    _aim() {
+        const tm = this._timings();
+        if (this._card && this._since < tm.dropSeconds) {
+            const seed = computePourSeed(this._notch, this._card, {
+                align: this._align,
+                dropSize: 54,
+                dropGap: 10,
+            });
+            this._body.aim(seed.x, seed.y, seed.width, seed.height);
+        } else if (this._card) {
+            this._body.aim(this._card.x, this._card.y, this._card.width, this._card.height);
+        } else {
+            const n = this._notch;
+            const size = Math.max(4, Math.min(20, n.height - 4, n.width));
+            this._body.aim(n.x + (n.width - size) * 0.5, n.y + (n.height - size) * 0.5, size, size);
+        }
+    }
+
+    _jump() {
+        const tm = this._timings();
+        this._since = tm.pourSeconds;
+        this._motion = 0;
+        this._waves.clear();
+        this._aim();
+        this._body.snap();
+        this._resize();
+        this._draw();
+    }
+
+    _resize() {
+        if (this._gone || !this.actor)
+            return;
+        const tm = this._timings();
+        const open = this._card !== null || this._since < tm.pourSeconds;
+        const margin = open ? MARGIN_OPEN : MARGIN_CLOSED;
+        if (this._card)
+            this._reachRect = {...this._card};
+        else if (!open)
+            this._reachRect = null;
+
+        this._bounds = computeBufferBounds(
+            this._notch,
+            this._reachRect ?? this._notch,
+            margin,
+            primaryMonitorBounds(),
+        );
+        this._applyActorPlacement();
+    }
+
+    _applyActorPlacement() {
+        if (this._gone || !this.actor)
+            return;
+        this.actor.set_position(
+            this._bounds.x - this._origin.x,
+            this._bounds.y - this._origin.y,
+        );
+        this.actor.set_size(this._bounds.width, this._bounds.height);
+    }
+
+    _wake() {
+        if (this._gone || !this._timeline || !this.actor)
+            return;
+        if (!this.actor.mapped) {
+            this._rest();
+            return;
+        }
+        if (!this._animated) {
+            this._rest();
+            this._snapPalette();
+            this._highlight = this._highlightGoal;
+            this._jump();
+            return;
+        }
+        if (this._isStill()) {
+            this._rest();
+            this._draw();
+            return;
+        }
+        const tm = this._timings();
+        const fast = this._card !== null || this._since < tm.pourSeconds || this._waves.active ||
+            !this._body.settled || Math.abs(this._highlight - this._highlightGoal) > 1e-3;
+        if (fast ? this._timeline.is_playing() : this._timerId)
+            return;
+        this._rest();
+        this._pacer.setRate(fast ? OPEN_FPS : CLOSED_FPS);
+        this._pacer.reset();
+        if (fast) {
+            this._timeline.start();
+        } else {
+            const timerId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 33, () => {
+                if (this._timerId !== timerId)
+                    return GLib.SOURCE_REMOVE;
+                this._onFrame(timerId);
+                return this._timerId === timerId ? GLib.SOURCE_CONTINUE : GLib.SOURCE_REMOVE;
+            });
+            GLib.Source.set_name_by_id(timerId, `[bordeaux-aura] liquid-${this._align}`);
+            this._timerId = timerId;
+        }
+    }
+
+    _rest(firingTimerId = 0) {
+        this._timeline?.stop();
+        if (this._timerId && this._timerId !== firingTimerId)
+            GLib.source_remove(this._timerId);
+        this._timerId = 0;
+    }
+
+    _onFrame(firingTimerId = 0) {
+        if (this._gone || !this.actor) {
+            this._rest(firingTimerId);
+            return;
+        }
+        if (!this._animated) {
+            this._rest(firingTimerId);
+            this._jump();
+            return;
+        }
+        const dt = this._pacer.tick(GLib.get_monotonic_time());
+        if (dt === 0)
+            return;
+        this._advance(dt);
+        this._draw();
+        if (this._isStill())
+            this._rest(firingTimerId);
+        else
+            this._wake();
+    }
+
+    _advance(dt) {
+        const tm = this._timings();
+        const wasPouring = this._since < tm.pourSeconds;
+        this._since += dt;
+        this._aim();
+        const pouring = this._since < tm.pourSeconds;
+        const stiffness = this._card && !pouring
+            ? tm.stiffness.map(k => k * 2.4)
+            : tm.stiffness;
+        this._body.step(dt, stiffness, tm.damping);
+        this._body.pos[2] = Math.max(8, this._body.pos[2]);
+        this._body.pos[3] = Math.max(8, this._body.pos[3]);
+
+        const goalMotion = pouring
+            ? clamp(this._body.speed / 1200, 0, 1)
+            : clamp(this._body.speed / 5000, 0, 0.10);
+        this._motion += (goalMotion - this._motion) * approach(goalMotion > this._motion ? 24 : 7, dt);
+        if (this._motion < 1e-3 && goalMotion < 1e-3)
+            this._motion = 0;
+
+        this._highlight += (this._highlightGoal - this._highlight) * approach(8, dt);
+        if (Math.abs(this._highlight - this._highlightGoal) < 2e-3)
+            this._highlight = this._highlightGoal;
+
+        const gainGoal = clamp(0.18 + (this._card ? 0.42 : 0) + this._highlight * 0.45 +
+            (this._waves.active ? 0.25 : 0), 0, 1);
+        this._gain += (gainGoal - this._gain) * approach(7, dt);
+        if (Math.abs(this._gain - gainGoal) < 2e-3)
+            this._gain = gainGoal;
+
+        this._easePalette(dt);
+        this._waves.step(dt);
+
+        if (this._ambient || pouring || this._waves.active || this._motion > 0)
+            this._time += dt * (this._ambient ? 0.35 : 0.7 * Math.max(this._motion, this._waves.active ? 0.5 : 0));
+
+        if (wasPouring && !pouring && !this._card) {
+            this._pacer.setRate(CLOSED_FPS);
+            this._resetBody();
+            this._resize();
+        }
+    }
+
+    _easePalette(dt) {
+        const share = approach(6, dt);
+        this._palette.isLight = this._paletteGoal.isLight;
+        for (const role of ['base', 'deep', 'vein', 'key', 'rim']) {
+            for (let j = 0; j < 3; j++) {
+                const gap = this._paletteGoal[role][j] - this._palette[role][j];
+                this._palette[role][j] += Math.abs(gap) < 2e-3 ? gap : gap * share;
+            }
+        }
+    }
+
+    _snapPalette() {
+        this._palette = parseLiquidPalette({...this._paletteGoal});
+    }
+
+    _isStill() {
+        if (this._ambient)
+            return false;
+        const tm = this._timings();
+        if (this._since < tm.pourSeconds || this._motion > 0 || !this._body.settled || this._waves.active)
+            return false;
+        if (Math.abs(this._highlight - this._highlightGoal) > 1e-3)
+            return false;
+        const gainGoal = clamp(0.18 + (this._card ? 0.42 : 0) + this._highlight * 0.45, 0, 1);
+        if (Math.abs(this._gain - gainGoal) > 2e-3)
+            return false;
+        return paletteEqual(this._palette, this._paletteGoal);
+    }
+
+    _draw() {
+        const fx = this._effect;
+        if (this._gone || !fx)
+            return;
+        const b = this._bounds;
+        const n = this._notch;
+        const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
+        const tm = this._timings();
+        const hasBody = this._card !== null || this._since < tm.pourSeconds;
+
+        fx.setScalar('u_size_x', b.width);
+        fx.setScalar('u_size_y', b.height);
+        fx.setScalar('u_reach', b.reach);
+        fx.setScalar('u_time', foldTime(this._time, TIME_LIMIT));
+        fx.setScalar('u_motion', this._motion);
+        fx.setScalar('u_gain', this._gain);
+        fx.setScalar('u_intensity', this._intensity);
+        fx.setScalar('u_has_body', hasBody ? 1 : 0);
+        fx.setScalar('u_notch_radius', Math.min(20 * sf, n.height * 0.5));
+        fx.setScalar('u_body_radius', 22 * sf);
+        fx.setScalar('u_clamp_l', b.clampLeft);
+        fx.setScalar('u_clamp_r', b.clampRight);
+        fx.setScalar('u_clamp_t', b.clampTop);
+        fx.setScalar('u_clamp_b', b.clampBottom);
+        setPaletteUniforms((name, val) => fx.setScalar(name, val), this._palette);
+
+        fx.setScalar('u_notch_x', n.x - b.x);
+        fx.setScalar('u_notch_y', n.y - b.y);
+        fx.setScalar('u_notch_w', n.width);
+        fx.setScalar('u_notch_h', n.height);
+
+        fx.setScalar('u_body_x', this._body.pos[0] - b.x);
+        fx.setScalar('u_body_y', this._body.pos[1] - b.y);
+        fx.setScalar('u_body_w', this._body.pos[2]);
+        fx.setScalar('u_body_h', this._body.pos[3]);
+
+        const waves = this._waves.data;
+        for (let i = 0; i < WAVE_COUNT; i++) {
+            const at = i * 4;
+            fx.setScalar(`u_w${i}x`, waves[at] - b.x);
+            fx.setScalar(`u_w${i}y`, waves[at + 1] - b.y);
+            fx.setScalar(`u_w${i}z`, waves[at + 2]);
+            fx.setScalar(`u_w${i}w`, waves[at + 3]);
+        }
+        fx.queue_repaint();
+    }
+}
+
+export class LiquidManager {
+    constructor({getCfg, getPalette}) {
+        this._getCfg = getCfg;
+        this._getPalette = getPalette;
+        this._enabled = false;
+        this._notches = new Map();
+        this._slabs = new Map();
+        this._docks = new Set();
+        this._laterId = 0;
+        this._panelRedirectSaved = false;
+        this._panelRedirectOrig = null;
+        this._panelRedirectId = 0;
+        this._overviewShowId = 0;
+        this._overviewHideId = 0;
+        this._wsId = 0;
+        this._uiGroupId = 0;
+        this._bannerId = 0;
+        this._monitorsId = 0;
+        this._scaleId = 0;
+        this._centerClassId = 0;
+        this._hippocreneJoined = false;
+        this._menuHosts = new Map();
+        this._fallbackBoxes = new Set();
+        this._fallbackMenus = new Set();
+        this._switcherHooks = new Map();
+        this._osdMap = new Map();
+    }
+
+    enable() {
+        if (this._enabled)
+            return;
+        this._enabled = true;
+        this._monitorsId = Main.layoutManager?.connect('monitors-changed', () => this._queueSync()) ?? 0;
+        const tc = St.ThemeContext.get_for_stage(global.stage);
+        this._scaleId = tc?.connect('notify::scale-factor', () => this._queueSync()) ?? 0;
+        this.refresh();
+    }
+
+    refresh() {
+        if (!this._enabled)
+            return;
+        const cfg = this._getCfg?.() ?? {};
+        const pal = this._getPalette?.() ?? 'Bordeaux';
+        const wantSurfaces = Boolean(cfg.enabled && cfg.liquidSurfaces);
+        const wantNotches = Boolean(wantSurfaces && cfg.liquidNotches);
+
+        if (wantNotches)
+            this._enableNotches(cfg, pal);
+        else
+            this._clearNotches();
+
+        if (wantSurfaces)
+            this._enableSlabs(cfg, pal);
+        else
+            this._clearSlabs();
+
+        this._queueSync();
+    }
+
+    recolour(instant = false) {
+        if (!this._enabled)
+            return;
+        const pal = this._getPalette?.() ?? 'Bordeaux';
+        for (const rec of this._notches.values())
+            rec.surface.setPalette(pal, instant);
+        for (const rec of this._slabs.values())
+            rec.effect.setPalette(pal);
+    }
+
+    syncDocks(dashes) {
+        this._docks.clear();
+        for (const d of dashes ?? []) {
+            if (d?._background)
+                this._docks.add(d._background);
+        }
+        if (!this._enabled)
+            return;
+        const cfg = this._getCfg?.() ?? {};
+        if (cfg.enabled && cfg.liquidSurfaces)
+            this._syncDockSlabs(cfg, this._getPalette?.() ?? 'Bordeaux');
+    }
+
+    pulseOsd(osd) {
+        if (!this._enabled)
+            return;
+        const cfg = this._getCfg?.() ?? {};
+        if (!cfg.enabled || !cfg.liquidSurfaces || !cfg.liquidRipples)
+            return;
+        const rec = this._osdMap.get(osd);
+        rec?.effect?.pulse(0.55);
+    }
+
+    // ---- Top-bar liquid notches -----------------------------------------
+
+    _enableNotches(cfg, pal) {
+        this._ensurePanelRedirect();
+        this._checkHippocrene();
+
+        if (!this._centerClassId && Main.panel?._centerBox) {
+            this._centerClassId = Main.panel._centerBox.connect('style-changed', () => {
+                this._checkHippocrene();
+                this._queueSync();
+            });
+        }
+
+        const qs = Main.panel?.statusArea?.quickSettings;
+        const dm = Main.panel?.statusArea?.dateMenu;
+
+        this._ensureNotch('left', Main.panel?._leftBox, null, cfg, pal);
+        this._ensureNotch('center', Main.panel?._centerBox, dm?.menu ?? null, cfg, pal);
+        this._ensureNotch('right', Main.panel?._rightBox, qs?.menu ?? null, cfg, pal);
+
+        if (!this._overviewShowId && Main.overview) {
+            this._overviewShowId = Main.overview.connect('showing', () => {
+                const left = this._notches.get('left');
+                left?.surface.setHighlight(1.0);
+                if (left && this._getCfg?.()?.liquidRipples) {
+                    const r = measureStageRect(left.anchor);
+                    if (r)
+                        left.surface.ripple(r.x + r.width * 0.5, r.y + r.height * 0.5, 0.5);
+                }
+            });
+            this._overviewHideId = Main.overview.connect('hiding', () => {
+                this._notches.get('left')?.surface.setHighlight(0.0);
+            });
+        }
+        if (!this._wsId && global.workspace_manager) {
+            this._wsId = global.workspace_manager.connect('active-workspace-changed', () => {
+                const left = this._notches.get('left');
+                if (left && this._getCfg?.()?.liquidRipples) {
+                    const r = measureStageRect(left.anchor);
+                    if (r)
+                        left.surface.ripple(r.x + r.width * 0.5, r.y + r.height * 0.5, 0.45);
+                }
+            });
+        }
+
+        const intensity = (cfg.liquidIntensity ?? 70) / 100;
+        for (const rec of this._notches.values()) {
+            rec.surface.setProfile(cfg.animationProfile);
+            rec.surface.setAmbient(cfg.liquidAmbient);
+            rec.surface.setPourEnabled(cfg.liquidPour);
+            rec.surface.setIntensity(intensity);
+            rec.surface.setPalette(pal, false);
+        }
+    }
+
+    _ensureNotch(align, anchor, menu, cfg, pal) {
+        if (!anchor)
+            return;
+        if (this._notches.has(align)) {
+            const existing = this._notches.get(align);
+            if (existing.anchor === anchor && existing.menu === menu)
+                return;
+            this._removeNotch(align);
+        }
+
+        const holder = new St.Widget({
+            name: `bordeaux-liquid-holder-${align}`,
+            layout_manager: new Clutter.FixedLayout(),
+            width: 0,
+            height: 0,
+            reactive: false,
+            visible: true,
+        });
+        anchor.insert_child_at_index(holder, 0);
+
+        const surface = new NotchLiquidSurface({
+            parent: holder,
+            align,
+            palette: pal,
+            profile: cfg.animationProfile,
+            ambient: cfg.liquidAmbient,
+            intensity: (cfg.liquidIntensity ?? 70) / 100,
+            pourEnabled: cfg.liquidPour,
+        });
+
+        const rec = {
+            align,
+            anchor,
+            menu,
+            holder,
+            surface,
+            ids: [],
+            menuIds: [],
+            openRetries: 0,
+        };
+
+        rec.ids.push(anchor.connect('notify::allocation', () => this._queueSync()));
+        rec.ids.push(anchor.connect('notify::visible', () => this._queueSync()));
+        rec.ids.push(anchor.connect('child-added', () => {
+            if (anchor.get_first_child() !== holder)
+                anchor.set_child_at_index(holder, 0);
+            this._queueSync();
+        }));
+        rec.ids.push(anchor.connect('captured-event', (_a, event) => {
+            if (event.type() === Clutter.EventType.BUTTON_PRESS && this._getCfg?.()?.liquidRipples) {
+                if (align === 'center' && this._hippocreneJoined)
+                    return Clutter.EVENT_PROPAGATE;
+                const [ex, ey] = event.get_coords();
+                surface.ripple(ex, ey, 0.55);
+            }
+            return Clutter.EVENT_PROPAGATE;
+        }));
+        rec.ids.push(anchor.connect('destroy', () => this._removeNotch(align)));
+
+        if (menu) {
+            this._attachMenuHost(menu);
+            rec.menuIds.push([menu, menu.connect('open-state-changed', (_m, isOpen) => {
+                this._onNotchMenuOpen(rec, isOpen);
+            })]);
+            if (menu.actor) {
+                rec.menuIds.push([menu.actor, menu.actor.connect('captured-event', (_a, event) => {
+                    if (event.type() === Clutter.EventType.BUTTON_PRESS && this._getCfg?.()?.liquidRipples) {
+                        const [ex, ey] = event.get_coords();
+                        if (align === 'center' && this._hippocreneJoined)
+                            this._slabs.get(menu.box)?.effect?.ripple(ex, ey, 0.5);
+                        else
+                            surface.ripple(ex, ey, 0.5);
+                    }
+                    return Clutter.EVENT_PROPAGATE;
+                })]);
+            }
+            if (menu.box) {
+                rec.menuIds.push([menu.box, menu.box.connect('notify::allocation', () => {
+                    if (menu.isOpen)
+                        this._queueSync();
+                })]);
+                rec.menuIds.push([menu.box, menu.box.connect('notify::mapped', () => {
+                    if (menu.isOpen)
+                        this._queueSync();
+                })]);
+            }
+            if (menu.isOpen)
+                this._onNotchMenuOpen(rec, true);
+        }
+
+        this._notches.set(align, rec);
+    }
+
+    _onNotchMenuOpen(rec, isOpen) {
+        const menu = rec.menu;
+        if (!menu)
+            return;
+        const yielded = rec.align === 'center' && this._hippocreneJoined;
+
+        if (isOpen) {
+            if (yielded) {
+                const cfg = this._getCfg?.() ?? {};
+                this._attachSlab(menu.box, cfg, this._getPalette?.() ?? 'Bordeaux', 22);
+                this._fallbackBoxes.add(menu.box);
+            } else {
+                rec.openRetries = 0;
+                if (this._getCfg?.()?.liquidRipples) {
+                    const r = measureStageRect(rec.anchor);
+                    if (r)
+                        rec.surface.ripple(r.x + r.width * 0.5, r.y + r.height * 0.5, 0.5);
+                }
+                this._queueSync();
+            }
+        } else if (yielded || this._fallbackBoxes.has(menu.box)) {
+            this._detachSlab(menu.box);
+            this._fallbackBoxes.delete(menu.box);
+        } else {
+            rec.surface.close();
+        }
+    }
+
+    _attachMenuHost(menu) {
+        if (!menu?.box || this._menuHosts.has(menu))
+            return;
+        const borderOrig = menu._boxPointer?._border ? menu._boxPointer._border.visible : null;
+        if (menu._boxPointer?._border)
+            menu._boxPointer._border.visible = false;
+        const redirectOrig = menu.actor ? menu.actor.offscreen_redirect : null;
+        if (menu.actor)
+            menu.actor.offscreen_redirect = Clutter.OffscreenRedirect.AUTOMATIC_FOR_OPACITY;
+        menu.box.add_style_class_name?.('bordeaux-liquid-host');
+        menu.actor?.add_style_class_name?.('bordeaux-liquid-menu');
+        this._menuHosts.set(menu, {borderOrig, redirectOrig});
+    }
+
+    _detachMenuHost(menu) {
+        const saved = this._menuHosts.get(menu);
+        if (!saved)
+            return;
+        this._menuHosts.delete(menu);
+        menu?.box?.remove_style_class_name?.('bordeaux-liquid-host');
+        menu?.actor?.remove_style_class_name?.('bordeaux-liquid-menu');
+        if (saved.borderOrig !== null && menu?._boxPointer?._border)
+            menu._boxPointer._border.visible = saved.borderOrig;
+        if (saved.redirectOrig !== null && menu?.actor)
+            menu.actor.offscreen_redirect = saved.redirectOrig;
+    }
+
+    _removeNotch(align) {
+        const rec = this._notches.get(align);
+        if (!rec)
+            return;
+        this._notches.delete(align);
+        for (const id of rec.ids)
+            safeDisconnect(rec.anchor, id);
+        for (const [obj, id] of rec.menuIds)
+            safeDisconnect(obj, id);
+        if (rec.menu) {
+            this._detachMenuHost(rec.menu);
+            if (this._fallbackBoxes.has(rec.menu.box)) {
+                this._detachSlab(rec.menu.box);
+                this._fallbackBoxes.delete(rec.menu.box);
+            }
+        }
+        if (!(align === 'center' && this._hippocreneJoined))
+            rec.anchor?.remove_style_class_name?.('bordeaux-liquid-notch');
+        rec.surface.destroy();
+        rec.holder?.destroy();
+    }
+
+    _clearNotches() {
+        for (const align of [...this._notches.keys()])
+            this._removeNotch(align);
+        safeDisconnect(Main.panel?._centerBox, this._centerClassId);
+        this._centerClassId = 0;
+        safeDisconnect(Main.overview, this._overviewShowId);
+        safeDisconnect(Main.overview, this._overviewHideId);
+        this._overviewShowId = 0;
+        this._overviewHideId = 0;
+        safeDisconnect(global.workspace_manager, this._wsId);
+        this._wsId = 0;
+        this._restorePanelRedirect();
+    }
+
+    _checkHippocrene() {
+        const cb = Main.panel?._centerBox;
+        const joined = Boolean(cb && shouldYieldCenterNotch(cb.get_style_class_name?.()));
+        if (joined === this._hippocreneJoined)
+            return;
+        this._hippocreneJoined = joined;
+        const center = this._notches.get('center');
+        if (center) {
+            if (joined) {
+                center.holder.visible = false;
+                center.anchor.remove_style_class_name?.('bordeaux-liquid-notch');
+                if (center.menu?.isOpen && center.menu.box) {
+                    const cfg = this._getCfg?.() ?? {};
+                    this._attachSlab(center.menu.box, cfg, this._getPalette?.() ?? 'Bordeaux', 22);
+                    this._fallbackBoxes.add(center.menu.box);
+                }
+            } else {
+                if (center.menu?.box && this._fallbackBoxes.has(center.menu.box)) {
+                    this._detachSlab(center.menu.box);
+                    this._fallbackBoxes.delete(center.menu.box);
+                }
+                center.holder.visible = true;
+            }
+        }
+    }
+
+    _ensurePanelRedirect() {
+        if (!Main.panel || this._panelRedirectSaved)
+            return;
+        this._panelRedirectSaved = true;
+        this._panelRedirectOrig = Main.panel.offscreen_redirect;
+        Main.panel.offscreen_redirect = Clutter.OffscreenRedirect.AUTOMATIC_FOR_OPACITY;
+        this._panelRedirectId = Main.panel.connect('notify::offscreen-redirect', () => {
+            if (this._enabled && this._notches.size > 0 && !this._hippocreneJoined &&
+                Main.panel.offscreen_redirect !== Clutter.OffscreenRedirect.AUTOMATIC_FOR_OPACITY)
+                Main.panel.offscreen_redirect = Clutter.OffscreenRedirect.AUTOMATIC_FOR_OPACITY;
+        });
+    }
+
+    _restorePanelRedirect() {
+        if (!this._panelRedirectSaved)
+            return;
+        safeDisconnect(Main.panel, this._panelRedirectId);
+        this._panelRedirectId = 0;
+        if (Main.panel && !this._hippocreneJoined)
+            Main.panel.offscreen_redirect = this._panelRedirectOrig;
+        this._panelRedirectSaved = false;
+        this._panelRedirectOrig = null;
+    }
+
+    // ---- Standalone floating slabs --------------------------------------
+
+    _enableSlabs(cfg, pal) {
+        const intensity = (cfg.liquidIntensity ?? 70) / 100;
+        for (const rec of this._slabs.values()) {
+            rec.effect.setPalette(pal);
+            rec.effect.setIntensity(intensity);
+        }
+        this._syncDockSlabs(cfg, pal);
+        this._syncOsdSlabs(cfg, pal);
+        this._syncSwitcherSlabs(cfg, pal);
+        this._syncBannerSlabs(cfg, pal);
+
+        // Fallback slabs for Quick Settings & Calendar when liquidNotches is false.
+        if (!cfg.liquidNotches) {
+            const qs = Main.panel?.statusArea?.quickSettings;
+            const dm = Main.panel?.statusArea?.dateMenu;
+            for (const menu of [qs?.menu, dm?.menu]) {
+                if (!menu?.box)
+                    continue;
+                this._attachMenuHost(menu);
+                this._fallbackMenus.add(menu);
+                if (!this._slabs.has(menu.box)) {
+                    this._attachSlab(menu.box, cfg, pal, 22);
+                    this._fallbackBoxes.add(menu.box);
+                }
+            }
+        } else {
+            const notchMenus = new Set([...this._notches.values()].map(r => r.menu).filter(Boolean));
+            const dmBox = Main.panel?.statusArea?.dateMenu?.menu?.box;
+            for (const menu of [...this._fallbackMenus]) {
+                if (menu.box === dmBox && this._hippocreneJoined)
+                    continue;
+                this._fallbackMenus.delete(menu);
+                if (!notchMenus.has(menu))
+                    this._detachMenuHost(menu);
+            }
+            for (const box of [...this._fallbackBoxes]) {
+                if (box === dmBox && this._hippocreneJoined)
+                    continue;
+                this._detachSlab(box);
+                this._fallbackBoxes.delete(box);
+            }
+        }
+    }
+
+    _attachSlab(actor, cfg, pal, radius = 22) {
+        if (!actor || this._slabs.has(actor))
+            return null;
+        if (actor.has_style_class_name?.('hippocrene-card') ||
+            actor.has_style_class_name?.('hippocrene-menu-content'))
+            return null;
+        const effect = new SlabLiquidEffect({
+            palette: pal,
+            intensity: (cfg.liquidIntensity ?? 70) / 100,
+            radius,
+        });
+        actor.add_style_class_name?.('bordeaux-liquid-host');
+        actor.add_effect(effect);
+        const destroyId = actor.connect('destroy', () => this._detachSlab(actor));
+        const rec = {actor, effect, destroyId};
+        this._slabs.set(actor, rec);
+        return rec;
+    }
+
+    _detachSlab(actor) {
+        const rec = this._slabs.get(actor);
+        if (!rec)
+            return;
+        this._slabs.delete(actor);
+        safeDisconnect(actor, rec.destroyId);
+        rec.effect.release();
+        try {
+            if (rec.effect.get_actor?.() === actor)
+                actor.remove_effect(rec.effect);
+            actor.remove_style_class_name?.('bordeaux-liquid-host');
+        } catch {
+            // Actor already disposed.
+        }
+    }
+
+    _syncDockSlabs(cfg, pal) {
+        for (const bg of this._docks)
+            this._attachSlab(bg, cfg, pal, 30);
+    }
+
+    _syncOsdSlabs(cfg, pal) {
+        for (const osd of Main.osdWindowManager?._osdWindows ?? []) {
+            if (!osd?._hbox)
+                continue;
+            const rec = this._attachSlab(osd._hbox, cfg, pal, 22);
+            if (rec)
+                this._osdMap.set(osd, rec);
+        }
+    }
+
+    _syncSwitcherSlabs(cfg, pal) {
+        if (!this._uiGroupId && Main.uiGroup) {
+            this._uiGroupId = Main.uiGroup.connect('child-added', (_g, child) => {
+                if (child?.has_style_class_name?.('switcher-popup'))
+                    this._hookSwitcherPopup(child);
+            });
+        }
+        for (const child of Main.uiGroup?.get_children?.() ?? []) {
+            if (child?.has_style_class_name?.('switcher-popup'))
+                this._hookSwitcherPopup(child);
+        }
+    }
+
+    _hookSwitcherPopup(popup) {
+        if (!popup || this._switcherHooks.has(popup))
+            return;
+        const cfg = this._getCfg?.() ?? {};
+        const pal = this._getPalette?.() ?? 'Bordeaux';
+        const inspect = c => {
+            if (c?.has_style_class_name?.('switcher-list'))
+                this._attachSlab(c, cfg, pal, 22);
+            for (const sub of c?.get_children?.() ?? []) {
+                if (sub?.has_style_class_name?.('switcher-list'))
+                    this._attachSlab(sub, cfg, pal, 22);
+            }
+        };
+        inspect(popup);
+        const childId = popup.connect('child-added', (_p, c) => inspect(c));
+        const destroyId = popup.connect('destroy', () => {
+            const ids = this._switcherHooks.get(popup);
+            this._switcherHooks.delete(popup);
+            if (ids) {
+                for (const id of ids)
+                    safeDisconnect(popup, id);
+            }
+        });
+        this._switcherHooks.set(popup, [childId, destroyId]);
+    }
+
+    _syncBannerSlabs(cfg, pal) {
+        const bin = Main.messageTray?._bannerBin;
+        if (!bin)
+            return;
+        const hookBanner = child => {
+            if (!child?.has_style_class_name?.('notification-banner'))
+                return;
+            this._attachSlab(child, cfg, pal, 18);
+            if (cfg.liquidRipples && !this._hippocreneJoined) {
+                const center = this._notches.get('center');
+                const r = center ? measureStageRect(center.anchor) : null;
+                if (r)
+                    center.surface.ripple(r.x + r.width * 0.5, r.y + r.height * 0.5, 0.5);
+            }
+        };
+        if (!this._bannerId)
+            this._bannerId = bin.connect('child-added', (_b, child) => hookBanner(child));
+        for (const child of bin.get_children?.() ?? [])
+            hookBanner(child);
+    }
+
+    _clearSlabs() {
+        safeDisconnect(Main.uiGroup, this._uiGroupId);
+        this._uiGroupId = 0;
+        safeDisconnect(Main.messageTray?._bannerBin, this._bannerId);
+        this._bannerId = 0;
+        for (const [popup, ids] of this._switcherHooks) {
+            for (const id of ids)
+                safeDisconnect(popup, id);
+        }
+        this._switcherHooks.clear();
+        this._osdMap.clear();
+        this._fallbackBoxes.clear();
+        this._fallbackMenus.clear();
+        for (const actor of [...this._slabs.keys()])
+            this._detachSlab(actor);
+        for (const menu of [...this._menuHosts.keys()])
+            this._detachMenuHost(menu);
+    }
+
+    // ---- BEFORE_REDRAW geometry sync ------------------------------------
+
+    _queueSync() {
+        if (!this._enabled || this._laterId || this._notches.size === 0)
+            return;
+        this._laterId = global.compositor.get_laters().add(
+            Meta.LaterType.BEFORE_REDRAW, () => {
+                this._laterId = 0;
+                this._syncGeometry();
+                return GLib.SOURCE_REMOVE;
+            });
+    }
+
+    _syncGeometry() {
+        if (!this._enabled)
+            return;
+        const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
+        const panelH = Main.panel?.height || 56 * sf;
+
+        for (const rec of this._notches.values()) {
+            if (rec.align === 'center' && this._hippocreneJoined) {
+                rec.holder.visible = false;
+                rec.anchor.remove_style_class_name?.('bordeaux-liquid-notch');
+                continue;
+            }
+            const rect = measureStageRect(rec.anchor);
+            const hasChildren = (rec.anchor.get_children?.() ?? []).some(
+                c => c !== rec.holder && c.visible);
+            if (!rect || !hasChildren || rect.width <= 4) {
+                rec.holder.visible = false;
+                rec.anchor.remove_style_class_name?.('bordeaux-liquid-notch');
+                continue;
+            }
+
+            // If anchor stretches full panel height, inset vertically to the 40px island.
+            if (rect.height >= panelH - 1 && panelH > 44 * sf) {
+                const inset = Math.round((panelH - 40 * sf) * 0.5);
+                rect.y += inset;
+                rect.height -= 2 * inset;
+            }
+
+            rec.holder.visible = true;
+            rec.anchor.add_style_class_name?.('bordeaux-liquid-notch');
+            const [hx, hy] = rec.holder.get_transformed_position();
+            if (Number.isFinite(hx) && Number.isFinite(hy))
+                rec.surface.setOrigin(hx, hy);
+            rec.surface.setNotch(rect);
+
+            const menu = rec.menu;
+            if (menu?.isOpen) {
+                const bodyRect = menu.box?.mapped ? measureStageRect(menu.box) : null;
+                if (bodyRect) {
+                    rec.openRetries = 0;
+                    rec.surface.open(bodyRect);
+                } else if ((rec.openRetries ?? 0) < 6) {
+                    rec.openRetries = (rec.openRetries ?? 0) + 1;
+                    this._queueSync();
+                }
+            } else if (menu && !menu.isOpen && rec.surface.isOpen) {
+                rec.surface.close();
+            }
+        }
+    }
+
+    destroy() {
+        this._enabled = false;
+        if (this._laterId) {
+            try {
+                global.compositor.get_laters().remove(this._laterId);
+            } catch {
+                // Later already fired.
+            }
+            this._laterId = 0;
+        }
+        safeDisconnect(Main.layoutManager, this._monitorsId);
+        this._monitorsId = 0;
+        safeDisconnect(St.ThemeContext.get_for_stage(global.stage), this._scaleId);
+        this._scaleId = 0;
+        this._clearNotches();
+        this._clearSlabs();
+        this._docks.clear();
+    }
+}
