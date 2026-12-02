@@ -15,6 +15,7 @@
     <value nick="silk" value="3"/>
     <value nick="spring" value="4"/>
     <value nick="cinema" value="5"/>
+    <value nick="liquid" value="6"/>
   </enum>
 
   <schema id="org.gnome.shell.extensions.bordeaux-aura"
@@ -117,6 +118,42 @@
       <default>false</default>
       <summary>Ceremonial lock-screen display serif</summary>
       <description>Use Georgia, or the system serif, for the lock-screen clock only.</description>
+    </key>
+    <key name="liquid-surfaces" type="b">
+      <default>true</default>
+      <summary>Direct-stage GLSL liquid Shell surfaces</summary>
+      <description>Render Quick Settings, Calendar, Notifications, Dock, OSD, and Alt-Tab using zero-FBO GLSL SDF liquid surfaces.</description>
+    </key>
+    <key name="liquid-notches" type="b">
+      <default>true</default>
+      <summary>Liquid top-bar notches</summary>
+      <description>Render the three top-bar islands as liquid pills that pour into Quick Settings and Calendar (yielding the center notch when Hippocrene is joined).</description>
+    </key>
+    <key name="liquid-pour" type="b">
+      <default>true</default>
+      <summary>Metaball notch-to-popup liquid pour</summary>
+      <description>Join top-bar notches into Quick Settings and Calendar via an analytical spring droplet pour.</description>
+    </key>
+    <key name="liquid-ripples" type="b">
+      <default>true</default>
+      <summary>Interactive liquid shockwave ripples</summary>
+      <description>Emit crisp specular ripples on notch, Quick Settings, workspace, and OSD interactions.</description>
+    </key>
+    <key name="liquid-ambient" type="b">
+      <default>false</default>
+      <summary>Ambient liquid shimmer at rest</summary>
+      <description>Keep subtle internal satin flow moving at rest; off keeps strict 0 fps idle.</description>
+    </key>
+    <key name="liquid-intensity" type="i">
+      <range min="0" max="100"/>
+      <default>70</default>
+      <summary>Liquid optical depth intensity</summary>
+      <description>Controls marbled wine / frosted porcelain vein richness and rim glow (0-100).</description>
+    </key>
+    <key name="shader-aura" type="b">
+      <default>true</default>
+      <summary>Direct-stage SDF icon aura</summary>
+      <description>Render dock, App Grid, and Alt-Tab icon halos via direct-stage GLSL SDF shaders instead of CSS box-shadow.</description>
     </key>
   </schema>
 </schemalist>

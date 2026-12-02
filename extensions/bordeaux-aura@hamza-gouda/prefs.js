@@ -16,7 +16,7 @@ const ACCENTS = [
     ['Merlot Day', '#7A1C34'],
 ];
 const MODES = ['auto', 'dark', 'light'];
-const PROFILES = ['silk', 'spring', 'cinema', 'atelier', 'velvet', 'crisp'];
+const PROFILES = ['liquid', 'silk', 'spring', 'cinema', 'atelier', 'velvet', 'crisp'];
 
 function rgbaToHex(rgba) {
     const h = v => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0');
@@ -188,7 +188,8 @@ export default class BordeauxAuraPreferences extends ExtensionPreferences {
         const motionProfile = new Adw.ComboRow({
             title: 'Motion profile',
             model: Gtk.StringList.new([
-                'Silk (Fluid — Recommended)',
+                'Liquid v3 (Analytical Springs — Recommended)',
+                'Silk (Fluid)',
                 'Quadrifoglio Spring (Snappy)',
                 'Grand Tourer Cinema (Measured)',
                 'Atelier v1 (Balanced)',
@@ -235,6 +236,42 @@ export default class BordeauxAuraPreferences extends ExtensionPreferences {
         const altTabAura = addBoolRow(surfacesGroup, 'alt-tab-aura',
             'Alt-Tab switcher aura', 'OKLCH glow around Alt-Tab and window switcher selections');
 
+        const liquidGroup = new Adw.PreferencesGroup({
+            title: 'Liquid Optics (v3)',
+            description: 'Direct-stage GLSL liquid notches, metaball pours, and zero-FBO Shell slabs.',
+        });
+        page.add(liquidGroup);
+        const liquidSurfaces = addBoolRow(liquidGroup, 'liquid-surfaces',
+            'Liquid Shell surfaces', 'Render Quick Settings, Calendar, OSD, Dock, Notifications, and Alt-Tab in GLSL liquid');
+        const liquidNotches = addBoolRow(liquidGroup, 'liquid-notches',
+            'Liquid top-bar notches', 'Sculpt left, center, and right panel islands (yields center notch to Hippocrene)');
+        const liquidPour = addBoolRow(liquidGroup, 'liquid-pour',
+            'Metaball notch-to-popup pour', 'Pour Quick Settings and Calendar seamlessly from their top-bar notches');
+        const liquidRipples = addBoolRow(liquidGroup, 'liquid-ripples',
+            'Interactive shockwave ripples', 'Emit specular ripples on notch, Quick Settings, workspace, and OSD actions');
+        const liquidAmbient = addBoolRow(liquidGroup, 'liquid-ambient',
+            'Ambient idle shimmer', 'Gentle idle shimmer; off keeps strict 0 fps at rest');
+        const liquidIntensityRow = new Adw.ActionRow({
+            title: 'Liquid optical depth',
+            subtitle: 'Marbled wine / porcelain depth and rim light intensity',
+        });
+        const liquidScale = new Gtk.Scale({
+            adjustment: new Gtk.Adjustment({lower: 0, upper: 100, step_increment: 5, page_increment: 10}),
+            digits: 0,
+            draw_value: true,
+            value_pos: Gtk.PositionType.LEFT,
+            hexpand: true,
+            valign: Gtk.Align.CENTER,
+            width_request: 220,
+        });
+        liquidScale.update_property([Gtk.AccessibleProperty.LABEL], ['Liquid optical depth']);
+        liquidScale.add_mark(70, Gtk.PositionType.BOTTOM, null);
+        settings.bind('liquid-intensity', liquidScale.adjustment, 'value', Gio.SettingsBindFlags.DEFAULT);
+        liquidIntensityRow.add_suffix(liquidScale);
+        liquidGroup.add(liquidIntensityRow);
+        const shaderAura = addBoolRow(liquidGroup, 'shader-aura',
+            'Direct-stage SDF icon aura', 'Render dock, App Grid, and Alt-Tab halos via GLSL shaders');
+
         const lockGroup = new Adw.PreferencesGroup({
             title: 'Lock screen',
             description: 'Applies your active variant styling safely while the screen is locked.',
@@ -245,8 +282,10 @@ export default class BordeauxAuraPreferences extends ExtensionPreferences {
         const ceremonial = addBoolRow(lockGroup, 'ceremonial-display',
             'Ceremonial display clock serif', 'Use Georgia, or your system serif, for the lock clock only');
 
-        for (const target of [intensityRow, hoverOnly, boost, blur, colourGroup, motionGroup, surfacesGroup])
+        for (const target of [intensityRow, hoverOnly, boost, blur, colourGroup, motionGroup, surfacesGroup, liquidGroup])
             enabled.bind_property('active', target, 'sensitive', GObject.BindingFlags.SYNC_CREATE);
+        for (const target of [liquidNotches, liquidPour, liquidRipples, liquidAmbient, liquidIntensityRow])
+            liquidSurfaces.bind_property('active', target, 'sensitive', GObject.BindingFlags.SYNC_CREATE);
         thickAnimations.bind_property('active', motionProfile, 'sensitive', GObject.BindingFlags.SYNC_CREATE);
         lockTheme.bind_property('active', ceremonial, 'sensitive', GObject.BindingFlags.SYNC_CREATE);
         follow.bind_property('active', dark, 'sensitive', GObject.BindingFlags.SYNC_CREATE);

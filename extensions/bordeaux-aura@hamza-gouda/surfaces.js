@@ -12,6 +12,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import * as Colour from './colour.js';
+import {AuraGlowEffect} from './auraShader.js';
 import {clutterModeFor, motionTimings} from './motionLogic.js';
 
 const EASE_MS = 200;
@@ -130,6 +131,7 @@ export class SurfaceAura {
         const rec = {
             appIcon: child,
             glow,
+            auraEffect: null,
             ids: [],
             appIds: [],
             colour: undefined,
@@ -182,6 +184,16 @@ export class SurfaceAura {
             actor.remove_all_transitions?.();
             actor.set_scale?.(1, 1);
         }
+        if (rec.auraEffect) {
+            rec.auraEffect.release();
+            try {
+                if (rec.auraEffect.get_actor?.() === rec.glow)
+                    rec.glow?.remove_effect?.(rec.auraEffect);
+            } catch {
+                // Glow already destroyed.
+            }
+            rec.auraEffect = null;
+        }
         if (rec.glow?.get_parent?.())
             rec.glow.destroy();
         rec.glow = null;
@@ -222,6 +234,30 @@ export class SurfaceAura {
             hover: true,
             focused: true,
         });
+        if (cfg.shaderAura) {
+            const d = Math.max(12, Math.round(size * 0.85));
+            rec.glow.set_style(null);
+            rec.glow.set_size(d, d);
+            if (!rec.auraEffect) {
+                rec.auraEffect = new AuraGlowEffect({paintActor: false});
+                rec.glow.add_effect(rec.auraEffect);
+            }
+            rec.auraEffect.setParams({
+                r: aura.r,
+                g: aura.g,
+                b: aura.b,
+                alpha: rec.peak,
+                spread: Math.min(1, (cfg.blur ?? 22) / 48),
+                halo: Math.round(size * 0.30),
+            });
+            return;
+        }
+        if (rec.auraEffect) {
+            rec.auraEffect.release();
+            if (rec.auraEffect.get_actor?.() === rec.glow)
+                rec.glow.remove_effect(rec.auraEffect);
+            rec.auraEffect = null;
+        }
         const d = Math.max(8, Math.round(size * 0.56));
         const rgba = `rgba(${aura.r},${aura.g},${aura.b},${rec.peak.toFixed(3)})`;
         rec.glow.set_size(d, d);
@@ -359,6 +395,7 @@ export class SurfaceAura {
             app,
             mode,
             glow,
+            auraEffect: null,
             ids: [],
             colour: undefined,
             dead: false,
@@ -380,6 +417,17 @@ export class SurfaceAura {
         rec.dead = true;
         for (const id of rec.ids)
             safeDisconnect(itemBox, id);
+        if (rec.auraEffect) {
+            rec.auraEffect.release();
+            try {
+                const target = rec.mode === 'app' ? rec.inner?._iconBin : rec.glow;
+                if (rec.auraEffect.get_actor?.() === target)
+                    target?.remove_effect?.(rec.auraEffect);
+            } catch {
+                // Target already destroyed.
+            }
+            rec.auraEffect = null;
+        }
         if (rec.glow?.get_parent?.())
             rec.glow.destroy();
         else if (rec.mode === 'app')
@@ -414,6 +462,28 @@ export class SurfaceAura {
         });
         const rgba = `rgba(${aura.r},${aura.g},${aura.b},${alpha.toFixed(3)})`;
         if (rec.mode === 'app') {
+            if (cfg.shaderAura) {
+                rec.inner._iconBin.set_style(null);
+                if (!rec.auraEffect) {
+                    rec.auraEffect = new AuraGlowEffect({paintActor: true});
+                    rec.inner._iconBin.add_effect(rec.auraEffect);
+                }
+                rec.auraEffect.setParams({
+                    r: aura.r,
+                    g: aura.g,
+                    b: aura.b,
+                    alpha: alpha <= 0.01 ? 0 : alpha,
+                    spread: Math.min(1, ((cfg.blur ?? 22) * (selected ? 1.25 : 0.9)) / 48),
+                    halo: Math.round((rec.inner._size || 64) * 0.28),
+                });
+                return;
+            }
+            if (rec.auraEffect) {
+                rec.auraEffect.release();
+                if (rec.auraEffect.get_actor?.() === rec.inner._iconBin)
+                    rec.inner._iconBin.remove_effect(rec.auraEffect);
+                rec.auraEffect = null;
+            }
             if (alpha <= 0.01) {
                 rec.inner._iconBin.set_style(null);
             } else {
@@ -425,6 +495,31 @@ export class SurfaceAura {
             return;
         }
         const size = rec.inner._size || 64;
+        if (cfg.shaderAura) {
+            const d = Math.max(12, Math.round(size * 0.85));
+            rec.glow.set_style(null);
+            rec.glow.set_size(d, d);
+            if (!rec.auraEffect) {
+                rec.auraEffect = new AuraGlowEffect({paintActor: false});
+                rec.glow.add_effect(rec.auraEffect);
+            }
+            rec.auraEffect.setParams({
+                r: aura.r,
+                g: aura.g,
+                b: aura.b,
+                alpha,
+                spread: Math.min(1, ((cfg.blur ?? 22) * 1.15) / 48),
+                halo: Math.round(size * 0.30),
+            });
+            rec.glow.opacity = selected ? 255 : 155;
+            return;
+        }
+        if (rec.auraEffect) {
+            rec.auraEffect.release();
+            if (rec.auraEffect.get_actor?.() === rec.glow)
+                rec.glow.remove_effect(rec.auraEffect);
+            rec.auraEffect = null;
+        }
         const d = Math.max(8, Math.round(size * 0.56));
         rec.glow.set_size(d, d);
         rec.glow.set_style(

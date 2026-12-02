@@ -80,7 +80,7 @@ export class AtelierChrome {
         if (!this._enabled)
             return;
         const cfg = this._getCfg?.() ?? {};
-        this._syncBevels(Boolean(cfg.enabled && cfg.specularBevels));
+        this._syncBevels(Boolean(cfg.enabled && cfg.specularBevels && !cfg.liquidSurfaces));
         this._syncReadouts(Boolean(cfg.enabled && cfg.liveReadouts));
     }
 

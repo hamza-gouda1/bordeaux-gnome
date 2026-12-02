@@ -17,9 +17,12 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {ExtensionState} from 'resource:///org/gnome/shell/misc/extensionUtils.js';
 
 import * as Colour from './colour.js';
+import {AuraGlowEffect} from './auraShader.js';
 import {ThemeFollower, pickVariant} from './follow.js';
 import {hasOverviewWallpaper} from './overview.js';
 import {SettingsWriter, applyVariant, loadDocs} from './followApply.js';
+import {parseLiquidPalette} from './liquidLogic.js';
+import {LiquidManager} from './liquidNotch.js';
 import {MotionEngine} from './motion.js';
 import {clutterModeFor, motionTimings} from './motionLogic.js';
 import {AtelierChrome} from './chrome.js';
@@ -242,10 +245,23 @@ export default class BordeauxAuraExtension extends Extension {
         this._lockTheme = null;
     }
 
+    _liquidPalette() {
+        const variant = this._activeVariant();
+        if (!this._variantPalettes)
+            this._variantPalettes = new Map();
+        if (this._variantPalettes.has(variant))
+            return this._variantPalettes.get(variant);
+        const docs = this._docs ?? loadDocs(this.dir.get_child('variants').get_path());
+        for (const doc of docs)
+            this._variantPalettes.set(doc.variant, parseLiquidPalette(doc));
+        return this._variantPalettes.get(variant) ?? parseLiquidPalette(variant);
+    }
+
     _enterUserSession() {
         if (this._userActive)
             return;
         this._userActive = true;
+        this._variantPalettes = new Map();
         this._cache = new ColourCache();
         this._cache.onInvalidate = () => {
             this._recolourAll();
@@ -265,9 +281,17 @@ export default class BordeauxAuraExtension extends Extension {
                 if (ext?.uuid === 'blur-my-shell@aunetx')
                     this._scheduleBackdropCheck();
             });
+        this._liquid = new LiquidManager({
+            getCfg: () => this._cfg,
+            getPalette: () => this._liquidPalette(),
+        });
+        this._liquid.enable();
         this._sync();
 
-        this._motion = new MotionEngine({getCfg: () => this._cfg});
+        this._motion = new MotionEngine({
+            getCfg: () => this._cfg,
+            onOsdPulse: osd => this._liquid?.pulseOsd(osd),
+        });
         this._motion.enable();
         this._chrome = new AtelierChrome({
             getCfg: () => this._cfg,
@@ -303,6 +327,7 @@ export default class BordeauxAuraExtension extends Extension {
                 });
                 this.lastFollow.variant = name;
                 this._chrome?.refresh();
+                this._liquid?.recolour(false);
                 this._scheduleIdleEviction();
             },
             log: m => console.warn(`[bordeaux-aura] ${m}`),
@@ -345,6 +370,8 @@ export default class BordeauxAuraExtension extends Extension {
         this._startupId = 0;
         this._motion?.destroy();
         this._motion = null;
+        this._liquid?.destroy();
+        this._liquid = null;
         this._chrome?.destroy();
         this._chrome = null;
         this._surfaces?.destroy();
@@ -355,6 +382,7 @@ export default class BordeauxAuraExtension extends Extension {
         this._writer = null;
         this._token++;
         this._docs = null;
+        this._variantPalettes = null;
         safeDisconnect(Main.layoutManager, this._monitorsId);
         this._monitorsId = 0;
         safeDisconnect(Main.extensionManager, this._extStateId);
@@ -403,6 +431,9 @@ export default class BordeauxAuraExtension extends Extension {
 
     _readSettings() {
         const s = this._settings;
+        const sch = s.settings_schema;
+        const getBool = (key, def) => sch.has_key(key) ? s.get_boolean(key) : def;
+        const getInt = (key, def) => sch.has_key(key) ? s.get_int(key) : def;
         let mode = s.get_string('theme-mode');
         if (mode === 'auto')
             mode = this._iface.get_string('color-scheme') === 'prefer-dark' ? 'dark' : 'light'; // as Dark Style
@@ -423,6 +454,13 @@ export default class BordeauxAuraExtension extends Extension {
             altTabAura: s.get_boolean('alt-tab-aura'),
             lockScreenTheme: s.get_boolean('lock-screen-theme'),
             ceremonialDisplay: s.get_boolean('ceremonial-display'),
+            liquidSurfaces: getBool('liquid-surfaces', true),
+            liquidNotches: getBool('liquid-notches', true),
+            liquidPour: getBool('liquid-pour', true),
+            liquidRipples: getBool('liquid-ripples', true),
+            liquidAmbient: getBool('liquid-ambient', false),
+            liquidIntensity: getInt('liquid-intensity', 70),
+            shaderAura: getBool('shader-aura', true),
         };
     }
 
@@ -439,6 +477,8 @@ export default class BordeauxAuraExtension extends Extension {
         if (key === 'enabled' || wasEnabled !== this._cfg.enabled)
             this._sync();
         this._chrome?.refresh();
+        this._liquid?.refresh();
+        this._liquid?.recolour(false);
         this._surfaces?.refresh();
         // Restyle from cached colours, no pixbuf work.
         for (const rec of this._icons?.values() ?? []) {
@@ -517,6 +557,7 @@ export default class BordeauxAuraExtension extends Extension {
             if (!live.has(dash))
                 this._unhookDash(dash);
         }
+        this._liquid?.syncDocks(live);
     }
 
     _hookDash(dash) {
@@ -578,7 +619,7 @@ export default class BordeauxAuraExtension extends Extension {
         });
         item.insert_child_at_index(glow, 0);
 
-        const rec = {appIcon, glow, ids: [], colour: undefined, peak: 0, dead: false};
+        const rec = {appIcon, glow, auraEffect: null, ids: [], colour: undefined, peak: 0, dead: false};
         const upd = () => this._updateState(rec, true);
         for (const sig of ['notify::hover', 'notify::focused', 'notify::running', 'notify::pressed']) {
             try {
@@ -607,6 +648,16 @@ export default class BordeauxAuraExtension extends Extension {
         if (actor) {
             actor.remove_all_transitions?.();
             actor.set_scale?.(1, 1);
+        }
+        if (rec.auraEffect) {
+            rec.auraEffect.release();
+            try {
+                if (rec.auraEffect.get_actor?.() === rec.glow)
+                    rec.glow?.remove_effect?.(rec.auraEffect);
+            } catch {
+                // Glow already destroyed.
+            }
+            rec.auraEffect = null;
         }
         rec.glow.destroy();
     }
@@ -646,6 +697,32 @@ export default class BordeauxAuraExtension extends Extension {
         rec.peak = Colour.stateAlpha(aura.alpha, {
             ...this._stateCfg(), onlyOnHover: false, hover: true, focused: true,
         });
+        if (cfg.shaderAura) {
+            const d = Math.max(8, Math.round(size * 0.85));
+            const halo = Math.round(size * 0.32 * k);
+            rec.glow.set_style(null);
+            rec.glow.set_size(d, d);
+            rec.glow.translation_y = Math.round(2 * k);
+            if (!rec.auraEffect) {
+                rec.auraEffect = new AuraGlowEffect({paintActor: false});
+                rec.glow.add_effect(rec.auraEffect);
+            }
+            rec.auraEffect.setParams({
+                r: aura.r,
+                g: aura.g,
+                b: aura.b,
+                alpha: rec.peak,
+                spread: Math.min(1, cfg.blur / 48),
+                halo,
+            });
+            return;
+        }
+        if (rec.auraEffect) {
+            rec.auraEffect.release();
+            if (rec.auraEffect.get_actor?.() === rec.glow)
+                rec.glow.remove_effect(rec.auraEffect);
+            rec.auraEffect = null;
+        }
         const d = Math.max(4, Math.round(size * 0.55));
         const rgba = `rgba(${aura.r},${aura.g},${aura.b},${rec.peak.toFixed(3)})`;
         rec.glow.set_size(d, d);
