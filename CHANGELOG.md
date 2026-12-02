@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.3.0] - 2026-12-02 (Bordeaux Atelier v3)
+
+### Added
+- **Direct-Stage GLSL Liquid Notches, Pours & Slabs (`bordeaux-aura`)**: Zero-FBO `Clutter.Effect` + `Cogl.PipelineNode` liquid shader surfaces behind all three top-bar islands (`#panelLeft`, `#panelCenter`, `#panelRight`) with metaball pours into Quick Settings and Calendar, ripple shockwaves on click/OSD/notification/workspace events, and unified liquid slabs for the floating Dock, OSDs, Alt-Tab switcher and Notification Banners. Rests at `0 fps` when settled (`liquid-ambient` opt-in) and yields `#panelCenter` automatically while Hippocrene owns the joined notch.
+- **Dual Wine-Obsidian & Frosted-Porcelain Liquid Optics**: Per-variant `liquid-{base,deep,vein,key,rim}` tokens in `tokens/tokens.toml`, emitted to variant follow JSONs, with dark wine-obsidian and light `Merlot-Day` frosted-porcelain lighting plus text-safe luminance clamping in `liquidShaders.js`.
+- **Direct-Stage Radial SDF Icon Aura (`AuraGlowEffect`)**: Shared radial shader glow across Dock, App Grid and Alt-Tab icons with `vfunc_modify_paint_volume` halo expansion so dock margins stay uniform (with CSS fallback).
+- **Analytical Spring `liquid` Motion Profile & Studio Controls**: Added `SpringValue`/`SpringRect` damped springs, Quick Toggle and OSD spring reveals, runtime `.bordeaux-liquid-{notch,host,menu}` CSS hooks, 7 new GSettings keys (`liquid-{surfaces,notches,pour,ripples,ambient,intensity}`, `shader-aura`), the `Liquid Optics (v3)` preferences & Studio section, and the `Atelier v3 — Liquid` built-in preset with backwards-compatible deserialization for v2 presets.
+- **Tests & Refreshed Screenshots**: Added `tests/test_liquid_logic.js` (29 assertions), extended follow-JSON and motion module tests, and published updated Atelier v3 headless GNOME Shell 46 screenshots across all three variants.
+
+### Changed
+- Shifted `Bordeaux` and `Oxblood-Noir` dark neutral surfaces toward warmer wine-obsidian tones across Shell/GTK themes, cross-app palettes, GRUB/Plymouth boot assets and `docs/palette.svg` while keeping `Merlot-Day` paper tones and 327/327 WCAG 2.1 contrast pairs intact.
+- Bumped `bordeaux-aura` extension metadata to version `4` and `studio` workspace crates (`bordeaux-core`, `bordeaux-ctl`, `bordeaux-studio`) to `0.3.0`.
+- Updated `MotionEngine` `BoxPointer` open/close hooks to preserve exact popup geometry from frame zero for liquid-poured menus while fading interior contents cleanly.
+
+### Fixed
+- Disabling or locking with `bordeaux-aura` no longer logs GLib/Clutter critical warnings when startup handlers are unset or when menu slabs and `SlabLiquidEffect` targets dispose before cleanup.
+
 ## [0.2.1] - 2026-12-01
 
 ### Fixed
