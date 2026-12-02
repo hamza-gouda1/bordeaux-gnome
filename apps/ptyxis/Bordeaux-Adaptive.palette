@@ -6,10 +6,10 @@ Primary=true
 UseSystemAccent=false
 
 [Dark]
-Foreground=#eceae8
-Background=#1c1b1e
-TitlebarForeground=#f2f0f0
-TitlebarBackground=#302f33
+Foreground=#efe7e9
+Background=#171214
+TitlebarForeground=#f3ecee
+TitlebarBackground=#2b2327
 Cursor=#d2b88e
 Color0=#3b3335
 Color1=#e07a86

@@ -1,18 +1,18 @@
 /* Copyright (C) Hamza Gouda — Bordeaux Atelier Firefox chrome */
 :root {
-  --lwt-accent-color: #161618 !important;
+  --lwt-accent-color: #141315 !important;
   --lwt-text-color: #f0eeed !important;
-  --toolbar-bgcolor: #1c1c1f !important;
+  --toolbar-bgcolor: #1a191c !important;
   --toolbar-color: #f0eeed !important;
-  --toolbar-field-background-color: #28282c !important;
+  --toolbar-field-background-color: #252328 !important;
   --toolbar-field-color: #f0eeed !important;
-  --toolbar-field-border-color: #827e86 !important;
-  --toolbar-field-focus-background-color: #28282c !important;
-  --tab-selected-bgcolor: #2c2b30 !important;
+  --toolbar-field-border-color: #867e87 !important;
+  --toolbar-field-focus-background-color: #252328 !important;
+  --tab-selected-bgcolor: #2a272d !important;
   --tab-selected-textcolor: #f0eeed !important;
-  --arrowpanel-background: #212125 !important;
+  --arrowpanel-background: #1f1d21 !important;
   --arrowpanel-color: #f0eeed !important;
-  --arrowpanel-border-color: #36353b !important;
+  --arrowpanel-border-color: #39343c !important;
   --focus-outline-color: #ceaa78 !important;
 }
 #TabsToolbar .tab-background[selected] {

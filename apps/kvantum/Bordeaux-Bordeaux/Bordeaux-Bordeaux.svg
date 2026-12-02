@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <rect id="panel-normal" x="8" y="8" width="64" height="64" rx="12" fill="#242326" stroke="#3e3c42"/>
-  <rect id="button-normal" x="80" y="8" width="64" height="32" rx="8" fill="#333136" stroke="#3e3c42"/>
-  <rect id="button-focused" x="80" y="48" width="64" height="32" rx="8" fill="#3b393f" stroke="#d2b88e"/>
+  <rect id="panel-normal" x="8" y="8" width="64" height="64" rx="12" fill="#201a1d" stroke="#42353b"/>
+  <rect id="button-normal" x="80" y="8" width="64" height="32" rx="8" fill="#30272b" stroke="#42353b"/>
+  <rect id="button-focused" x="80" y="48" width="64" height="32" rx="8" fill="#362c31" stroke="#d2b88e"/>
   <rect id="button-pressed" x="80" y="88" width="64" height="32" rx="8" fill="#9e2a47" stroke="#b63656"/>
   <rect id="focus-frame" x="8" y="80" width="64" height="40" rx="8" fill="none" stroke="#d2b88e" stroke-width="2"/>
-  <rect id="menu-normal" x="152" y="8" width="88" height="88" rx="14" fill="#29282b" stroke="#3e3c42"/>
-  <rect id="scrollbar-slider" x="152" y="104" width="12" height="48" rx="6" fill="#b4b0b2"/>
+  <rect id="menu-normal" x="152" y="8" width="88" height="88" rx="14" fill="#241d20" stroke="#42353b"/>
+  <rect id="scrollbar-slider" x="152" y="104" width="12" height="48" rx="6" fill="#b5a8ac"/>
 </svg>

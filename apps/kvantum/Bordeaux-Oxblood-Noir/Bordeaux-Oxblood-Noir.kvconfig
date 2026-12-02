@@ -8,17 +8,17 @@ contrast=1.0
 opaque=true
 
 [GeneralColors]
-window.color=#1c1c1f
-base.color=#28282c
-alt.base.color=#212125
-button.color=#2c2b30
-light.color=#3e3d43
-mid.light.color=#343338
-dark.color=#161618
-mid.color=#36353b
+window.color=#1a191c
+base.color=#252328
+alt.base.color=#1f1d21
+button.color=#2a272d
+light.color=#3c383f
+mid.light.color=#312e34
+dark.color=#141315
+mid.color=#39343c
 highlight.color=#a82a3e
 inactive.highlight.color=#3d2029
-tooltip.base.color=#28282c
+tooltip.base.color=#252328
 text.color=#f0eeed
 window.text.color=#f0eeed
 button.text.color=#f0eeed

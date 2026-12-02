@@ -8,11 +8,11 @@
     <property name="light-variant">merlot-day</property>
   </metadata>
 
-  <color name="bg0" value="#1c1b1e"/>
-  <color name="bg2" value="#302f33"/>
-  <color name="sel" value="#442631"/>
-  <color name="fg0" value="#eceae8"/>
-  <color name="fg2" value="#b4b0b2"/>
+  <color name="bg0" value="#171214"/>
+  <color name="bg2" value="#2b2327"/>
+  <color name="sel" value="#472330"/>
+  <color name="fg0" value="#efe7e9"/>
+  <color name="fg2" value="#b5a8ac"/>
   <color name="acc" value="#f2a8ba"/>
   <color name="gold" value="#dfc79f"/>
   <color name="a1" value="#e07a86"/>

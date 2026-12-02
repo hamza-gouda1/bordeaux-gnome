@@ -7,9 +7,9 @@ UseSystemAccent=false
 
 [Dark]
 Foreground=#e6e4e2
-Background=#161618
+Background=#141315
 TitlebarForeground=#f0eeed
-TitlebarBackground=#28282c
+TitlebarBackground=#252328
 Cursor=#ceaa78
 Color0=#3a3637
 Color1=#e07a86
