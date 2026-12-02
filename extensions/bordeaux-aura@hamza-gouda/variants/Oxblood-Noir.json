@@ -10,6 +10,13 @@
   "9b0d3a10-0b0e-4d11-9a01-000000000003"
  ],
  "wallpaper": "Oxblood-Noir.jpg",
+ "liquid": {
+  "base": "#100E11",
+  "deep": "#661B2A",
+  "vein": "#A82A3E",
+  "key": "#F4E5D2",
+  "rim": "#CEAA78"
+ },
  "keys": [
   {
    "schema": "org.gnome.Terminal.Legacy.Settings",
@@ -73,12 +80,12 @@
   {
    "schema": "org.gnome.shell.extensions.rounded-window-corners",
    "key": "border-color",
-   "value": "(0.510, 0.494, 0.525, 0.550)",
+   "value": "(0.525, 0.494, 0.529, 0.550)",
    "merge": false,
    "ifOneOf": [
     "(0.478, 0.110, 0.204, 0.280)",
-    "(0.510, 0.494, 0.525, 0.550)",
-    "(0.533, 0.518, 0.549, 0.550)"
+    "(0.525, 0.494, 0.529, 0.550)",
+    "(0.557, 0.494, 0.522, 0.550)"
    ]
   },
   {

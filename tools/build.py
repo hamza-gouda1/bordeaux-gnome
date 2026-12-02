@@ -301,7 +301,7 @@ RETIRED_VALUES = {
 }
 
 
-def render_follow_json(presets, schemes):
+def render_follow_json(presets, schemes, liquids):
     """Per-variant JSON for the aura extension's light/dark following.
 
     Only the preset keys whose value differs between the variants go in (the
@@ -339,6 +339,7 @@ def render_follow_json(presets, schemes):
             "variant": variant, "scheme": schemes[variant], "shellTheme": variant,
             "gtkTheme": GTK_THEME[schemes[variant]], "terminalProfile": TERMINAL_UUIDS[variant],
             "terminalProfiles": sorted(TERMINAL_UUIDS.values()), "wallpaper": f"{variant}.jpg",
+            "liquid": liquids[variant],
             "keys": entries,
         }
         out[FOLLOW_DIR / f"{variant}.json"] = json.dumps(doc, indent=1) + "\n"
@@ -348,7 +349,7 @@ def render_follow_json(presets, schemes):
 def render_all():
     data = tl.load()
     files = {}
-    presets, schemes = {}, {}
+    presets, schemes, liquids = {}, {}, {}
     for variant in data["variant"]:
         toks = tl.variant_tokens(data, variant)
         for tmpl, out in OUTPUTS.items():
@@ -364,8 +365,12 @@ def render_all():
             files[pathlib.Path("themes") / variant / rel_svg] = svg
         files[pathlib.Path("presets") / f"{variant}.preset"] = presets[variant] = render_preset(toks)
         schemes[variant] = toks["scheme"]
+        liquids[variant] = {
+            role: hexc(tl.parse_color(toks[f"liquid-{role}"])).upper()
+            for role in ("base", "deep", "vein", "key", "rim")
+        }
         files[pathlib.Path("terminal") / f"{variant}.dconf"] = render_terminal(toks, TERMINAL_UUIDS[variant])
-    files.update(render_follow_json(presets, schemes))
+    files.update(render_follow_json(presets, schemes, liquids))
     return files
 
 

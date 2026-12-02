@@ -54,6 +54,13 @@ for v in presets:
         bad.append(f"{v}: GTK theme {doc['gtkTheme']} for a {doc['scheme']} variant")
     if doc["terminalProfile"] != build.TERMINAL_UUIDS[v]:
         bad.append(f"{v}: wrong Terminal profile")
+    toks = build.tl.variant_tokens(build.tl.load(), v)
+    want_liquid = {
+        role: build.hexc(build.tl.parse_color(toks[f"liquid-{role}"])).upper()
+        for role in ("base", "deep", "vein", "key", "rim")
+    }
+    if doc.get("liquid") != want_liquid:
+        bad.append(f"{v}: liquid palette {doc.get('liquid')} != {want_liquid}")
 
 # The extension repeats the variant accents; they must follow the tokens.
 AURA = ROOT / "extensions" / "bordeaux-aura@hamza-gouda"

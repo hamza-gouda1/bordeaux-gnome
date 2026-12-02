@@ -60,6 +60,14 @@ function validateDoc(doc) {
         throw new Error('wallpaper: unsafe characters');
     if (doc.terminalProfiles !== undefined && !texts(doc.terminalProfiles))
         throw new Error('terminalProfiles: expected a string list');
+    if (doc.liquid !== undefined) {
+        if (!object(doc.liquid))
+            throw new Error('liquid: expected an object');
+        for (const role of ['base', 'deep', 'vein', 'key', 'rim']) {
+            if (!text(doc.liquid[role]) || !/^#[0-9a-fA-F]{6}$/.test(doc.liquid[role].trim()))
+                throw new Error(`liquid.${role}: expected #RRGGBB hex string`);
+        }
+    }
 }
 
 /** Every valid variants/<Variant>.json in `dir`; a broken file drops only itself. */

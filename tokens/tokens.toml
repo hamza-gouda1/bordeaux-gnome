@@ -89,18 +89,18 @@ scheme = "dark"
 description = "Quiet Wine"
 
 [variant.Bordeaux.palette]
-bg-0 = "#1E1D1F"            # view / list canvas
-bg-1 = "#242326"            # window canvas
-bg-2 = "#302F33"            # card, headerbar, popover, dialog
-bg-3 = "#3B393F"            # raised / hover
-bg-4 = "#454249"            # pressed
-sidebar = "#2E2D31"         # elevated sidebar shelf
-matte = "#29282B"           # secondary sidebar / shell wells
-tile = "#333136"            # raised control tiles
-sel = "#442631"             # muted Bordeaux selection pill
-fg-0 = "#F2F0F0"
-fg-1 = "#CECACA"
-fg-2 = "#B4B0B2"
+bg-0 = "#191416"            # view / list canvas
+bg-1 = "#201A1D"            # window canvas
+bg-2 = "#2B2327"            # card, headerbar, popover, dialog
+bg-3 = "#362C31"            # raised / hover
+bg-4 = "#41353B"            # pressed
+sidebar = "#292125"         # elevated sidebar shelf
+matte = "#241D20"           # secondary sidebar / shell wells
+tile = "#30272B"            # raised control tiles
+sel = "#472330"             # muted Bordeaux selection pill
+fg-0 = "#F3ECEE"
+fg-1 = "#CFC3C6"
+fg-2 = "#B5A8AC"
 accent = "#9E2A47"
 accent-hi = "#B63656"       # hover / lit fill
 accent-press = "#84223B"
@@ -110,8 +110,8 @@ gold = "#D2B88E"
 gold-text = "#DFC79F"
 focus = "#D2B88E"
 ring-glow = "rgba(210, 184, 142, 0.14)"
-border = "#3E3C42"
-border-strong = "#88848C"
+border = "#42353B"
+border-strong = "#8E7E85"
 danger = "#FF453A"
 danger-text = "#FF857D"       # error text on cards, dialogs and the tinted destructive button
 success = "#1FA855"
@@ -119,31 +119,37 @@ success-text = "#3DC479"
 warning = "#E5B46E"
 info = "#A4BCE0"
 on-status = "#181214"       # text on solid status fills
-hover = "rgba(242, 240, 240, 0.05)"
-press = "rgba(242, 240, 240, 0.09)"
+hover = "rgba(243, 236, 238, 0.05)"
+press = "rgba(243, 236, 238, 0.09)"
 specular-top = "rgba(255, 240, 232, 0.11)"
 specular-wash = "rgba(255, 240, 232, 0.045)"
 recess-shadow = "rgba(0, 0, 0, 0.44)"
 accent-lip = "rgba(255, 228, 222, 0.28)"
-track = "#19181B"
-knob = "#F2F0F0"            # switch and slider thumbs
+track = "#141012"
+knob = "#F3ECEE"            # switch and slider thumbs
 slider-fill = "#CC4B6B"
 focus-on-accent = "#F4E1C1"
 tile-border = "#D2B88E"
-corner-border = "rgba(136, 132, 140, 0.55)"
+corner-border = "rgba(142, 126, 133, 0.55)"
 # shell overlays
-glass = "rgba(28, 27, 30, 0.78)"          # islands
-glass-strong = "rgba(32, 31, 35, 0.96)"   # slabs: near-opaque, popups have no blur
-sheen = "rgba(242, 240, 240, 0.035)"
+glass = "rgba(26, 20, 23, 0.80)"          # islands
+glass-strong = "rgba(31, 24, 28, 0.96)"   # slabs: near-opaque, popups have no blur
+sheen = "rgba(243, 236, 238, 0.035)"
+# direct-stage liquid shader optics
+liquid-base = "#140F12"
+liquid-deep = "#5E1D31"
+liquid-vein = "#9E2A47"
+liquid-key = "#F2DEC2"
+liquid-rim = "#D2B88E"
 # Overview labels sit on the wallpaper. overview-dim is a contrast-check reference
 # for the shipped wallpaper, not an enforced runtime colour. Historical intensity
 # calibration: tools/build.py OVERVIEW_EFFECTIVE_SRGB_DIM_REFERENCE; QA measures it.
-overview-fg = "#F2F0F0"
+overview-fg = "#F3ECEE"
 overview-dim = "#4F1826"
 overview-text-shadow = "none"
 # Lock-screen text sits on the dimmed wallpaper too. lock-dim is the lightest area
 # behind it in the QA render of the shipped wallpaper: a reference, like overview-dim.
-lock-fg = "#F2F0F0"
+lock-fg = "#F3ECEE"
 lock-date = "#DFC79F"
 lock-dim = "#4C1926"
 lock-success = "#1FA855"
@@ -153,8 +159,8 @@ lock-danger = "#FF453A"
 folder-fill = "rgba(176, 84, 108, 0.34)"
 folder-fill-hover = "rgba(176, 84, 108, 0.46)"
 folder-dialog-fill = "rgba(158, 70, 94, 0.50)"
-folder-edge = "rgba(242, 240, 240, 0.24)"
-folder-fg = "#F2F0F0"
+folder-edge = "rgba(243, 236, 238, 0.24)"
+folder-fg = "#F3ECEE"
 folder-text-shadow = "none"
 lip = "rgba(0, 0, 0, 0.36)"
 shadow = "#000000"
@@ -163,10 +169,10 @@ shadow-a2 = "30"
 shadow-a3 = "36"
 shadow-a4 = "42"
 # terminal
-term-bg = "#1C1B1E"
-term-fg = "#ECEAE8"
+term-bg = "#171214"
+term-fg = "#EFE7E9"
 cursor-bg = "#D2B88E"
-cursor-fg = "#1C1B1E"
+cursor-fg = "#171214"
 a0 = "#3B3335"
 a1 = "#E07A86"
 a2 = "#1FA855"
@@ -189,14 +195,14 @@ scheme = "dark"
 description = "Carbon Oxblood"
 
 [variant.Oxblood-Noir.palette]
-bg-0 = "#161618"
-bg-1 = "#1C1C1F"
-bg-2 = "#28282C"
-bg-3 = "#343338"
-bg-4 = "#3E3D43"
-sidebar = "#252529"
-matte = "#212125"
-tile = "#2C2B30"
+bg-0 = "#141315"
+bg-1 = "#1A191C"
+bg-2 = "#252328"
+bg-3 = "#312E34"
+bg-4 = "#3C383F"
+sidebar = "#232126"
+matte = "#1F1D21"
+tile = "#2A272D"
 sel = "#3D2029"
 fg-0 = "#F0EEED"
 fg-1 = "#C8C5C4"
@@ -210,8 +216,8 @@ gold = "#CEAA78"
 gold-text = "#DEC092"
 focus = "#CEAA78"
 ring-glow = "rgba(206, 170, 120, 0.14)"
-border = "#36353B"
-border-strong = "#827E86"
+border = "#39343C"
+border-strong = "#867E87"
 danger = "#FF453A"
 danger-text = "#FF857D"       # error text on cards, dialogs and the tinted destructive button
 success = "#1FA855"
@@ -230,10 +236,16 @@ knob = "#F0EEED"
 slider-fill = "#D9485C"
 focus-on-accent = "#F4E1C1"
 tile-border = "#CEAA78"
-corner-border = "rgba(130, 126, 134, 0.55)"
-glass = "rgba(22, 22, 25, 0.78)"
-glass-strong = "rgba(26, 26, 30, 0.96)"
+corner-border = "rgba(134, 126, 135, 0.55)"
+glass = "rgba(21, 19, 23, 0.80)"
+glass-strong = "rgba(25, 23, 27, 0.96)"
 sheen = "rgba(240, 238, 237, 0.03)"
+# direct-stage liquid shader optics
+liquid-base = "#100E11"
+liquid-deep = "#661B2A"
+liquid-vein = "#A82A3E"
+liquid-key = "#F4E5D2"
+liquid-rim = "#CEAA78"
 # Overview labels sit on the wallpaper. overview-dim is a contrast-check reference
 # for the shipped wallpaper, not an enforced runtime colour. Historical intensity
 # calibration: tools/build.py OVERVIEW_EFFECTIVE_SRGB_DIM_REFERENCE; QA measures it.
@@ -261,10 +273,10 @@ shadow-a1 = "34"
 shadow-a2 = "34"
 shadow-a3 = "40"
 shadow-a4 = "48"
-term-bg = "#161618"
+term-bg = "#141315"
 term-fg = "#E6E4E2"
 cursor-bg = "#CEAA78"
-cursor-fg = "#161618"
+cursor-fg = "#141315"
 a0 = "#3A3637"
 a1 = "#E07A86"
 a2 = "#1FA855"
@@ -332,6 +344,12 @@ corner-border = "rgba(122, 28, 52, 0.28)"
 glass = "rgba(250, 247, 242, 0.72)"
 glass-strong = "rgba(250, 247, 242, 0.96)"
 sheen = "rgba(255, 255, 255, 0.55)"
+# direct-stage liquid shader optics
+liquid-base = "#F6F0E8"
+liquid-deep = "#E7D5CE"
+liquid-vein = "#B87A88"
+liquid-key = "#FFFFFF"
+liquid-rim = "#9A5A6A"
 # Overview labels sit on the wallpaper. overview-dim is a contrast-check reference
 # for the shipped wallpaper, not an enforced runtime colour. Historical intensity
 # calibration: tools/build.py OVERVIEW_EFFECTIVE_SRGB_DIM_REFERENCE; QA measures it.
