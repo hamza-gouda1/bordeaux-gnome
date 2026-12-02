@@ -27,43 +27,43 @@
 @define-color yaru_link_visited_color #F2A8BA;
 
 /* Surface Roles (Libadwaita 1.5 pane elevation: view < window < sidebar ≈ card) */
-@define-color window_bg_color #242326;
-@define-color window_fg_color #F2F0F0;
-@define-color view_bg_color #1E1D1F;
-@define-color view_fg_color #F2F0F0;
+@define-color window_bg_color #201A1D;
+@define-color window_fg_color #F3ECEE;
+@define-color view_bg_color #191416;
+@define-color view_fg_color #F3ECEE;
 
-@define-color headerbar_bg_color #302F33;
-@define-color headerbar_fg_color #F2F0F0;
-@define-color headerbar_border_color #F2F0F0;
+@define-color headerbar_bg_color #2B2327;
+@define-color headerbar_fg_color #F3ECEE;
+@define-color headerbar_border_color #F3ECEE;
 @define-color headerbar_backdrop_color @window_bg_color;
 @define-color headerbar_shade_color rgba(0, 0, 0, 0.36);
 @define-color headerbar_darker_shade_color rgba(0, 0, 0, 0.36);
 
-@define-color sidebar_bg_color #2E2D31;
-@define-color sidebar_fg_color #F2F0F0;
-@define-color sidebar_backdrop_color #29282B;
+@define-color sidebar_bg_color #292125;
+@define-color sidebar_fg_color #F3ECEE;
+@define-color sidebar_backdrop_color #241D20;
 @define-color sidebar_shade_color rgba(0, 0, 0, 0.36);
 @define-color sidebar_border_color rgba(0, 0, 0, 0.36);
 
-@define-color secondary_sidebar_bg_color #29282B;
-@define-color secondary_sidebar_fg_color #F2F0F0;
-@define-color secondary_sidebar_backdrop_color #242326;
+@define-color secondary_sidebar_bg_color #241D20;
+@define-color secondary_sidebar_fg_color #F3ECEE;
+@define-color secondary_sidebar_backdrop_color #201A1D;
 @define-color secondary_sidebar_shade_color rgba(0, 0, 0, 0.36);
 @define-color secondary_sidebar_border_color rgba(0, 0, 0, 0.36);
 
-@define-color card_bg_color #302F33;
-@define-color card_fg_color #F2F0F0;
+@define-color card_bg_color #2B2327;
+@define-color card_fg_color #F3ECEE;
 @define-color card_shade_color rgba(0, 0, 0, 0.36);
 
-@define-color dialog_bg_color #302F33;
-@define-color dialog_fg_color #F2F0F0;
-@define-color popover_bg_color #302F33;
-@define-color popover_fg_color #F2F0F0;
+@define-color dialog_bg_color #2B2327;
+@define-color dialog_fg_color #F3ECEE;
+@define-color popover_bg_color #2B2327;
+@define-color popover_fg_color #F3ECEE;
 @define-color popover_shade_color rgba(0, 0, 0, 0.36);
-@define-color thumbnail_bg_color #3B393F;
-@define-color thumbnail_fg_color #F2F0F0;
+@define-color thumbnail_bg_color #362C31;
+@define-color thumbnail_fg_color #F3ECEE;
 @define-color shade_color rgba(0, 0, 0, 0.36);
-@define-color scrollbar_outline_color rgba(30, 29, 31, 0.5);
+@define-color scrollbar_outline_color rgba(25, 20, 22, 0.5);
 
 /* No :root or custom properties here: GTK before 4.16 cannot parse them, so every app
    would log an error. Libadwaita 1.6+ reads the accent fill and its text from the named
@@ -97,7 +97,7 @@ windowcontrols > button.close:active > image {
 /* Cards & boxed lists: subtle hairline ring + soft depth without heavy box borders */
 .card, card, list.boxed-list {
     border-radius: 12px;
-    box-shadow: 0 0 0 1px rgba(62, 60, 66, 0.55), 0 1px 3px rgba(0, 0, 0, 0.16);
+    box-shadow: 0 0 0 1px rgba(66, 53, 59, 0.55), 0 1px 3px rgba(0, 0, 0, 0.16);
 }
 
 /* This sheet loads at USER priority, above the theme whatever the specificity, so
@@ -157,9 +157,9 @@ switch:checked {
 }
 
 switch > slider {
-    background-color: #F2F0F0;
+    background-color: #F3ECEE;
     border-radius: 9999px;
-    box-shadow: 0 0 0 1px #88848C, 0 1px 3px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 0 0 1px #8E7E85, 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
 switch:checked > slider {
@@ -169,7 +169,7 @@ switch:checked > slider {
 
 /* Recessed slider tracks */
 scale trough {
-    background-color: #19181B;
+    background-color: #141012;
     border-radius: 9999px;
     min-height: 4px;
     min-width: 4px;
@@ -181,8 +181,8 @@ scale highlight {
 }
 
 scale slider {
-    background-color: #F2F0F0;
-    border: 1px solid #88848C;
+    background-color: #F3ECEE;
+    border: 1px solid #8E7E85;
     border-radius: 9999px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
@@ -192,19 +192,19 @@ popover > contents {
     background-color: @popover_bg_color;
     color: @popover_fg_color;
     border-radius: 12px;
-    border: 1px solid #3E3C42;
+    border: 1px solid #42353B;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2), 0 14px 32px rgba(0, 0, 0, 0.32);
 }
 
 popover > arrow {
     background-color: @popover_bg_color;
-    border: 1px solid #3E3C42;
+    border: 1px solid #42353B;
 }
 
 tooltip.background {
-    background-color: rgba(32, 31, 35, 0.96);
-    color: #F2F0F0;
-    border: 1px solid #3E3C42;
+    background-color: rgba(31, 24, 28, 0.96);
+    color: #F3ECEE;
+    border: 1px solid #42353B;
     border-radius: 8px;
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
 }
@@ -214,12 +214,12 @@ scrollbar slider {
     min-width: 5px;
     min-height: 5px;
     border-radius: 9999px;
-    background-color: rgba(180, 176, 178, 0.75);
+    background-color: rgba(181, 168, 172, 0.75);
     transition: background-color 150ms cubic-bezier(.2, 0, 0, 1);
 }
 
 scrollbar slider:hover {
-    background-color: rgba(206, 202, 202, 0.9);
+    background-color: rgba(207, 195, 198, 0.9);
 }
 
 scrollbar slider:active {
@@ -228,15 +228,15 @@ scrollbar slider:active {
 
 /* Text selection */
 selection {
-    background-color: #442631;
-    color: #F2F0F0;
+    background-color: #472330;
+    color: #F3ECEE;
 }
 
 /* Sidebar location: muted Bordeaux selection pill */
 .navigation-sidebar row:selected,
 .sidebar-pane row:selected {
-    background-color: #442631;
-    color: #F2F0F0;
+    background-color: #472330;
+    color: #F3ECEE;
     font-weight: 600;
 }
 

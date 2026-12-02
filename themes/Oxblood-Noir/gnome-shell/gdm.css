@@ -4,7 +4,7 @@
 /* Bordeaux Atelier GDM login overrides layered onto active gdm-theme.gresource. */
 
 #lockDialogGroup {
-    background-color: #161618;
+    background-color: #141315;
     background-image: url("resource:///org/gnome/shell/theme/bordeaux-wallpaper.jpg");
     background-size: cover;
     background-position: center;
@@ -38,17 +38,17 @@
 }
 
 .login-dialog .user-widget .user-icon {
-    background-color: #2C2B30;
+    background-color: #2A272D;
     color: #F0EEED;
-    border: 1px solid #827E86;
+    border: 1px solid #867E87;
     border-radius: 9999px;
 }
 
 .login-dialog-prompt-entry,
 .login-dialog .login-dialog-prompt-entry {
-    background-color: #28282C;
+    background-color: #252328;
     color: #F0EEED;
-    border: 1px solid #827E86;
+    border: 1px solid #867E87;
     border-radius: 8px;
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.52);
     padding: 8px 12px;
@@ -58,7 +58,7 @@
 
 .login-dialog-prompt-entry:focus,
 .login-dialog .login-dialog-prompt-entry:focus {
-    background-color: #28282C;
+    background-color: #252328;
     color: #F0EEED;
     border-color: #CEAA78;
 }
@@ -67,9 +67,9 @@
 .login-dialog-button.switch-user-button,
 .login-dialog-button.login-dialog-auth-menu-button,
 .login-dialog-button.login-dialog-session-list-button {
-    background-color: #2C2B30;
+    background-color: #2A272D;
     color: #F0EEED;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
     border-radius: 9999px;
 }
 
@@ -77,21 +77,21 @@
 .login-dialog-button.switch-user-button:hover,
 .login-dialog-button.login-dialog-auth-menu-button:hover,
 .login-dialog-button.login-dialog-session-list-button:hover {
-    background-color: #343338;
-    border-color: #827E86;
+    background-color: #312E34;
+    border-color: #867E87;
 }
 
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item {
-    background-color: #212125;
+    background-color: #1F1D21;
     color: #F0EEED;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
     border-radius: 12px;
     padding: 8px;
 }
 
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:hover {
-    background-color: #2C2B30;
-    border-color: #827E86;
+    background-color: #2A272D;
+    border-color: #867E87;
 }
 
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:selected,

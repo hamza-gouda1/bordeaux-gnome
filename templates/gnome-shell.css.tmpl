@@ -2528,3 +2528,46 @@ StEntry:focus {
 #overviewGroup {
     background-color: ${bg-0@55};
 }
+
+/* ==============================================================================
+ * 9. ATELIER LIQUID (v3) RUNTIME HOSTS - active only when bordeaux-aura paints
+ *    the surface directly onto the Clutter stage via Cogl.PipelineNode.
+ * ============================================================================== */
+#panelLeft.bordeaux-liquid-notch,
+#panelCenter.bordeaux-liquid-notch,
+#panelRight.bordeaux-liquid-notch,
+#panel #panelLeft.bordeaux-liquid-notch,
+#panel #panelCenter.bordeaux-liquid-notch,
+#panel #panelRight.bordeaux-liquid-notch {
+    background: none !important;
+    background-color: transparent !important;
+    background-gradient-direction: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+
+.bordeaux-liquid-host,
+.popup-menu-content.bordeaux-liquid-host,
+.quick-settings.bordeaux-liquid-host,
+.osd-window.bordeaux-liquid-host,
+.switcher-list.bordeaux-liquid-host,
+.workspace-switcher.bordeaux-liquid-host,
+.notification-banner.bordeaux-liquid-host,
+#dashtodockContainer #dash .dash-background.bordeaux-liquid-host,
+#dashtodockContainer.left #dash .dash-background.bordeaux-liquid-host,
+#dashtodockContainer.right #dash .dash-background.bordeaux-liquid-host,
+#dashtodockContainer.bottom #dash .dash-background.bordeaux-liquid-host,
+#dashtodockContainer.top #dash .dash-background.bordeaux-liquid-host {
+    background: none !important;
+    background-color: transparent !important;
+    background-gradient-direction: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+
+.bordeaux-liquid-menu {
+    -arrow-background-color: transparent !important;
+    -arrow-border-color: transparent !important;
+    -arrow-border-width: 0 !important;
+    -arrow-base: 0 !important;
+}

@@ -4,25 +4,25 @@
 /* Bordeaux Design System - Oxblood-Noir GTK3 Atelier (Carbon Oxblood) */
 
 /* Full GTK3 Named Color Palette (crushes stock grey & Yaru orange leaks) */
-@define-color theme_bg_color #1C1C1F;
+@define-color theme_bg_color #1A191C;
 @define-color theme_fg_color #F0EEED;
-@define-color theme_base_color #28282C;
+@define-color theme_base_color #252328;
 @define-color theme_text_color #F0EEED;
 @define-color theme_selected_bg_color #A82A3E;
 @define-color theme_selected_fg_color #FFFFFF;
-@define-color theme_unfocused_bg_color #252529;
+@define-color theme_unfocused_bg_color #232126;
 @define-color theme_unfocused_fg_color #C8C5C4;
-@define-color theme_unfocused_base_color #1C1C1F;
+@define-color theme_unfocused_base_color #1A191C;
 @define-color theme_unfocused_text_color #F0EEED;
 @define-color theme_unfocused_selected_bg_color #3D2029;
 @define-color theme_unfocused_selected_fg_color #F0EEED;
-@define-color insensitive_bg_color #212125;
+@define-color insensitive_bg_color #1F1D21;
 @define-color insensitive_fg_color #AEAAB0;
-@define-color insensitive_base_color #1C1C1F;
-@define-color borders #36353B;
-@define-color unfocused_borders #36353B;
-@define-color content_view_bg #161618;
-@define-color text_view_bg #161618;
+@define-color insensitive_base_color #1A191C;
+@define-color borders #39343C;
+@define-color unfocused_borders #39343C;
+@define-color content_view_bg #141315;
+@define-color text_view_bg #141315;
 @define-color link_color #DEC092;
 @define-color link_visited_color #F2A0AC;
 @define-color warning_color #E5B46E;
@@ -34,7 +34,7 @@
 
 window.background,
 .background {
-    background-color: #1C1C1F;
+    background-color: #1A191C;
     color: #F0EEED;
 }
 
@@ -42,16 +42,16 @@ headerbar,
 .titlebar:not(headerbar) {
     min-height: 46px;
     font-weight: 600;
-    background-color: #1C1C1F;
+    background-color: #1A191C;
     background-image: linear-gradient(to bottom, rgba(255, 242, 236, 0.04), transparent 60%);
     color: #F0EEED;
-    border-bottom: 1px solid #36353B;
+    border-bottom: 1px solid #39343C;
     box-shadow: inset 0 1px 0 rgba(255, 242, 236, 0.10);
 }
 
 headerbar:backdrop,
 .titlebar:not(headerbar):backdrop {
-    background-color: #252529;
+    background-color: #232126;
     background-image: none;
     color: #C8C5C4;
     box-shadow: none;
@@ -74,25 +74,25 @@ headerbar button.titlebutton.close:hover {
    no radius may be set on `button` or `entry` (it breaks .circular and .linked). */
 button {
     font-weight: 500;
-    background-color: #2C2B30;
+    background-color: #2A272D;
     background-image: none;
     color: #F0EEED;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
     box-shadow: inset 0 1px 0 rgba(255, 242, 236, 0.10);
 }
 
 button:hover {
-    background-color: #343338;
-    border-color: #827E86;
+    background-color: #312E34;
+    border-color: #867E87;
 }
 
 button:active {
-    background-color: #3E3D43;
+    background-color: #3C383F;
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.52);
 }
 
 button:disabled {
-    background-color: #212125;
+    background-color: #1F1D21;
     color: rgba(174, 170, 176, 0.55);
     box-shadow: none;
 }
@@ -175,18 +175,18 @@ button.destructive-action:disabled {
 
 button:checked:disabled {
     color: rgba(242, 160, 172, 0.55);
-    border-color: #36353B;
+    border-color: #39343C;
 }
 
 entry {
-    background-color: #28282C;
+    background-color: #252328;
     color: #F0EEED;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.52);
 }
 
 entry:disabled {
-    background-color: #212125;
+    background-color: #1F1D21;
     color: rgba(174, 170, 176, 0.55);
     box-shadow: none;
 }
@@ -198,7 +198,7 @@ selection {
 
 /* Override Yaru GTK3 hardcoded orange (#E95420) on switches, checks, radios, scales, tabs */
 switch {
-    background-color: #343338;
+    background-color: #312E34;
     border: none;
     border-radius: 9999px;
 }
@@ -209,7 +209,7 @@ switch:checked {
 }
 
 switch:disabled {
-    background-color: #212125;
+    background-color: #1F1D21;
 }
 
 switch:checked:disabled {
@@ -219,7 +219,7 @@ switch:checked:disabled {
 
 switch slider {
     background-color: #F0EEED;
-    border: 1px solid #827E86;
+    border: 1px solid #867E87;
     border-radius: 9999px;
 }
 
@@ -249,7 +249,7 @@ radiobutton radio:checked:disabled {
 
 scale trough {
     background-color: #131315;
-    border-color: #36353B;
+    border-color: #39343C;
 }
 
 scale highlight,
@@ -267,9 +267,9 @@ notebook > header > tabs > tab:checked {
 popover.background,
 menu,
 .menu {
-    background-color: #28282C;
+    background-color: #252328;
     color: #F0EEED;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
 }
 
 menuitem:hover,
@@ -279,9 +279,9 @@ menuitem:hover,
 }
 
 tooltip.background {
-    background-color: rgba(26, 26, 30, 0.96);
+    background-color: rgba(25, 23, 27, 0.96);
     color: #F0EEED;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
     border-radius: 8px;
 }
 

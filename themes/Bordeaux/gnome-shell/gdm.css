@@ -4,7 +4,7 @@
 /* Bordeaux Atelier GDM login overrides layered onto active gdm-theme.gresource. */
 
 #lockDialogGroup {
-    background-color: #1E1D1F;
+    background-color: #191416;
     background-image: url("resource:///org/gnome/shell/theme/bordeaux-wallpaper.jpg");
     background-size: cover;
     background-position: center;
@@ -13,7 +13,7 @@
 
 .login-dialog {
     background-color: transparent;
-    color: #F2F0F0;
+    color: #F3ECEE;
     font-family: "Geist", sans-serif;
     border: none;
 }
@@ -28,27 +28,27 @@
 .login-dialog-banner-subtitle,
 .login-dialog-not-listed-label,
 .login-dialog-message {
-    color: #CECACA;
+    color: #CFC3C6;
 }
 
 .login-dialog .user-widget .user-widget-label {
-    color: #F2F0F0;
+    color: #F3ECEE;
     font-size: 15px;
     font-weight: 600;
 }
 
 .login-dialog .user-widget .user-icon {
-    background-color: #333136;
-    color: #F2F0F0;
-    border: 1px solid #88848C;
+    background-color: #30272B;
+    color: #F3ECEE;
+    border: 1px solid #8E7E85;
     border-radius: 9999px;
 }
 
 .login-dialog-prompt-entry,
 .login-dialog .login-dialog-prompt-entry {
-    background-color: #302F33;
-    color: #F2F0F0;
-    border: 1px solid #88848C;
+    background-color: #2B2327;
+    color: #F3ECEE;
+    border: 1px solid #8E7E85;
     border-radius: 8px;
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.44);
     padding: 8px 12px;
@@ -58,8 +58,8 @@
 
 .login-dialog-prompt-entry:focus,
 .login-dialog .login-dialog-prompt-entry:focus {
-    background-color: #302F33;
-    color: #F2F0F0;
+    background-color: #2B2327;
+    color: #F3ECEE;
     border-color: #D2B88E;
 }
 
@@ -67,9 +67,9 @@
 .login-dialog-button.switch-user-button,
 .login-dialog-button.login-dialog-auth-menu-button,
 .login-dialog-button.login-dialog-session-list-button {
-    background-color: #333136;
-    color: #F2F0F0;
-    border: 1px solid #3E3C42;
+    background-color: #30272B;
+    color: #F3ECEE;
+    border: 1px solid #42353B;
     border-radius: 9999px;
 }
 
@@ -77,27 +77,27 @@
 .login-dialog-button.switch-user-button:hover,
 .login-dialog-button.login-dialog-auth-menu-button:hover,
 .login-dialog-button.login-dialog-session-list-button:hover {
-    background-color: #3B393F;
-    border-color: #88848C;
+    background-color: #362C31;
+    border-color: #8E7E85;
 }
 
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item {
-    background-color: #29282B;
-    color: #F2F0F0;
-    border: 1px solid #3E3C42;
+    background-color: #241D20;
+    color: #F3ECEE;
+    border: 1px solid #42353B;
     border-radius: 12px;
     padding: 8px;
 }
 
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:hover {
-    background-color: #333136;
-    border-color: #88848C;
+    background-color: #30272B;
+    border-color: #8E7E85;
 }
 
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:selected,
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:focus {
-    background-color: #442631;
-    color: #F2F0F0;
+    background-color: #472330;
+    color: #F3ECEE;
     border-color: #D2B88E;
 }
 
@@ -110,7 +110,7 @@
     font-size: 96px;
     font-weight: 200;
     font-feature-settings: "tnum";
-    color: #F2F0F0;
+    color: #F3ECEE;
     text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
 }
 

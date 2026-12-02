@@ -53,14 +53,14 @@ StIcon {
 }
 
 /* Left, centre and right groups become the three island capsules with a gentle
-   top sheen (rgba(30, 30, 33, 0.787) -> rgba(22, 22, 25, 0.78)). */
+   top sheen (rgba(29, 27, 31, 0.806) -> rgba(21, 19, 23, 0.80)). */
 #panelLeft,
 #panelCenter,
 #panelRight {
     background-gradient-direction: vertical;
-    background-gradient-start: rgba(30, 30, 33, 0.787);
-    background-gradient-end: rgba(22, 22, 25, 0.78);
-    border: 1px solid #36353B;
+    background-gradient-start: rgba(29, 27, 31, 0.806);
+    background-gradient-end: rgba(21, 19, 23, 0.80);
+    border: 1px solid #39343C;
     border-radius: 20px;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.34);
     margin: 8px 0;
@@ -244,10 +244,10 @@ StIcon {
 .popup-menu-content,
 .quick-settings {
     background-gradient-direction: vertical;
-    background-gradient-start: rgba(33, 33, 36, 0.961);
-    background-gradient-end: rgba(26, 26, 30, 0.96);
+    background-gradient-start: rgba(32, 30, 34, 0.961);
+    background-gradient-end: rgba(25, 23, 27, 0.96);
     color: #F0EEED;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
     border-radius: 22px !important;
     padding: 12px;
     /* No box-shadow here: a BoxPointer clips its child's shadow to a rectangle. */
@@ -275,10 +275,10 @@ StIcon {
 /* Inactive Toggle State with overhead specular catchlight */
 .quick-toggle,
 .quick-menu-toggle .quick-toggle {
-    background-color: #2C2B30 !important;
+    background-color: #2A272D !important;
     color: #F0EEED;
     border-radius: 16px !important;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
     box-shadow: inset 0 1px 0 rgba(255, 242, 236, 0.10) !important;
     min-height: 58px;
     transition-duration: 150ms;
@@ -286,14 +286,14 @@ StIcon {
 
 .quick-toggle:hover,
 .quick-menu-toggle .quick-toggle:hover {
-    background-color: #343338 !important;
-    border-color: #827E86;
+    background-color: #312E34 !important;
+    border-color: #867E87;
     color: #F0EEED;
 }
 
 .quick-toggle:active,
 .quick-menu-toggle .quick-toggle:active {
-    background-color: #3E3D43 !important;
+    background-color: #3C383F !important;
 }
 
 .quick-toggle:focus,
@@ -373,9 +373,9 @@ StIcon {
 }
 
 .quick-menu-toggle .quick-toggle-arrow {
-    background-color: #2C2B30 !important;
+    background-color: #2A272D !important;
     color: #F0EEED;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
     box-shadow: inset 0 1px 0 rgba(255, 242, 236, 0.10) !important;
 }
 
@@ -394,12 +394,12 @@ StIcon {
 }
 
 .quick-menu-toggle .quick-toggle-arrow:hover {
-    background-color: #343338 !important;
-    border-color: #827E86;
+    background-color: #312E34 !important;
+    border-color: #867E87;
 }
 
 .quick-menu-toggle .quick-toggle-arrow:active {
-    background-color: #3E3D43 !important;
+    background-color: #3C383F !important;
 }
 
 .quick-menu-toggle .quick-toggle-arrow:checked:ltr,
@@ -435,9 +435,9 @@ StIcon {
 }
 
 .quick-toggle-menu .header .icon {
-    background-color: #2C2B30 !important;
+    background-color: #2A272D !important;
     color: #F0EEED !important;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
 }
 
 .quick-toggle-menu .header .icon.active {
@@ -467,15 +467,15 @@ StIcon {
 }
 
 .background-app-item .icon-button {
-    background-color: #2C2B30 !important;
+    background-color: #2A272D !important;
     color: #F0EEED !important;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
     border-radius: 9999px;
 }
 
 .background-app-item .icon-button:hover {
-    background-color: #343338 !important;
-    border-color: #827E86;
+    background-color: #312E34 !important;
+    border-color: #867E87;
 }
 
 /* Sliders (Volume, Brightness): Cannocchiale recessed track + high-contrast fill */
@@ -489,7 +489,7 @@ StIcon {
     color: #F0EEED;
     -slider-handle-radius: 7px;
     -slider-handle-border-width: 1px;
-    -slider-handle-border-color: #827E86;
+    -slider-handle-border-color: #867E87;
 }
 
 /* Popover Menu Items */
@@ -569,7 +569,7 @@ StIcon {
 }
 
 .calendar .calendar-month-header .pager-button:hover {
-    background-color: #2C2B30 !important;
+    background-color: #2A272D !important;
     color: #F0EEED !important;
 }
 
@@ -646,9 +646,9 @@ StIcon {
 .events-button,
 .world-clocks-button,
 .weather-button {
-    background-color: #212125 !important;
+    background-color: #1F1D21 !important;
     color: #F0EEED !important;
-    border: 1px solid #36353B !important;
+    border: 1px solid #39343C !important;
     border-radius: 12px !important;
     box-shadow: inset 0 1px 0 rgba(255, 242, 236, 0.10) !important;
 }
@@ -656,8 +656,8 @@ StIcon {
 .events-button:hover,
 .world-clocks-button:hover,
 .weather-button:hover {
-    background-color: #2C2B30 !important;
-    border-color: #827E86 !important;
+    background-color: #2A272D !important;
+    border-color: #867E87 !important;
 }
 
 .events-button .events-box .events-title,
@@ -705,8 +705,8 @@ StIcon {
 }
 
 .message {
-    background-color: #212125 !important;
-    border: 1px solid #36353B !important;
+    background-color: #1F1D21 !important;
+    border: 1px solid #39343C !important;
     border-radius: 12px !important;
     box-shadow: inset 0 1px 0 rgba(255, 242, 236, 0.10) !important;
     padding: 4px !important;
@@ -714,8 +714,8 @@ StIcon {
 }
 
 .message:hover {
-    background-color: #2C2B30 !important;
-    border-color: #827E86 !important;
+    background-color: #2A272D !important;
+    border-color: #867E87 !important;
 }
 
 .message .message-header {
@@ -733,18 +733,18 @@ StIcon {
 
 .message .message-header .message-expand-button,
 .message .message-header .message-close-button {
-    background-color: #2C2B30 !important;
+    background-color: #2A272D !important;
     color: #C8C5C4 !important;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
     border-radius: 9999px;
     padding: 4px;
 }
 
 .message .message-header .message-expand-button:hover,
 .message .message-header .message-close-button:hover {
-    background-color: #343338 !important;
+    background-color: #312E34 !important;
     color: #F0EEED !important;
-    border-color: #827E86;
+    border-color: #867E87;
 }
 
 .message .message-box .message-content .message-title {
@@ -764,7 +764,7 @@ StIcon {
 
 .media-message-cover-icon {
     border-radius: 8px;
-    background-color: #2C2B30;
+    background-color: #2A272D;
     color: #C8C5C4;
 }
 
@@ -796,9 +796,9 @@ StIcon {
 }
 
 .message-list-controls .button {
-    background-color: #2C2B30 !important;
+    background-color: #2A272D !important;
     color: #F0EEED !important;
-    border: 1px solid #36353B !important;
+    border: 1px solid #39343C !important;
     border-radius: 9999px !important;
     padding: 4px 12px !important;
     font-family: "Geist", sans-serif !important;
@@ -830,9 +830,9 @@ StIcon {
 #dashtodockContainer.right #dash .dash-background {
     background-color: transparent !important;
     background-gradient-direction: vertical !important;
-    background-gradient-start: rgba(33, 33, 36, 0.961) !important;
-    background-gradient-end: #212125 !important;
-    border: 1px solid #36353B !important;
+    background-gradient-start: rgba(32, 30, 34, 0.961) !important;
+    background-gradient-end: #1F1D21 !important;
+    border: 1px solid #39343C !important;
     box-shadow: inset 0 1px 0 rgba(255, 242, 236, 0.10) !important;
     border-radius: 30px !important;
     margin-top: 0 !important;
@@ -846,9 +846,9 @@ StIcon {
 #dashtodockContainer.top #dash .dash-background {
     background-color: transparent !important;
     background-gradient-direction: vertical !important;
-    background-gradient-start: rgba(33, 33, 36, 0.961) !important;
-    background-gradient-end: #212125 !important;
-    border: 1px solid #36353B !important;
+    background-gradient-start: rgba(32, 30, 34, 0.961) !important;
+    background-gradient-end: #1F1D21 !important;
+    border: 1px solid #39343C !important;
     box-shadow: inset 0 1px 0 rgba(255, 242, 236, 0.10) !important;
     border-radius: 30px !important;
     margin-left: 0 !important;
@@ -936,7 +936,7 @@ StIcon {
 }
 
 #dashtodockContainer .dash-separator {
-    background-color: #36353B !important;
+    background-color: #39343C !important;
     height: 1px !important;
     margin: 4px 6px !important;
 }
@@ -982,8 +982,8 @@ StIcon {
 
 #dashtodockContainer .number-overlay {
     color: #F0EEED !important;
-    background-color: rgba(26, 26, 30, 0.96) !important;
-    border: 1px solid #36353B !important;
+    background-color: rgba(25, 23, 27, 0.96) !important;
+    border: 1px solid #39343C !important;
     border-radius: 9999px !important;
     font-family: "Geist Mono", monospace !important;
     font-weight: 600 !important;
@@ -1086,7 +1086,7 @@ StIcon {
 .overview-tile:hover,
 .grid-search-result:hover {
     background-color: rgba(240, 238, 237, 0.05) !important;
-    border: 1px solid #36353B !important;
+    border: 1px solid #39343C !important;
     border-radius: 16px !important;
     box-shadow: none !important;
 }
@@ -1095,7 +1095,7 @@ StIcon {
 #appDisplay .app-well-app:active,
 .overview-tile:active {
     background-color: rgba(240, 238, 237, 0.09) !important;
-    border: 1px solid #827E86 !important;
+    border: 1px solid #867E87 !important;
     border-radius: 16px !important;
 }
 
@@ -1129,21 +1129,21 @@ StIcon {
     font-size: 20px;
     font-weight: 600;
     color: #F0EEED;
-    background-color: #28282C;
-    border: 1px solid #36353B;
+    background-color: #252328;
+    border: 1px solid #39343C;
     border-radius: 8px;
 }
 
 .app-folder-dialog .icon-button {
-    background-color: #2C2B30;
+    background-color: #2A272D;
     color: #F0EEED;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
     border-radius: 9999px;
 }
 
 .app-folder-dialog .icon-button:hover {
-    background-color: #343338;
-    border-color: #827E86;
+    background-color: #312E34;
+    border-color: #867E87;
 }
 
 /* App-grid pagination indicators & arrows */
@@ -1152,22 +1152,22 @@ StIcon {
 }
 
 .page-navigation-arrow {
-    background-color: rgba(22, 22, 25, 0.78);
+    background-color: rgba(21, 19, 23, 0.80);
     color: #F0EEED;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
     border-radius: 9999px;
 }
 
 .page-navigation-arrow:hover {
-    background-color: #2C2B30;
-    border-color: #827E86;
+    background-color: #2A272D;
+    border-color: #867E87;
 }
 
 /* Overview Window Close & Workspace Thumbnails */
 .window-close {
-    background-color: rgba(26, 26, 30, 0.96);
+    background-color: rgba(25, 23, 27, 0.96);
     color: #F0EEED;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
     border-radius: 9999px;
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.34);
 }
@@ -1179,8 +1179,8 @@ StIcon {
 }
 
 .workspace-thumbnails .workspace-thumbnail {
-    background-color: #212125;
-    border: 1px solid #36353B;
+    background-color: #1F1D21;
+    border: 1px solid #39343C;
     border-radius: 8px;
 }
 
@@ -1205,10 +1205,10 @@ StIcon {
 /* Modal Dialogs: slab */
 .modal-dialog {
     background-gradient-direction: vertical;
-    background-gradient-start: rgba(33, 33, 36, 0.961);
-    background-gradient-end: rgba(26, 26, 30, 0.96);
+    background-gradient-start: rgba(32, 30, 34, 0.961);
+    background-gradient-end: rgba(25, 23, 27, 0.96);
     color: #F0EEED;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
     border-radius: 22px;
     box-shadow: 0 18px 40px rgba(0, 0, 0, 0.48);
 }
@@ -1219,7 +1219,7 @@ StIcon {
 
 /* ---- Dock: focused app gets a tile fill and a gold dot (above) ---- */
 #dashtodockContainer .app-well-app.focused .overview-icon {
-    background-color: #2C2B30 !important;
+    background-color: #2A272D !important;
     border-radius: 22px !important;
 }
 
@@ -1231,9 +1231,9 @@ StIcon {
 .dash-label,
 .window-caption,
 .screenshot-ui-tooltip {
-    background-color: rgba(26, 26, 30, 0.96);
+    background-color: rgba(25, 23, 27, 0.96);
     color: #F0EEED;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
     border-radius: 8px;
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.34);
     padding: 4px 12px;
@@ -1245,10 +1245,10 @@ StIcon {
 /* ---- OSD: volume / brightness slab ---- */
 .osd-window {
     background-gradient-direction: vertical;
-    background-gradient-start: rgba(33, 33, 36, 0.961);
-    background-gradient-end: rgba(26, 26, 30, 0.96);
+    background-gradient-start: rgba(32, 30, 34, 0.961);
+    background-gradient-end: rgba(25, 23, 27, 0.96);
     color: #F0EEED;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
     border-radius: 22px;
     box-shadow: 0 18px 40px rgba(0, 0, 0, 0.48);
     padding: 12px 24px;
@@ -1271,7 +1271,7 @@ StIcon {
 .osd-monitor-label {
     background-color: #A82A3E;
     color: #FFFFFF;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
     border-radius: 22px;
     font-family: "Geist", sans-serif;
     font-size: 42px;
@@ -1282,10 +1282,10 @@ StIcon {
 /* ---- Alt-Tab: slab list, the current item gets a thin gold full outline ---- */
 .switcher-list {
     background-gradient-direction: vertical;
-    background-gradient-start: rgba(33, 33, 36, 0.961);
-    background-gradient-end: rgba(26, 26, 30, 0.96);
+    background-gradient-start: rgba(32, 30, 34, 0.961);
+    background-gradient-end: rgba(25, 23, 27, 0.96);
     color: #F0EEED;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
     border-radius: 22px;
     box-shadow: 0 18px 40px rgba(0, 0, 0, 0.48);
     padding: 12px;
@@ -1305,17 +1305,17 @@ StIcon {
 .switcher-list .item-box:selected,
 .switcher-list .item-box:highlighted,
 .switcher-list .item-box:checked {
-    background-color: #2C2B30;
+    background-color: #2A272D;
     color: #F0EEED;
     border-color: #CEAA78;
 }
 
 .switcher-list .item-box:selected:hover {
-    background-color: #343338;
+    background-color: #312E34;
 }
 
 .switcher-list .separator {
-    background-color: #36353B;
+    background-color: #39343C;
 }
 
 .switcher-list .thumbnail-box {
@@ -1348,9 +1348,9 @@ StIcon {
 }
 
 .resize-popup {
-    background-color: rgba(26, 26, 30, 0.96);
+    background-color: rgba(25, 23, 27, 0.96);
     color: #F0EEED;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
     border-radius: 8px;
     font-family: "Geist Mono", monospace;
 }
@@ -1358,9 +1358,9 @@ StIcon {
 /* ---- Workspace switcher popup: round dots ---- */
 .workspace-switcher {
     background-gradient-direction: vertical;
-    background-gradient-start: rgba(33, 33, 36, 0.961);
-    background-gradient-end: rgba(26, 26, 30, 0.96);
-    border: 1px solid #36353B;
+    background-gradient-start: rgba(32, 30, 34, 0.961);
+    background-gradient-end: rgba(25, 23, 27, 0.96);
+    border: 1px solid #39343C;
     border-radius: 22px;
     box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
     padding: 8px 16px;
@@ -1396,9 +1396,9 @@ StIcon {
 
 .candidate-popup-content {
     background-gradient-direction: vertical;
-    background-gradient-start: rgba(33, 33, 36, 0.961);
-    background-gradient-end: rgba(26, 26, 30, 0.96);
-    border: 1px solid #36353B;
+    background-gradient-start: rgba(32, 30, 34, 0.961);
+    background-gradient-end: rgba(25, 23, 27, 0.96);
+    border: 1px solid #39343C;
     border-radius: 22px;
     box-shadow: none; /* boxpointer child, see .popup-menu-content */
 }
@@ -1419,8 +1419,8 @@ StIcon {
 }
 
 .popup-sub-menu {
-    background-color: #212125;
-    border: 1px solid #36353B;
+    background-color: #1F1D21;
+    border: 1px solid #39343C;
     border-radius: 12px;
 }
 
@@ -1440,7 +1440,7 @@ StIcon {
 }
 
 .popup-separator-menu-item .popup-separator-menu-item-separator {
-    background-color: #36353B;
+    background-color: #39343C;
     height: 1px;
 }
 
@@ -1462,9 +1462,9 @@ StIcon {
 /* ---- Notification banners (also .message above): eyebrow, title, split footer ---- */
 .notification-banner {
     background-gradient-direction: vertical !important;
-    background-gradient-start: rgba(33, 33, 36, 0.961) !important;
-    background-gradient-end: rgba(26, 26, 30, 0.96) !important;
-    border: 1px solid #36353B !important;
+    background-gradient-start: rgba(32, 30, 34, 0.961) !important;
+    background-gradient-end: rgba(25, 23, 27, 0.96) !important;
+    border: 1px solid #39343C !important;
     border-radius: 22px !important;
     box-shadow: 0 18px 40px rgba(0, 0, 0, 0.48) !important;
     padding: 8px 0 !important;
@@ -1472,12 +1472,12 @@ StIcon {
 }
 
 .notification-banner:hover {
-    border-color: #827E86 !important;
+    border-color: #867E87 !important;
 }
 
 .notification-buttons-bin {
     spacing: 0;
-    border-top: 1px solid #36353B;
+    border-top: 1px solid #39343C;
 }
 
 .notification-button {
@@ -1490,7 +1490,7 @@ StIcon {
     margin: 0;
     border-radius: 0;
     border: none;
-    border-left: 1px solid #36353B;
+    border-left: 1px solid #39343C;
 }
 
 .notification-button:first-child {
@@ -1574,8 +1574,8 @@ StEntry StIcon.capslock-warning,
     padding: 12px 16px;
     margin: 0;
     border-radius: 0;
-    border-top: 1px solid #36353B;
-    border-left: 1px solid #36353B;
+    border-top: 1px solid #39343C;
+    border-left: 1px solid #39343C;
 }
 
 .modal-dialog .modal-dialog-linked-button:first-child {
@@ -1617,9 +1617,9 @@ StEntry StIcon.capslock-warning,
 
 .run-dialog .run-dialog-entry,
 .prompt-dialog-password-entry {
-    background-color: #28282C;
+    background-color: #252328;
     color: #F0EEED;
-    border: 1px solid #827E86;
+    border: 1px solid #867E87;
     border-radius: 8px;
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.52);
 }
@@ -1640,16 +1640,16 @@ StEntry StIcon.capslock-warning,
 }
 
 .search-section-content {
-    background-color: #212125;
+    background-color: #1F1D21;
     color: #F0EEED;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
     border-radius: 12px;
     padding: 8px;
     margin: 0 12px;
 }
 
 .search-section-separator {
-    background-color: #36353B;
+    background-color: #39343C;
     height: 1px;
 }
 
@@ -1714,8 +1714,8 @@ StScrollBar StButton#hhandle:active {
 /* ---- Check boxes: crisp >= 3.0:1 resting border ---- */
 .check-box StBin {
     background-image: none;
-    background-color: #28282C;
-    border: 1px solid #827E86;
+    background-color: #252328;
+    border: 1px solid #867E87;
     border-radius: 4px;
     width: 18px;
     height: 18px;
@@ -1746,26 +1746,26 @@ StScrollBar StButton#hhandle:active {
 /* ---- Screenshot UI (complete coverage, zero Yaru orange leaks) ---- */
 .screenshot-ui-panel {
     background-gradient-direction: vertical;
-    background-gradient-start: rgba(33, 33, 36, 0.961);
-    background-gradient-end: rgba(26, 26, 30, 0.96);
+    background-gradient-start: rgba(32, 30, 34, 0.961);
+    background-gradient-end: rgba(25, 23, 27, 0.96);
     color: #F0EEED;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
     border-radius: 22px;
     box-shadow: 0 18px 40px rgba(0, 0, 0, 0.48);
 }
 
 .screenshot-ui-type-button,
 .screenshot-ui-show-pointer-button {
-    background-color: #2C2B30;
+    background-color: #2A272D;
     color: #F0EEED;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
     border-radius: 16px;
 }
 
 .screenshot-ui-type-button:hover,
 .screenshot-ui-show-pointer-button:hover {
-    background-color: #343338;
-    border-color: #827E86;
+    background-color: #312E34;
+    border-color: #867E87;
 }
 
 .screenshot-ui-type-button:checked,
@@ -1776,8 +1776,8 @@ StScrollBar StButton#hhandle:active {
 }
 
 .screenshot-ui-shot-cast-container {
-    background-color: #2C2B30;
-    border: 1px solid #36353B;
+    background-color: #2A272D;
+    border: 1px solid #39343C;
 }
 
 .screenshot-ui-shot-cast-button {
@@ -1815,9 +1815,9 @@ StScrollBar StButton#hhandle:active {
 }
 
 .screenshot-ui-close-button {
-    background-color: rgba(26, 26, 30, 0.96);
+    background-color: rgba(25, 23, 27, 0.96);
     color: #F0EEED;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
 }
 
 .screenshot-ui-close-button:hover {
@@ -1827,7 +1827,7 @@ StScrollBar StButton#hhandle:active {
 }
 
 .screenshot-ui-window-selector {
-    background-color: rgba(22, 22, 24, 0.75);
+    background-color: rgba(20, 19, 21, 0.75);
 }
 
 .screenshot-ui-window-selector-window:hover .screenshot-ui-window-selector-window-border {
@@ -1847,7 +1847,7 @@ StScrollBar StButton#hhandle:active {
 }
 
 .quick-slider {
-    background-color: #212125;
+    background-color: #1F1D21;
     border: 1px solid transparent;
     border-radius: 12px;
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.52);
@@ -1855,19 +1855,19 @@ StScrollBar StButton#hhandle:active {
 }
 
 .quick-slider .icon-button {
-    background-color: #2C2B30 !important;
+    background-color: #2A272D !important;
     color: #F0EEED !important;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
     border-radius: 9999px;
 }
 
 .quick-slider .icon-button:hover {
-    background-color: #343338 !important;
-    border-color: #827E86;
+    background-color: #312E34 !important;
+    border-color: #867E87;
 }
 
 .quick-settings-system-item {
-    background-color: #212125;
+    background-color: #1F1D21;
     border: 1px solid transparent;
     border-radius: 12px;
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.52);
@@ -1875,11 +1875,11 @@ StScrollBar StButton#hhandle:active {
 }
 
 .quick-settings-system-item .power-item {
-    background-color: #2C2B30 !important;
+    background-color: #2A272D !important;
     font-family: "Geist Mono", monospace;
     font-weight: 500;
     color: #F0EEED !important;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
     box-shadow: inset 0 1px 0 rgba(255, 242, 236, 0.10);
     min-height: 40px;
     min-width: 0;
@@ -1888,14 +1888,14 @@ StScrollBar StButton#hhandle:active {
 }
 
 .quick-settings-system-item .power-item:hover {
-    background-color: #343338 !important;
-    border-color: #827E86;
+    background-color: #312E34 !important;
+    border-color: #867E87;
 }
 
 .quick-settings-system-item .icon-button {
-    background-color: #2C2B30 !important;
+    background-color: #2A272D !important;
     color: #F0EEED !important;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
     box-shadow: inset 0 1px 0 rgba(255, 242, 236, 0.10);
     min-width: 40px;
     min-height: 40px;
@@ -1904,22 +1904,22 @@ StScrollBar StButton#hhandle:active {
 }
 
 .quick-settings-system-item .icon-button:hover {
-    background-color: #343338 !important;
-    border-color: #827E86;
+    background-color: #312E34 !important;
+    border-color: #867E87;
 }
 
 .quick-settings-system-item .icon-button:active {
-    background-color: #3E3D43 !important;
+    background-color: #3C383F !important;
 }
 
 .quick-toggle-menu {
-    background-color: #212125 !important;
-    border: 1px solid #36353B !important;
+    background-color: #1F1D21 !important;
+    border: 1px solid #39343C !important;
     border-radius: 12px;
 }
 
 .quick-toggle-menu:hover {
-    background-color: #212125 !important;
+    background-color: #1F1D21 !important;
 }
 
 .quick-toggle-menu .header .title {
@@ -1934,28 +1934,28 @@ StScrollBar StButton#hhandle:active {
 /* ---- Looking Glass & On-Screen Keyboard (eliminate cold grey & green/orange) ---- */
 #LookingGlassDialog,
 .lg-dialog {
-    background-color: rgba(26, 26, 30, 0.96);
+    background-color: rgba(25, 23, 27, 0.96);
     color: #F0EEED;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
     border-radius: 22px;
 }
 
 .lg-extension {
-    background-color: #212125;
+    background-color: #1F1D21;
     color: #F0EEED;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
     border-radius: 12px;
 }
 
 .lg-extension:hover {
-    background-color: #2C2B30;
+    background-color: #2A272D;
 }
 
 #LookingGlassDialog .notebook-tab,
 #LookingGlassDialog > #Toolbar .lg-toolbar-button {
-    background-color: #2C2B30;
+    background-color: #2A272D;
     color: #F0EEED;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
     border-radius: 8px;
 }
 
@@ -1966,19 +1966,19 @@ StScrollBar StButton#hhandle:active {
 }
 
 #keyboard {
-    background-color: rgba(26, 26, 30, 0.96);
-    border-top: 1px solid #36353B;
+    background-color: rgba(25, 23, 27, 0.96);
+    border-top: 1px solid #39343C;
 }
 
 .keyboard-key {
-    background-color: #2C2B30;
+    background-color: #2A272D;
     color: #F0EEED;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
     border-radius: 8px;
 }
 
 .keyboard-key:hover {
-    background-color: #343338;
+    background-color: #312E34;
 }
 
 .keyboard-key:active,
@@ -2002,13 +2002,13 @@ StScrollBar StButton#hhandle:active {
 }
 
 .keyboard-subkeys {
-    background-color: rgba(26, 26, 30, 0.96);
-    border: 1px solid #36353B;
+    background-color: rgba(25, 23, 27, 0.96);
+    border: 1px solid #39343C;
     border-radius: 12px;
 }
 
 .word-suggestions StButton {
-    background-color: #2C2B30;
+    background-color: #2A272D;
     color: #F0EEED;
     border-radius: 8px;
 }
@@ -2073,8 +2073,8 @@ StScrollBar StButton#hhandle:active {
 .unlock-dialog-clock .unlock-dialog-clock-hint {
     margin-top: 24px;
     padding: 4px 16px;
-    background-color: rgba(22, 22, 25, 0.78);
-    border: 1px solid #36353B;
+    background-color: rgba(21, 19, 23, 0.80);
+    border: 1px solid #39343C;
     border-radius: 9999px;
     font-family: "Geist Mono", monospace;
     font-size: 10.5px;
@@ -2091,9 +2091,9 @@ StScrollBar StButton#hhandle:active {
 
 .login-dialog .user-widget .user-icon,
 .unlock-dialog .user-widget .user-icon {
-    background-color: #2C2B30;
+    background-color: #2A272D;
     color: #F0EEED;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
     border-radius: 9999px;
 }
 
@@ -2113,9 +2113,9 @@ StScrollBar StButton#hhandle:active {
 .login-dialog-prompt-entry,
 .login-dialog .login-dialog-prompt-entry,
 .unlock-dialog .login-dialog-prompt-entry {
-    background-color: #28282C;
+    background-color: #252328;
     color: #F0EEED;
-    border: 1px solid #827E86;
+    border: 1px solid #867E87;
     border-radius: 8px;
     padding: 8px 12px;
     font-family: "Geist", sans-serif;
@@ -2124,14 +2124,14 @@ StScrollBar StButton#hhandle:active {
 
 .login-dialog-prompt-entry:hover,
 .unlock-dialog .login-dialog-prompt-entry:hover {
-    background-color: #28282C;
+    background-color: #252328;
     border-color: #C8C5C4;
 }
 
 .login-dialog-prompt-entry:focus,
 .login-dialog .login-dialog-prompt-entry:focus,
 .unlock-dialog .login-dialog-prompt-entry:focus {
-    background-color: #28282C;
+    background-color: #252328;
     color: #F0EEED;
     border-color: #CEAA78;
 }
@@ -2142,9 +2142,9 @@ StScrollBar StButton#hhandle:active {
 .login-dialog-button.login-dialog-session-list-button,
 .unlock-dialog .button,
 .unlock-dialog .icon-button {
-    background-color: #2C2B30;
+    background-color: #2A272D;
     color: #F0EEED;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
     border-radius: 9999px;
 }
 
@@ -2154,8 +2154,8 @@ StScrollBar StButton#hhandle:active {
 .login-dialog-button.login-dialog-session-list-button:hover,
 .unlock-dialog .button:hover,
 .unlock-dialog .icon-button:hover {
-    background-color: #343338;
-    border-color: #827E86;
+    background-color: #312E34;
+    border-color: #867E87;
 }
 
 .login-dialog-auth-list-item {
@@ -2164,16 +2164,16 @@ StScrollBar StButton#hhandle:active {
 }
 
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item {
-    background-color: #212125;
+    background-color: #1F1D21;
     color: #F0EEED;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
     border-radius: 12px;
     padding: 8px;
 }
 
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:hover {
-    background-color: #2C2B30;
-    border-color: #827E86;
+    background-color: #2A272D;
+    border-color: #867E87;
 }
 
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item:selected,
@@ -2197,9 +2197,9 @@ StScrollBar StButton#hhandle:active {
 
 .unlock-dialog-notifications-container .notification,
 .unlock-dialog-notifications-container .unlock-dialog-notification-source {
-    background-color: rgba(26, 26, 30, 0.96);
+    background-color: rgba(25, 23, 27, 0.96);
     color: #F0EEED;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
     border-radius: 12px;
 }
 
@@ -2333,7 +2333,7 @@ StEntry:focus {
 }
 .screenshot-ui-show-pointer-button:focus,
 .screenshot-ui-type-button:focus {
-    background-color: #2C2B30;
+    background-color: #2A272D;
     box-shadow: inset 0 0 0 2px #CEAA78 !important;
 }
 .login-dialog-prompt-entry:focus,
@@ -2527,5 +2527,48 @@ StEntry:focus {
 }
 
 #overviewGroup {
-    background-color: rgba(22, 22, 24, 0.55);
+    background-color: rgba(20, 19, 21, 0.55);
+}
+
+/* ==============================================================================
+ * 9. ATELIER LIQUID (v3) RUNTIME HOSTS - active only when bordeaux-aura paints
+ *    the surface directly onto the Clutter stage via Cogl.PipelineNode.
+ * ============================================================================== */
+#panelLeft.bordeaux-liquid-notch,
+#panelCenter.bordeaux-liquid-notch,
+#panelRight.bordeaux-liquid-notch,
+#panel #panelLeft.bordeaux-liquid-notch,
+#panel #panelCenter.bordeaux-liquid-notch,
+#panel #panelRight.bordeaux-liquid-notch {
+    background: none !important;
+    background-color: transparent !important;
+    background-gradient-direction: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+
+.bordeaux-liquid-host,
+.popup-menu-content.bordeaux-liquid-host,
+.quick-settings.bordeaux-liquid-host,
+.osd-window.bordeaux-liquid-host,
+.switcher-list.bordeaux-liquid-host,
+.workspace-switcher.bordeaux-liquid-host,
+.notification-banner.bordeaux-liquid-host,
+#dashtodockContainer #dash .dash-background.bordeaux-liquid-host,
+#dashtodockContainer.left #dash .dash-background.bordeaux-liquid-host,
+#dashtodockContainer.right #dash .dash-background.bordeaux-liquid-host,
+#dashtodockContainer.bottom #dash .dash-background.bordeaux-liquid-host,
+#dashtodockContainer.top #dash .dash-background.bordeaux-liquid-host {
+    background: none !important;
+    background-color: transparent !important;
+    background-gradient-direction: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+
+.bordeaux-liquid-menu {
+    -arrow-background-color: transparent !important;
+    -arrow-border-color: transparent !important;
+    -arrow-border-width: 0 !important;
+    -arrow-base: 0 !important;
 }

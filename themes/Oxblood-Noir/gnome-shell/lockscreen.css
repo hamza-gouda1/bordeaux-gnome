@@ -48,8 +48,8 @@ stage {
 .unlock-dialog-clock .unlock-dialog-clock-hint {
     margin-top: 24px;
     padding: 4px 16px;
-    background-color: rgba(22, 22, 25, 0.78);
-    border: 1px solid #36353B;
+    background-color: rgba(21, 19, 23, 0.80);
+    border: 1px solid #39343C;
     border-radius: 9999px;
     font-family: "Geist Mono", monospace;
     font-size: 10.5px;
@@ -64,9 +64,9 @@ stage {
 }
 
 .unlock-dialog .user-widget .user-icon {
-    background-color: #2C2B30;
+    background-color: #2A272D;
     color: #F0EEED;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
     border-radius: 9999px;
 }
 
@@ -87,9 +87,9 @@ stage {
 }
 
 .unlock-dialog .login-dialog-prompt-entry {
-    background-color: #28282C;
+    background-color: #252328;
     color: #F0EEED;
-    border: 1px solid #827E86;
+    border: 1px solid #867E87;
     border-radius: 8px;
     padding: 8px 12px;
     font-family: "Geist", sans-serif;
@@ -97,12 +97,12 @@ stage {
 }
 
 .unlock-dialog .login-dialog-prompt-entry:hover {
-    background-color: #28282C;
+    background-color: #252328;
     border-color: #C8C5C4;
 }
 
 .unlock-dialog .login-dialog-prompt-entry:focus {
-    background-color: #28282C;
+    background-color: #252328;
     color: #F0EEED;
     border-color: #CEAA78;
 }
@@ -113,9 +113,9 @@ stage {
 .login-dialog-button.login-dialog-session-list-button,
 .unlock-dialog .button,
 .unlock-dialog .icon-button {
-    background-color: #2C2B30;
+    background-color: #2A272D;
     color: #F0EEED;
-    border: 1px solid #36353B;
+    border: 1px solid #39343C;
     border-radius: 9999px;
 }
 
@@ -125,8 +125,8 @@ stage {
 .login-dialog-button.login-dialog-session-list-button:hover,
 .unlock-dialog .button:hover,
 .unlock-dialog .icon-button:hover {
-    background-color: #343338;
-    border-color: #827E86;
+    background-color: #312E34;
+    border-color: #867E87;
 }
 
 #panel.unlock-screen {
