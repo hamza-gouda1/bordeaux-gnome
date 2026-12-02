@@ -27,6 +27,8 @@ pub struct StatusReport {
     pub fix_tiled_resize_gap: Option<bool>,
     pub lock_screen_theme: Option<bool>,
     pub ceremonial_display: Option<bool>,
+    pub liquid_surfaces: Option<bool>,
+    pub liquid_notches: Option<bool>,
 }
 
 #[derive(Debug, Clone)]
@@ -154,6 +156,8 @@ pub fn read_status(paths: &Paths, gs: &mut SchemaRegistry) -> StatusReport {
         fix_tiled_resize_gap: gs.get_bool(AURA_SCHEMA, "fix-tiled-resize-gap"),
         lock_screen_theme: gs.get_bool(AURA_SCHEMA, "lock-screen-theme"),
         ceremonial_display: gs.get_bool(AURA_SCHEMA, "ceremonial-display"),
+        liquid_surfaces: gs.get_bool(AURA_SCHEMA, "liquid-surfaces"),
+        liquid_notches: gs.get_bool(AURA_SCHEMA, "liquid-notches"),
     }
 }
 
@@ -219,13 +223,13 @@ pub fn set_motion(gs: &mut SchemaRegistry, profile: &str) -> Result<String, Stri
             gs.set_bool(AURA_SCHEMA, "thick-animations", false)?;
             Ok("off".to_string())
         }
-        "silk" | "spring" | "cinema" | "atelier" | "velvet" | "crisp" => {
+        "liquid" | "silk" | "spring" | "cinema" | "atelier" | "velvet" | "crisp" => {
             gs.set_bool(AURA_SCHEMA, "thick-animations", true)?;
             gs.set_string(AURA_SCHEMA, "animation-profile", &norm)?;
             Ok(norm)
         }
         _ => Err(format!(
-            "unknown motion profile: {profile} (use silk, spring, cinema, atelier, velvet, crisp, or off)"
+            "unknown motion profile: {profile} (use liquid, silk, spring, cinema, atelier, velvet, crisp, or off)"
         )),
     }
 }

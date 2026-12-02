@@ -12,6 +12,14 @@ use crate::actions::{
 use crate::gsettings::{SchemaRegistry, AURA_SCHEMA, BG_SCHEMA};
 use crate::paths::Paths;
 
+fn default_true() -> bool {
+    true
+}
+
+fn default_liquid_intensity() -> i32 {
+    70
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct StudioPreset {
     pub name: String,
@@ -35,12 +43,57 @@ pub struct StudioPreset {
     pub alt_tab_aura: bool,
     pub lock_screen_theme: bool,
     pub ceremonial_display: bool,
+    #[serde(default = "default_true")]
+    pub liquid_surfaces: bool,
+    #[serde(default = "default_true")]
+    pub liquid_notches: bool,
+    #[serde(default = "default_true")]
+    pub liquid_pour: bool,
+    #[serde(default = "default_true")]
+    pub liquid_ripples: bool,
+    #[serde(default)]
+    pub liquid_ambient: bool,
+    #[serde(default = "default_liquid_intensity")]
+    pub liquid_intensity: i32,
+    #[serde(default = "default_true")]
+    pub shader_aura: bool,
     #[serde(default)]
     pub builtin: bool,
 }
 
 pub fn builtin_presets() -> Vec<StudioPreset> {
     vec![
+        StudioPreset {
+            name: "Atelier v3 — Liquid".to_string(),
+            description: "Bordeaux · Liquid springs & top notches · Metaball pours · SDF shader aura".to_string(),
+            variant: "Bordeaux".to_string(),
+            follow_dark_style: true,
+            dark_variant: "Bordeaux".to_string(),
+            motion_enabled: true,
+            motion_profile: "liquid".to_string(),
+            fix_tiled_gap: true,
+            icon_theme: "Bordeaux-Folders".to_string(),
+            cursor_theme: "Bordeaux-Cursor".to_string(),
+            sound_enabled: true,
+            wallpaper_id: "drape-4k".to_string(),
+            aura_enabled: true,
+            aura_intensity: 38,
+            aura_blur: 22,
+            specular_bevels: true,
+            live_readouts: true,
+            app_grid_aura: true,
+            alt_tab_aura: true,
+            lock_screen_theme: true,
+            ceremonial_display: true,
+            liquid_surfaces: true,
+            liquid_notches: true,
+            liquid_pour: true,
+            liquid_ripples: true,
+            liquid_ambient: false,
+            liquid_intensity: 70,
+            shader_aura: true,
+            builtin: true,
+        },
         StudioPreset {
             name: "Atelier v2 — Signature".to_string(),
             description: "Bordeaux · Silk motion · Obsidian-Alabaster cursors · Smoked Alcantara icons".to_string(),
@@ -63,6 +116,13 @@ pub fn builtin_presets() -> Vec<StudioPreset> {
             alt_tab_aura: true,
             lock_screen_theme: true,
             ceremonial_display: true,
+            liquid_surfaces: false,
+            liquid_notches: false,
+            liquid_pour: false,
+            liquid_ripples: false,
+            liquid_ambient: false,
+            liquid_intensity: 70,
+            shader_aura: false,
             builtin: true,
         },
         StudioPreset {
@@ -87,11 +147,18 @@ pub fn builtin_presets() -> Vec<StudioPreset> {
             alt_tab_aura: true,
             lock_screen_theme: true,
             ceremonial_display: true,
+            liquid_surfaces: false,
+            liquid_notches: false,
+            liquid_pour: false,
+            liquid_ripples: false,
+            liquid_ambient: false,
+            liquid_intensity: 70,
+            shader_aura: false,
             builtin: true,
         },
         StudioPreset {
             name: "Quadrifoglio Dynamic".to_string(),
-            description: "Oxblood Noir · Spring motion · Pure Alabaster cursors · Minimal Graphite icons · Cannocchiale".to_string(),
+            description: "Oxblood Noir · Spring motion · Liquid optics · Minimal Graphite icons · Cannocchiale".to_string(),
             variant: "Oxblood-Noir".to_string(),
             follow_dark_style: true,
             dark_variant: "Oxblood-Noir".to_string(),
@@ -111,11 +178,18 @@ pub fn builtin_presets() -> Vec<StudioPreset> {
             alt_tab_aura: true,
             lock_screen_theme: true,
             ceremonial_display: false,
+            liquid_surfaces: true,
+            liquid_notches: true,
+            liquid_pour: true,
+            liquid_ripples: true,
+            liquid_ambient: false,
+            liquid_intensity: 75,
+            shader_aura: true,
             builtin: true,
         },
         StudioPreset {
             name: "Ultra-Low RAM".to_string(),
-            description: "Lightweight 1080p wallpaper · Thin Silk motion · Overview App Grid & Alt-Tab halos disabled".to_string(),
+            description: "Lightweight 1080p wallpaper · Thin Silk motion · Shaders & overview halos disabled".to_string(),
             variant: "Bordeaux".to_string(),
             follow_dark_style: true,
             dark_variant: "Bordeaux".to_string(),
@@ -135,6 +209,13 @@ pub fn builtin_presets() -> Vec<StudioPreset> {
             alt_tab_aura: false,
             lock_screen_theme: true,
             ceremonial_display: false,
+            liquid_surfaces: false,
+            liquid_notches: false,
+            liquid_pour: false,
+            liquid_ripples: false,
+            liquid_ambient: false,
+            liquid_intensity: 70,
+            shader_aura: false,
             builtin: true,
         },
     ]
@@ -223,6 +304,13 @@ pub fn snapshot_current(paths: &Paths, gs: &mut SchemaRegistry, name: &str) -> S
         alt_tab_aura: gs.get_bool(AURA_SCHEMA, "alt-tab-aura").unwrap_or(true),
         lock_screen_theme: st.lock_screen_theme.unwrap_or(true),
         ceremonial_display: st.ceremonial_display.unwrap_or(false),
+        liquid_surfaces: gs.get_bool(AURA_SCHEMA, "liquid-surfaces").unwrap_or(true),
+        liquid_notches: gs.get_bool(AURA_SCHEMA, "liquid-notches").unwrap_or(true),
+        liquid_pour: gs.get_bool(AURA_SCHEMA, "liquid-pour").unwrap_or(true),
+        liquid_ripples: gs.get_bool(AURA_SCHEMA, "liquid-ripples").unwrap_or(true),
+        liquid_ambient: gs.get_bool(AURA_SCHEMA, "liquid-ambient").unwrap_or(false),
+        liquid_intensity: gs.get_int(AURA_SCHEMA, "liquid-intensity").unwrap_or(70),
+        shader_aura: gs.get_bool(AURA_SCHEMA, "shader-aura").unwrap_or(true),
         builtin: false,
     }
 }
@@ -266,6 +354,15 @@ pub fn apply_preset(
         let _ = gs.set_bool(AURA_SCHEMA, "fix-tiled-resize-gap", preset.fix_tiled_gap);
         let _ = gs.set_bool(AURA_SCHEMA, "lock-screen-theme", preset.lock_screen_theme);
         let _ = gs.set_bool(AURA_SCHEMA, "ceremonial-display", preset.ceremonial_display);
+        if gs.has_key(AURA_SCHEMA, "liquid-surfaces") {
+            let _ = gs.set_bool(AURA_SCHEMA, "liquid-surfaces", preset.liquid_surfaces);
+            let _ = gs.set_bool(AURA_SCHEMA, "liquid-notches", preset.liquid_notches);
+            let _ = gs.set_bool(AURA_SCHEMA, "liquid-pour", preset.liquid_pour);
+            let _ = gs.set_bool(AURA_SCHEMA, "liquid-ripples", preset.liquid_ripples);
+            let _ = gs.set_bool(AURA_SCHEMA, "liquid-ambient", preset.liquid_ambient);
+            let _ = gs.set_int(AURA_SCHEMA, "liquid-intensity", preset.liquid_intensity);
+            let _ = gs.set_bool(AURA_SCHEMA, "shader-aura", preset.shader_aura);
+        }
     }
     if preset.motion_enabled {
         let _ = set_motion(gs, &preset.motion_profile);
@@ -297,5 +394,38 @@ mod tests {
     fn test_slugify() {
         assert_eq!(slugify("My Custom Setup 2026!"), "my-custom-setup-2026");
         assert_eq!(slugify("   "), "custom-preset");
+    }
+
+    #[test]
+    fn test_legacy_v2_preset_deserializes() {
+        let legacy = r#"
+name = "Saved v2"
+description = "Legacy snapshot"
+variant = "Bordeaux"
+follow_dark_style = true
+dark_variant = "Bordeaux"
+motion_enabled = true
+motion_profile = "silk"
+fix_tiled_gap = true
+icon_theme = "Bordeaux-Folders"
+cursor_theme = "Bordeaux-Cursor"
+sound_enabled = true
+wallpaper_id = "drape-4k"
+aura_enabled = true
+aura_intensity = 38
+aura_blur = 22
+specular_bevels = true
+live_readouts = true
+app_grid_aura = true
+alt_tab_aura = true
+lock_screen_theme = true
+ceremonial_display = false
+"#;
+        let parsed: StudioPreset = toml::from_str(legacy).expect("parse legacy v2");
+        assert!(parsed.liquid_surfaces);
+        assert!(parsed.liquid_notches);
+        assert!(!parsed.liquid_ambient);
+        assert_eq!(parsed.liquid_intensity, 70);
+        assert!(parsed.shader_aura);
     }
 }

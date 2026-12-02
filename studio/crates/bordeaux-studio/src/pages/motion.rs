@@ -10,7 +10,9 @@ use libadwaita::prelude::*;
 
 use crate::window::AppCtx;
 
-const PROFILES: &[&str] = &["silk", "spring", "cinema", "atelier", "velvet", "crisp"];
+const PROFILES: &[&str] = &[
+    "liquid", "silk", "spring", "cinema", "atelier", "velvet", "crisp",
+];
 
 pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
     let page = adw::PreferencesPage::new();
@@ -29,7 +31,8 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
     let profile_row = adw::ComboRow::builder()
         .title("Motion profile")
         .model(&gtk4::StringList::new(&[
-            "Silk — Fluid & immediate (Recommended)",
+            "Liquid v3 — Analytical springs (Recommended)",
+            "Silk — Fluid & immediate",
             "Quadrifoglio Spring — Tactile overshoot",
             "Grand Tourer Cinema — Measured deceleration",
             "Atelier v1 — Classic balanced",
@@ -117,6 +120,58 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
         surf_group.add(r);
     }
 
+    // ---- Liquid Optics (v3) ---------------------------------------------
+    let liquid_group = adw::PreferencesGroup::builder()
+        .title("Liquid Optics (v3)")
+        .description("Direct-stage GLSL liquid notches, metaball pours, and zero-FBO Shell slabs.")
+        .build();
+    page.add(&liquid_group);
+
+    let liq_surfaces_row = adw::SwitchRow::builder()
+        .title("Liquid Shell surfaces")
+        .subtitle("Quick Settings, Calendar, OSD, Dock, Notifications, and Alt-Tab in GLSL liquid")
+        .build();
+    let liq_notches_row = adw::SwitchRow::builder()
+        .title("Liquid top-bar notches")
+        .subtitle(
+            "Sculpt left, center, and right panel islands (yields center notch to Hippocrene)",
+        )
+        .build();
+    let liq_pour_row = adw::SwitchRow::builder()
+        .title("Metaball notch-to-popup pour")
+        .subtitle("Pour Quick Settings and Calendar from their top-bar notches")
+        .build();
+    let liq_ripples_row = adw::SwitchRow::builder()
+        .title("Interactive shockwave ripples")
+        .subtitle("Specular ripples on notch, Quick Settings, workspace, and OSD events")
+        .build();
+    let liq_ambient_row = adw::SwitchRow::builder()
+        .title("Ambient idle shimmer")
+        .subtitle("Gentle idle shimmer; off keeps strict 0 fps at rest")
+        .build();
+    let liq_intensity_row = adw::ActionRow::builder()
+        .title("Liquid optical depth")
+        .subtitle("70 balances obsidian wine / frosted porcelain contrast")
+        .build();
+    let liq_scale = gtk4::Scale::with_range(gtk4::Orientation::Horizontal, 0.0, 100.0, 5.0);
+    liq_scale.set_width_request(210);
+    liq_scale.set_draw_value(true);
+    liq_scale.set_value_pos(gtk4::PositionType::Left);
+    liq_scale.set_valign(gtk4::Align::Center);
+    liq_intensity_row.add_suffix(&liq_scale);
+    let shader_aura_row = adw::SwitchRow::builder()
+        .title("Direct-stage SDF icon aura")
+        .subtitle("Render dock, App Grid, and Alt-Tab icon halos via GLSL shaders")
+        .build();
+
+    liquid_group.add(&liq_surfaces_row);
+    liquid_group.add(&liq_notches_row);
+    liquid_group.add(&liq_pour_row);
+    liquid_group.add(&liq_ripples_row);
+    liquid_group.add(&liq_ambient_row);
+    liquid_group.add(&liq_intensity_row);
+    liquid_group.add(&shader_aura_row);
+
     let sync_from_gs: Rc<dyn Fn()> = {
         let ctx_r = ctx.clone();
         let thick_c = thick_row.clone();
@@ -132,6 +187,13 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
         let alt_c = alttab_row.clone();
         let lock_c = lock_row.clone();
         let serif_c = serif_row.clone();
+        let liq_surf_c = liq_surfaces_row.clone();
+        let liq_notch_c = liq_notches_row.clone();
+        let liq_pour_c = liq_pour_row.clone();
+        let liq_rip_c = liq_ripples_row.clone();
+        let liq_amb_c = liq_ambient_row.clone();
+        let liq_scale_c = liq_scale.clone();
+        let sh_aura_c = shader_aura_row.clone();
         Rc::new(move || {
             // Each read drops its borrow before the widget is set: setters run the
             // change handlers at once, and those borrow the settings too.
@@ -164,6 +226,13 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
             alt_c.set_active(flag("alt-tab-aura", true));
             lock_c.set_active(flag("lock-screen-theme", true));
             serif_c.set_active(flag("ceremonial-display", false));
+            liq_surf_c.set_active(flag("liquid-surfaces", true));
+            liq_notch_c.set_active(flag("liquid-notches", true));
+            liq_pour_c.set_active(flag("liquid-pour", true));
+            liq_rip_c.set_active(flag("liquid-ripples", true));
+            liq_amb_c.set_active(flag("liquid-ambient", false));
+            liq_scale_c.set_value(number("liquid-intensity", 70));
+            sh_aura_c.set_active(flag("shader-aura", true));
         })
     };
 
@@ -190,6 +259,21 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
     bind_bool(&alttab_row, "alt-tab-aura");
     bind_bool(&lock_row, "lock-screen-theme");
     bind_bool(&serif_row, "ceremonial-display");
+    bind_bool(&liq_surfaces_row, "liquid-surfaces");
+    bind_bool(&liq_notches_row, "liquid-notches");
+    bind_bool(&liq_pour_row, "liquid-pour");
+    bind_bool(&liq_ripples_row, "liquid-ripples");
+    bind_bool(&liq_ambient_row, "liquid-ambient");
+    bind_bool(&shader_aura_row, "shader-aura");
+
+    let ctx_lq = ctx.clone();
+    liq_scale.connect_value_changed(move |s| {
+        if ctx_lq.is_refreshing() {
+            return;
+        }
+        let mut gs = ctx_lq.gs.borrow_mut();
+        let _ = gs.set_int(AURA_SCHEMA, "liquid-intensity", s.value().round() as i32);
+    });
 
     let ctx_pr = ctx.clone();
     profile_row.connect_selected_notify(move |r| {

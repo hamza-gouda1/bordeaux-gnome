@@ -23,7 +23,7 @@ enum Cmd {
     Status,
     /// Switch active variant live (bordeaux, oxblood-noir, merlot-day)
     Switch { variant: String },
-    /// Switch motion profile live (silk, spring, cinema, atelier, velvet, crisp, off)
+    /// Switch motion profile live (liquid, silk, spring, cinema, atelier, velvet, crisp, off)
     Motion { profile: String },
     /// Install & apply icon theme (e.g. Bordeaux-Folders, Bordeaux-Minimal)
     Icons { theme: String },
@@ -78,6 +78,9 @@ fn main() {
             }
             if let (Some(lk), Some(ce)) = (s.lock_screen_theme, s.ceremonial_display) {
                 println!("  lock screen       : {lk} (ceremonial: {ce})");
+            }
+            if let (Some(ls), Some(ln)) = (s.liquid_surfaces, s.liquid_notches) {
+                println!("  liquid optics     : {ls} (notches: {ln})");
             }
             Ok(())
         }

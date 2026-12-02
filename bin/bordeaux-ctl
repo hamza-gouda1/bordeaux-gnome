@@ -126,6 +126,11 @@ EOF
         printf '  lock screen       : %s (ceremonial: %s)\n' \
             "$(gs get "$AURA_SCHEMA" lock-screen-theme)" \
             "$(gs get "$AURA_SCHEMA" ceremonial-display)"
+        if has_pkey "$AURA_SCHEMA" liquid-surfaces; then
+            printf '  liquid optics     : %s (notches: %s)\n' \
+                "$(gs get "$AURA_SCHEMA" liquid-surfaces)" \
+                "$(gs get "$AURA_SCHEMA" liquid-notches)"
+        fi
     fi
 }
 
@@ -163,7 +168,7 @@ cmd_switch() {
 }
 
 cmd_motion() {
-    local profile=${1:?usage: bordeaux-ctl motion <silk|spring|cinema|atelier|velvet|crisp|off>}
+    local profile=${1:?usage: bordeaux-ctl motion <liquid|silk|spring|cinema|atelier|velvet|crisp|off>}
     has_pkey "$AURA_SCHEMA" thick-animations || {
         echo "error: bordeaux-aura schema is not installed" >&2
         return 1
@@ -173,13 +178,13 @@ cmd_motion() {
             gs set "$AURA_SCHEMA" thick-animations false
             echo "Thick Atelier motion disabled"
             ;;
-        silk|spring|cinema|atelier|velvet|crisp)
+        liquid|silk|spring|cinema|atelier|velvet|crisp)
             gs set "$AURA_SCHEMA" thick-animations true
             gs set "$AURA_SCHEMA" animation-profile "$profile"
             echo "Atelier motion set to $profile"
             ;;
         *)
-            echo "unknown motion profile: $profile (use silk, spring, cinema, atelier, velvet, crisp, or off)" >&2
+            echo "unknown motion profile: $profile (use liquid, silk, spring, cinema, atelier, velvet, crisp, or off)" >&2
             return 2
             ;;
     esac
@@ -297,7 +302,7 @@ usage: bordeaux-ctl <command> [args]
 Commands:
   status                         Show active variant, themes, sound, and motion state
   switch <bordeaux|noir|merlot>  Switch variant live across Shell, GTK, Terminal, Wallpaper
-  motion <silk|spring|cinema|atelier|velvet|crisp|off>  Switch motion profile live
+  motion <liquid|silk|spring|cinema|atelier|velvet|crisp|off>  Switch motion profile live
   doctor                         Check GNOME Shell, extensions, fonts, and token sync
   apps [install|status]          Install or inspect generated cross-app themes
 
