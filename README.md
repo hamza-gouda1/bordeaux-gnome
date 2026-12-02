@@ -5,7 +5,7 @@
 ![Rust](https://img.shields.io/badge/Studio%20%26%20CLI-Rust%20%2F%20GTK4%20%2F%20Libadwaita-C9AE86)
 ![License](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)
 
-A complete burgundy design system for the GNOME desktop (`v0.2.1` **Bordeaux Atelier v2**) — pairing architectural dark and light desktop themes with a native **Rust GTK 4 + Libadwaita 1.5 Control Center (`bordeaux-studio`)**, a native Rust CLI (`bordeaux-ctl`), **4× supersampled PyCairo vector cursors**, **architectural icon themes with monoline symbolics**, an **acoustic soundscape**, **24-hour dynamic wallpapers**, **cross-app palettes**, and a **RAM-conscious GNOME Shell motion & surface companion**.
+A complete burgundy design system for the GNOME desktop (`v0.3.0` **Bordeaux Atelier v3**) — pairing wine-obsidian dark and frosted-porcelain light desktop themes with **direct-stage zero-FBO GLSL liquid top-bar notches, metaball pours and slabs**, a native **Rust GTK 4 + Libadwaita 1.5 Control Center (`bordeaux-studio`)**, a native Rust CLI (`bordeaux-ctl`), **4× supersampled PyCairo vector cursors**, **architectural icon themes with monoline symbolics**, an **acoustic soundscape**, **24-hour dynamic wallpapers**, **cross-app palettes**, and a **0 fps-idle GNOME Shell motion & surface companion**.
 
 Every declared contrast pair, in every variant, meets its WCAG 2.1 threshold (4.5:1 for text, 3:1 for UI parts). CI checks them all, including tinted and translucent surfaces.
 
@@ -25,22 +25,28 @@ Every declared contrast pair, in every variant, meets its WCAG 2.1 threshold (4.
 
 | Variant | Mode | Accent | Character |
 |---|---|---|---|
-| **Bordeaux** | dark | `#9E2A47` | charcoal surfaces, neutral hairlines, gold for focus and place |
-| **Oxblood Noir** | dark | `#A82A3E` | deeper carbon neutrals, sharper oxblood highlight |
-| **Merlot Day** | light | `#7A1C34` | warm ivory paper whites, deep merlot accents |
+| **Bordeaux** | dark | `#9E2A47` | wine-obsidian surfaces, neutral hairlines, gold for focus and place |
+| **Oxblood Noir** | dark | `#A82A3E` | deeper obsidian-carbon neutrals, sharper oxblood highlight |
+| **Merlot Day** | light | `#7A1C34` | warm ivory paper whites and frosted-porcelain light liquid, deep merlot accents |
 
-## What's in Atelier v2
+## What's in Atelier v3
 
-### 1. Native Rust Control Center (`bordeaux-studio`) & CLI (`bordeaux-ctl`)
+### 1. Direct-Stage GLSL Liquid Notches, Pours & Radial Shader Aura (`bordeaux-aura`)
+Built with direct Compositor `Clutter.Effect` + `Cogl.PipelineNode` shaders (zero offscreen FBOs) and exact analytical damped springs:
+- **Top-Bar Liquid Notches & Metaball Pours**: Renders specular liquid glass behind all three top-bar islands (`#panelLeft`, `#panelCenter`, `#panelRight`) with `0.45s` metaball pours into Quick Settings and Calendar, touch/click shockwaves, and `0 fps` rest once settled (`liquid-ambient` opt-in). Yields `#panelCenter` automatically whenever Hippocrene joins the top bar.
+- **Unified Floating Liquid Slabs**: Applies shared direct-stage liquid surfaces across the floating Dock, OSDs, Alt-Tab switcher, and Notification Banners, with dual obsidian-wine dark and frosted-porcelain `Merlot Day` light shaders clamped for crisp text contrast.
+- **Radial SDF Icon Aura (`AuraGlowEffect`)**: Replaces per-icon CSS `box-shadow` parsing across the Dock, App Grid, and Alt-Tab with a shared radial SDF pipeline using expanded paint volumes so dock layout margins stay compact (with CSS fallback).
+
+### 2. Native Rust Control Center (`bordeaux-studio`) & CLI (`bordeaux-ctl`)
 Built in Rust (`studio/crates/{bordeaux-core,bordeaux-studio,bordeaux-ctl}`) talking directly to `libgio`, `gtk4`, and `libadwaita-1` with **zero background daemons** (each binary is under 1 MB, and nothing runs once they are closed):
-- **Atelier & Presets**: Live variant cards (*Bordeaux*, *Oxblood Noir*, *Merlot Day*), Dark Style following toggle, built-in presets (**Atelier v2 Signature**, **Atelier v1 Classic Saved**, **Quadrifoglio Dynamic**, **Ultra-Low RAM**), plus custom TOML snapshot saving under `~/.local/state/bordeaux-gnome/presets/`.
-- **Motion & Aura**: Toggle & configure all **6 motion profiles**, resize-seam snapping, OKLCH dock/grid/Alt-Tab aura controls, Cairo bevels, and ceremonial lock clock.
+- **Atelier & Presets**: Live variant cards (*Bordeaux*, *Oxblood Noir*, *Merlot Day*), Dark Style following toggle, built-in presets (**Atelier v3 — Liquid**, **Atelier v2 Signature**, **Atelier v1 Classic Saved**, **Quadrifoglio Dynamic**, **Ultra-Low RAM**), plus custom TOML snapshot saving under `~/.local/state/bordeaux-gnome/presets/`.
+- **Motion, Liquid Optics & Aura**: Toggle & configure all **7 motion profiles**, Liquid Optics switches (notches, metaball pours, ripples, ambient flow, liquid intensity), shader vs. CSS icon aura, resize-seam snapping, OKLCH dock/grid/Alt-Tab aura controls, Cairo bevel fallback, and ceremonial lock clock.
 - **Cursors & Icons**: Instant switching across all 5 cursor collections and 5 icon packs with live SVG previews.
 - **Wallpapers**: Lazy-decoded thumbnail cards for **Drape (4K & low-RAM 1080p)**, **Cannocchiale**, **Scarpa**, and the **24-Hour Living Slideshow**.
 - **Sound & Ecosystem**: Non-blocking soundscape preview buttons (`pw-play` / `paplay`), cross-app palette installer, Flatpak GTK CSS override toggle, and `pkexec` Boot/GDM trigger.
 - **RAM & Doctor**: Live `/proc/<pid>/smaps_rollup` memory telemetry for `gnome-shell` + one-click Ultra-Low RAM diet + diagnostics.
 
-### 2. PyCairo Precision Cursors & Architectural Icons
+### 3. PyCairo Precision Cursors & Architectural Icons
 - **5 Cursor Themes** compiled cleanly into multi-size Xcursor binaries (`24`, `32`, `48` px, 82 X11/Wayland/GTK4 resize & MD5 aliases, 12-frame animated dial for `watch` / `left_ptr_watch`):
   - **`Bordeaux-Cursor`** (*Obsidian & Alabaster v2 Default*) — deep obsidian fill (`#0F0C0D`) with pure alabaster rim (`#F6F3F1`) and garnet functional accents.
   - **`Bordeaux-Cursor-Light`** (*Porcelain & Espresso v2*) — crisp porcelain fill with deep espresso stroke.
@@ -51,21 +57,23 @@ Built in Rust (`studio/crates/{bordeaux-core,bordeaux-studio,bordeaux-ctl}`) tal
   - **`Bordeaux-Minimal`** (*Monochrome Graphite v2*)
   - **`Bordeaux-Folders-Classic{,-Light}`** (*Classic v1 Burgundy & Gold Preserved*)
 
-### 3. Next-Gen Motion Engine, Resize-Seam Fix & Tiling Polish
-- **6 Selectable Motion Profiles** (`motion.js` / `motionLogic.js`):
-  - **v2 Profiles**: `silk` (recommended fluid `EASE_OUT_QUART` + `230ms`), `spring` (Quadrifoglio tactile `EASE_OUT_BACK` popups/dock), `cinema` (measured Grand Tourer `EASE_OUT_QUINT`).
+### 4. Motion Engine, Resize-Seam Fix & Tiling Polish
+- **7 Selectable Motion Profiles** (`motion.js` / `motionLogic.js`):
+  - **v3 Liquid Spring**: `liquid` (recommended analytical damped spring for OSDs, Quick Toggle accordions and liquid pours).
+  - **v2 Profiles**: `silk` (`EASE_OUT_QUART` + `230ms`), `spring` (`EASE_OUT_BACK` popups/dock), `cinema` (Grand Tourer `EASE_OUT_QUINT`).
   - **v1 Preserved**: `atelier`, `velvet`, `crisp`.
 - **Synchronous Non-Overview Map**: Eliminates 1-frame popup flashes when opening windows on a clean desktop.
 - **Tiled Resize Seam Snapper (`computeSeamSnap`)**: Closes 1–12 px gaps left between adjacent tiled windows (e.g., Chromium/Electron beside GTK 4) right after `grab-op-end` when `window-gap` is `0`.
 - **Flush Tiled Window Corners & Accent Hint**: Removes corner gaps on tiled/maximized GTK 3/4 windows and replaces Ubuntu Tiling Assistant's orange active-window hint with each variant's Bordeaux/Oxblood/Merlot RGB accent.
 
-### 4. Engineered for Minimal Shell RAM
-- **Thin Cairo Specular Bevels**: Bevel `St.DrawingArea` overlays bind `POSITION` + `WIDTH` only (a thin band along the top corners instead of the full popup height, for a much smaller offscreen Cairo/Cogl allocation).
+### 5. Engineered for Minimal Shell RAM & 0 fps Idle
+- **0 fps Settled Liquid & Shared Pipelines**: Notch and slab shader actors stop their timelines immediately once springs settle (unless `liquid-ambient` is enabled) and share compiled `Cogl.Pipeline` state with zero offscreen FBOs.
+- **Cairo Bevel Fallback**: When Liquid Surfaces are off, Cairo specular bevels bind `POSITION` + `WIDTH` only to keep allocations thin.
 - **32 px Icon Colour Sampling**: Downsized OKLCH sampling buffer (`SAMPLE_SIZE = 32`, `MAX_CACHE = 96` entries).
 - **Lazy App Grid Hooking**: App Grid glow actors aren't allocated at shell startup — deferred until Overview is actually opened (`showing` signal).
 - **Idle Variant Eviction**: Variant JSON docs and compiled schema sources auto-evict 5 seconds after dark/light switches.
 
-### 5. Audio, Cross-App Ecosystem, Lock Screen & Boot
+### 6. Audio, Cross-App Ecosystem, Lock Screen & Boot
 - **Bordeaux Soundscape**: Damped rosewood, felt, and crystal Freedesktop audio clips (`sounds/bordeaux/stereo/*.oga`), including the tactile `audio-volume-change` detent.
 - **Cross-App Palettes**: Generated directly from `tokens/tokens.toml` for **Ptyxis**, **Ghostty**, **Kitty**, **Alacritty**, **GtkSourceView 5**, **qt6ct**, **Kvantum** and **VS Code**. `--apps` installs those. **Firefox** (`apps/firefox`, a `userChrome.css`) and **Chromium** (`apps/chromium`, an unpacked theme) are generated too, for you to add by hand.
 - **Dynamic Lock Screen & Ceremonial Clock**: Safe `unlock-dialog`-scoped styling with an optional serif clock in Georgia, or your system serif (`--ceremonial-font`).
@@ -80,7 +88,7 @@ Requirements: GNOME 46–49, **User Themes** extension (`sudo apt install gnome-
 git clone https://github.com/hamza-gouda1/bordeaux-gnome.git
 cd bordeaux-gnome
 
-# Recommended full Atelier v2 install (compiles native bordeaux-studio & bordeaux-ctl):
+# Recommended full Atelier v3 install (compiles native bordeaux-studio & bordeaux-ctl):
 ./install.sh --build-studio --wallpaper --icons --cursor --sounds --apps --ceremonial-font
 
 # Or choose a lightweight / dynamic setup:
@@ -92,7 +100,7 @@ bordeaux-studio
 # Live CLI control. Without --build-studio you get a script with status, switch,
 # motion, doctor and apps; the native build adds the other commands.
 bordeaux-ctl status
-bordeaux-ctl motion silk       # silk | spring | cinema | atelier | velvet | crisp | off
+bordeaux-ctl motion liquid     # liquid | silk | spring | cinema | atelier | velvet | crisp | off
 bordeaux-ctl cursor Bordeaux-Cursor-Alabaster
 bordeaux-ctl icons Bordeaux-Minimal
 bordeaux-ctl preset list

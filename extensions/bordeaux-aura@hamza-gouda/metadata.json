@@ -1,7 +1,7 @@
 {
   "uuid": "bordeaux-aura@hamza-gouda",
   "name": "Bordeaux Aura",
-  "description": "OKLCH icon aura, thick Atelier motion, live telemetry chrome, light/dark following, and lock-screen theming for Bordeaux GNOME.",
+  "description": "Direct-stage GLSL liquid top-bar notches, pours and slabs, radial SDF icon aura, analytical spring motion, live telemetry chrome, light/dark following, and lock-screen theming for Bordeaux GNOME.",
   "shell-version": [
     "46",
     "47",
@@ -14,5 +14,5 @@
   ],
   "settings-schema": "org.gnome.shell.extensions.bordeaux-aura",
   "url": "https://github.com/hamza-gouda1/bordeaux-gnome",
-  "version": 3
+  "version": 4
 }
