@@ -33,8 +33,8 @@ function ok(cond, msg) {
 }
 const eq = (a, b, msg) => ok(JSON.stringify(a) === JSON.stringify(b), `${msg}: ${JSON.stringify(a)} vs ${JSON.stringify(b)}`);
 
-// --- motion profiles (v2 + v1 preserved)
-for (const name of ['silk', 'spring', 'cinema', 'atelier', 'velvet', 'crisp']) {
+// --- motion profiles (v3 + v2 + v1 preserved)
+for (const name of ['liquid', 'silk', 'spring', 'cinema', 'atelier', 'velvet', 'crisp']) {
     const t = motionTimings(name);
     ok(t.map > 0 && t.popupOpen > 0 && t.osdShow > 0 && t.workspace > 0, `${name}: positive durations`);
     ok(t.scaleIn > 0.8 && t.scaleIn < 1.0, `${name}: scaleIn < 1.0`);

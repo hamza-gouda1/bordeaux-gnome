@@ -16,6 +16,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {BoxPointer, PopupAnimation} from 'resource:///org/gnome/shell/ui/boxpointer.js';
 import {OsdWindow} from 'resource:///org/gnome/shell/ui/osdWindow.js';
 
+import {FramePacer, SpringValue, clamp} from './liquidLogic.js';
 import {clutterModeFor, computeSeamSnap, enableUnredirect, hasOsdLevel, motionTimings} from './motionLogic.js';
 
 function slideVector(side, distance) {
@@ -48,8 +49,9 @@ function grabDirections(grabOp) {
 }
 
 export class MotionEngine {
-    constructor({getCfg}) {
+    constructor({getCfg, onOsdPulse = null}) {
         this._getCfg = getCfg;
+        this._onOsdPulse = onOsdPulse;
         this._enabled = false;
         this._wmIds = [];
         this._grabEndId = 0;
@@ -57,6 +59,7 @@ export class MotionEngine {
         this._tilingSettings = null;
         this._overviewWaiters = [];
         this._trackedActors = new Map();
+        this._springAnims = new Set();
         this._origBpOpen = null;
         this._origBpClose = null;
         this._origOsdShow = null;
@@ -69,6 +72,66 @@ export class MotionEngine {
         this._origQtClose = null;
         this._qsGridId = 0;
         this._wsAnimObj = null;
+    }
+
+    _runSpring(actor, {from, to, stiffness = 320, damping = 0.70, onStep, onComplete}) {
+        actor?.__bxSpringCancel?.();
+        if (!actor || !this._enabled) {
+            onStep?.(to);
+            onComplete?.();
+            return;
+        }
+        const spring = new SpringValue(from);
+        spring.aim(to);
+        const pacer = new FramePacer(60);
+        const timeline = new Clutter.Timeline({actor, duration: 1000, repeat_count: -1});
+        let done = false;
+        let frameId = 0;
+        let destroyId = 0;
+        const cancel = () => {
+            if (done)
+                return;
+            done = true;
+            this._springAnims.delete(cancel);
+            if (actor.__bxSpringCancel === cancel)
+                actor.__bxSpringCancel = null;
+            try {
+                timeline.stop();
+                if (frameId)
+                    timeline.disconnect(frameId);
+                timeline.actor = null;
+            } catch {
+                // Timeline already gone.
+            }
+            try {
+                if (destroyId)
+                    actor.disconnect(destroyId);
+            } catch {
+                // Actor already gone.
+            }
+        };
+        actor.__bxSpringCancel = cancel;
+        this._springAnims.add(cancel);
+        destroyId = actor.connect('destroy', cancel);
+        frameId = timeline.connect('new-frame', () => {
+            if (done || !this._enabled) {
+                cancel();
+                return;
+            }
+            const dt = pacer.tick(GLib.get_monotonic_time());
+            if (dt === 0)
+                return;
+            spring.step(dt, stiffness, damping);
+            if (spring.settled) {
+                onStep?.(to);
+                cancel();
+                onComplete?.();
+                return;
+            }
+            onStep?.(spring.pos);
+        });
+        onStep?.(from);
+        timeline.start();
     }
 
     _active() {
@@ -410,7 +473,27 @@ export class MotionEngine {
         this._origBpClose = BoxPointer.prototype.close;
 
         BoxPointer.prototype.open = function (animate, onComplete) {
-            if (!engine._active() || animate === PopupAnimation.NONE)
+            const cfg = engine._getCfg?.();
+            const isLiquidMenu = Boolean(
+                this.has_style_class_name?.('bordeaux-liquid-menu') &&
+                engine._enabled && cfg?.enabled && cfg?.liquidSurfaces && cfg?.liquidNotches);
+            if (isLiquidMenu) {
+                engine._origBpOpen.call(this, PopupAnimation.NONE, onComplete);
+                if (animate !== PopupAnimation.NONE && St.Settings.get().enable_animations && this.bin) {
+                    this.bin.remove_transition('opacity');
+                    this.bin.opacity = 0;
+                    this.bin.ease({
+                        opacity: 255,
+                        delay: 70,
+                        duration: 200,
+                        mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
+                    });
+                }
+                return;
+            }
+            if (!engine._active() || animate === PopupAnimation.NONE ||
+                this.has_style_class_name?.('bordeaux-liquid-menu') ||
+                this.has_style_class_name?.('hippocrene-menu'))
                 return engine._origBpOpen.call(this, animate, onComplete);
 
             const t = engine._timings();
@@ -442,7 +525,20 @@ export class MotionEngine {
         };
 
         BoxPointer.prototype.close = function (animate, onComplete) {
-            if (!engine._active() || animate === PopupAnimation.NONE)
+            const cfg = engine._getCfg?.();
+            const isLiquidMenu = Boolean(
+                this.has_style_class_name?.('bordeaux-liquid-menu') &&
+                engine._enabled && cfg?.enabled && cfg?.liquidSurfaces && cfg?.liquidNotches);
+            if (isLiquidMenu) {
+                if (this.bin) {
+                    this.bin.remove_transition('opacity');
+                    this.bin.opacity = 255;
+                }
+                return engine._origBpClose.call(this, PopupAnimation.NONE, onComplete);
+            }
+            if (!engine._active() || animate === PopupAnimation.NONE ||
+                this.has_style_class_name?.('bordeaux-liquid-menu') ||
+                this.has_style_class_name?.('hippocrene-menu'))
                 return engine._origBpClose.call(this, animate, onComplete);
 
             if (!this.visible) {
@@ -495,8 +591,24 @@ export class MotionEngine {
             if (!engine._active() || (wasVisible && !revived) || !this.visible || !this._hbox)
                 return;
             const t = engine._timings();
+            this._hbox.__bxSpringCancel?.();
             this._hbox.remove_all_transitions();
             this._hbox.set_pivot_point(0.5, 1.0);
+            if (t.useSpring && !revived) {
+                engine._runSpring(this._hbox, {
+                    from: 0,
+                    to: 1,
+                    stiffness: 340,
+                    damping: 0.68,
+                    onStep: v => {
+                        const s = 0.92 + 0.08 * v;
+                        this._hbox.set_scale(s, s);
+                        this._hbox.translation_y = t.popupSlideY * (1 - v);
+                        this._hbox.opacity = Math.round(clamp(v * 255, 0, 255));
+                    },
+                });
+                return;
+            }
             if (!revived) {
                 this._hbox.opacity = 0;
                 this._hbox.translation_y = t.popupSlideY;
@@ -518,6 +630,7 @@ export class MotionEngine {
             const t = engine._timings();
             this._hideTimeoutId = 0;
             engine._hidingOsds.add(this);
+            this._hbox.__bxSpringCancel?.();
             this._hbox.remove_all_transitions();
             this._hbox.ease({
                 opacity: 0,
@@ -539,6 +652,7 @@ export class MotionEngine {
             this._level.visible = show;
             if (show) {
                 if (this.visible) {
+                    engine._onOsdPulse?.(this);
                     this._level.ease_property('value', value, {
                         duration: t.osdLevel,
                         mode: engine._mode(t.openMode),
@@ -552,6 +666,7 @@ export class MotionEngine {
     }
 
     _resetOsdBox(osd) {
+        osd._hbox.__bxSpringCancel?.();
         osd._hbox.remove_all_transitions();
         osd._hbox.opacity = 255;
         osd._hbox.set_scale(1, 1);
@@ -613,6 +728,27 @@ export class MotionEngine {
 
             const t = engine._timings();
             const [, natHeight] = this.actor.get_preferred_height(-1);
+            this.actor.__bxSpringCancel?.();
+            this.actor.remove_all_transitions();
+            if (t.useSpring && natHeight > 0) {
+                engine._runSpring(this.actor, {
+                    from: 0,
+                    to: 1,
+                    stiffness: 310,
+                    damping: 0.72,
+                    onStep: v => {
+                        this.actor.height = Math.max(0, Math.round(natHeight * v));
+                        this.actor.opacity = Math.round(clamp(v * 255, 0, 255));
+                        this.actor.translation_y = -6 * (1 - v);
+                    },
+                    onComplete: () => {
+                        this.actor.height = -1;
+                        this.actor.opacity = 255;
+                        this.actor.translation_y = 0;
+                    },
+                });
+                return;
+            }
             this.actor.height = 0;
             this.actor.opacity = 0;
             this.actor.translation_y = -6;
@@ -636,6 +772,7 @@ export class MotionEngine {
             this.emit('open-state-changed', false);
 
             const t = engine._timings();
+            this.actor.__bxSpringCancel?.();
             this.actor.ease({
                 height: 0,
                 opacity: 0,
@@ -655,6 +792,9 @@ export class MotionEngine {
 
     destroy() {
         this._enabled = false;
+        for (const cancel of [...this._springAnims])
+            cancel();
+        this._springAnims.clear();
         if (this._seamIdleId) {
             GLib.source_remove(this._seamIdleId);
             this._seamIdleId = 0;

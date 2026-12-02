@@ -5,6 +5,32 @@
 // Pure timing presets & geometry helpers for the Bordeaux Atelier Motion Engine (no gi imports).
 
 export const MOTION_PROFILES = {
+    liquid: {
+        map: 235,
+        destroy: 170,
+        minimize: 265,
+        unminimize: 235,
+        size: 205,
+        workspace: 250,
+        popupOpen: 210,
+        popupClose: 145,
+        subMenu: 195,
+        osdShow: 190,
+        osdHide: 145,
+        osdLevel: 125,
+        dockLift: 165,
+        scaleIn: 0.96,
+        popupScale: 0.96,
+        liftHover: 1.07,
+        liftPress: 0.94,
+        slideY: 11,
+        popupSlideY: 8,
+        openMode: 'quart',
+        closeMode: 'cubic',
+        popupMode: 'back',
+        liftMode: 'back',
+        useSpring: true,
+    },
     silk: {
         map: 230,
         destroy: 170,
