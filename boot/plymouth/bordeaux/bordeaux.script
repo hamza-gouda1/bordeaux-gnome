@@ -3,8 +3,8 @@
 # Bordeaux Plymouth Theme
 
 # bg-0 -> subtle burgundy shadow bottom (written by tools/make_boot.py from the tokens)
-Window.SetBackgroundTopColor(0.118, 0.114, 0.122);
-Window.SetBackgroundBottomColor(0.188, 0.118, 0.141);
+Window.SetBackgroundTopColor(0.098, 0.078, 0.086);
+Window.SetBackgroundBottomColor(0.173, 0.090, 0.114);
 
 screen_w = Window.GetWidth();
 screen_h = Window.GetHeight();
