@@ -872,6 +872,25 @@ class NotchLiquidSurface {
         this._onStateChange?.();
     }
 
+    /**
+     * Retract to the resting notch within the current frame, skipping the
+     * pour-back animation. Used before the screen is captured, so a menu that
+     * has just closed does not leave an empty slab in the picture.
+     */
+    snapShut() {
+        if (this._gone)
+            return;
+        const wasOpen = this.isOpen;
+        if (!wasOpen && this._since >= this._timings().pourSeconds &&
+            this._body.settled && !this._waves.active)
+            return;
+        this._card = null;
+        this._source = null;
+        this._jump();
+        this._wake();
+        this._onStateChange?.();
+    }
+
     ripple(stageX, stageY, power = 0.65) {
         if (this._gone || !this._animated)
             return;
@@ -1282,6 +1301,8 @@ export class LiquidManager {
         this._pendingMenus = new Set();
         this._mmOrigAdd = null;
         this._mmOrigRemove = null;
+        this._shotWrapper = null;
+        this._shotOrigOpen = null;
     }
 
     enable() {
@@ -1291,7 +1312,49 @@ export class LiquidManager {
         this._monitorsId = Main.layoutManager?.connect('monitors-changed', () => this._queueSync()) ?? 0;
         const tc = St.ThemeContext.get_for_stage(global.stage);
         this._scaleId = tc?.connect('notify::scale-factor', () => this._queueSync()) ?? 0;
+        this._hookScreenshotUI();
         this.refresh();
+    }
+
+    /*
+     * The screenshot UI freezes the next frame when it opens. Its Quick
+     * Settings button closes the menu instantly just before that, so the
+     * pour-back animation would still show an empty slab in the capture.
+     * Retract every notch whose menu is no longer open first. A menu that is
+     * still open keeps its liquid, so open menus can still be captured.
+     */
+    _hookScreenshotUI() {
+        const ui = Main.screenshotUI;
+        if (!ui || this._shotWrapper || typeof ui.open !== 'function')
+            return;
+        const orig = ui.open;
+        const manager = this;
+        this._shotOrigOpen = orig;
+        this._shotWrapper = function (...args) {
+            if (!this.visible)
+                manager._settleForCapture();
+            return orig.apply(this, args);
+        };
+        ui.open = this._shotWrapper;
+    }
+
+    _unhookScreenshotUI() {
+        const ui = Main.screenshotUI;
+        if (ui && this._shotWrapper && ui.open === this._shotWrapper) {
+            if (this._shotOrigOpen === Object.getPrototypeOf(ui).open)
+                delete ui.open;
+            else
+                ui.open = this._shotOrigOpen;
+        }
+        this._shotWrapper = null;
+        this._shotOrigOpen = null;
+    }
+
+    _settleForCapture() {
+        for (const rec of this._notches.values()) {
+            if (!rec.activeMenu?.isOpen)
+                rec.surface.snapShut();
+        }
     }
 
     refresh() {
@@ -2265,6 +2328,7 @@ export class LiquidManager {
         this._monitorsId = 0;
         safeDisconnect(St.ThemeContext.get_for_stage(global.stage), this._scaleId);
         this._scaleId = 0;
+        this._unhookScreenshotUI();
         this._clearNotches();
         this._clearSlabs();
         this._docks.clear();
