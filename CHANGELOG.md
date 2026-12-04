@@ -17,6 +17,7 @@
 ### Fixed
 - Quick Settings content no longer spills past the liquid slab, and opening a submenu resizes the slab with it.
 - Menu text no longer appears ahead of the liquid, and switching menus no longer leaves a faded copy of the previous one on screen.
+- Taking a screenshot right after a top-bar menu closes, for example with the Quick Settings screenshot button, no longer captures an empty liquid slab under the notch. Menus that are still open are captured as before.
 - The desktop stays smooth with menus closed: the top bar goes back to its cached rendering while the islands are idle, and slabs that are off screen are skipped.
 
 ## [0.3.0] - 2026-12-02 (Bordeaux Atelier v3)
