@@ -707,6 +707,12 @@ def check(variant, out):
         notes.append(f"{variant}: qsLayout cards={ql.get('liquidCards')} overflow={ql.get('overflowPx')}px "
                      f"minInset={ql.get('minInset')}px insets={ins} notchGap={gap}px "
                      f"rightEdge={edge}px calCards={m.get('calLiquidCards')}")
+    shot = m.get("qsScreenshot")
+    if shot and shot.get("notchH") is not None:
+        if shot["notchH"] > shot["panelH"]:
+            bad.append(f"{variant}: screenshot UI froze a {shot['notchH']}px liquid notch "
+                       f"(> {shot['panelH']}px panel): an empty slab would be captured")
+        notes.append(f"{variant}: screenshot capture notch height {shot['notchH']}px (panel {shot['panelH']}px)")
     backdrop_bad, backdrop_notes = check_overview_backdrops(variant, out, m)
     bad += backdrop_bad
     notes += backdrop_notes

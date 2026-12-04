@@ -409,6 +409,24 @@ export default class QaHarness {
             }
             qs.menu.close(false);
             await sleep(600);
+
+            // The Quick Settings screenshot button: the menu closes instantly
+            // and the screenshot UI freezes the next frame, which must not
+            // still hold the slab pouring back into the notch.
+            const shotUI = Main.screenshotUI;
+            if (shotUI) {
+                qs.menu.open(true);
+                await sleep(1200);
+                qs.menu.close(0); // PopupAnimation.NONE
+                await shotUI.open().catch(logError);
+                const notch = [...walk(Main.panel)].find(a => a.name === 'bordeaux-liquid-notch-right');
+                this.metrics.qsScreenshot = {
+                    notchH: notch ? rect(notch).h : null,
+                    panelH: Math.round(Main.panel.height),
+                };
+                shotUI.close(true);
+                await sleep(600);
+            }
         });
 
         await this.scene('notifications', async () => {
