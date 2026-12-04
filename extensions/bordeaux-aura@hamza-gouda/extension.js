@@ -699,7 +699,7 @@ export default class BordeauxAuraExtension extends Extension {
         });
         if (cfg.shaderAura) {
             const d = Math.max(8, Math.round(size * 0.85));
-            const halo = Math.round(size * 0.32 * k);
+            const halo = Math.min(14, Math.round(size * 0.28 * k));
             rec.glow.set_style(null);
             rec.glow.set_size(d, d);
             rec.glow.translation_y = Math.round(2 * k);

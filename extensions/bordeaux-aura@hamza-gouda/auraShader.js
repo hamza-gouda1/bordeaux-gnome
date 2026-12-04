@@ -51,6 +51,10 @@ class BordeauxAuraGlowEffect extends Clutter.Effect {
         this._alpha = 0;
         this._spread = 0.5;
         this._halo = 0;
+        this._lastW = -1;
+        this._lastH = -1;
+        this._lastHalo = -1;
+        this._lastOpacity = -1;
     }
 
     setParams({r, g, b, alpha, spread = 0.5, halo = 0}) {
@@ -60,6 +64,11 @@ class BordeauxAuraGlowEffect extends Clutter.Effect {
         this._alpha = clamp(alpha, 0, 1);
         this._spread = clamp(spread, 0, 1);
         this._halo = Math.max(0, halo);
+        this._setScalar('u_r', this._r);
+        this._setScalar('u_g', this._g);
+        this._setScalar('u_b', this._b);
+        this._setScalar('u_alpha', this._alpha);
+        this._setScalar('u_spread', this._spread);
         this.queue_repaint();
     }
 
@@ -112,14 +121,17 @@ class BordeauxAuraGlowEffect extends Clutter.Effect {
             const m = this._halo;
             const bw = width + 2 * m;
             const bh = height + 2 * m;
-            this._setScalar('u_size_x', bw);
-            this._setScalar('u_size_y', bh);
-            this._setScalar('u_r', this._r);
-            this._setScalar('u_g', this._g);
-            this._setScalar('u_b', this._b);
-            this._setScalar('u_alpha', this._alpha);
-            this._setScalar('u_spread', this._spread);
-            this._setScalar('u_opacity', opacity);
+            if (width !== this._lastW || height !== this._lastH || m !== this._lastHalo) {
+                this._setScalar('u_size_x', bw);
+                this._setScalar('u_size_y', bh);
+                this._lastW = width;
+                this._lastH = height;
+                this._lastHalo = m;
+            }
+            if (opacity !== this._lastOpacity) {
+                this._setScalar('u_opacity', opacity);
+                this._lastOpacity = opacity;
+            }
 
             const pipelineNode = new Clutter.PipelineNode(this._pipeline);
             node.add_child(pipelineNode);
