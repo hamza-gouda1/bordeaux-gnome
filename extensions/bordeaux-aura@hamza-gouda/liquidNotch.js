@@ -15,9 +15,12 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import {
+    CARD_WAVE_COUNT,
     FramePacer,
-    MARGIN_CLOSED,
+    MARGIN_CLOSED_X,
+    MARGIN_CLOSED_Y,
     MARGIN_OPEN,
+    SLAB_MARGIN,
     SpringRect,
     WAVE_COUNT,
     Waves,
@@ -29,20 +32,28 @@ import {
     parseLiquidPalette,
     pourTimingsForProfile,
     shouldYieldCenterNotch,
+    unionRects,
 } from './liquidLogic.js';
-import {LIQUID_DECLARATIONS, LIQUID_FRAGMENT} from './liquidShaders.js';
+import {
+    CARD_LIQUID_DECLARATIONS,
+    CARD_LIQUID_FRAGMENT,
+    LIQUID_DECLARATIONS,
+    LIQUID_FRAGMENT,
+} from './liquidShaders.js';
 
 const OPEN_FPS = 60;
 const CLOSED_FPS = 30;
 const TIME_LIMIT = 900;
-const SLAB_MARGIN = 22;
 
 const WAVE_UNIFORM_NAMES = Array.from({length: WAVE_COUNT}, (_, i) =>
     [`u_w${i}x`, `u_w${i}y`, `u_w${i}z`, `u_w${i}w`]).flat();
 
+const CARD_WAVE_UNIFORM_NAMES = Array.from({length: CARD_WAVE_COUNT}, (_, i) =>
+    [`u_w${i}x`, `u_w${i}y`, `u_w${i}z`, `u_w${i}w`]).flat();
+
 const UNIFORM_NAMES = [
     'u_size_x', 'u_size_y', 'u_reach', 'u_time', 'u_motion', 'u_gain',
-    'u_opacity', 'u_intensity', 'u_is_light', 'u_has_body',
+    'u_opacity', 'u_intensity', 'u_is_light', 'u_has_body', 'u_has_waves',
     'u_notch_radius', 'u_body_radius',
     'u_clamp_l', 'u_clamp_r', 'u_clamp_t', 'u_clamp_b',
     'u_base_r', 'u_base_g', 'u_base_b',
@@ -55,28 +66,59 @@ const UNIFORM_NAMES = [
     ...WAVE_UNIFORM_NAMES,
 ];
 
+const CARD_UNIFORM_NAMES = [
+    'u_size_x', 'u_size_y', 'u_radius', 'u_seed_x', 'u_seed_y',
+    'u_time', 'u_hover', 'u_checked', 'u_kind',
+    'u_opacity', 'u_intensity', 'u_is_light', 'u_has_waves',
+    'u_base_r', 'u_base_g', 'u_base_b',
+    'u_deep_r', 'u_deep_g', 'u_deep_b',
+    'u_vein_r', 'u_vein_g', 'u_vein_b',
+    'u_key_r', 'u_key_g', 'u_key_b',
+    'u_rim_r', 'u_rim_g', 'u_rim_b',
+    'u_acc_r', 'u_acc_g', 'u_acc_b',
+    'u_acchi_r', 'u_acchi_g', 'u_acchi_b',
+    ...CARD_WAVE_UNIFORM_NAMES,
+];
+
 let _basePipeline = null;
 let _dummyTex = null;
 let _uniformLocs = null;
+let _cardBasePipeline = null;
+let _cardUniformLocs = null;
+
+function _buildLiquidPipeline(decls, frag, uniformNames) {
+    const ctx = Clutter.get_default_backend().get_cogl_context();
+    if (!_dummyTex) {
+        _dummyTex = Cogl.Texture2D.new_from_data(ctx, 1, 1,
+            Cogl.PixelFormat.RGBA_8888_PRE, 4, new Uint8Array([255, 255, 255, 255]));
+    }
+    const base = Cogl.Pipeline.new(ctx);
+    base.set_layer_texture(0, _dummyTex);
+    base.set_blend('RGBA = ADD(SRC_COLOR, DST_COLOR*(1-SRC_COLOR[A]))');
+    const fs = Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, decls, null);
+    fs.set_replace(frag);
+    base.add_snippet(fs);
+
+    const locs = Object.create(null);
+    for (const name of uniformNames)
+        locs[name] = base.get_uniform_location(name);
+    return {base, locs};
+}
 
 function ensureLiquidPipeline() {
     if (_basePipeline)
         return;
-    const ctx = Clutter.get_default_backend().get_cogl_context();
-    const tex = Cogl.Texture2D.new_from_data(ctx, 1, 1,
-        Cogl.PixelFormat.RGBA_8888_PRE, 4, new Uint8Array([255, 255, 255, 255]));
-    const base = Cogl.Pipeline.new(ctx);
-    base.set_layer_texture(0, tex);
-    base.set_blend('RGBA = ADD(SRC_COLOR, DST_COLOR*(1-SRC_COLOR[A]))');
-    const fs = Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, LIQUID_DECLARATIONS, null);
-    fs.set_replace(LIQUID_FRAGMENT);
-    base.add_snippet(fs);
+    const built = _buildLiquidPipeline(LIQUID_DECLARATIONS, LIQUID_FRAGMENT, UNIFORM_NAMES);
+    _basePipeline = built.base;
+    _uniformLocs = built.locs;
+}
 
-    _uniformLocs = Object.create(null);
-    for (const name of UNIFORM_NAMES)
-        _uniformLocs[name] = base.get_uniform_location(name);
-    _dummyTex = tex;
-    _basePipeline = base;
+function ensureCardLiquidPipeline() {
+    if (_cardBasePipeline)
+        return;
+    const built = _buildLiquidPipeline(CARD_LIQUID_DECLARATIONS, CARD_LIQUID_FRAGMENT, CARD_UNIFORM_NAMES);
+    _cardBasePipeline = built.base;
+    _cardUniformLocs = built.locs;
 }
 
 function safeDisconnect(obj, id) {
@@ -125,6 +167,16 @@ function setPaletteUniforms(setScalar, pal) {
         setScalar(`u_${role}_r`, c[0]);
         setScalar(`u_${role}_g`, c[1]);
         setScalar(`u_${role}_b`, c[2]);
+    }
+}
+
+function setCardPaletteUniforms(setScalar, pal) {
+    setPaletteUniforms(setScalar, pal);
+    for (const [role, uni] of [['accent', 'acc'], ['accentHi', 'acchi']]) {
+        const c = pal[role];
+        setScalar(`u_${uni}_r`, c[0]);
+        setScalar(`u_${uni}_g`, c[1]);
+        setScalar(`u_${uni}_b`, c[2]);
     }
 }
 
@@ -194,6 +246,11 @@ class BordeauxSlabLiquidEffect extends Clutter.Effect {
         this._gain = 0.25;
         this._gainGoal = 0.25;
         this._dead = false;
+        this._dirty = true;
+        this._lastW = -1;
+        this._lastH = -1;
+        this._lastOpacity = -1;
+        this._cachedRadius = -1;
     }
 
     setScalar(name, value) {
@@ -206,16 +263,20 @@ class BordeauxSlabLiquidEffect extends Clutter.Effect {
 
     setPalette(pal) {
         this._palette = parseLiquidPalette(pal);
+        this._dirty = true;
         this.queue_repaint();
     }
 
     setIntensity(v) {
         this._intensity = clamp(v, 0, 1);
+        this._dirty = true;
         this.queue_repaint();
     }
 
     setRadius(r) {
         this._radius = Math.max(0, r);
+        this._cachedRadius = -1;
+        this._dirty = true;
         this.queue_repaint();
     }
 
@@ -226,6 +287,7 @@ class BordeauxSlabLiquidEffect extends Clutter.Effect {
         const [ax, ay] = actor.get_transformed_position();
         this._waves.add(stageX - ax + this._margin, stageY - ay + this._margin, power);
         this._gainGoal = 0.7;
+        this._dirty = true;
         this._wake();
     }
 
@@ -274,6 +336,7 @@ class BordeauxSlabLiquidEffect extends Clutter.Effect {
         if (Math.abs(this._gain - this._gainGoal) < 2e-3)
             this._gain = this._gainGoal;
         this._time += dt * 0.4;
+        this._dirty = true;
         this.queue_repaint();
         if (!this._waves.active && this._gain === this._gainGoal)
             this._timeline?.stop();
@@ -326,45 +389,73 @@ class BordeauxSlabLiquidEffect extends Clutter.Effect {
         }
 
         const m = this._margin;
-        const bw = width + 2 * m;
-        const bh = height + 2 * m;
-        const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
-        const themeRadius = actor.get_theme_node?.()?.get_border_radius?.(St.Corner.TOPLEFT);
-        const radius = Number.isFinite(themeRadius) && themeRadius > 0
-            ? themeRadius : this._radius * sf;
+        const mon = primaryMonitorBounds();
+        if (mon) {
+            const [ax, ay] = actor.get_transformed_position();
+            const [aw, ah] = actor.get_transformed_size();
+            if (Number.isFinite(ax) && Number.isFinite(ay) &&
+                (ax + aw + m <= mon.x || ax - m >= mon.x + mon.width ||
+                 ay + ah + m <= mon.y || ay - m >= mon.y + mon.height)) {
+                node.add_child(new Clutter.ActorNode(actor, -1));
+                return;
+            }
+        }
 
-        this.setScalar('u_size_x', bw);
-        this.setScalar('u_size_y', bh);
-        this.setScalar('u_reach', Math.max(4, m - 4));
-        this.setScalar('u_time', foldTime(this._time, TIME_LIMIT));
-        this.setScalar('u_motion', 0);
-        this.setScalar('u_gain', this._gain);
-        this.setScalar('u_opacity', opacity);
-        this.setScalar('u_intensity', this._intensity);
-        this.setScalar('u_has_body', 0);
-        this.setScalar('u_notch_radius', radius);
-        this.setScalar('u_body_radius', radius);
-        this.setScalar('u_clamp_l', 0);
-        this.setScalar('u_clamp_r', 0);
-        this.setScalar('u_clamp_t', 0);
-        this.setScalar('u_clamp_b', 0);
-        setPaletteUniforms((n, v) => this.setScalar(n, v), this._palette);
-        this.setScalar('u_notch_x', m);
-        this.setScalar('u_notch_y', m);
-        this.setScalar('u_notch_w', width);
-        this.setScalar('u_notch_h', height);
-        this.setScalar('u_body_x', m);
-        this.setScalar('u_body_y', m);
-        this.setScalar('u_body_w', width);
-        this.setScalar('u_body_h', height);
+        const wavesActive = this._waves.active;
+        const geomDirty = this._dirty || width !== this._lastW || height !== this._lastH || wavesActive;
+        if (geomDirty) {
+            const bw = width + 2 * m;
+            const bh = height + 2 * m;
+            const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
+            if (width !== this._lastW || height !== this._lastH || this._cachedRadius < 0) {
+                const themeRadius = actor.get_theme_node?.()?.get_border_radius?.(St.Corner.TOPLEFT);
+                this._cachedRadius = Number.isFinite(themeRadius) && themeRadius > 0
+                    ? themeRadius : this._radius * sf;
+            }
+            const radius = this._cachedRadius;
 
-        const waves = this._waves.data;
-        for (let i = 0; i < WAVE_COUNT; i++) {
-            const at = i * 4;
-            this.setScalar(`u_w${i}x`, waves[at]);
-            this.setScalar(`u_w${i}y`, waves[at + 1]);
-            this.setScalar(`u_w${i}z`, waves[at + 2]);
-            this.setScalar(`u_w${i}w`, waves[at + 3]);
+            this.setScalar('u_size_x', bw);
+            this.setScalar('u_size_y', bh);
+            this.setScalar('u_reach', Math.max(4, m - 2));
+            this.setScalar('u_time', foldTime(this._time, TIME_LIMIT));
+            this.setScalar('u_motion', 0);
+            this.setScalar('u_gain', this._gain);
+            this.setScalar('u_intensity', this._intensity);
+            this.setScalar('u_has_body', 0);
+            this.setScalar('u_has_waves', wavesActive ? 1 : 0);
+            this.setScalar('u_notch_radius', radius);
+            this.setScalar('u_body_radius', radius);
+            this.setScalar('u_clamp_l', 0);
+            this.setScalar('u_clamp_r', 0);
+            this.setScalar('u_clamp_t', 0);
+            this.setScalar('u_clamp_b', 0);
+            setPaletteUniforms((n, v) => this.setScalar(n, v), this._palette);
+            this.setScalar('u_notch_x', m);
+            this.setScalar('u_notch_y', m);
+            this.setScalar('u_notch_w', width);
+            this.setScalar('u_notch_h', height);
+            this.setScalar('u_body_x', m);
+            this.setScalar('u_body_y', m);
+            this.setScalar('u_body_w', width);
+            this.setScalar('u_body_h', height);
+
+            if (wavesActive) {
+                const waves = this._waves.data;
+                for (let i = 0; i < WAVE_COUNT; i++) {
+                    const at = i * 4;
+                    this.setScalar(`u_w${i}x`, waves[at]);
+                    this.setScalar(`u_w${i}y`, waves[at + 1]);
+                    this.setScalar(`u_w${i}z`, waves[at + 2]);
+                    this.setScalar(`u_w${i}w`, waves[at + 3]);
+                }
+            }
+            this._lastW = width;
+            this._lastH = height;
+            this._dirty = false;
+        }
+        if (geomDirty || opacity !== this._lastOpacity) {
+            this.setScalar('u_opacity', opacity);
+            this._lastOpacity = opacity;
         }
 
         const pipelineNode = new Clutter.PipelineNode(this._pipeline);
@@ -379,24 +470,285 @@ class BordeauxSlabLiquidEffect extends Clutter.Effect {
 });
 
 /**
+ * Direct-stage optical liquid glass effect for inner Shell cards (Quick
+ * Settings toggles, recessed system/slider troughs, submenus, notifications,
+ * calendar event/clock/weather cards). Strictly 0 fps when settled.
+ */
+const CardLiquidEffect = GObject.registerClass(
+class BordeauxCardLiquidEffect extends Clutter.Effect {
+    _init({palette, intensity = 0.70, radius = 16, kind = 0, checked = false} = {}) {
+        super._init();
+        ensureCardLiquidPipeline();
+        this._pipeline = _cardBasePipeline.copy();
+        this._palette = parseLiquidPalette(palette);
+        this._intensity = clamp(intensity, 0, 1);
+        this._radius = Math.max(0, radius);
+        this._kind = kind ? 1 : 0;
+        this._hover = 0;
+        this._hoverGoal = 0;
+        this._checked = checked ? 1 : 0;
+        this._checkedGoal = checked ? 1 : 0;
+        this._waves = new Waves(CARD_WAVE_COUNT);
+        this._pacer = new FramePacer(OPEN_FPS);
+        this._timeline = null;
+        this._frameId = 0;
+        this._time = 2;
+        this._dead = false;
+        this._dirty = true;
+        this._lastW = -1;
+        this._lastH = -1;
+        this._lastOpacity = -1;
+        this._lastSeedX = Number.NaN;
+        this._lastSeedY = Number.NaN;
+        this._cachedRadius = -1;
+    }
+
+    setScalar(name, value) {
+        if (!this._pipeline)
+            return;
+        const loc = _cardUniformLocs[name];
+        if (loc >= 0)
+            this._pipeline.set_uniform_1f(loc, value);
+    }
+
+    setPalette(pal) {
+        this._palette = parseLiquidPalette(pal);
+        this._dirty = true;
+        this.queue_repaint();
+    }
+
+    setIntensity(v) {
+        this._intensity = clamp(v, 0, 1);
+        this._dirty = true;
+        this.queue_repaint();
+    }
+
+    setHover(on) {
+        const goal = on ? 1 : 0;
+        if (Math.abs(this._hoverGoal - goal) < 1e-3)
+            return;
+        this._hoverGoal = goal;
+        const actor = this.get_actor();
+        if (!actor?.mapped || !St.Settings.get().enable_animations) {
+            this._hover = goal;
+            this._dirty = true;
+            this.queue_repaint();
+            return;
+        }
+        this._wake();
+    }
+
+    setChecked(on, instant = false) {
+        const goal = on ? 1 : 0;
+        if (Math.abs(this._checkedGoal - goal) < 1e-3 && !instant)
+            return;
+        this._checkedGoal = goal;
+        const actor = this.get_actor();
+        if (instant || !actor?.mapped || !St.Settings.get().enable_animations) {
+            this._checked = goal;
+            this._dirty = true;
+            this.queue_repaint();
+            return;
+        }
+        this._wake();
+    }
+
+    ripple(stageX, stageY, power = 0.72) {
+        const actor = this.get_actor();
+        if (!actor || !actor.mapped || !St.Settings.get().enable_animations || this._dead)
+            return;
+        const [ax, ay] = actor.get_transformed_position();
+        if (!Number.isFinite(ax) || !Number.isFinite(ay))
+            return;
+        this._waves.add(stageX - ax, stageY - ay, power);
+        this._dirty = true;
+        this._wake();
+    }
+
+    _ensureTimeline() {
+        const actor = this.get_actor();
+        if (this._timeline || !actor || this._dead)
+            return;
+        this._timeline = new Clutter.Timeline({
+            actor,
+            duration: 1000,
+            repeat_count: -1,
+        });
+        this._frameId = this._timeline.connect('new-frame', () => this._onFrame());
+    }
+
+    _isActive() {
+        return Math.abs(this._hover - this._hoverGoal) > 1e-3 ||
+            Math.abs(this._checked - this._checkedGoal) > 1e-3 ||
+            this._waves.active;
+    }
+
+    _wake() {
+        if (this._dead)
+            return;
+        const actor = this.get_actor();
+        if (!actor?.mapped || !St.Settings.get().enable_animations) {
+            this._timeline?.stop();
+            return;
+        }
+        if (!this._isActive()) {
+            this._timeline?.stop();
+            this._dirty = true;
+            this.queue_repaint();
+            return;
+        }
+        this._ensureTimeline();
+        if (this._timeline && !this._timeline.is_playing()) {
+            this._pacer.reset();
+            this._timeline.start();
+        }
+        this.queue_repaint();
+    }
+
+    _onFrame() {
+        const actor = this.get_actor();
+        if (this._dead || !actor?.mapped) {
+            this._timeline?.stop();
+            return;
+        }
+        const dt = this._pacer.tick(GLib.get_monotonic_time());
+        if (dt === 0)
+            return;
+
+        this._hover += (this._hoverGoal - this._hover) * approach(14, dt);
+        if (Math.abs(this._hover - this._hoverGoal) < 2e-3)
+            this._hover = this._hoverGoal;
+
+        this._checked += (this._checkedGoal - this._checked) * approach(11, dt);
+        if (Math.abs(this._checked - this._checkedGoal) < 2e-3)
+            this._checked = this._checkedGoal;
+
+        this._waves.step(dt);
+        if (this._waves.active)
+            this._time += dt * 0.45;
+        this._dirty = true;
+        this.queue_repaint();
+        if (!this._isActive())
+            this._timeline?.stop();
+    }
+
+    release() {
+        this._dead = true;
+        if (this._timeline) {
+            this._timeline.stop();
+            safeDisconnect(this._timeline, this._frameId);
+            this._timeline.actor = null;
+            this._timeline = null;
+        }
+        this._frameId = 0;
+        this._pipeline = null;
+    }
+
+    vfunc_paint_node(node, _paintContext) {
+        const actor = this.get_actor();
+        if (!actor)
+            return;
+        if (!this._pipeline || this._dead) {
+            node.add_child(new Clutter.ActorNode(actor, -1));
+            return;
+        }
+        const alloc = actor.get_allocation_box();
+        const width = alloc.get_width();
+        const height = alloc.get_height();
+        if (width <= 0 || height <= 0) {
+            node.add_child(new Clutter.ActorNode(actor, -1));
+            return;
+        }
+        const opacity = actor.get_paint_opacity() / 255;
+        if (opacity <= 0) {
+            node.add_child(new Clutter.ActorNode(actor, -1));
+            return;
+        }
+
+        const [sx, sy] = actor.get_transformed_position();
+        const seedX = Number.isFinite(sx) ? sx : 0;
+        const seedY = Number.isFinite(sy) ? sy : 0;
+        const seedMoved = Number.isNaN(this._lastSeedX) ||
+            Math.abs(seedX - this._lastSeedX) > 1 ||
+            Math.abs(seedY - this._lastSeedY) > 1;
+        const wavesActive = this._waves.active;
+        const geomDirty = this._dirty || seedMoved || width !== this._lastW || height !== this._lastH || wavesActive;
+
+        if (geomDirty) {
+            const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
+            if (width !== this._lastW || height !== this._lastH || this._cachedRadius < 0) {
+                // Cards use the caller's radius, not the theme node's: split
+                // toggles inherit a pill radius from the base theme while
+                // plain toggles carry the tile radius, so reading the theme
+                // drew two different shapes side by side in one grid.
+                this._cachedRadius = Math.min(this._radius * sf, height / 2);
+            }
+            this.setScalar('u_size_x', width);
+            this.setScalar('u_size_y', height);
+            this.setScalar('u_radius', this._cachedRadius);
+            this.setScalar('u_seed_x', seedX);
+            this.setScalar('u_seed_y', seedY);
+            this.setScalar('u_time', foldTime(this._time, TIME_LIMIT));
+            this.setScalar('u_hover', this._hover);
+            this.setScalar('u_checked', this._checked);
+            this.setScalar('u_kind', this._kind);
+            this.setScalar('u_intensity', this._intensity);
+            this.setScalar('u_has_waves', wavesActive ? 1 : 0);
+            setCardPaletteUniforms((n, v) => this.setScalar(n, v), this._palette);
+
+            if (wavesActive) {
+                const waves = this._waves.data;
+                for (let i = 0; i < CARD_WAVE_COUNT; i++) {
+                    const at = i * 4;
+                    this.setScalar(`u_w${i}x`, waves[at]);
+                    this.setScalar(`u_w${i}y`, waves[at + 1]);
+                    this.setScalar(`u_w${i}z`, waves[at + 2]);
+                    this.setScalar(`u_w${i}w`, waves[at + 3]);
+                }
+            }
+            this._lastW = width;
+            this._lastH = height;
+            this._lastSeedX = seedX;
+            this._lastSeedY = seedY;
+            this._dirty = false;
+        }
+        if (geomDirty || opacity !== this._lastOpacity) {
+            this.setScalar('u_opacity', opacity);
+            this._lastOpacity = opacity;
+        }
+
+        const pipelineNode = new Clutter.PipelineNode(this._pipeline);
+        node.add_child(pipelineNode);
+        const box = new Clutter.ActorBox();
+        box.set_origin(0, 0);
+        box.set_size(width, height);
+        pipelineNode.add_texture_rectangle(box, 0, 0, 1, 1);
+
+        node.add_child(new Clutter.ActorNode(actor, -1));
+    }
+});
+
+/**
  * Animated top-bar liquid notch + metaball pour body attached to a 0x0 fixed
  * holder inside `#panelLeft`, `#panelCenter`, or `#panelRight`.
  * Strict 0 fps when settled (unless `ambient` is explicitly enabled).
  */
 class NotchLiquidSurface {
     constructor({parent, align = 'center', palette, profile = 'liquid',
-        ambient = false, intensity = 0.70, pourEnabled = true} = {}) {
+        ambient = false, intensity = 0.70, pourEnabled = true, onStateChange = null} = {}) {
         this._parent = parent;
         this._align = align;
         this._profile = profile;
         this._ambient = Boolean(ambient);
         this._intensity = clamp(intensity, 0, 1);
         this._pourEnabled = Boolean(pourEnabled);
+        this._onStateChange = onStateChange;
         this._palette = parseLiquidPalette(palette);
         this._paletteGoal = parseLiquidPalette(palette);
 
         this._notch = {x: 0, y: 0, width: 1, height: 1};
         this._card = null;
+        this._source = null;
         this._bounds = {x: 0, y: 0, width: 1, height: 1, reach: 20, clampLeft: 0, clampRight: 0, clampTop: 0, clampBottom: 0};
         this._origin = {x: 0, y: 0};
         this._body = new SpringRect();
@@ -441,6 +793,11 @@ class NotchLiquidSurface {
         return this._card !== null;
     }
 
+    get isActivePour() {
+        const tm = this._timings();
+        return this._card !== null || this._since < tm.pourSeconds || !this._body.settled || this._waves.active;
+    }
+
     setOrigin(x, y) {
         if (this._origin.x === x && this._origin.y === y)
             return;
@@ -462,36 +819,57 @@ class NotchLiquidSurface {
             this._resetBody();
         this._resize();
         this._draw();
-        this._wake();
+        if (!this._isStill())
+            this._wake();
     }
 
-    open(rect) {
+    open(rect, sourceRect = null) {
         if (this._gone || !rect)
             return;
         const opening = !this.isOpen;
+        if (!opening && this._card &&
+            Math.abs(rect.x - this._card.x) < 0.5 &&
+            Math.abs(rect.y - this._card.y) < 0.5 &&
+            Math.abs(rect.width - this._card.width) < 0.5 &&
+            Math.abs(rect.height - this._card.height) < 0.5)
+            return;
         this._card = {...rect};
+        this._source = sourceRect ? {...sourceRect} : null;
         if (opening) {
             this._since = 0;
             this._pacer.setRate(OPEN_FPS);
             this._pacer.reset();
-            if (!this._pourEnabled || !this._animated)
-                this._jump();
+        } else {
+            this._motion = Math.max(this._motion, 0.30);
         }
-        this._resize();
-        this._wake();
-        this._draw();
+        this._aim();
+        if (!this._pourEnabled || !this._animated)
+            this._jump();
+        else {
+            this._resize();
+            this._wake();
+            this._draw();
+        }
+        if (opening)
+            this._onStateChange?.();
     }
 
     close() {
         if (this._gone || !this.isOpen)
             return;
         this._card = null;
+        this._source = null;
         this._since = 0;
-        if (!this._pourEnabled || !this._animated)
+        this._aim();
+        if (!this._pourEnabled || !this._animated) {
             this._jump();
+            this._onStateChange?.();
+            return;
+        }
         this._resize();
         this._wake();
         this._draw();
+        this._onStateChange?.();
     }
 
     ripple(stageX, stageY, power = 0.65) {
@@ -499,6 +877,7 @@ class NotchLiquidSurface {
             return;
         this._waves.add(stageX, stageY, power);
         this._wake();
+        this._onStateChange?.();
     }
 
     setPalette(palette, instant = false) {
@@ -594,8 +973,9 @@ class NotchLiquidSurface {
         if (this._card && this._since < tm.dropSeconds) {
             const seed = computePourSeed(this._notch, this._card, {
                 align: this._align,
+                source: this._source,
                 dropSize: 54,
-                dropGap: 10,
+                dropGap: 8,
             });
             this._body.aim(seed.x, seed.y, seed.width, seed.height);
         } else if (this._card) {
@@ -622,18 +1002,39 @@ class NotchLiquidSurface {
         if (this._gone || !this.actor)
             return;
         const tm = this._timings();
-        const open = this._card !== null || this._since < tm.pourSeconds;
-        const margin = open ? MARGIN_OPEN : MARGIN_CLOSED;
+        const open = this._card !== null || this._since < tm.pourSeconds || !this._body.settled;
+        const margin = open ? MARGIN_OPEN : {x: MARGIN_CLOSED_X, y: MARGIN_CLOSED_Y};
         if (this._card)
             this._reachRect = {...this._card};
         else if (!open)
             this._reachRect = null;
 
+        const mon = primaryMonitorBounds();
+        let boundsClamp = mon;
+        if (!open && mon) {
+            const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
+            const panelH = Main.panel?.height || 56 * sf;
+            const panelY = Main.panel?.get_transformed_position?.()[1];
+            const py = Number.isFinite(panelY) ? panelY : mon.y;
+            boundsClamp = {x: mon.x, y: py, width: mon.width, height: panelH};
+        }
+
+        let target = this._notch;
+        if (open) {
+            const bodyBox = {
+                x: this._body.pos[0],
+                y: this._body.pos[1],
+                width: this._body.pos[2],
+                height: this._body.pos[3],
+            };
+            target = unionRects(this._reachRect ?? this._notch, bodyBox);
+        }
+
         this._bounds = computeBufferBounds(
             this._notch,
-            this._reachRect ?? this._notch,
+            target,
             margin,
-            primaryMonitorBounds(),
+            boundsClamp,
         );
         this._applyActorPlacement();
     }
@@ -704,6 +1105,7 @@ class NotchLiquidSurface {
         if (!this._animated) {
             this._rest(firingTimerId);
             this._jump();
+            this._onStateChange?.();
             return;
         }
         const dt = this._pacer.tick(GLib.get_monotonic_time());
@@ -711,10 +1113,16 @@ class NotchLiquidSurface {
             return;
         this._advance(dt);
         this._draw();
-        if (this._isStill())
+        if (this._isStill()) {
             this._rest(firingTimerId);
-        else
+            if (!this._card) {
+                this._resize();
+                this._draw();
+            }
+            this._onStateChange?.();
+        } else {
             this._wake();
+        }
     }
 
     _advance(dt) {
@@ -723,9 +1131,11 @@ class NotchLiquidSurface {
         this._since += dt;
         this._aim();
         const pouring = this._since < tm.pourSeconds;
-        const stiffness = this._card && !pouring
-            ? tm.stiffness.map(k => k * 2.4)
-            : tm.stiffness;
+        let stiffness = tm.stiffness;
+        if (!this._card)
+            stiffness = tm.stiffness.map(k => k * 1.5);
+        else if (!pouring)
+            stiffness = tm.stiffness.map(k => k * 2.4);
         this._body.step(dt, stiffness, tm.damping);
         this._body.pos[2] = Math.max(8, this._body.pos[2]);
         this._body.pos[3] = Math.max(8, this._body.pos[3]);
@@ -757,6 +1167,7 @@ class NotchLiquidSurface {
             this._pacer.setRate(CLOSED_FPS);
             this._resetBody();
             this._resize();
+            this._onStateChange?.();
         }
     }
 
@@ -807,6 +1218,7 @@ class NotchLiquidSurface {
         fx.setScalar('u_gain', this._gain);
         fx.setScalar('u_intensity', this._intensity);
         fx.setScalar('u_has_body', hasBody ? 1 : 0);
+        fx.setScalar('u_has_waves', this._waves.active ? 1 : 0);
         fx.setScalar('u_notch_radius', Math.min(20 * sf, n.height * 0.5));
         fx.setScalar('u_body_radius', 22 * sf);
         fx.setScalar('u_clamp_l', b.clampLeft);
@@ -848,6 +1260,7 @@ export class LiquidManager {
         this._laterId = 0;
         this._panelRedirectSaved = false;
         this._panelRedirectOrig = null;
+        this._panelDirectActive = false;
         this._panelRedirectId = 0;
         this._overviewShowId = 0;
         this._overviewHideId = 0;
@@ -863,6 +1276,12 @@ export class LiquidManager {
         this._fallbackMenus = new Set();
         this._switcherHooks = new Map();
         this._osdMap = new Map();
+        this._cards = new Map();
+        this._cardContainers = new Map();
+        this._panelMenus = new Map();
+        this._pendingMenus = new Set();
+        this._mmOrigAdd = null;
+        this._mmOrigRemove = null;
     }
 
     enable() {
@@ -904,6 +1323,8 @@ export class LiquidManager {
             rec.surface.setPalette(pal, instant);
         for (const rec of this._slabs.values())
             rec.effect.setPalette(pal);
+        for (const rec of this._cards.values())
+            rec.effect.setPalette(pal);
     }
 
     syncDocks(dashes) {
@@ -932,8 +1353,8 @@ export class LiquidManager {
     // ---- Top-bar liquid notches -----------------------------------------
 
     _enableNotches(cfg, pal) {
-        this._ensurePanelRedirect();
         this._checkHippocrene();
+        this._ensurePanelRedirect();
 
         if (!this._centerClassId && Main.panel?._centerBox) {
             this._centerClassId = Main.panel._centerBox.connect('style-changed', () => {
@@ -942,12 +1363,11 @@ export class LiquidManager {
             });
         }
 
-        const qs = Main.panel?.statusArea?.quickSettings;
-        const dm = Main.panel?.statusArea?.dateMenu;
+        this._ensureNotch('left', Main.panel?._leftBox, cfg, pal);
+        this._ensureNotch('center', Main.panel?._centerBox, cfg, pal);
+        this._ensureNotch('right', Main.panel?._rightBox, cfg, pal);
 
-        this._ensureNotch('left', Main.panel?._leftBox, null, cfg, pal);
-        this._ensureNotch('center', Main.panel?._centerBox, dm?.menu ?? null, cfg, pal);
-        this._ensureNotch('right', Main.panel?._rightBox, qs?.menu ?? null, cfg, pal);
+        this._hookPanelMenuManager();
 
         if (!this._overviewShowId && Main.overview) {
             this._overviewShowId = Main.overview.connect('showing', () => {
@@ -982,14 +1402,15 @@ export class LiquidManager {
             rec.surface.setIntensity(intensity);
             rec.surface.setPalette(pal, false);
         }
+        this._syncPanelRedirect();
     }
 
-    _ensureNotch(align, anchor, menu, cfg, pal) {
+    _ensureNotch(align, anchor, cfg, pal) {
         if (!anchor)
             return;
         if (this._notches.has(align)) {
             const existing = this._notches.get(align);
-            if (existing.anchor === anchor && existing.menu === menu)
+            if (existing.anchor === anchor)
                 return;
             this._removeNotch(align);
         }
@@ -1012,16 +1433,16 @@ export class LiquidManager {
             ambient: cfg.liquidAmbient,
             intensity: (cfg.liquidIntensity ?? 70) / 100,
             pourEnabled: cfg.liquidPour,
+            onStateChange: () => this._syncPanelRedirect(),
         });
 
         const rec = {
             align,
             anchor,
-            menu,
             holder,
             surface,
             ids: [],
-            menuIds: [],
+            activeMenu: null,
             openRetries: 0,
         };
 
@@ -1043,80 +1464,253 @@ export class LiquidManager {
         }));
         rec.ids.push(anchor.connect('destroy', () => this._removeNotch(align)));
 
-        if (menu) {
-            this._attachMenuHost(menu);
-            rec.menuIds.push([menu, menu.connect('open-state-changed', (_m, isOpen) => {
-                this._onNotchMenuOpen(rec, isOpen);
-            })]);
-            if (menu.actor) {
-                rec.menuIds.push([menu.actor, menu.actor.connect('captured-event', (_a, event) => {
-                    if (event.type() === Clutter.EventType.BUTTON_PRESS && this._getCfg?.()?.liquidRipples) {
-                        const [ex, ey] = event.get_coords();
-                        if (align === 'center' && this._hippocreneJoined)
-                            this._slabs.get(menu.box)?.effect?.ripple(ex, ey, 0.5);
-                        else
-                            surface.ripple(ex, ey, 0.5);
-                    }
-                    return Clutter.EVENT_PROPAGATE;
-                })]);
-            }
-            if (menu.box) {
-                rec.menuIds.push([menu.box, menu.box.connect('notify::allocation', () => {
-                    if (menu.isOpen)
-                        this._queueSync();
-                })]);
-                rec.menuIds.push([menu.box, menu.box.connect('notify::mapped', () => {
-                    if (menu.isOpen)
-                        this._queueSync();
-                })]);
-            }
-            if (menu.isOpen)
-                this._onNotchMenuOpen(rec, true);
-        }
-
         this._notches.set(align, rec);
     }
 
-    _onNotchMenuOpen(rec, isOpen) {
-        const menu = rec.menu;
-        if (!menu)
+    _isHippocreneMenu(menu) {
+        return Boolean(
+            menu?.actor?.has_style_class_name?.('hippocrene-menu') ||
+            menu?.box?.has_style_class_name?.('hippocrene-menu-content') ||
+            menu?.box?.has_style_class_name?.('hippocrene-card'));
+    }
+
+    _alignForMenu(menu) {
+        if (!menu?.box || this._isHippocreneMenu(menu))
+            return null;
+        if (menu === Main.panel?.statusArea?.quickSettings?.menu)
+            return 'right';
+        if (menu === Main.panel?.statusArea?.dateMenu?.menu)
+            return 'center';
+        const left = Main.panel?._leftBox;
+        const center = Main.panel?._centerBox;
+        const right = Main.panel?._rightBox;
+        for (let a = menu.sourceActor; a; a = a.get_parent?.()) {
+            if (a === left)
+                return 'left';
+            if (a === center)
+                return 'center';
+            if (a === right)
+                return 'right';
+        }
+        return null;
+    }
+
+    _hookPanelMenuManager() {
+        const mm = Main.panel?.menuManager;
+        if (mm && !this._mmOrigAdd) {
+            const mgr = this;
+            this._mmOrigAdd = mm.addMenu;
+            this._mmOrigRemove = mm.removeMenu;
+            mm.addMenu = function (menu, position) {
+                mgr._mmOrigAdd.call(this, menu, position);
+                if (mgr._enabled && menu) {
+                    if (!mgr._registerPanelMenu(menu) && !mgr._isHippocreneMenu(menu)) {
+                        mgr._pendingMenus.add(menu);
+                        mgr._queueSync();
+                    }
+                }
+            };
+            mm.removeMenu = function (menu) {
+                mgr._pendingMenus.delete(menu);
+                mgr._unregisterPanelMenu(menu);
+                return mgr._mmOrigRemove.call(this, menu);
+            };
+        }
+
+        const qs = Main.panel?.statusArea?.quickSettings;
+        const dm = Main.panel?.statusArea?.dateMenu;
+        const known = [...(mm?._menus ?? []), qs?.menu, dm?.menu];
+        for (const menu of known) {
+            if (menu)
+                this._registerPanelMenu(menu);
+        }
+    }
+
+    _unhookPanelMenuManager() {
+        const mm = Main.panel?.menuManager;
+        if (mm && this._mmOrigAdd) {
+            mm.addMenu = this._mmOrigAdd;
+            mm.removeMenu = this._mmOrigRemove;
+        }
+        this._mmOrigAdd = null;
+        this._mmOrigRemove = null;
+        this._pendingMenus.clear();
+        for (const menu of [...this._panelMenus.keys()])
+            this._unregisterPanelMenu(menu);
+    }
+
+    _registerPanelMenu(menu) {
+        if (!menu?.box || this._isHippocreneMenu(menu))
+            return false;
+        if (this._panelMenus.has(menu))
+            return true;
+        const align = this._alignForMenu(menu);
+        if (!align)
+            return false;
+        this._pendingMenus.delete(menu);
+
+        this._attachMenuHost(menu);
+        const sigs = [];
+        const dead = new Set();
+        const addSig = (obj, signal, handler) => {
+            if (obj)
+                sigs.push([obj, obj.connect(signal, handler)]);
+        };
+        const watchActor = actor => {
+            if (!actor || watched.has(actor))
+                return;
+            watched.add(actor);
+            addSig(actor, 'destroy', () => dead.add(actor));
+        };
+        const watched = new Set();
+        for (const a of [menu.actor, menu.box, menu._boxPointer, menu._grid])
+            watchActor(a);
+
+        addSig(menu, 'open-state-changed', (_m, isOpen) => {
+            this._onPanelMenuOpen(menu, isOpen);
+        });
+        addSig(menu, 'menu-closed', () => {
+            this._onPanelMenuClosed(menu);
+        });
+        addSig(menu, 'destroy', () => {
+            dead.add(menu);
+            this._unregisterPanelMenu(menu);
+        });
+        if (menu.actor) {
+            addSig(menu.actor, 'captured-event', (_a, event) => {
+                if (event.type() === Clutter.EventType.BUTTON_PRESS && this._getCfg?.()?.liquidRipples) {
+                    const [ex, ey] = event.get_coords();
+                    const curAlign = this._alignForMenu(menu) ?? align;
+                    if (curAlign === 'center' && this._hippocreneJoined)
+                        this._slabs.get(menu.box)?.effect?.ripple(ex, ey, 0.5);
+                    else
+                        this._notches.get(curAlign)?.surface.ripple(ex, ey, 0.5);
+                }
+                return Clutter.EVENT_PROPAGATE;
+            });
+        }
+        addSig(menu.box, 'notify::allocation', () => {
+            if (menu.isOpen)
+                this._queueSync();
+        });
+        addSig(menu.box, 'notify::mapped', () => {
+            if (menu.isOpen)
+                this._queueSync();
+        });
+        if (menu._boxPointer && menu._boxPointer !== menu.box) {
+            addSig(menu._boxPointer, 'notify::allocation', () => {
+                if (menu.isOpen)
+                    this._queueSync();
+            });
+        }
+        if (menu._grid) {
+            addSig(menu._grid, 'notify::allocation', () => {
+                if (menu.isOpen)
+                    this._queueSync();
+            });
+        }
+
+        this._panelMenus.set(menu, {menu, align, sigs, dead});
+        if (menu.isOpen)
+            this._onPanelMenuOpen(menu, true);
+        return true;
+    }
+
+    _unregisterPanelMenu(menu) {
+        const entry = this._panelMenus.get(menu);
+        if (!entry)
             return;
-        const yielded = rec.align === 'center' && this._hippocreneJoined;
+        this._panelMenus.delete(menu);
+        for (const [obj, id] of entry.sigs) {
+            if (!entry.dead.has(obj))
+                safeDisconnect(obj, id);
+        }
+        const rec = this._notches.get(entry.align);
+        if (rec && rec.activeMenu === menu) {
+            rec.activeMenu = null;
+            rec.surface.close();
+        }
+        this._detachMenuHost(menu);
+        if (!entry.dead.has(menu.box) && this._fallbackBoxes.has(menu.box))
+            this._detachSlab(menu.box);
+        this._fallbackBoxes.delete(menu.box);
+    }
+
+    _onPanelMenuOpen(menu, isOpen) {
+        if (!menu?.box)
+            return;
+        const entry = this._panelMenus.get(menu);
+        const align = this._alignForMenu(menu) ?? entry?.align;
+        if (entry && align)
+            entry.align = align;
+        const rec = align ? this._notches.get(align) : null;
+        const yielded = align === 'center' && this._hippocreneJoined;
 
         if (isOpen) {
             if (yielded) {
                 const cfg = this._getCfg?.() ?? {};
+                menu.box.add_style_class_name?.('bordeaux-liquid-slab');
                 this._attachSlab(menu.box, cfg, this._getPalette?.() ?? 'Bordeaux', 22);
                 this._fallbackBoxes.add(menu.box);
-            } else {
+            } else if (rec) {
+                rec.activeMenu = menu;
                 rec.openRetries = 0;
                 if (this._getCfg?.()?.liquidRipples) {
-                    const r = measureStageRect(rec.anchor);
+                    const r = measureStageRect(menu.sourceActor) ?? measureStageRect(rec.anchor);
                     if (r)
                         rec.surface.ripple(r.x + r.width * 0.5, r.y + r.height * 0.5, 0.5);
                 }
                 this._queueSync();
             }
         } else if (yielded || this._fallbackBoxes.has(menu.box)) {
+            if (!menu.actor?.visible) {
+                this._detachSlab(menu.box);
+                this._fallbackBoxes.delete(menu.box);
+            }
+        } else if (rec && rec.activeMenu === menu) {
+            rec.activeMenu = null;
+            rec.surface.close();
+        }
+    }
+
+    _onPanelMenuClosed(menu) {
+        if (!menu?.box || menu.isOpen)
+            return;
+        if (this._fallbackBoxes.has(menu.box)) {
             this._detachSlab(menu.box);
             this._fallbackBoxes.delete(menu.box);
-        } else {
-            rec.surface.close();
         }
     }
 
     _attachMenuHost(menu) {
         if (!menu?.box || this._menuHosts.has(menu))
             return;
+        const bp = menu._boxPointer ?? menu.actor;
         const borderOrig = menu._boxPointer?._border ? menu._boxPointer._border.visible : null;
         if (menu._boxPointer?._border)
             menu._boxPointer._border.visible = false;
-        const redirectOrig = menu.actor ? menu.actor.offscreen_redirect : null;
-        if (menu.actor)
-            menu.actor.offscreen_redirect = Clutter.OffscreenRedirect.AUTOMATIC_FOR_OPACITY;
+        const redirectOrig = bp ? bp.offscreen_redirect : null;
+        if (bp) {
+            bp.offscreen_redirect = Clutter.OffscreenRedirect.AUTOMATIC_FOR_OPACITY;
+            bp.remove_all_transitions?.();
+            bp.set_scale?.(1, 1);
+            bp.translation_x = 0;
+            bp.translation_y = 0;
+            bp.add_style_class_name?.('bordeaux-liquid-menu');
+        }
         menu.box.add_style_class_name?.('bordeaux-liquid-host');
-        menu.actor?.add_style_class_name?.('bordeaux-liquid-menu');
-        this._menuHosts.set(menu, {borderOrig, redirectOrig});
+        if (menu.actor && menu.actor !== bp)
+            menu.actor.add_style_class_name?.('bordeaux-liquid-menu');
+        const saved = {bp, box: menu.box, actor: menu.actor, borderOrig, redirectOrig, dead: new Set(), sigs: []};
+        const watch = actor => {
+            if (actor && !saved.sigs.some(([o]) => o === actor))
+                saved.sigs.push([actor, actor.connect('destroy', () => saved.dead.add(actor))]);
+        };
+        watch(menu.box);
+        watch(bp);
+        watch(menu.actor);
+        watch(menu._boxPointer?._border);
+        this._menuHosts.set(menu, saved);
     }
 
     _detachMenuHost(menu) {
@@ -1124,12 +1718,22 @@ export class LiquidManager {
         if (!saved)
             return;
         this._menuHosts.delete(menu);
-        menu?.box?.remove_style_class_name?.('bordeaux-liquid-host');
-        menu?.actor?.remove_style_class_name?.('bordeaux-liquid-menu');
-        if (saved.borderOrig !== null && menu?._boxPointer?._border)
-            menu._boxPointer._border.visible = saved.borderOrig;
-        if (saved.redirectOrig !== null && menu?.actor)
-            menu.actor.offscreen_redirect = saved.redirectOrig;
+        for (const [obj, id] of saved.sigs) {
+            if (!saved.dead.has(obj))
+                safeDisconnect(obj, id);
+        }
+        if (saved.box && !saved.dead.has(saved.box))
+            saved.box.remove_style_class_name?.('bordeaux-liquid-host');
+        if (saved.bp && !saved.dead.has(saved.bp)) {
+            saved.bp.remove_style_class_name?.('bordeaux-liquid-menu');
+            if (saved.redirectOrig !== null)
+                saved.bp.offscreen_redirect = saved.redirectOrig;
+        }
+        if (saved.actor && saved.actor !== saved.bp && !saved.dead.has(saved.actor))
+            saved.actor.remove_style_class_name?.('bordeaux-liquid-menu');
+        const border = menu?._boxPointer?._border;
+        if (saved.borderOrig !== null && border && !saved.dead.has(border))
+            border.visible = saved.borderOrig;
     }
 
     _removeNotch(align) {
@@ -1139,22 +1743,16 @@ export class LiquidManager {
         this._notches.delete(align);
         for (const id of rec.ids)
             safeDisconnect(rec.anchor, id);
-        for (const [obj, id] of rec.menuIds)
-            safeDisconnect(obj, id);
-        if (rec.menu) {
-            this._detachMenuHost(rec.menu);
-            if (this._fallbackBoxes.has(rec.menu.box)) {
-                this._detachSlab(rec.menu.box);
-                this._fallbackBoxes.delete(rec.menu.box);
-            }
-        }
-        if (!(align === 'center' && this._hippocreneJoined))
-            rec.anchor?.remove_style_class_name?.('bordeaux-liquid-notch');
+        if (!(align === 'center' && this._hippocreneJoined) &&
+            rec.anchor?.has_style_class_name?.('bordeaux-liquid-notch'))
+            rec.anchor.remove_style_class_name('bordeaux-liquid-notch');
         rec.surface.destroy();
         rec.holder?.destroy();
+        this._syncPanelRedirect();
     }
 
     _clearNotches() {
+        this._unhookPanelMenuManager();
         for (const align of [...this._notches.keys()])
             this._removeNotch(align);
         safeDisconnect(Main.panel?._centerBox, this._centerClassId);
@@ -1175,23 +1773,27 @@ export class LiquidManager {
             return;
         this._hippocreneJoined = joined;
         const center = this._notches.get('center');
+        const dmMenu = center?.activeMenu ?? Main.panel?.statusArea?.dateMenu?.menu;
         if (center) {
             if (joined) {
                 center.holder.visible = false;
-                center.anchor.remove_style_class_name?.('bordeaux-liquid-notch');
-                if (center.menu?.isOpen && center.menu.box) {
+                if (center.anchor?.has_style_class_name?.('bordeaux-liquid-notch'))
+                    center.anchor.remove_style_class_name('bordeaux-liquid-notch');
+                if (dmMenu?.isOpen && dmMenu.box) {
                     const cfg = this._getCfg?.() ?? {};
-                    this._attachSlab(center.menu.box, cfg, this._getPalette?.() ?? 'Bordeaux', 22);
-                    this._fallbackBoxes.add(center.menu.box);
+                    dmMenu.box.add_style_class_name?.('bordeaux-liquid-slab');
+                    this._attachSlab(dmMenu.box, cfg, this._getPalette?.() ?? 'Bordeaux', 22);
+                    this._fallbackBoxes.add(dmMenu.box);
                 }
             } else {
-                if (center.menu?.box && this._fallbackBoxes.has(center.menu.box)) {
-                    this._detachSlab(center.menu.box);
-                    this._fallbackBoxes.delete(center.menu.box);
+                if (dmMenu?.box && this._fallbackBoxes.has(dmMenu.box)) {
+                    this._detachSlab(dmMenu.box);
+                    this._fallbackBoxes.delete(dmMenu.box);
                 }
                 center.holder.visible = true;
             }
         }
+        this._syncPanelRedirect();
     }
 
     _ensurePanelRedirect() {
@@ -1199,17 +1801,30 @@ export class LiquidManager {
             return;
         this._panelRedirectSaved = true;
         this._panelRedirectOrig = Main.panel.offscreen_redirect;
-        Main.panel.offscreen_redirect = Clutter.OffscreenRedirect.AUTOMATIC_FOR_OPACITY;
+        this._panelDirectActive = false;
         this._panelRedirectId = Main.panel.connect('notify::offscreen-redirect', () => {
-            if (this._enabled && this._notches.size > 0 && !this._hippocreneJoined &&
+            if (this._panelDirectActive && !this._hippocreneJoined &&
                 Main.panel.offscreen_redirect !== Clutter.OffscreenRedirect.AUTOMATIC_FOR_OPACITY)
                 Main.panel.offscreen_redirect = Clutter.OffscreenRedirect.AUTOMATIC_FOR_OPACITY;
         });
     }
 
+    _syncPanelRedirect() {
+        if (!Main.panel || !this._panelRedirectSaved || this._hippocreneJoined)
+            return;
+        const wantDirect = Boolean(this._enabled && [...this._notches.values()].some(r => r.surface.isActivePour));
+        this._panelDirectActive = wantDirect;
+        const target = wantDirect
+            ? Clutter.OffscreenRedirect.AUTOMATIC_FOR_OPACITY
+            : this._panelRedirectOrig;
+        if (target !== null && Main.panel.offscreen_redirect !== target)
+            Main.panel.offscreen_redirect = target;
+    }
+
     _restorePanelRedirect() {
         if (!this._panelRedirectSaved)
             return;
+        this._panelDirectActive = false;
         safeDisconnect(Main.panel, this._panelRedirectId);
         this._panelRedirectId = 0;
         if (Main.panel && !this._hippocreneJoined)
@@ -1226,10 +1841,16 @@ export class LiquidManager {
             rec.effect.setPalette(pal);
             rec.effect.setIntensity(intensity);
         }
+        for (const rec of this._cards.values()) {
+            rec.effect.setPalette(pal);
+            rec.effect.setIntensity(intensity);
+        }
         this._syncDockSlabs(cfg, pal);
         this._syncOsdSlabs(cfg, pal);
         this._syncSwitcherSlabs(cfg, pal);
         this._syncBannerSlabs(cfg, pal);
+        this._syncQuickSettingsCards(cfg, pal);
+        this._syncDateMenuCards(cfg, pal);
 
         // Fallback slabs for Quick Settings & Calendar when liquidNotches is false.
         if (!cfg.liquidNotches) {
@@ -1241,12 +1862,13 @@ export class LiquidManager {
                 this._attachMenuHost(menu);
                 this._fallbackMenus.add(menu);
                 if (!this._slabs.has(menu.box)) {
+                    menu.box.add_style_class_name?.('bordeaux-liquid-slab');
                     this._attachSlab(menu.box, cfg, pal, 22);
                     this._fallbackBoxes.add(menu.box);
                 }
             }
         } else {
-            const notchMenus = new Set([...this._notches.values()].map(r => r.menu).filter(Boolean));
+            const notchMenus = new Set([...this._panelMenus.keys()]);
             const dmBox = Main.panel?.statusArea?.dateMenu?.menu?.box;
             for (const menu of [...this._fallbackMenus]) {
                 if (menu.box === dmBox && this._hippocreneJoined)
@@ -1294,6 +1916,7 @@ export class LiquidManager {
             if (rec.effect.get_actor?.() === actor)
                 actor.remove_effect(rec.effect);
             actor.remove_style_class_name?.('bordeaux-liquid-host');
+            actor.remove_style_class_name?.('bordeaux-liquid-slab');
         } catch {
             // Actor already disposed.
         }
@@ -1374,7 +1997,168 @@ export class LiquidManager {
             hookBanner(child);
     }
 
+    // ---- Inner liquid glass cards ---------------------------------------
+
+    _hookCardContainer(container, onChild) {
+        if (!container || this._cardContainers.has(container))
+            return;
+        const childId = container.connect('child-added', (_c, child) => onChild(child));
+        const destroyId = container.connect('destroy', () => {
+            const ids = this._cardContainers.get(container);
+            this._cardContainers.delete(container);
+            if (ids) {
+                for (const id of ids)
+                    safeDisconnect(container, id);
+            }
+        });
+        this._cardContainers.set(container, [childId, destroyId]);
+        for (const child of container.get_children?.() ?? [])
+            onChild(child);
+    }
+
+    _attachCard(actor, cfg, pal, {
+        radius = 16,
+        kind = 0,
+        trackChecked = false,
+        interactive = true,
+        hoverActors = null,
+    } = {}) {
+        if (!actor || this._cards.has(actor))
+            return null;
+        if (actor.has_style_class_name?.('hippocrene-card') ||
+            actor.has_style_class_name?.('hippocrene-menu-content'))
+            return null;
+
+        const initialChecked = trackChecked ? Boolean(actor.checked) : false;
+        const effect = new CardLiquidEffect({
+            palette: pal,
+            intensity: (cfg.liquidIntensity ?? 70) / 100,
+            radius,
+            kind,
+            checked: initialChecked,
+        });
+        actor.add_style_class_name?.('bordeaux-liquid-card');
+        actor.add_effect(effect);
+
+        const sigs = [];
+        if (trackChecked) {
+            sigs.push([actor, actor.connect('notify::checked', () => {
+                effect.setChecked(Boolean(actor.checked));
+            })]);
+        }
+        if (interactive) {
+            const sources = (hoverActors?.length ? hoverActors : [actor]).filter(Boolean);
+            const syncHover = () => effect.setHover(sources.some(s => Boolean(s.hover)));
+            for (const src of sources)
+                sigs.push([src, src.connect('notify::hover', syncHover)]);
+            sigs.push([actor, actor.connect('captured-event', (_a, event) => {
+                if (event.type() === Clutter.EventType.BUTTON_PRESS && this._getCfg?.()?.liquidRipples) {
+                    const [ex, ey] = event.get_coords();
+                    effect.ripple(ex, ey, 0.72);
+                }
+                return Clutter.EVENT_PROPAGATE;
+            })]);
+        }
+        sigs.push([actor, actor.connect('destroy', () => this._detachCard(actor))]);
+
+        const rec = {actor, effect, sigs};
+        this._cards.set(actor, rec);
+        return rec;
+    }
+
+    _detachCard(actor) {
+        const rec = this._cards.get(actor);
+        if (!rec)
+            return;
+        this._cards.delete(actor);
+        for (const [obj, id] of rec.sigs)
+            safeDisconnect(obj, id);
+        rec.effect.release();
+        try {
+            if (rec.effect.get_actor?.() === actor)
+                actor.remove_effect(rec.effect);
+            actor.remove_style_class_name?.('bordeaux-liquid-card');
+        } catch {
+            // Actor already disposed.
+        }
+    }
+
+    _syncQuickSettingsCards(_cfg, _pal) {
+        const grid = Main.panel?.statusArea?.quickSettings?.menu?._grid;
+        if (!grid)
+            return;
+        const inspect = child => {
+            if (!child?.has_style_class_name)
+                return;
+            const cfg = this._getCfg?.() ?? {};
+            const pal = this._getPalette?.() ?? 'Bordeaux';
+            if (child.has_style_class_name('background-apps-quick-toggle'))
+                return;
+            if (child.has_style_class_name('quick-settings-system-item') ||
+                child.has_style_class_name('quick-slider')) {
+                this._attachCard(child, cfg, pal, {radius: 14, kind: 1, interactive: false});
+                if (child.menu?.box)
+                    this._attachCard(child.menu.box, cfg, pal, {radius: 16, kind: 0, interactive: false});
+            } else if (child.has_style_class_name('quick-menu-toggle')) {
+                const hoverActors = [child, ...(child._box?.get_children?.() ?? [])];
+                this._attachCard(child, cfg, pal, {
+                    radius: 16,
+                    kind: 0,
+                    trackChecked: true,
+                    interactive: true,
+                    hoverActors,
+                });
+                if (child.menu?.box)
+                    this._attachCard(child.menu.box, cfg, pal, {radius: 16, kind: 0, interactive: false});
+            } else if (child.has_style_class_name('quick-toggle')) {
+                this._attachCard(child, cfg, pal, {
+                    radius: 16,
+                    kind: 0,
+                    trackChecked: true,
+                    interactive: true,
+                });
+            }
+        };
+        this._hookCardContainer(grid, inspect);
+    }
+
+    _syncDateMenuCards(cfg, pal) {
+        const dm = Main.panel?.statusArea?.dateMenu;
+        if (!dm)
+            return;
+        const inspectMessageItem = item => {
+            const msg = item?.has_style_class_name?.('message') ? item : item?.get_child?.();
+            if (!msg?.has_style_class_name?.('message'))
+                return;
+            const curCfg = this._getCfg?.() ?? {};
+            const curPal = this._getPalette?.() ?? 'Bordeaux';
+            this._attachCard(msg, curCfg, curPal, {radius: 14, kind: 0, interactive: true});
+        };
+        const sectionList = dm._messageList?._sectionList;
+        if (sectionList) {
+            this._hookCardContainer(sectionList, section => {
+                if (section?._list)
+                    this._hookCardContainer(section._list, inspectMessageItem);
+            });
+        }
+        for (const item of [dm._eventsItem, dm._clocksItem, dm._weatherItem]) {
+            if (item)
+                this._attachCard(item, cfg, pal, {radius: 14, kind: 0, interactive: true});
+        }
+    }
+
+    _clearCards() {
+        for (const [container, ids] of this._cardContainers) {
+            for (const id of ids)
+                safeDisconnect(container, id);
+        }
+        this._cardContainers.clear();
+        for (const actor of [...this._cards.keys()])
+            this._detachCard(actor);
+    }
+
     _clearSlabs() {
+        this._clearCards();
         safeDisconnect(Main.uiGroup, this._uiGroupId);
         this._uiGroupId = 0;
         safeDisconnect(Main.messageTray?._bannerBin, this._bannerId);
@@ -1409,13 +2193,20 @@ export class LiquidManager {
     _syncGeometry() {
         if (!this._enabled)
             return;
+        if (this._pendingMenus.size > 0) {
+            for (const pending of [...this._pendingMenus]) {
+                if (this._registerPanelMenu(pending))
+                    this._pendingMenus.delete(pending);
+            }
+        }
         const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
         const panelH = Main.panel?.height || 56 * sf;
 
         for (const rec of this._notches.values()) {
             if (rec.align === 'center' && this._hippocreneJoined) {
                 rec.holder.visible = false;
-                rec.anchor.remove_style_class_name?.('bordeaux-liquid-notch');
+                if (rec.anchor?.has_style_class_name?.('bordeaux-liquid-notch'))
+                    rec.anchor.remove_style_class_name('bordeaux-liquid-notch');
                 continue;
             }
             const rect = measureStageRect(rec.anchor);
@@ -1423,7 +2214,8 @@ export class LiquidManager {
                 c => c !== rec.holder && c.visible);
             if (!rect || !hasChildren || rect.width <= 4) {
                 rec.holder.visible = false;
-                rec.anchor.remove_style_class_name?.('bordeaux-liquid-notch');
+                if (rec.anchor?.has_style_class_name?.('bordeaux-liquid-notch'))
+                    rec.anchor.remove_style_class_name('bordeaux-liquid-notch');
                 continue;
             }
 
@@ -1435,23 +2227,25 @@ export class LiquidManager {
             }
 
             rec.holder.visible = true;
-            rec.anchor.add_style_class_name?.('bordeaux-liquid-notch');
+            if (!rec.anchor.has_style_class_name?.('bordeaux-liquid-notch'))
+                rec.anchor.add_style_class_name?.('bordeaux-liquid-notch');
             const [hx, hy] = rec.holder.get_transformed_position();
             if (Number.isFinite(hx) && Number.isFinite(hy))
                 rec.surface.setOrigin(hx, hy);
             rec.surface.setNotch(rect);
 
-            const menu = rec.menu;
+            const menu = rec.activeMenu;
             if (menu?.isOpen) {
                 const bodyRect = menu.box?.mapped ? measureStageRect(menu.box) : null;
                 if (bodyRect) {
                     rec.openRetries = 0;
-                    rec.surface.open(bodyRect);
+                    const sourceRect = measureStageRect(menu.sourceActor);
+                    rec.surface.open(bodyRect, sourceRect);
                 } else if ((rec.openRetries ?? 0) < 6) {
                     rec.openRetries = (rec.openRetries ?? 0) + 1;
                     this._queueSync();
                 }
-            } else if (menu && !menu.isOpen && rec.surface.isOpen) {
+            } else if (!menu && rec.surface.isOpen) {
                 rec.surface.close();
             }
         }
