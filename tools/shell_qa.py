@@ -682,6 +682,31 @@ def check(variant, out):
                 continue
             bad.append(f"{variant}: {s['name']}: label cut off: {c['text']!r} ({c['cls']})")
     bad += check_keys_and_osd(variant, m)
+    ql = m.get("qsLayout")
+    if ql:
+        if ql.get("bpScale") != [1, 1]:
+            bad.append(f"{variant}: Quick Settings BoxPointer scale {ql.get('bpScale')} != [1, 1]")
+        if not ql.get("bpLiquid"):
+            bad.append(f"{variant}: Quick Settings BoxPointer lacks bordeaux-liquid-menu class")
+        if (ql.get("overflowPx") or 0) > 0:
+            bad.append(f"{variant}: Quick Settings child overflows liquid box by {ql.get('overflowPx')}px")
+        if (ql.get("liquidCards") or 0) < 4:
+            bad.append(f"{variant}: Quick Settings has only {ql.get('liquidCards')} liquid cards (< 4)")
+        ins = ql.get("insets")
+        if ins:
+            if abs(ins["left"] - ins["right"]) > 1:
+                bad.append(f"{variant}: Quick Settings side padding uneven: left {ins['left']}px, right {ins['right']}px")
+            if abs(ins["top"] - ins["bottom"]) > 1:
+                bad.append(f"{variant}: Quick Settings vertical padding uneven: top {ins['top']}px, bottom {ins['bottom']}px")
+        gap = ql.get("notchGap")
+        if gap is not None and not 10 <= gap <= 14:
+            bad.append(f"{variant}: Quick Settings sits {gap}px below its notch (want 12px)")
+        edge = ql.get("rightEdgeDelta")
+        if edge is not None and abs(edge) > 1:
+            bad.append(f"{variant}: Quick Settings right edge is {edge}px off the right notch")
+        notes.append(f"{variant}: qsLayout cards={ql.get('liquidCards')} overflow={ql.get('overflowPx')}px "
+                     f"minInset={ql.get('minInset')}px insets={ins} notchGap={gap}px "
+                     f"rightEdge={edge}px calCards={m.get('calLiquidCards')}")
     backdrop_bad, backdrop_notes = check_overview_backdrops(variant, out, m)
     bad += backdrop_bad
     notes += backdrop_notes

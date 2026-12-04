@@ -318,10 +318,72 @@ export default class QaHarness {
 
         await this.scene('quick-settings', async () => {
             const qs = Main.panel.statusArea.quickSettings;
-            qs.menu.open(false);
+            qs.menu.open(true);
             await sleep(1400);
             const e = await this.shot('quick-settings', qs.menu.box);
             e.box = rect(qs.menu.box);
+            const qsBox = e.box;
+            let overflowPx = 0;
+            let minInset = Infinity;
+            let liquidCards = 0;
+            for (const c of qs.menu._grid.get_children()) {
+                if (!c.visible || !c.mapped || !c.get_style_class_name?.())
+                    continue;
+                if (c.has_style_class_name('bordeaux-liquid-card'))
+                    liquidCards++;
+                const r = rect(c);
+                if (!r || !qsBox)
+                    continue;
+                const over = Math.max(
+                    0,
+                    qsBox.x - r.x,
+                    r.x + r.w - (qsBox.x + qsBox.w),
+                    qsBox.y - r.y,
+                    r.y + r.h - (qsBox.y + qsBox.h),
+                );
+                overflowPx = Math.max(overflowPx, over);
+                minInset = Math.min(
+                    minInset,
+                    r.x - qsBox.x,
+                    qsBox.x + qsBox.w - (r.x + r.w),
+                    r.y - qsBox.y,
+                    qsBox.y + qsBox.h - (r.y + r.h),
+                );
+            }
+            const bp = qs.menu._boxPointer;
+            // Content bounds: union of every mapped child of the slab, so the
+            // left/right/top/bottom breathing room can be compared exactly.
+            let content = null;
+            for (const c of qs.menu.box.get_children()) {
+                if (!c.visible || !c.mapped)
+                    continue;
+                const r = rect(c);
+                if (!r || r.w <= 0 || r.h <= 0)
+                    continue;
+                content = content ? {
+                    x1: Math.min(content.x1, r.x), y1: Math.min(content.y1, r.y),
+                    x2: Math.max(content.x2, r.x + r.w), y2: Math.max(content.y2, r.y + r.h),
+                } : {x1: r.x, y1: r.y, x2: r.x + r.w, y2: r.y + r.h};
+            }
+            const panelRight = rect(Main.panel._rightBox);
+            this.metrics.qsLayout = {
+                box: qsBox,
+                bpScale: bp ? [bp.scale_x, bp.scale_y] : null,
+                bpLiquid: Boolean(bp?.has_style_class_name?.('bordeaux-liquid-menu')),
+                liquidCards,
+                overflowPx,
+                minInset: Number.isFinite(minInset) ? minInset : null,
+                insets: content && qsBox ? {
+                    left: content.x1 - qsBox.x,
+                    right: qsBox.x + qsBox.w - content.x2,
+                    top: content.y1 - qsBox.y,
+                    bottom: qsBox.y + qsBox.h - content.y2,
+                } : null,
+                panelRight,
+                notchGap: panelRight && qsBox ? qsBox.y - (panelRight.y + panelRight.h) : null,
+                rightEdgeDelta: panelRight && qsBox
+                    ? (qsBox.x + qsBox.w) - (panelRight.x + panelRight.w) : null,
+            };
             const sysBox = qs._system?._systemItem;
             this.metrics.qsSystem = sysBox ? [...walk(sysBox)].filter(a => a.get_style_class_name?.())
                 .map(a => ({cls: a.get_style_class_name(), box: rect(a)})) : null;
@@ -370,10 +432,12 @@ export default class QaHarness {
             }
             await sleep(1500);
             const dm = Main.panel.statusArea.dateMenu;
-            dm.menu.open(false);
+            dm.menu.open(true);
             await sleep(1500);
             const e = await this.shot('calendar', dm.menu.box);
             e.box = rect(dm.menu.box);
+            this.metrics.calLiquidCards = [...walk(dm.menu.box)]
+                .filter(a => a.has_style_class_name?.('bordeaux-liquid-card')).length;
             dm.menu.close(false);
             await sleep(600);
         });
