@@ -6,9 +6,18 @@
 
 import System from 'system';
 import {
+    CARD_ACCENT_LUMINANCE_CAP,
+    CARD_DARK_LUMINANCE_CAP,
+    CARD_LIGHT_LUMINANCE_FLOOR,
+    CARD_WAVE_COUNT,
     DARK_TEXT_LUMINANCE_CAP,
     DEFAULT_LIQUID_PALETTES,
+    HALO_REACH,
     LIGHT_TEXT_LUMINANCE_FLOOR,
+    MARGIN_CLOSED_X,
+    MARGIN_CLOSED_Y,
+    MARGIN_OPEN,
+    SLAB_MARGIN,
     SpringRect,
     SpringValue,
     Waves,
@@ -18,6 +27,7 @@ import {
     parseLiquidPalette,
     pourTimingsForProfile,
     shouldYieldCenterNotch,
+    unionRects,
 } from '../extensions/bordeaux-aura@hamza-gouda/liquidLogic.js';
 
 let passed = 0, failed = 0;
@@ -78,6 +88,15 @@ const eq = (a, b, msg) => ok(JSON.stringify(a) === JSON.stringify(b), `${msg}: $
     ok(w.active, 'waves remain active at 1.0s');
     w.step(1.5);
     ok(!w.active, 'waves expire completely at 2.5s');
+
+    const cw = new Waves(CARD_WAVE_COUNT);
+    ok(cw.data.length === CARD_WAVE_COUNT * 4 && cw.data.length === 8, 'card Waves allocates 2 slots (8 floats)');
+    cw.add(5, 6, 0.7);
+    cw.add(15, 16, 0.8);
+    cw.add(25, 26, 0.9);
+    ok(cw.active && cw.data[0] === 25, 'card Waves wraps at slot 0 after 2 slots');
+    cw.step(2.0);
+    ok(!cw.active, 'card Waves expires cleanly');
 }
 
 // --- pour seed geometry (left, center, right alignment + clamping inside body)
@@ -98,6 +117,15 @@ const eq = (a, b, msg) => ok(JSON.stringify(a) === JSON.stringify(b), `${msg}: $
     const leftBody = {x: 16, y: 56, width: 260, height: 300};
     const leftSeed = computePourSeed(leftNotch, leftBody, {align: 'left', dropSize: 54, dropGap: 10});
     ok(leftSeed.x >= leftBody.x + 12, 'left seed clamped inside left edge');
+
+    const wideRightNotch = {x: 1400, y: 8, width: 500, height: 40};
+    const a11yIcon = {x: 1700, y: 12, width: 32, height: 32};
+    const a11yMenu = {x: 1580, y: 56, width: 260, height: 320};
+    const a11ySeed = computePourSeed(wideRightNotch, a11yMenu, {align: 'right', source: a11yIcon, dropSize: 54, dropGap: 8});
+    approx(a11ySeed.x + a11ySeed.width * 0.5, a11yIcon.x + a11yIcon.width * 0.5, 1e-6,
+        'explicit source actor centers pour seed below clicked panel indicator');
+    ok(a11ySeed.x >= a11yMenu.x + 12 && a11ySeed.x + a11ySeed.width <= a11yMenu.x + a11yMenu.width - 12,
+        'source-centered seed remains clamped inside menu bounds');
 }
 
 // --- monitor-edge buffer bounds clamping
@@ -108,6 +136,14 @@ const eq = (a, b, msg) => ok(JSON.stringify(a) === JSON.stringify(b), `${msg}: $
     const b = computeBufferBounds(rightNotch, qsBody, 56, mon);
     eq([b.x + b.width, b.y, b.clampRight, b.clampTop, b.clampLeft],
         [1920, 0, 1, 1, 0], 'clamps right and top buffer edges cleanly to monitor');
+
+    const panelBounds = {x: 0, y: 0, width: 1920, height: 56};
+    const closed = computeBufferBounds(rightNotch, rightNotch, {x: MARGIN_CLOSED_X, y: MARGIN_CLOSED_Y}, panelBounds);
+    eq([closed.y, closed.y + closed.height], [0, 56], 'closed notch buffer fits strictly inside 56px panel');
+    ok(SLAB_MARGIN < 16, 'SLAB_MARGIN stays strictly under 16px dock margin');
+
+    const u = unionRects({x: 100, y: 50, width: 400, height: 500}, {x: 120, y: 60, width: 390, height: 700});
+    eq([u.x, u.y, u.width, u.height], [100, 50, 410, 710], 'unionRects encloses full spring height');
 }
 
 // --- Hippocrene center notch yield detection
@@ -130,7 +166,18 @@ ok(!shouldYieldCenterNotch(null), 'handles null safely');
         liquid: {base: '#F6F0E8', deep: '#E7D5CE', vein: '#B87A88', key: '#FFFFFF', rim: '#9A5A6A'},
     });
     ok(parsed.isLight && Math.abs(parsed.base[0] - 0xF6 / 255) < 1e-6, 'parses light doc liquid block');
+    approx(parsed.accent[0], 0x7A / 255, 1e-6, 'parseLiquidPalette fills Merlot-Day accent fallback');
+    approx(parsed.accentHi[0], 0x8E / 255, 1e-6, 'parseLiquidPalette fills Merlot-Day accentHi fallback');
+
+    approx(DEFAULT_LIQUID_PALETTES.Bordeaux.accent[0], 0x9E / 255, 1e-6, 'Bordeaux accent red channel');
+    approx(DEFAULT_LIQUID_PALETTES['Oxblood-Noir'].accentHi[0], 0xBF / 255, 1e-6, 'Oxblood-Noir accentHi red channel');
+    ok(CARD_DARK_LUMINANCE_CAP < 0.16 && CARD_ACCENT_LUMINANCE_CAP < 0.21 && CARD_LIGHT_LUMINANCE_FLOOR >= 0.70,
+        'card luminance limits stay within WCAG AA safety bounds');
     approx(foldTime(950, 900), 850, 1e-6, 'foldTime reflects at limit');
+    ok(MARGIN_OPEN <= 36, 'MARGIN_OPEN trimmed to reduce fragment overdraw');
+    ok(HALO_REACH > 0 && HALO_REACH < 16,
+        'halo fades out inside the 16 px screen margin so open slabs stay symmetric');
+    ok(pourTimingsForProfile('liquid').dropSeconds <= 0.06, 'liquid profile drops briskly');
     ok(pourTimingsForProfile('liquid').pourSeconds < pourTimingsForProfile('velvet').pourSeconds,
         'liquid profile pours snappier than velvet');
 }

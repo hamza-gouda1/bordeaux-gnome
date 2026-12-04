@@ -5,14 +5,26 @@
 // geometry for Bordeaux Atelier v3. Zero gi:// imports, runs under `gjs -m`.
 
 export const WAVE_COUNT = 4;
+export const CARD_WAVE_COUNT = 2;
 const WAVE_LIFE = 1.9;
 const MAX_STEP = 0.1;
 
 export const DARK_TEXT_LUMINANCE_CAP = 0.118;
 export const LIGHT_TEXT_LUMINANCE_FLOOR = 0.78;
+export const CARD_DARK_LUMINANCE_CAP = 0.145;
+export const CARD_ACCENT_LUMINANCE_CAP = 0.195;
+export const CARD_LIGHT_LUMINANCE_FLOOR = 0.72;
 export const TEXT_INSET = 6;
-export const MARGIN_CLOSED = 28;
-export const MARGIN_OPEN = 56;
+export const MARGIN_CLOSED = 14;
+export const MARGIN_CLOSED_X = 14;
+export const MARGIN_CLOSED_Y = 8;
+export const MARGIN_OPEN = 32;
+export const SLAB_MARGIN = 14;
+// Outer glow and drop shadow stop this many px from the liquid edge. It must
+// stay below the 16 px screen margin of the right and left notches, or the
+// halo of an open menu is cut off by the screen edge on one side only and the
+// slab reads wider on that side.
+export const HALO_REACH = 12;
 
 const HEX_RE = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i;
 
@@ -37,6 +49,8 @@ const _PALETTES = {
         vein: '#9E2A47',
         key: '#F2DEC2',
         rim: '#D2B88E',
+        accent: '#9E2A47',
+        accentHi: '#B63656',
     },
     'Oxblood-Noir': {
         isLight: false,
@@ -45,6 +59,8 @@ const _PALETTES = {
         vein: '#A82A3E',
         key: '#F4E5D2',
         rim: '#CEAA78',
+        accent: '#A82A3E',
+        accentHi: '#BF364C',
     },
     'Merlot-Day': {
         isLight: true,
@@ -53,6 +69,8 @@ const _PALETTES = {
         vein: '#B87A88',
         key: '#FFFFFF',
         rim: '#9A5A6A',
+        accent: '#7A1C34',
+        accentHi: '#8E2A44',
     },
 };
 
@@ -64,6 +82,8 @@ function _compilePalette(spec) {
         vein: Object.freeze(parseHexUnit(spec.vein)),
         key: Object.freeze(parseHexUnit(spec.key)),
         rim: Object.freeze(parseHexUnit(spec.rim)),
+        accent: Object.freeze(parseHexUnit(spec.accent)),
+        accentHi: Object.freeze(parseHexUnit(spec.accentHi)),
     });
 }
 
@@ -81,6 +101,8 @@ function _clonePalette(pal) {
         vein: pal.vein.slice(),
         key: pal.key.slice(),
         rim: pal.rim.slice(),
+        accent: pal.accent.slice(),
+        accentHi: pal.accentHi.slice(),
     };
 }
 
@@ -106,6 +128,8 @@ export function parseLiquidPalette(docOrName) {
         vein: (Array.isArray(src.vein) ? src.vein.slice(0, 3) : parseHexUnit(src.vein)) ?? fb.vein.slice(),
         key: (Array.isArray(src.key) ? src.key.slice(0, 3) : parseHexUnit(src.key)) ?? fb.key.slice(),
         rim: (Array.isArray(src.rim) ? src.rim.slice(0, 3) : parseHexUnit(src.rim)) ?? fb.rim.slice(),
+        accent: (Array.isArray(src.accent) ? src.accent.slice(0, 3) : parseHexUnit(src.accent)) ?? fb.accent.slice(),
+        accentHi: (Array.isArray(src.accentHi) ? src.accentHi.slice(0, 3) : parseHexUnit(src.accentHi)) ?? fb.accentHi.slice(),
     };
 }
 
@@ -229,8 +253,9 @@ export class SpringRect {
 
 /** Shockwaves packed as [x, y, age, power] for vec4 uniforms. */
 export class Waves {
-    constructor() {
-        this.data = new Float32Array(WAVE_COUNT * 4);
+    constructor(count = WAVE_COUNT) {
+        this._count = Math.max(1, Number(count) || WAVE_COUNT);
+        this.data = new Float32Array(this._count * 4);
         this._next = 0;
         this.clear();
     }
@@ -240,7 +265,7 @@ export class Waves {
             !Number.isFinite(power) || !(power > 0))
             return;
         const at = this._next * 4;
-        this._next = (this._next + 1) % WAVE_COUNT;
+        this._next = (this._next + 1) % this._count;
         this.data[at] = x;
         this.data[at + 1] = y;
         this.data[at + 2] = 0;
@@ -309,56 +334,71 @@ export class FramePacer {
 
 export function pourTimingsForProfile(profile = 'liquid') {
     switch (profile) {
+    case 'crisp':
+        return {
+            dropSeconds: 0.035,
+            pourSeconds: 0.22,
+            stiffness: [520, 600, 540, 460],
+            damping: 0.78,
+        };
+    case 'liquid':
+        return {
+            dropSeconds: 0.045,
+            pourSeconds: 0.28,
+            stiffness: [440, 520, 460, 380],
+            damping: 0.74,
+        };
+    case 'silk':
+        return {
+            dropSeconds: 0.055,
+            pourSeconds: 0.34,
+            stiffness: [360, 430, 380, 310],
+            damping: 0.74,
+        };
+    case 'velvet':
     case 'atelier':
     case 'cinema':
         return {
-            dropSeconds: 0.12,
-            pourSeconds: 0.62,
-            stiffness: [210, 260, 220, 175],
-            damping: 0.66,
+            dropSeconds: 0.075,
+            pourSeconds: 0.44,
+            stiffness: [280, 340, 300, 245],
+            damping: 0.70,
         };
-    case 'velvet':
-        return {
-            dropSeconds: 0.15,
-            pourSeconds: 0.78,
-            stiffness: [165, 210, 180, 145],
-            damping: 0.62,
-        };
-    case 'liquid':
-    case 'silk':
     case 'spring':
-    case 'crisp':
     default:
         return {
-            dropSeconds: 0.09,
-            pourSeconds: 0.45,
-            stiffness: [280, 340, 300, 240],
+            dropSeconds: 0.05,
+            pourSeconds: 0.32,
+            stiffness: [400, 470, 420, 340],
             damping: 0.68,
         };
     }
 }
 
 /**
- * Initial droplet-neck rect directly beneath the notch, clamped horizontally
- * inside `bodyRect` so right-aligned Quick Settings and left-aligned menus
- * never spawn a seed outside their slab.
+ * Initial droplet-neck rect directly beneath the notch or clicked indicator
+ * `source`, clamped horizontally inside `bodyRect` so menus never spawn a
+ * seed outside their slab.
  */
-export function computePourSeed(notchRect, bodyRect, {align = 'center', dropSize = 54, dropGap = 12} = {}) {
+export function computePourSeed(notchRect, bodyRect, {align = 'center', source = null, dropSize = 54, dropGap = 8} = {}) {
     if (!notchRect || !(notchRect.width > 0) || !(notchRect.height > 0))
         return {x: 0, y: 0, width: dropSize, height: dropSize};
 
+    const hasSource = Boolean(source && Number.isFinite(source.x) && source.width > 0);
     const notchCenter = notchRect.x + notchRect.width * 0.5;
-    let cx = notchCenter;
+    let cx = hasSource ? source.x + source.width * 0.5 : notchCenter;
 
     if (bodyRect && bodyRect.width > 0) {
-        const overlapL = Math.max(notchRect.x, bodyRect.x);
-        const overlapR = Math.min(notchRect.x + notchRect.width, bodyRect.x + bodyRect.width);
-        if (overlapR > overlapL)
-            cx = (overlapL + overlapR) * 0.5;
-        else if (align === 'right')
-            cx = Math.min(notchCenter, bodyRect.x + bodyRect.width - 12);
-        else if (align === 'left')
-            cx = Math.max(notchCenter, bodyRect.x + 12);
+        if (!hasSource) {
+            const overlapL = Math.max(notchRect.x, bodyRect.x);
+            const overlapR = Math.min(notchRect.x + notchRect.width, bodyRect.x + bodyRect.width);
+            if (overlapR > overlapL)
+                cx = (overlapL + overlapR) * 0.5;
+            else if (align === 'right')
+                cx = Math.min(notchCenter, bodyRect.x + bodyRect.width - 12);
+            else if (align === 'left')
+                cx = Math.max(notchCenter, bodyRect.x + 12);
+        }
 
         const minX = bodyRect.x + 12;
         const maxX = Math.max(minX, bodyRect.x + bodyRect.width - dropSize - 12);
@@ -378,10 +418,27 @@ export function computePourSeed(notchRect, bodyRect, {align = 'center', dropSize
     };
 }
 
+export function unionRects(a, b) {
+    if (!a || !(a.width > 0) || !(a.height > 0))
+        return b ? {...b} : {x: 0, y: 0, width: 1, height: 1};
+    if (!b || !(b.width > 0) || !(b.height > 0))
+        return {...a};
+    const minX = Math.min(a.x, b.x);
+    const minY = Math.min(a.y, b.y);
+    const maxX = Math.max(a.x + a.width, b.x + b.width);
+    const maxY = Math.max(a.y + a.height, b.y + b.height);
+    return {
+        x: minX,
+        y: minY,
+        width: maxX - minX,
+        height: maxY - minY,
+    };
+}
+
 /**
  * Buffer rectangle in stage coordinates covering `notchRect` (or standalone)
- * plus optional `bodyRect`, expanded by `margin` and clamped to `monitorBounds`
- * so glow never bleeds onto adjacent monitors.
+ * plus optional `bodyRect`, expanded by `margin` (scalar or `{x, y}`) and
+ * clamped to `monitorBounds` so glow never bleeds onto adjacent monitors.
  */
 export function computeBufferBounds(notchRect, bodyRect, margin, monitorBounds = null) {
     const base = notchRect ?? bodyRect ?? {x: 0, y: 0, width: 1, height: 1};
@@ -391,10 +448,13 @@ export function computeBufferBounds(notchRect, bodyRect, margin, monitorBounds =
     const maxX = Math.max(base.x + base.width, r.x + r.width);
     const maxY = Math.max(base.y + base.height, r.y + r.height);
 
-    const rawX1 = Math.floor(minX - margin);
-    const rawY1 = Math.floor(minY - margin);
-    const rawX2 = Math.ceil(maxX + margin);
-    const rawY2 = Math.ceil(maxY + margin);
+    const mx = typeof margin === 'object' && margin !== null ? margin.x : margin;
+    const my = typeof margin === 'object' && margin !== null ? margin.y : margin;
+
+    const rawX1 = Math.floor(minX - mx);
+    const rawY1 = Math.floor(minY - my);
+    const rawX2 = Math.ceil(maxX + mx);
+    const rawY2 = Math.ceil(maxY + my);
 
     let x1 = rawX1;
     let y1 = rawY1;
@@ -428,12 +488,15 @@ export function computeBufferBounds(notchRect, bodyRect, margin, monitorBounds =
         }
     }
 
+    const minMargin = Math.min(mx, my);
+    const reach = my <= 10 ? Math.max(4, minMargin - 2) : Math.max(4, minMargin - 6);
+
     return {
         x: x1,
         y: y1,
         width: Math.max(1, x2 - x1),
         height: Math.max(1, y2 - y1),
-        reach: Math.max(4, margin - 6),
+        reach,
         clampLeft,
         clampRight,
         clampTop,
