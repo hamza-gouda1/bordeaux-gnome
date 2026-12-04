@@ -1388,9 +1388,19 @@ StIcon {
     -arrow-rise: ${sp-2};
 }
 
+/* Top-bar menus float a clear ${sp-3} below their island: the button inside the
+   island ends ${sp-1} above the island's bottom edge, so gap + rise (${sp-2} +
+   ${sp-2}) minus that ${sp-1} leaves ${sp-3} of air. Quick Settings wraps its
+   BoxPointer in a 0x0 holder, hence the child selector. */
+.popup-menu-boxpointer.panel-menu,
+.panel-menu > .popup-menu-boxpointer {
+    -boxpointer-gap: ${sp-2};
+}
+
 /* Line Quick Settings' right edge up with the right capsule (sp-2 + sp-2 = sp-4). */
 .quick-settings {
     margin-right: ${sp-2};
+    padding: ${sp-4};
 }
 
 .candidate-popup-content {
@@ -1914,7 +1924,8 @@ StScrollBar StButton#hhandle:active {
 .quick-toggle-menu {
     background-color: ${matte} !important;
     border: 1px solid ${border} !important;
-    border-radius: ${r-md};
+    border-radius: ${r-lg};
+    margin: ${sp-3} ${sp-5} 0 ${sp-4};
 }
 
 .quick-toggle-menu:hover {
@@ -2570,4 +2581,136 @@ StEntry:focus {
     -arrow-border-color: transparent !important;
     -arrow-border-width: 0 !important;
     -arrow-base: 0 !important;
+}
+
+.bordeaux-liquid-card,
+.quick-toggle.bordeaux-liquid-card,
+.quick-toggle.bordeaux-liquid-card:hover,
+.quick-toggle.bordeaux-liquid-card:active,
+.quick-toggle.bordeaux-liquid-card:checked,
+.quick-toggle.bordeaux-liquid-card:hover:checked,
+.quick-toggle.bordeaux-liquid-card:active:checked,
+.quick-toggle.bordeaux-liquid-card:active:hover:checked,
+.quick-toggle.bordeaux-liquid-card:insensitive:checked,
+.quick-menu-toggle.bordeaux-liquid-card,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:hover:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:active:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:active:hover:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:insensitive:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:hover:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:active:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:active:hover:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:insensitive:checked,
+.quick-settings-system-item.bordeaux-liquid-card,
+.quick-slider.bordeaux-liquid-card,
+.quick-toggle-menu.bordeaux-liquid-card,
+.quick-toggle-menu.bordeaux-liquid-card:hover,
+.message.bordeaux-liquid-card,
+.message.bordeaux-liquid-card:hover,
+.events-button.bordeaux-liquid-card,
+.events-button.bordeaux-liquid-card:hover,
+.world-clocks-button.bordeaux-liquid-card,
+.world-clocks-button.bordeaux-liquid-card:hover,
+.weather-button.bordeaux-liquid-card,
+.weather-button.bordeaux-liquid-card:hover {
+    background: none !important;
+    background-color: transparent !important;
+    background-gradient-direction: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:hover,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:hover {
+    background-color: ${hover} !important;
+    border-color: transparent !important;
+}
+
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:active,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:active {
+    background-color: ${press} !important;
+    border-color: transparent !important;
+}
+
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:ltr {
+    border-left-color: ${border-strong@35} !important;
+}
+
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:rtl {
+    border-right-color: ${border-strong@35} !important;
+}
+
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:checked:ltr,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:hover:checked:ltr {
+    border-left-color: ${accent-lip} !important;
+}
+
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:checked:rtl,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:hover:checked:rtl {
+    border-right-color: ${accent-lip} !important;
+}
+
+.quick-toggle.bordeaux-liquid-card:focus,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:focus,
+.quick-toggle-menu.bordeaux-liquid-card:focus,
+.message.bordeaux-liquid-card:focus,
+.events-button.bordeaux-liquid-card:focus,
+.world-clocks-button.bordeaux-liquid-card:focus,
+.weather-button.bordeaux-liquid-card:focus {
+    box-shadow: inset 0 0 0 2px ${focus} !important;
+}
+
+.quick-toggle.bordeaux-liquid-card:focus:checked,
+.quick-toggle.bordeaux-liquid-card:focus:hover:checked,
+.quick-toggle.bordeaux-liquid-card:active:focus:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:focus:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:focus:hover:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:focus:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:focus:hover:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:active:focus:checked {
+    box-shadow: inset 0 0 0 2px ${focus-on-accent} !important;
+}
+
+.quick-settings.bordeaux-liquid-host .quick-toggle .quick-toggle-icon {
+    background-color: ${specular-wash} !important;
+    border: 1px solid ${border-strong@22};
+}
+
+.quick-settings.bordeaux-liquid-host .quick-settings-system-item .power-item,
+.quick-settings.bordeaux-liquid-host .quick-settings-system-item .icon-button,
+.quick-settings.bordeaux-liquid-host .quick-slider .icon-button,
+.bordeaux-liquid-host .message .message-header .message-expand-button,
+.bordeaux-liquid-host .message .message-header .message-close-button,
+.bordeaux-liquid-host .message-list-controls .button,
+.quick-toggle-menu.bordeaux-liquid-card .header .icon {
+    background-color: ${tile@52} !important;
+    border: 1px solid ${border-strong@35} !important;
+    box-shadow: inset 0 1px 0 ${specular-top} !important;
+}
+
+.quick-settings.bordeaux-liquid-host .quick-settings-system-item .power-item:hover,
+.quick-settings.bordeaux-liquid-host .quick-settings-system-item .icon-button:hover,
+.quick-settings.bordeaux-liquid-host .quick-slider .icon-button:hover,
+.bordeaux-liquid-host .message .message-header .message-expand-button:hover,
+.bordeaux-liquid-host .message .message-header .message-close-button:hover {
+    background-color: ${bg-3@72} !important;
+    border-color: ${border-strong@55} !important;
+}
+
+.bordeaux-liquid-host .message-list-controls .button:hover {
+    background-color: ${accent@90} !important;
+    border-color: ${accent-hi} !important;
+}
+
+.quick-toggle-menu.bordeaux-liquid-card .header .icon.active {
+    background-color: ${accent@88} !important;
+    border-color: ${accent-hi} !important;
+}
+
+.quick-toggle-menu.bordeaux-liquid-card .popup-menu-item:hover {
+    background-color: ${hover} !important;
 }
