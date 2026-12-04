@@ -5,7 +5,7 @@
 ![Rust](https://img.shields.io/badge/Studio%20%26%20CLI-Rust%20%2F%20GTK4%20%2F%20Libadwaita-C9AE86)
 ![License](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)
 
-A complete burgundy design system for the GNOME desktop (`v0.3.0` **Bordeaux Atelier v3**) — pairing wine-obsidian dark and frosted-porcelain light desktop themes with **direct-stage zero-FBO GLSL liquid top-bar notches, metaball pours and slabs**, a native **Rust GTK 4 + Libadwaita 1.5 Control Center (`bordeaux-studio`)**, a native Rust CLI (`bordeaux-ctl`), **4× supersampled PyCairo vector cursors**, **architectural icon themes with monoline symbolics**, an **acoustic soundscape**, **24-hour dynamic wallpapers**, **cross-app palettes**, and a **0 fps-idle GNOME Shell motion & surface companion**.
+A complete burgundy design system for the GNOME desktop (`v0.3.1` **Bordeaux Atelier v3**) — pairing wine-obsidian dark and frosted-porcelain light desktop themes with **direct-stage zero-FBO GLSL liquid top-bar notches, metaball pours and slabs**, a native **Rust GTK 4 + Libadwaita 1.5 Control Center (`bordeaux-studio`)**, a native Rust CLI (`bordeaux-ctl`), **4× supersampled PyCairo vector cursors**, **architectural icon themes with monoline symbolics**, an **acoustic soundscape**, **24-hour dynamic wallpapers**, **cross-app palettes**, and a **0 fps-idle GNOME Shell motion & surface companion**.
 
 Every declared contrast pair, in every variant, meets its WCAG 2.1 threshold (4.5:1 for text, 3:1 for UI parts). CI checks them all, including tinted and translucent surfaces.
 

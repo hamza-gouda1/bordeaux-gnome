@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.3.1] - 2026-12-04
+
+### Added
+- Every top-bar menu now pours its liquid from the icon you clicked, including menus added by other extensions, and moving between menus on the same island morphs one slab into the next. Hippocrene's own menu is left alone.
+- Liquid glass cards for Quick Settings toggles, sliders, the system row and submenus, and for calendar, notification, events, world-clock and weather cards. Each card reacts to hover, checked state and clicks, and draws nothing once it has settled.
+- Shell QA measures the Quick Settings layout and fails when padding is uneven, the gap below the notch drifts from 12 px, the right edge leaves the right island, or content overflows the liquid.
+
+### Changed
+- Top-bar menus float 12 px below their island instead of touching it.
+- Every Quick Settings tile shares one 16 px corner radius. Tiles with an arrow used to be full pills next to rounded rectangles.
+- The outer glow and drop shadow of liquid surfaces end 12 px from the edge, so an open menu looks the same width on both sides instead of wider towards the screen edge.
+- The liquid shaders do much less work per pixel, the liquid motion profile pours faster, and the dock icon halo is capped at 14 px.
+- Bumped `bordeaux-aura` extension metadata to version `5` and the `studio` crates to `0.3.1`.
+
+### Fixed
+- Quick Settings content no longer spills past the liquid slab, and opening a submenu resizes the slab with it.
+- Menu text no longer appears ahead of the liquid, and switching menus no longer leaves a faded copy of the previous one on screen.
+- The desktop stays smooth with menus closed: the top bar goes back to its cached rendering while the islands are idle, and slabs that are off screen are skipped.
+
 ## [0.3.0] - 2026-12-02 (Bordeaux Atelier v3)
 
 ### Added
