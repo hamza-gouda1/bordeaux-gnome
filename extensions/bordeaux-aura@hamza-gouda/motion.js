@@ -478,16 +478,29 @@ export class MotionEngine {
                 this.has_style_class_name?.('bordeaux-liquid-menu') &&
                 engine._enabled && cfg?.enabled && cfg?.liquidSurfaces && cfg?.liquidNotches);
             if (isLiquidMenu) {
+                this.remove_all_transitions();
+                this.set_scale(1, 1);
+                this.translation_x = 0;
+                this.translation_y = 0;
+                this.opacity = 255;
                 engine._origBpOpen.call(this, PopupAnimation.NONE, onComplete);
-                if (animate !== PopupAnimation.NONE && St.Settings.get().enable_animations && this.bin) {
+                if (this.bin) {
                     this.bin.remove_transition('opacity');
-                    this.bin.opacity = 0;
-                    this.bin.ease({
-                        opacity: 255,
-                        delay: 70,
-                        duration: 200,
-                        mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
-                    });
+                    if (animate !== PopupAnimation.NONE && St.Settings.get().enable_animations) {
+                        const isSlab = Boolean(this.bin.child?.has_style_class_name?.('bordeaux-liquid-slab'));
+                        const isSwitch = animate === PopupAnimation.FADE;
+                        const delay = isSlab ? 0 : (isSwitch ? 45 : 105);
+                        const duration = isSlab ? 110 : (isSwitch ? 120 : 145);
+                        this.bin.opacity = 0;
+                        this.bin.ease({
+                            opacity: 255,
+                            delay,
+                            duration,
+                            mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
+                        });
+                    } else {
+                        this.bin.opacity = 255;
+                    }
                 }
                 return;
             }
@@ -537,9 +550,11 @@ export class MotionEngine {
                 return engine._origBpClose.call(this, PopupAnimation.NONE, onComplete);
             }
             if (!engine._active() || animate === PopupAnimation.NONE ||
+                animate === PopupAnimation.FADE ||
                 this.has_style_class_name?.('bordeaux-liquid-menu') ||
                 this.has_style_class_name?.('hippocrene-menu'))
-                return engine._origBpClose.call(this, animate, onComplete);
+                return engine._origBpClose.call(
+                    this, animate === PopupAnimation.FADE ? PopupAnimation.NONE : animate, onComplete);
 
             if (!this.visible) {
                 onComplete?.();
