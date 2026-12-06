@@ -648,6 +648,296 @@ def check_overview_backdrops(variant, out, metrics):
     return bad, notes
 
 
+def _quantile(sorted_vals, q):
+    if not sorted_vals:
+        raise ValueError("quantile of empty sequence")
+    idx = min(len(sorted_vals) - 1, max(0, int(round(q * (len(sorted_vals) - 1)))))
+    return sorted_vals[idx]
+
+
+def _wcag_luminance(rgb):
+    def lin(v):
+        v /= 255.0
+        return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+
+    return 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2])
+
+
+def contrast_ratio_from_luminance(l1, l2):
+    hi, lo = (l1, l2) if l1 >= l2 else (l2, l1)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def analyze_active_pill_pixels(pixels):
+    """Measure red chroma saturation inside an active top-bar .panel-button pill."""
+    pixels = list(pixels)
+    if not pixels:
+        raise ValueError("active pill sample is empty")
+    n = len(pixels)
+    r_sum = g_sum = b_sum = 0.0
+    red_hits = 0
+    excess_sum = 0.0
+    max_chroma = 0
+    for r, g, b in pixels:
+        r_sum += r
+        g_sum += g
+        b_sum += b
+        if r >= 100 and (r - g) >= 50 and (r - b) >= 35:
+            red_hits += 1
+        excess = r - max(g, b)
+        if excess > 0:
+            excess_sum += excess
+        chroma = max(r, g, b) - min(r, g, b)
+        if chroma > max_chroma:
+            max_chroma = chroma
+    return {
+        "count": n,
+        "meanRgb": [r_sum / n, g_sum / n, b_sum / n],
+        "highChromaRedFraction": red_hits / n,
+        "meanRedExcess": excess_sum / n,
+        "maxChroma": max_chroma,
+    }
+
+
+def check_active_panel_button_geometry(variant, scene_name, panel_box, button_box, island_box=None):
+    """Ensure active top-bar pill stays compact and vertically contained inside #panel."""
+    bad = []
+    if not panel_box or panel_box.get("w", 0) <= 0 or panel_box.get("h", 0) <= 0:
+        return [f"{variant}: {scene_name}: missing or empty #panel box ({panel_box})"]
+    if not button_box or button_box.get("w", 0) <= 0 or button_box.get("h", 0) <= 0:
+        return [f"{variant}: {scene_name}: missing or empty active .panel-button box ({button_box})"]
+    py, ph = panel_box["y"], panel_box["h"]
+    by, bh = button_box["y"], button_box["h"]
+    if by < py or by + bh > py + ph:
+        bad.append(f"{variant}: {scene_name}: active .panel-button ({by}..{by + bh}) escapes #panel ({py}..{py + ph})")
+    ratio = bh / ph
+    if bh >= ph or ratio > 0.80:
+        bad.append(f"{variant}: {scene_name}: active .panel-button height {bh}px is not compact inside {ph}px #panel (ratio {ratio:.2f})")
+    if island_box and island_box.get("h", 0) > 0:
+        iy, ih = island_box["y"], island_box["h"]
+        if bh > ih or by < iy or by + bh > iy + ih:
+            bad.append(f"{variant}: {scene_name}: active .panel-button ({by}..{by + bh}) escapes island ({iy}..{iy + ih})")
+    return bad
+
+
+def analyze_frame_pixels(pixels):
+    """Detect clipped pure-black/white frames or flat unrendered surfaces."""
+    pixels = list(pixels)
+    if not pixels:
+        raise ValueError("frame sample is empty")
+    n = len(pixels)
+    lumas = []
+    pure_black = 0
+    pure_white = 0
+    for r, g, b in pixels:
+        lumas.append(_wcag_luminance((r, g, b)))
+        if r <= 2 and g <= 2 and b <= 2:
+            pure_black += 1
+        if r >= 253 and g >= 253 and b >= 253:
+            pure_white += 1
+    min_l = min(lumas)
+    max_l = max(lumas)
+    return {
+        "count": n,
+        "minLuma": min_l,
+        "maxLuma": max_l,
+        "lumaRange": max_l - min_l,
+        "meanLuma": sum(lumas) / n,
+        "pureBlackFraction": pure_black / n,
+        "pureWhiteFraction": pure_white / n,
+    }
+
+
+def analyze_popover_contrast(pixels):
+    """Estimate foreground/background WCAG contrast inside an open popover."""
+    pixels = list(pixels)
+    if not pixels:
+        raise ValueError("popover sample is empty")
+    lumas = sorted(_wcag_luminance(p) for p in pixels)
+    p02 = _quantile(lumas, 0.02)
+    p50 = _quantile(lumas, 0.50)
+    p98 = _quantile(lumas, 0.98)
+    best = max(contrast_ratio_from_luminance(p50, p02), contrast_ratio_from_luminance(p50, p98))
+    return {
+        "count": len(lumas),
+        "p02Luma": p02,
+        "p50Luma": p50,
+        "p98Luma": p98,
+        "bestContrast": best,
+    }
+
+
+def scan_shell_log(log_text):
+    """Return offending error/warning lines from GNOME Shell stdout/stderr."""
+    offending = []
+    ext_tokens = ("gnome-shell.css", "st-warning", "bordeaux", "focus-keys", "tuf-control", "bordeaux-qa")
+    sev_tokens = ("error", "warning", "critical", "exception", "failed", "syntaxerror", "typeerror", "referenceerror")
+    shader_tokens = ("glsl", "shader", "uniform", "cogl", "pipeline")
+    shader_err_tokens = ("error", "warning", "critical", "fail", "invalid", "unknown", "compile", "link", "undeclared", "syntax")
+    fatal_tokens = ("gjs-critical", "clutter-critical", "cogl-critical", "cogl-warning")
+    js_scope_tokens = ("bordeaux", "focus-keys", "tuf-control", "shader", "uniform", "liquid", "motion", "extension.js", "prefs.js")
+    for line in log_text.splitlines():
+        low = line.lower()
+        is_ext_err = any(t in low for t in ext_tokens) and any(s in low for s in sev_tokens)
+        is_fatal = any(f in low for f in fatal_tokens)
+        is_shader_err = any(t in low for t in shader_tokens) and any(e in low for e in shader_err_tokens)
+        is_js_err = "js error" in low and any(t in low for t in js_scope_tokens)
+        if is_ext_err or is_fatal or is_shader_err or is_js_err:
+            offending.append(line.strip()[:200])
+    return offending
+
+
+def _image_rgb_pixels(img):
+    return img.get_flattened_data() if hasattr(img, "get_flattened_data") else img.getdata()
+
+
+def _clamp_box(box, width, height, inset=0):
+    x1 = max(0, int(box["x"]) + inset)
+    y1 = max(0, int(box["y"]) + inset)
+    x2 = min(width, int(box["x"] + box["w"]) - inset)
+    y2 = min(height, int(box["y"] + box["h"]) - inset)
+    if x2 <= x1 or y2 <= y1:
+        x1 = max(0, int(box["x"]))
+        y1 = max(0, int(box["y"]))
+        x2 = min(width, int(box["x"] + box["w"]))
+        y2 = min(height, int(box["y"] + box["h"]))
+    return (x1, y1, x2, y2)
+
+
+def _active_button_targets(metrics):
+    """Build scene -> active button geometry dict from metrics (with legacy fallback)."""
+    targets = dict(metrics.get("activeButtons") or {})
+    panel = metrics.get("panel") or {}
+    boxes = panel.get("boxes") or {}
+    panel_h = panel.get("height")
+    if panel_h and "quick-settings" not in targets and boxes.get("right"):
+        right_btn = boxes["right"][-1].get("box")
+        if right_btn:
+            targets["quick-settings"] = {
+                "panelBox": {"x": 0, "y": 0, "w": right_btn["x"] + right_btn["w"] + 32, "h": panel_h},
+                "buttonBox": right_btn,
+            }
+    if panel_h and "calendar" not in targets and boxes.get("center"):
+        clock_entry = next((b for b in boxes["center"] if "clock-display" in b.get("cls", "")), boxes["center"][0])
+        if clock_entry.get("box"):
+            targets["calendar"] = {
+                "panelBox": {"x": 0, "y": 0, "w": clock_entry["box"]["x"] + clock_entry["box"]["w"] + 32, "h": panel_h},
+                "buttonBox": clock_entry["box"],
+            }
+    return targets
+
+
+def check_top_bar_active_buttons(variant, out, metrics):
+    """Verify active top-bar pill height and guard against opaque high-chroma red blobs."""
+    bad, notes = [], []
+    targets = _active_button_targets(metrics)
+    for scene_name, info in sorted(targets.items()):
+        if not info:
+            continue
+        pbox = info.get("panelBox")
+        bbox = info.get("buttonBox")
+        ibox = info.get("islandBox")
+        bad += check_active_panel_button_geometry(variant, scene_name, pbox, bbox, ibox)
+        png = out / f"{scene_name}.png"
+        if not png.is_file() or not bbox or bbox.get("w", 0) <= 0 or bbox.get("h", 0) <= 0:
+            continue
+        from PIL import Image
+
+        with Image.open(png) as image:
+            rgb = image.convert("RGB")
+            inset = 1 if bbox["w"] > 6 and bbox["h"] > 6 else 0
+            crop_box = _clamp_box(bbox, rgb.width, rgb.height, inset=inset)
+            if crop_box[2] <= crop_box[0] or crop_box[3] <= crop_box[1]:
+                bad.append(f"{variant}: {scene_name}: active button crop {bbox} outside {rgb.size} frame")
+                continue
+            stats = analyze_active_pill_pixels(_image_rgb_pixels(rgb.crop(crop_box)))
+        if stats["highChromaRedFraction"] > 0.25 or stats["meanRedExcess"] > 42.0:
+            bad.append(
+                f"{variant}: {scene_name}: active .panel-button shows harsh high-chroma red pill "
+                f"(redFraction={stats['highChromaRedFraction']:.2f}, redExcess={stats['meanRedExcess']:.1f}, "
+                f"meanRgb={[round(c) for c in stats['meanRgb']]})"
+            )
+        notes.append(
+            f"{variant}: {scene_name} active pill h={bbox['h']}/{pbox['h'] if pbox else '?'}px "
+            f"redFraction={stats['highChromaRedFraction']:.2f} redExcess={stats['meanRedExcess']:.1f}"
+        )
+    return bad, notes
+
+
+def check_pixel_sanity(variant, out, metrics):
+    """Check captured PNG frames and popovers for clipping, blankness, and contrast."""
+    bad, notes = [], []
+    scenes = metrics.get("scenes") or []
+    if not scenes:
+        return bad, notes
+
+    from PIL import Image
+
+    osd_metrics = metrics.get("osd") or {}
+    nb_metrics = metrics.get("notificationBanner") or {}
+    dock_hover = metrics.get("dockHover") or {}
+
+    for scene in scenes:
+        name = scene.get("name")
+        if not name:
+            continue
+        path = out / f"{name}.png"
+        if not path.is_file() or path.stat().st_size == 0:
+            bad.append(f"{variant}: {name}: missing or empty screenshot {path.name}")
+            continue
+        with Image.open(path) as image:
+            rgb = image.convert("RGB")
+            sample_w = min(rgb.width, 480)
+            sample_h = min(rgb.height, 300)
+            thumb = rgb.resize((sample_w, sample_h), Image.Resampling.NEAREST)
+            frame_stats = analyze_frame_pixels(_image_rgb_pixels(thumb))
+            if frame_stats["pureBlackFraction"] >= 0.98:
+                bad.append(f"{variant}: {name}: pure-black clipped frame ({frame_stats['pureBlackFraction']:.2%})")
+            elif frame_stats["pureWhiteFraction"] >= 0.98:
+                bad.append(f"{variant}: {name}: pure-white clipped frame ({frame_stats['pureWhiteFraction']:.2%})")
+            elif frame_stats["lumaRange"] < 0.02:
+                bad.append(f"{variant}: {name}: flat/unrendered frame (lumaRange={frame_stats['lumaRange']:.4f})")
+
+            surface_box = scene.get("box")
+            if name == "dock-hover" and dock_hover.get("background"):
+                surface_box = dock_hover["background"]
+            elif name == "osd-volume" and osd_metrics.get("volume", {}).get("box"):
+                surface_box = osd_metrics["volume"]["box"]
+            elif name == "osd-brightness" and osd_metrics.get("brightness", {}).get("box"):
+                surface_box = osd_metrics["brightness"]["box"]
+            elif name == "notification-banner" and nb_metrics.get("box"):
+                surface_box = nb_metrics["box"]
+
+            check_surface_names = {
+                "quick-settings", "calendar", "scheme-dark", "scheme-light",
+                "dock-hover", "osd-volume", "osd-brightness", "notification-banner",
+                "alt-tab", "end-session", "run-dialog", "lock", "unlock",
+            }
+            if surface_box and (name in check_surface_names or name.startswith("qs-")):
+                if surface_box.get("w", 0) <= 0 or surface_box.get("h", 0) <= 0:
+                    bad.append(f"{variant}: {name}: surface box has zero size ({surface_box})")
+                    continue
+                inset = min(8, surface_box["w"] // 10, surface_box["h"] // 10)
+                crop_box = _clamp_box(surface_box, rgb.width, rgb.height, inset=inset)
+                if crop_box[2] <= crop_box[0] or crop_box[3] <= crop_box[1]:
+                    bad.append(f"{variant}: {name}: surface box {surface_box} outside {rgb.size}")
+                    continue
+                crop_pixels = list(_image_rgb_pixels(rgb.crop(crop_box)))
+                surf_stats = analyze_frame_pixels(crop_pixels)
+                if surf_stats["pureBlackFraction"] >= 0.98 or surf_stats["pureWhiteFraction"] >= 0.98:
+                    bad.append(f"{variant}: {name}: clipped blank surface inside {surface_box}")
+                elif surf_stats["lumaRange"] < 0.02:
+                    bad.append(f"{variant}: {name}: flat unrendered surface inside {surface_box}")
+                if name in ("quick-settings", "calendar", "scheme-dark", "scheme-light"):
+                    contrast_stats = analyze_popover_contrast(crop_pixels)
+                    if contrast_stats["bestContrast"] < 4.5:
+                        bad.append(
+                            f"{variant}: {name}: unreadable popover contrast {contrast_stats['bestContrast']:.2f}:1 (< 4.5:1)"
+                        )
+                    notes.append(f"{variant}: {name} popover contrast {contrast_stats['bestContrast']:.2f}:1")
+    return bad, notes
+
+
 def check(variant, out):
     """Returns a list of failures from metrics.json and shell.log."""
     bad, notes = [], []
@@ -707,26 +997,50 @@ def check(variant, out):
         notes.append(f"{variant}: qsLayout cards={ql.get('liquidCards')} overflow={ql.get('overflowPx')}px "
                      f"minInset={ql.get('minInset')}px insets={ins} notchGap={gap}px "
                      f"rightEdge={edge}px calCards={m.get('calLiquidCards')}")
+    cal_cards = m.get("calLiquidCards")
+    if cal_cards is not None and cal_cards < 2:
+        bad.append(f"{variant}: Calendar has only {cal_cards} liquid cards (< 2)")
+    osd = m.get("osd")
+    if osd:
+        for kind in ("volume", "brightness"):
+            entry = osd.get(kind)
+            if not entry or not entry.get("visible") or not entry.get("box") or entry["box"].get("w", 0) <= 0:
+                bad.append(f"{variant}: OSD {kind} did not show cleanly: {entry}")
+    nb = m.get("notificationBanner")
+    if nb is not None:
+        if not nb.get("hasBanner") or not nb.get("box") or nb["box"].get("w", 0) <= 0:
+            bad.append(f"{variant}: notification banner did not render: {nb}")
+    ls = m.get("lockState")
+    if ls is not None:
+        if not ls.get("locked") or not ls.get("lockBox") or ls["lockBox"].get("w", 0) <= 0:
+            bad.append(f"{variant}: lock screen did not activate cleanly: {ls}")
     shot = m.get("qsScreenshot")
     if shot and shot.get("notchH") is not None:
         if shot["notchH"] > shot["panelH"]:
             bad.append(f"{variant}: screenshot UI froze a {shot['notchH']}px liquid notch "
                        f"(> {shot['panelH']}px panel): an empty slab would be captured")
         notes.append(f"{variant}: screenshot capture notch height {shot['notchH']}px (panel {shot['panelH']}px)")
+    pill_bad, pill_notes = check_top_bar_active_buttons(variant, out, m)
+    bad += pill_bad
+    notes += pill_notes
+    pixel_bad, pixel_notes = check_pixel_sanity(variant, out, m)
+    bad += pixel_bad
+    notes += pixel_notes
     backdrop_bad, backdrop_notes = check_overview_backdrops(variant, out, m)
     bad += backdrop_bad
     notes += backdrop_notes
     mfile.write_text(json.dumps(m, indent=1) + "\n")
     a = m.get("auraCpu")
     if a:
+        if a.get("idleOn", 0) > 200:
+            bad.append(f"{variant}: aura idle CPU too high: {a['idleOn']} ticks over 4s (> 200)")
+        elif a.get("idleOff") is not None and (a["idleOn"] - a["idleOff"]) > 150:
+            bad.append(f"{variant}: aura idle CPU overhead too high: on={a['idleOn']} vs off={a['idleOff']}")
         notes.append(f"{variant}: CPU ticks (1/100 s) over 4 s: idle aura on {a['idleOn']}, "
                      f"off {a.get('idleOff')}; hover sweep on {a['sweepOn']}, off {a.get('sweepOff')}")
     log = (out / "shell.log").read_text(errors="replace") if (out / "shell.log").is_file() else ""
-    for line in log.splitlines():
-        low = line.lower()
-        if ("gnome-shell.css" in low or "st-warning" in low or "bordeaux" in low or "tuf-control" in low
-                or "bordeaux-qa" in low) and ("error" in low or "warning" in low or "critical" in low):
-            bad.append(f"{variant}: shell.log: {line.strip()[:200]}")
+    for line in scan_shell_log(log):
+        bad.append(f"{variant}: shell.log: {line}")
     return bad, notes
 
 
@@ -810,6 +1124,8 @@ def main():
                     help="TUF extension source for cross-project scenes (auto-detected if omitted)")
     ap.add_argument("--no-audio", action="store_true", help="skip the private pipewire (no volume slider)")
     ap.add_argument("--keep", action="store_true", help="keep the private HOME for inspection")
+    ap.add_argument("--dry-run", action="store_true", help="validate options and assets without launching GNOME Shell")
+    ap.add_argument("--check-only", action="store_true", help="run checks on existing --out results without launching GNOME Shell")
     args = ap.parse_args()
     mem = re.fullmatch(r"([1-9][0-9]*)([MG])", args.mem)
     if not mem or int(mem[1]) * (1024 if mem[2] == "G" else 1) > 1500:
@@ -817,7 +1133,7 @@ def main():
     if args.inner:
         inner(args.inner)
         return
-    if not args.out:
+    if not args.out and not args.dry_run:
         ap.error("--out is required")
     all_scenes = args.scene == "all"
     args.scene = SCENES.copy() if all_scenes else args.scene.split(",")
@@ -837,6 +1153,19 @@ def main():
     for v in variants:
         if v not in VARIANTS:
             ap.error(f"unknown variant {v}")
+    if args.dry_run:
+        for v in variants:
+            required = [
+                ROOT / "presets" / f"{v}.preset",
+                ROOT / "themes" / v / "gnome-shell" / "gnome-shell.css",
+                ROOT / "wallpapers" / f"{v}.jpg",
+            ]
+            missing = [str(p) for p in required if not p.is_file()]
+            if missing:
+                ap.error(f"missing assets for {v}: {', '.join(missing)}")
+        print(f"QA dry-run: variants={','.join(variants)} scenes={','.join(args.scene)} "
+              f"size={args.size} text_scale={args.text_scale} out={args.out or '<none>'}")
+        return
     args.out = args.out.resolve()
     args.out.mkdir(parents=True, exist_ok=True)
     if args.work:
@@ -844,7 +1173,10 @@ def main():
     failures = []
     results = []
     for v in variants:  # one at a time: one shell in memory at once
-        out, rc = run_variant(v, args)
+        if args.check_only:
+            out, rc = args.out / v, 0
+        else:
+            out, rc = run_variant(v, args)
         results.append((v, out))
         bad, notes = check(v, out)
         if rc:

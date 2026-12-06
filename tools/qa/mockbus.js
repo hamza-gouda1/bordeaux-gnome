@@ -75,6 +75,7 @@ function makeImpl(iface, props = {}, methods = {}, signals = {}) {
 }
 
 const exported = [];
+const managers = [];
 function exportOn(conn, path, iface, props, methods, signals) {
     const impl = makeImpl(iface, props, methods, signals);
     impl.export(conn, path);
@@ -93,6 +94,7 @@ function managed(conn, root, objects) {
         server.export(o);
     }
     server.set_connection(conn);
+    managers.push(server);
     return server;
 }
 
@@ -388,13 +390,69 @@ const sys = Gio.bus_get_sync(Gio.BusType.SYSTEM, null);
 const ses = Gio.bus_get_sync(Gio.BusType.SESSION, null);
 systemServices(sys);
 sessionServices(ses);
-let pending = SYSTEM_NAMES.length + SESSION_NAMES.length;
-const owned = () => {
-    if (--pending === 0 && ready)
-        GLib.file_set_contents(ready, 'ok');
+
+const loop = new GLib.MainLoop(null, false);
+const ownerIds = [];
+const acquired = new Set();
+const totalNames = SYSTEM_NAMES.length + SESSION_NAMES.length;
+let readyWritten = false;
+let shuttingDown = false;
+
+function cleanup() {
+    if (shuttingDown)
+        return;
+    shuttingDown = true;
+    for (const id of ownerIds)
+        Gio.bus_unown_name(id);
+    ownerIds.length = 0;
+    for (const manager of managers)
+        manager.set_connection(null);
+    managers.length = 0;
+    for (const impl of exported)
+        impl.unexport();
+    exported.length = 0;
+    if (loop.is_running())
+        loop.quit();
+}
+
+try {
+    const {default: GLibUnix} = await import('gi://GLibUnix');
+    for (const sig of [2, 15]) {
+        GLibUnix.signal_add_full(GLib.PRIORITY_DEFAULT, sig, () => {
+            cleanup();
+            return GLib.SOURCE_REMOVE;
+        });
+    }
+} catch {
+    // Older GLib without separate GLibUnix typelib.
+}
+
+const ownName = (conn, name) => {
+    const id = Gio.bus_own_name_on_connection(
+        conn,
+        name,
+        Gio.BusNameOwnerFlags.NONE,
+        () => {
+            acquired.add(name);
+            if (!readyWritten && acquired.size === totalNames && ready) {
+                readyWritten = true;
+                GLib.file_set_contents(ready, 'ok');
+            }
+        },
+        () => {
+            printerr(`lost ${name}`);
+            if (!readyWritten && !shuttingDown) {
+                printerr(`mockbus: failed to acquire ${name}, exiting`);
+                cleanup();
+                System.exit(1);
+            }
+        }
+    );
+    ownerIds.push(id);
 };
+
 for (const n of SYSTEM_NAMES)
-    Gio.bus_own_name_on_connection(sys, n, Gio.BusNameOwnerFlags.NONE, owned, () => printerr(`lost ${n}`));
+    ownName(sys, n);
 for (const n of SESSION_NAMES)
-    Gio.bus_own_name_on_connection(ses, n, Gio.BusNameOwnerFlags.NONE, owned, () => printerr(`lost ${n}`));
-new GLib.MainLoop(null, false).run();
+    ownName(ses, n);
+loop.run();

@@ -1,17 +1,40 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) Hamza Gouda
-"""Check the Shell QA runner's failure handling without starting GNOME Shell."""
+"""Check the Shell QA runner's geometry, pixel, and log guards without GNOME Shell."""
 
 import contextlib
 import io
+import json
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from PIL import Image, ImageDraw
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import shell_qa
+
+
+def _write_scene_png(path, size=(400, 300), bg=(20, 15, 18), popover=None, button=None,
+                     button_fill=None, text_fill=(243, 236, 238)):
+    im = Image.new("RGB", size, bg)
+    draw = ImageDraw.Draw(im)
+    # Top panel background strip
+    draw.rectangle((0, 0, size[0], 56), fill=(26, 20, 23))
+    if button and button_fill:
+        bx, by, bw, bh = button["x"], button["y"], button["w"], button["h"]
+        draw.rounded_rectangle((bx, by, bx + bw, by + bh), radius=14, fill=button_fill)
+        draw.rectangle((bx + 12, by + 12, bx + bw - 12, by + 18), fill=text_fill)
+    if popover:
+        px, py, pw, ph = popover["x"], popover["y"], popover["w"], popover["h"]
+        draw.rounded_rectangle((px, py, px + pw, py + ph), radius=20, fill=bg)
+        # Draw legible foreground rows inside the popover
+        for row in range(3):
+            y0 = py + 18 + row * 36
+            draw.rectangle((px + 18, y0, px + pw - 18, y0 + 14), fill=text_fill)
+    im.save(path)
 
 
 class ShellQARunnerTests(unittest.TestCase):
@@ -40,6 +63,129 @@ class ShellQARunnerTests(unittest.TestCase):
                 shell_qa.main()
             self.assertEqual(failure.exception.code, 1)
             publish.assert_not_called()
+
+    def test_active_pill_geometry_compact_vs_bloated(self):
+        panel = {"x": 0, "y": 0, "w": 1920, "h": 56}
+        island = {"x": 1600, "y": 8, "w": 304, "h": 40}
+        good = {"x": 1750, "y": 12, "w": 146, "h": 32}
+        self.assertEqual(
+            shell_qa.check_active_panel_button_geometry("Bordeaux", "quick-settings", panel, good, island),
+            [],
+        )
+        bloated = {"x": 1750, "y": 2, "w": 146, "h": 52}
+        self.assertTrue(
+            shell_qa.check_active_panel_button_geometry("Bordeaux", "quick-settings", panel, bloated, island)
+        )
+        escaped = {"x": 1750, "y": -2, "w": 146, "h": 32}
+        self.assertTrue(
+            shell_qa.check_active_panel_button_geometry("Bordeaux", "calendar", panel, escaped, island)
+        )
+
+    def test_active_pill_red_oval_regression_caught_across_variants(self):
+        # Translucent recessed glass pill passes (dark and light variants)
+        dark_glass = [(48, 22, 30)] * 80 + [(243, 236, 238)] * 20
+        light_glass = [(224, 202, 200)] * 80 + [(43, 26, 30)] * 20
+        for sample in (dark_glass, light_glass):
+            stats = shell_qa.analyze_active_pill_pixels(sample)
+            self.assertLessEqual(stats["highChromaRedFraction"], 0.25)
+            self.assertLessEqual(stats["meanRedExcess"], 42.0)
+
+        # Solid opaque crimson oval blobs fail across all three variant accents
+        for accent_rgb in ((158, 42, 71), (168, 42, 62), (122, 28, 52)):
+            red_oval = [accent_rgb] * 75 + [(243, 236, 238)] * 25
+            stats = shell_qa.analyze_active_pill_pixels(red_oval)
+            self.assertTrue(
+                stats["highChromaRedFraction"] > 0.25 or stats["meanRedExcess"] > 42.0,
+                f"expected red oval {accent_rgb} to trigger guard: {stats}",
+            )
+
+    def test_check_catches_calendar_red_oval_and_accepts_translucent_pill(self):
+        panel_box = {"x": 0, "y": 0, "w": 400, "h": 56}
+        island_box = {"x": 120, "y": 8, "w": 160, "h": 40}
+        btn_box = {"x": 128, "y": 12, "w": 144, "h": 32}
+        cal_box = {"x": 80, "y": 68, "w": 240, "h": 180}
+
+        for pill_rgb, expect_ok in (((48, 22, 30), True), ((158, 42, 71), False)):
+            with tempfile.TemporaryDirectory() as tmp:
+                out = Path(tmp)
+                _write_scene_png(out / "calendar.png", popover=cal_box, button=btn_box, button_fill=pill_rgb)
+                metrics = {
+                    "scenes": [{"name": "calendar", "labels": {"cut": [], "minPx": 16.0}, "box": cal_box}],
+                    "activeButtons": {
+                        "calendar": {
+                            "panelBox": panel_box,
+                            "islandBox": island_box,
+                            "buttonBox": btn_box,
+                        }
+                    },
+                    "calLiquidCards": 3,
+                }
+                (out / "metrics.json").write_text(json.dumps(metrics))
+                (out / "DONE").write_text("ok")
+                bad, _ = shell_qa.check("Bordeaux", out)
+                if expect_ok:
+                    self.assertEqual(bad, [], f"unexpected failures: {bad}")
+                else:
+                    self.assertTrue(any("high-chroma red pill" in f for f in bad), f"expected red pill failure: {bad}")
+
+    def test_frame_sanity_and_popover_contrast_guards(self):
+        black_stats = shell_qa.analyze_frame_pixels([(0, 0, 0)] * 100)
+        self.assertGreaterEqual(black_stats["pureBlackFraction"], 0.98)
+
+        white_stats = shell_qa.analyze_frame_pixels([(255, 255, 255)] * 100)
+        self.assertGreaterEqual(white_stats["pureWhiteFraction"], 0.98)
+
+        flat_stats = shell_qa.analyze_frame_pixels([(34, 28, 31)] * 100)
+        self.assertLess(flat_stats["lumaRange"], 0.02)
+
+        # Readable dark and light popovers pass >= 4.5:1
+        dark_pop = shell_qa.analyze_popover_contrast([(28, 22, 25)] * 90 + [(243, 236, 238)] * 10)
+        self.assertGreaterEqual(dark_pop["bestContrast"], 4.5)
+        light_pop = shell_qa.analyze_popover_contrast([(246, 240, 232)] * 90 + [(43, 26, 30)] * 10)
+        self.assertGreaterEqual(light_pop["bestContrast"], 4.5)
+
+        # Unreadable / low-contrast popover fails < 4.5:1
+        mud_pop = shell_qa.analyze_popover_contrast([(40, 34, 37)] * 90 + [(92, 82, 86)] * 10)
+        self.assertLess(mud_pop["bestContrast"], 4.5)
+
+    def test_shell_log_catches_extension_and_shader_errors(self):
+        log = "\n".join([
+            "GNOME Shell-Message: 12:00:00.000: GNOME Shell started",
+            "Gjs-CRITICAL **: 12:00:01.000: Object St.Widget was already disposed",
+            "Cogl-WARNING **: 12:00:02.000: Failed to compile GLSL snippet: syntax error",
+            "JS ERROR: Extension focus-keys@hamza-gouda: TypeError: x is null",
+            "bordeaux-aura@hamza-gouda: unknown uniform u_bad in shader",
+            "Clutter-CRITICAL **: 12:00:03.000: clutter_actor_paint: assertion failed",
+        ])
+        hits = shell_qa.scan_shell_log(log)
+        self.assertEqual(len(hits), 5)
+
+    def test_capture_state_thresholds_and_dry_run(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            metrics = {
+                "calLiquidCards": 1,
+                "auraCpu": {"idleOn": 250, "idleOff": 10, "sweepOn": 300, "sweepOff": 50},
+                "osd": {"volume": {"visible": False, "box": None}, "brightness": {"visible": True, "box": {"x": 10, "y": 10, "w": 100, "h": 40}}},
+                "notificationBanner": {"hasBanner": False, "box": {"x": 0, "y": 0, "w": 0, "h": 0}},
+                "lockState": {"locked": False, "lockBox": {"x": 0, "y": 0, "w": 0, "h": 0}},
+            }
+            (out / "metrics.json").write_text(json.dumps(metrics))
+            (out / "DONE").write_text("ok")
+            bad, _ = shell_qa.check("Bordeaux", out)
+            joined = "\n".join(bad)
+            self.assertIn("Calendar has only 1 liquid cards", joined)
+            self.assertIn("aura idle CPU too high", joined)
+            self.assertIn("OSD volume did not show cleanly", joined)
+            self.assertIn("notification banner did not render", joined)
+            self.assertIn("lock screen did not activate cleanly", joined)
+
+        with patch.object(sys, "argv", ["shell_qa.py", "--dry-run", "--variant", "Bordeaux", "--scene", "desktop,quick-settings"]), \
+                patch.object(shell_qa, "run_variant") as run_variant, \
+                contextlib.redirect_stdout(io.StringIO()) as stdout:
+            shell_qa.main()
+        run_variant.assert_not_called()
+        self.assertIn("QA dry-run: variants=Bordeaux", stdout.getvalue())
 
 
 if __name__ == "__main__":

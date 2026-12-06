@@ -32,10 +32,15 @@ const AURA_UUID = 'bordeaux-aura@hamza-gouda';
 const FOCUS_UUID = 'focus-keys@hamza-gouda';
 const TUF_UUID = 'tuf-control-quick@hamza-gouda';
 
-const sleep = ms => new Promise(r => GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
-    r();
-    return GLib.SOURCE_REMOVE;
-}));
+const _timers = new Set();
+const sleep = ms => new Promise(r => {
+    const id = GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
+        _timers.delete(id);
+        r();
+        return GLib.SOURCE_REMOVE;
+    });
+    _timers.add(id);
+});
 const want = s => WANT.has('all') || WANT.has(s);
 
 function rect(actor) {
@@ -90,16 +95,36 @@ export default class QaHarness {
         if (this._started)
             return;
         this._started = true;
-        this.metrics = {scenes: [], errors: []};
+        this._aborted = false;
+        this._finished = false;
+        this._logClosed = false;
+        this.metrics = {scenes: [], errors: [], activeButtons: {}};
         this._logf = Gio.File.new_for_path(`${OUT}/harness.log`)
             .replace(null, false, Gio.FileCreateFlags.NONE, null);
         this.run().catch(e => this.fail(e)).finally(() => this.finish());
     }
 
-    disable() {}
+    disable() {
+        this._aborted = true;
+        for (const id of _timers)
+            GLib.Source.remove(id);
+        _timers.clear();
+        this._ptr = null;
+        this._kbd = null;
+        if (this._logf && !this._logClosed) {
+            this._logClosed = true;
+            try {
+                this._logf.close(null);
+            } catch {}
+        }
+    }
 
     log(msg) {
-        this._logf.write_all(`${(GLib.get_monotonic_time() / 1e6).toFixed(1)} ${msg}\n`, null);
+        if (!this._logf || this._logClosed)
+            return;
+        try {
+            this._logf.write_all(`${(GLib.get_monotonic_time() / 1e6).toFixed(1)} ${msg}\n`, null);
+        } catch {}
     }
 
     fail(e) {
@@ -108,8 +133,16 @@ export default class QaHarness {
     }
 
     finish() {
+        if (this._finished)
+            return;
+        this._finished = true;
         GLib.file_set_contents(`${OUT}/metrics.json`, JSON.stringify(this.metrics, null, 1));
-        this._logf.close(null);
+        if (this._logf && !this._logClosed) {
+            this._logClosed = true;
+            try {
+                this._logf.close(null);
+            } catch {}
+        }
         GLib.file_set_contents(`${OUT}/DONE`, 'ok');
     }
 
@@ -117,8 +150,11 @@ export default class QaHarness {
         await sleep(150);
         const f = Gio.File.new_for_path(`${OUT}/${name}.png`);
         const s = f.replace(null, false, Gio.FileCreateFlags.NONE, null);
-        await new Shell.Screenshot().screenshot(false, s);
-        s.close(null);
+        try {
+            await new Shell.Screenshot().screenshot(false, s);
+        } finally {
+            s.close(null);
+        }
         const entry = {name, labels: labels(root), box: root ? rect(root) : null};
         this.metrics.scenes.push(entry);
         this.log(`shot ${name}`);
@@ -230,9 +266,44 @@ export default class QaHarness {
                 WAYLAND_DISPLAY: GLib.getenv('BXQA_WAYLAND') ?? 'wayland-0',
                 XDG_CURRENT_DESKTOP: GLib.getenv('XDG_CURRENT_DESKTOP') ?? 'GNOME',
                 XDG_SESSION_TYPE: 'wayland',
-            }]), null, Gio.DBusCallFlags.NONE, 3000, null, () => resolve()));
-        if (Main.layoutManager._startingUp)
-            await new Promise(r => Main.layoutManager.connect('startup-complete', r));
+            }]), null, Gio.DBusCallFlags.NONE, 3000, null, (conn, res) => {
+                try {
+                    conn.call_finish(res);
+                } catch (e) {
+                    this.log(`UpdateActivationEnvironment: ${e}`);
+                }
+                resolve();
+            }));
+        if (Main.layoutManager._startingUp) {
+            await new Promise(resolve => {
+                let done = false;
+                let sigId = 0;
+                let timerId = 0;
+                const finish = () => {
+                    if (done)
+                        return;
+                    done = true;
+                    if (sigId) {
+                        Main.layoutManager.disconnect(sigId);
+                        sigId = 0;
+                    }
+                    if (timerId) {
+                        _timers.delete(timerId);
+                        GLib.Source.remove(timerId);
+                        timerId = 0;
+                    }
+                    resolve();
+                };
+                sigId = Main.layoutManager.connect('startup-complete', finish);
+                timerId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 15000, () => {
+                    timerId = 0;
+                    this.log('startup-complete timeout after 15s');
+                    finish();
+                    return GLib.SOURCE_REMOVE;
+                });
+                _timers.add(timerId);
+            });
+        }
         Main.overview.hide();
         await sleep(2500);
         await this.moveTo(1500, 700, 1);
@@ -322,6 +393,8 @@ export default class QaHarness {
             await sleep(1400);
             const e = await this.shot('quick-settings', qs.menu.box);
             e.box = rect(qs.menu.box);
+            e.activeButton = this.measureActivePanelButton(qs);
+            this.metrics.activeButtons['quick-settings'] = e.activeButton;
             const qsBox = e.box;
             let overflowPx = 0;
             let minInset = Infinity;
@@ -380,6 +453,8 @@ export default class QaHarness {
                     bottom: qsBox.y + qsBox.h - content.y2,
                 } : null,
                 panelRight,
+                panelBox: e.activeButton?.panelBox ?? null,
+                buttonBox: e.activeButton?.buttonBox ?? null,
                 notchGap: panelRight && qsBox ? qsBox.y - (panelRight.y + panelRight.h) : null,
                 rightEdgeDelta: panelRight && qsBox
                     ? (qsBox.x + qsBox.w) - (panelRight.x + panelRight.w) : null,
@@ -435,79 +510,111 @@ export default class QaHarness {
                 ['Files', 'org.gnome.Nautilus', 'Copy complete', '48 photos copied to Pictures'],
                 ['Terminal', 'org.gnome.Terminal', 'Build finished', 'tools/build.py --check passed'],
             ];
-            await this.notify(...notes[0]);
-            await sleep(1300);
-            const banner = Main.messageTray._bannerBin?.get_first_child?.() ?? Main.messageTray;
-            await this.shot('notification-banner', banner);
-            // The shell keeps a banner up while the session is idle, which a headless
-            // one always is: block banners so the rest go straight to the list.
-            Main.messageTray.bannerBlocked = true;
-            Main.messageTray._userActiveWhileNotificationShown = true;
-            Main.messageTray._expireNotification?.();
-            for (const n of notes.slice(1)) {
-                await this.notify(...n);
-                await sleep(300);
+            const prevBannerBlocked = Main.messageTray.bannerBlocked;
+            try {
+                await this.notify(...notes[0]);
+                await sleep(1300);
+                const bannerChild = Main.messageTray._bannerBin?.get_first_child?.() ?? null;
+                const banner = bannerChild ?? Main.messageTray;
+                await this.shot('notification-banner', banner);
+                this.metrics.notificationBanner = {
+                    hasBanner: Boolean(bannerChild),
+                    box: rect(banner),
+                    mapped: Boolean(banner?.mapped),
+                };
+                // The shell keeps a banner up while the session is idle, which a headless
+                // one always is: block banners so the rest go straight to the list.
+                Main.messageTray.bannerBlocked = true;
+                Main.messageTray._userActiveWhileNotificationShown = true;
+                Main.messageTray._expireNotification?.();
+                for (const n of notes.slice(1)) {
+                    await this.notify(...n);
+                    await sleep(300);
+                }
+                await sleep(1500);
+                const dm = Main.panel.statusArea.dateMenu;
+                dm.menu.open(true);
+                await sleep(1500);
+                const e = await this.shot('calendar', dm.menu.box);
+                e.box = rect(dm.menu.box);
+                e.activeButton = this.measureActivePanelButton(dm);
+                this.metrics.activeButtons.calendar = e.activeButton;
+                this.metrics.calLiquidCards = [...walk(dm.menu.box)]
+                    .filter(a => a.has_style_class_name?.('bordeaux-liquid-card')).length;
+                const calBp = dm.menu._boxPointer;
+                this.metrics.calLayout = {
+                    box: e.box,
+                    bpScale: calBp ? [calBp.scale_x, calBp.scale_y] : null,
+                    bpLiquid: Boolean(calBp?.has_style_class_name?.('bordeaux-liquid-menu')),
+                    liquidCards: this.metrics.calLiquidCards,
+                    panelBox: e.activeButton?.panelBox ?? null,
+                    buttonBox: e.activeButton?.buttonBox ?? null,
+                };
+                dm.menu.close(false);
+                await sleep(600);
+            } finally {
+                Main.messageTray.bannerBlocked = prevBannerBlocked;
             }
-            await sleep(1500);
-            const dm = Main.panel.statusArea.dateMenu;
-            dm.menu.open(true);
-            await sleep(1500);
-            const e = await this.shot('calendar', dm.menu.box);
-            e.box = rect(dm.menu.box);
-            this.metrics.calLiquidCards = [...walk(dm.menu.box)]
-                .filter(a => a.has_style_class_name?.('bordeaux-liquid-card')).length;
-            dm.menu.close(false);
-            await sleep(600);
         });
 
         await this.scene('osd', async () => {
             Main.osdWindowManager.show(-1, Gio.ThemedIcon.new('audio-volume-medium-symbolic'),
                 'Speakers', 0.62, 1);
             await sleep(800);
-            await this.shot('osd-volume', Main.uiGroup);
+            const volState = this.osdState();
+            const volEntry = await this.shot('osd-volume', Main.uiGroup);
+            if (volState?.box)
+                volEntry.box = volState.box;
             Main.osdWindowManager.hideAll();
             await sleep(500);
             Main.osdWindowManager.show(-1, Gio.ThemedIcon.new('display-brightness-symbolic'),
                 null, 0.7, 1);
             await sleep(800);
-            await this.shot('osd-brightness');
+            const briState = this.osdState();
+            const briEntry = await this.shot('osd-brightness');
+            if (briState?.box)
+                briEntry.box = briState.box;
+            this.metrics.osd = {volume: volState, brightness: briState};
             Main.osdWindowManager.hideAll();
             await sleep(500);
         });
 
         await this.scene('overview', async () => {
-            // A window on a second workspace, so the overview shows its thumbnails.
-            const calc = global.get_window_actors().map(a => a.meta_window)
-                .find(w => /calculator/i.test(w.get_wm_class() ?? ''));
-            calc?.change_workspace_by_index(1, true);
-            Main.overview.show();
-            await sleep(2200);
-            await this.shot('overview', Main.overview._overview);
-            await this.moveTo(960, 560, 8);
-            await sleep(1200);
-            await this.shot('overview-hover', Main.overview._overview);
-            Main.overview.searchEntry.set_text('term');
-            await sleep(2500);
-            await this.shot('search', Main.overview._overview);
-            Main.overview.searchEntry.set_text('');
-            await sleep(800);
-            Main.overview.hide();
-            await sleep(1500);
-            Main.overview.showApps();
-            await sleep(2200);
-            await this.shot('app-grid', Main.overview._overview);
-            const appDisplay = Main.overview._overview._controls._appDisplay;
-            const folder = appDisplay?._orderedItems?.find(i => i.constructor.name.includes('Folder'));
-            if (folder) {
-                folder.open();
-                await sleep(1600);
-                await this.shot('app-folder', folder._dialog);
-                folder._dialog?.popdown();
+            try {
+                // A window on a second workspace, so the overview shows its thumbnails.
+                const calc = global.get_window_actors().map(a => a.meta_window)
+                    .find(w => /calculator/i.test(w.get_wm_class() ?? ''));
+                calc?.change_workspace_by_index(1, true);
+                Main.overview.show();
+                await sleep(2200);
+                await this.shot('overview', Main.overview._overview);
+                await this.moveTo(960, 560, 8);
+                await sleep(1200);
+                await this.shot('overview-hover', Main.overview._overview);
+                Main.overview.searchEntry.set_text('term');
+                await sleep(2500);
+                await this.shot('search', Main.overview._overview);
+                Main.overview.searchEntry.set_text('');
                 await sleep(800);
+                Main.overview.hide();
+                await sleep(1500);
+                Main.overview.showApps();
+                await sleep(2200);
+                await this.shot('app-grid', Main.overview._overview);
+                const appDisplay = Main.overview._overview._controls._appDisplay;
+                const folder = appDisplay?._orderedItems?.find(i => i.constructor.name.includes('Folder'));
+                if (folder) {
+                    folder.open();
+                    await sleep(1600);
+                    await this.shot('app-folder', folder._dialog);
+                    folder._dialog?.popdown();
+                    await sleep(800);
+                }
+            } finally {
+                Main.overview.hide();
+                await sleep(1500);
+                await this.moveTo(1500, 700);
             }
-            Main.overview.hide();
-            await sleep(1500);
-            await this.moveTo(1500, 700);
         });
 
         await this.scene('alt-tab', async () => {
@@ -649,10 +756,17 @@ export default class QaHarness {
             Main.screenShield._longLightbox?.lightOff();
             Main.screenShield._shortLightbox?.lightOff();
             await sleep(1500);
+            const lockedAtShot = Boolean(Main.screenShield?.locked);
+            const lockBox = rect(Main.screenShield?.actor);
             await this.shot('lock', Main.screenShield.actor);
             Main.screenShield._activateDialog?.();
             await sleep(2200);
             await this.shot('unlock', Main.screenShield.actor);
+            this.metrics.lockState = {
+                locked: lockedAtShot,
+                lockBox,
+                dialogActive: Boolean(Main.screenShield?._dialog),
+            };
         });
     }
 
@@ -689,6 +803,8 @@ export default class QaHarness {
             await sleep(1300);
             const e = await this.shot(name, qs.menu.box);
             e.box = rect(qs.menu.box);
+            e.activeButton = this.measureActivePanelButton(qs);
+            this.metrics.activeButtons[name] = e.activeButton;
             qs.menu.close(false);
             await sleep(500);
         };
@@ -733,7 +849,14 @@ export default class QaHarness {
         return new Promise(resolve => Gio.DBus.system.call('xyz.ljones.Asusd', '/xyz/ljones',
             'org.freedesktop.DBus.Properties', 'Set',
             new GLib.Variant('(ssv)', ['xyz.ljones.Platform', 'PlatformProfile', new GLib.Variant('u', id)]),
-            null, Gio.DBusCallFlags.NONE, 3000, null, () => resolve()));
+            null, Gio.DBusCallFlags.NONE, 3000, null, (conn, res) => {
+                try {
+                    conn.call_finish(res);
+                } catch (e) {
+                    this.log(`setAsusdProfile: ${e}`);
+                }
+                resolve();
+            }));
     }
 
     async gestureDrag() {
@@ -1023,14 +1146,18 @@ export default class QaHarness {
         const fk = ext();
         const names = [...fk._core._grabs.keys()].map(a => Meta.external_binding_name_for_action(a));
         fk.disable();
-        await sleep(400);
-        r.disabled = {coreGone: fk._core === null, allowed: names.map(n => Main.wm._allowedKeybindings[n] ?? null)};
-        Main.activateWindow(term);
-        await sleep(600);
-        await this.combo(ctrl, Clutter.KEY_F9);
-        await sleep(600);
-        r.pressWhileDisabled = state();
-        fk.enable();
+        try {
+            await sleep(400);
+            r.disabled = {coreGone: fk._core === null, allowed: names.map(n => Main.wm._allowedKeybindings[n] ?? null)};
+            Main.activateWindow(term);
+            await sleep(600);
+            await this.combo(ctrl, Clutter.KEY_F9);
+            await sleep(600);
+            r.pressWhileDisabled = state();
+        } finally {
+            if (!fk._core)
+                fk.enable();
+        }
         await sleep(400);
         r.reenabled = {state: Main.extensionManager.lookup(FOCUS_UUID)?.state,
             grabbed: fk._core?.grabbed.map(g => g.accel) ?? null};
@@ -1050,24 +1177,34 @@ export default class QaHarness {
         launcher.setenv('GI_TYPELIB_PATH', '/usr/lib/gnome-shell/girepository-1.0', true);
         launcher.setenv('LD_LIBRARY_PATH', '/usr/lib/gnome-shell', true);
         const proc = launcher.spawnv(['gjs', '-m', script, ext.path, report]);
+        let procExited = false;
+        proc.wait_async(null, () => {
+            procExited = true;
+        });
         let res = null;
-        for (let i = 0; i < 100 && !res; i++) {
-            await sleep(250);
-            if (GLib.file_test(report, GLib.FileTest.EXISTS))
-                res = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(report)[1]));
+        let win = null;
+        try {
+            for (let i = 0; i < 100 && !res; i++) {
+                await sleep(250);
+                if (GLib.file_test(report, GLib.FileTest.EXISTS))
+                    res = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(report)[1]));
+                else if (procExited)
+                    break;
+            }
+            win = global.get_window_actors().map(a => a.meta_window)
+                .find(w => w.get_title() === ext.metadata.name) ?? null;
+            if (win) {
+                win.move_resize_frame(true, 560, 140, 800, 860);
+                win.activate(global.get_current_time());
+                await sleep(900);
+                const e = await this.shot(shotName);
+                e.box = rect(global.get_window_actors().find(a => a.meta_window === win));
+            }
+        } finally {
+            proc.force_exit();
         }
-        const win = global.get_window_actors().map(a => a.meta_window)
-            .find(w => w.get_title() === ext.metadata.name);
-        if (win) {
-            win.move_resize_frame(true, 560, 140, 800, 860);
-            win.activate(global.get_current_time());
-            await sleep(900);
-            const e = await this.shot(shotName);
-            e.box = rect(global.get_window_actors().find(a => a.meta_window === win));
-        }
-        proc.force_exit();
         await sleep(300);
-        return {...res ?? {ok: false, error: 'no report'}, window: !!win};
+        return {...res ?? {ok: false, error: procExited ? 'prefs exited before writing report' : 'no report'}, window: !!win};
     }
 
     cpu() {
@@ -1080,7 +1217,27 @@ export default class QaHarness {
         return new Promise(resolve => Gio.DBus.session.call('org.freedesktop.Notifications',
             '/org/freedesktop/Notifications', 'org.freedesktop.Notifications', 'Notify',
             new GLib.Variant('(susssasa{sv}i)', [app, 0, icon, summary, body, [], {}, -1]),
-            null, Gio.DBusCallFlags.NONE, 3000, null, () => resolve()));
+            null, Gio.DBusCallFlags.NONE, 3000, null, (conn, res) => {
+                try {
+                    conn.call_finish(res);
+                } catch (e) {
+                    this.log(`notify: ${e}`);
+                }
+                resolve();
+            }));
+    }
+
+    measureActivePanelButton(btn) {
+        if (!btn)
+            return null;
+        const parent = btn.get_parent();
+        return {
+            panelBox: rect(Main.panel),
+            islandBox: rect(parent),
+            buttonBox: rect(btn),
+            cls: btn.get_style_class_name?.() ?? '',
+            notchLiquid: Boolean(parent?.has_style_class_name?.('bordeaux-liquid-notch')),
+        };
     }
 
     measurePanel() {
