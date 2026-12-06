@@ -386,6 +386,97 @@ def render_folder_svg(name, style, is_open=False):
 """
 
 
+def render_trash_svg(style, full=False):
+    stroke_attr = f' stroke="{style["border"]}" stroke-width="1.25"' if not style["classic"] else ""
+    paper_svg = (
+        f'  <path d="M21 20 L25.5 9.5 L38 12 L35.5 20 Z" fill="{style["paper"]}" fill-opacity="0.92"{stroke_attr}/>\n'
+        f'  <path d="M29.5 20 L33 11 L43 13.5 L40.5 20 Z" fill="{style["paper"]}" fill-opacity="0.78"/>\n'
+    ) if full else ""
+    return f"""<!-- Copyright (C) Hamza Gouda -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="lid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="{style["back_hi"]}"/>
+      <stop offset="100%" stop-color="{style["back_lo"]}"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="{style["front_hi"]}"/>
+      <stop offset="100%" stop-color="{style["front_lo"]}"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="53" width="32" height="3.2" rx="1.6" fill="#000000" fill-opacity="0.26"/>
+{paper_svg}  <path d="M25.5 15.5 C25.5 13.8 26.8 12.5 28.5 12.5 H35.5 C37.2 12.5 38.5 13.8 38.5 15.5 V18 H25.5 Z" fill="url(#lid)"{stroke_attr}/>
+  <path d="M16.5 20.5 L19.8 50.2 C20.1 52.4 21.9 54 24.1 54 H39.9 C42.1 54 43.9 52.4 44.2 50.2 L47.5 20.5 Z" fill="url(#body)"{stroke_attr}/>
+  <rect x="14" y="16.5" width="36" height="5.5" rx="2.7" fill="url(#lid)"{stroke_attr}/>
+  <path d="M17.5 17.7 H46.5" stroke="{style["top_rim"]}" stroke-opacity="{style["top_opacity"]}" stroke-width="1" stroke-linecap="round"/>
+  <rect x="20" y="23.5" width="24" height="2" rx="1" fill="{style["spine"]}"/>
+  <path d="M25.5 29.5 V47.5 M32 29.5 V47.5 M38.5 29.5 V47.5" stroke="{style["emblem"]}" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round"/>
+</svg>
+"""
+
+
+def render_drive_svg(style, removable=False):
+    stroke_attr = f' stroke="{style["border"]}" stroke-width="1.25"' if not style["classic"] else ""
+    usb_plug = (
+        f'  <rect x="22" y="8" width="20" height="8" rx="1.6" fill="url(#back)"{stroke_attr}/>\n'
+        f'  <rect x="25.5" y="10.2" width="4.5" height="3.2" rx="0.7" fill="{style["emblem"]}" fill-opacity="0.55"/>\n'
+        f'  <rect x="34" y="10.2" width="4.5" height="3.2" rx="0.7" fill="{style["emblem"]}" fill-opacity="0.55"/>\n'
+    ) if removable else ""
+    top_y = 14.5 if removable else 12.0
+    body_h = 38.5 if removable else 41.0
+    return f"""<!-- Copyright (C) Hamza Gouda -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="back" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="{style["back_hi"]}"/>
+      <stop offset="100%" stop-color="{style["back_lo"]}"/>
+    </linearGradient>
+    <linearGradient id="front" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="{style["front_hi"]}"/>
+      <stop offset="100%" stop-color="{style["front_lo"]}"/>
+    </linearGradient>
+  </defs>
+  <rect x="13" y="53" width="38" height="3.2" rx="1.6" fill="#000000" fill-opacity="0.26"/>
+{usb_plug}  <rect x="12" y="{top_y}" width="40" height="{body_h}" rx="5" fill="url(#front)"{stroke_attr}/>
+  <rect x="14.5" y="{top_y + 2.5}" width="35" height="{body_h - 14}" rx="3.2" fill="url(#back)" fill-opacity="0.65"/>
+  <path d="M16.5 {top_y + 1.2} H47.5" stroke="{style["top_rim"]}" stroke-opacity="{style["top_opacity"]}" stroke-width="1" stroke-linecap="round"/>
+  <circle cx="32" cy="{top_y + 13.5}" r="7" fill="none" stroke="{style["emblem"]}" stroke-opacity="0.48" stroke-width="1.6"/>
+  <circle cx="32" cy="{top_y + 13.5}" r="2.2" fill="{style["emblem"]}" fill-opacity="0.55"/>
+  <rect x="16" y="45.2" width="22" height="2.4" rx="1.2" fill="{style["spine"]}"/>
+  <circle cx="45" cy="46.4" r="1.8" fill="{style["paper"]}"/>
+</svg>
+"""
+
+
+def render_files_app_svg(style):
+    stroke_attr = f' stroke="{style["border"]}" stroke-width="1.25"' if not style["classic"] else ""
+    return f"""<!-- Copyright (C) Hamza Gouda -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="shell" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="{style["back_hi"]}"/>
+      <stop offset="100%" stop-color="{style["back_lo"]}"/>
+    </linearGradient>
+    <linearGradient id="drawer" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="{style["front_hi"]}"/>
+      <stop offset="100%" stop-color="{style["front_lo"]}"/>
+    </linearGradient>
+  </defs>
+  <rect x="10" y="53" width="44" height="3.2" rx="1.6" fill="#000000" fill-opacity="0.26"/>
+  <rect x="9" y="10" width="46" height="44" rx="6" fill="url(#shell)"{stroke_attr}/>
+  <path d="M14 11.3 H50" stroke="{style["top_rim"]}" stroke-opacity="{style["top_opacity"]}" stroke-width="1" stroke-linecap="round"/>
+  <rect x="13" y="14" width="38" height="17" rx="3.4" fill="url(#drawer)"{stroke_attr}/>
+  <rect x="13" y="34" width="38" height="16.5" rx="3.4" fill="url(#drawer)"{stroke_attr}/>
+  <rect x="16.5" y="15.8" width="14" height="2" rx="1" fill="{style["spine"]}"/>
+  <rect x="25" y="21.5" width="14" height="3" rx="1.5" fill="{style["paper"]}" fill-opacity="0.92"/>
+  <rect x="25" y="40.8" width="14" height="3" rx="1.5" fill="{style["paper"]}" fill-opacity="0.92"/>
+</svg>
+"""
+
+
 def _num(v):
     return f"{v:.2f}".rstrip("0").rstrip(".") if abs(v) >= 0.005 else "0"
 
@@ -527,7 +618,7 @@ def build_folder_themes(data, out_root=None):
     merlot = tl.variant_tokens(data, "Merlot-Day")
 
     specs = (
-        ("Bordeaux-Folders", "Papirus-Dark,Yaru,hicolor", "Smoked Alcantara architectural folders & clean symbolics", {
+        ("Bordeaux-Folders", "Papirus-Dark,Yaru-dark,Yaru,hicolor", "Smoked Alcantara architectural folders & clean symbolics", {
             "back_hi": "#6A4854", "back_lo": "#49323B",
             "front_hi": "#523843", "front_lo": "#38272E",
             "border": "#8F6E79", "top_rim": "#FFF4F0", "top_opacity": "0.22",
@@ -539,13 +630,13 @@ def build_folder_themes(data, out_root=None):
             "border": "#B8A692", "top_rim": "#FFFFFF", "top_opacity": "0.85",
             "spine": "#7A1C34", "paper": "#FFFFFF", "emblem": "#2B1A1E", "sw": "1.65", "classic": False,
         }),
-        ("Bordeaux-Minimal", "Papirus-Dark,Yaru,hicolor", "Monochrome Graphite architectural folders", {
+        ("Bordeaux-Minimal", "Papirus-Dark,Yaru-dark,Yaru,hicolor", "Monochrome Graphite architectural folders", {
             "back_hi": "#5E575B", "back_lo": "#423D40",
             "front_hi": "#4A4548", "front_lo": "#343033",
             "border": "#857A7E", "top_rim": "#FFFFFF", "top_opacity": "0.18",
             "spine": "#B83348", "paper": "#E6E2E0", "emblem": "#EAE5E2", "sw": "1.55", "classic": False,
         }),
-        ("Bordeaux-Folders-Classic", "Papirus-Dark,Yaru,hicolor", "Classic v1 warm burgundy folder icons", {
+        ("Bordeaux-Folders-Classic", "Papirus-Dark,Yaru-dark,Yaru,hicolor", "Classic v1 warm burgundy folder icons", {
             "back_hi": hexc(bordeaux["accent"]), "back_lo": hexc(bordeaux["accent-press"]),
             "front_hi": hexc(bordeaux["accent-hi"]), "front_lo": hexc(bordeaux["accent"]),
             "border": hexc(bordeaux["accent-press"]), "top_rim": "#FFFFFF", "top_opacity": "0.22",
@@ -560,12 +651,26 @@ def build_folder_themes(data, out_root=None):
             "emblem": hexc(merlot["on-accent"]), "sw": "2.0", "classic": True,
         }),
     )
+    fixed_drives = (
+        "drive-harddisk",
+        "drive-harddisk-solidstate",
+        "drive-harddisk-system",
+    )
+    removable_drives = (
+        "drive-harddisk-usb",
+        "drive-removable-media",
+        "drive-removable-media-usb",
+        "media-removable",
+        "media-flash",
+    )
     for theme_name, inherits, comment, style in specs:
         root = target_root / "icons" / theme_name
         places = root / "scalable" / "places"
+        devices = root / "scalable" / "devices"
+        apps_dir = root / "scalable" / "apps"
         status = root / "scalable" / "status"
-        places.mkdir(parents=True, exist_ok=True)
-        status.mkdir(parents=True, exist_ok=True)
+        for d in (places, devices, apps_dir, status):
+            d.mkdir(parents=True, exist_ok=True)
         index = "\n".join([
             "# Copyright (C) Hamza Gouda",
             "# SPDX-License-Identifier: GPL-3.0-or-later",
@@ -574,10 +679,24 @@ def build_folder_themes(data, out_root=None):
             f"Comment={comment}",
             f"Inherits={inherits}",
             "Example=folder",
-            "Directories=scalable/places,scalable/status",
+            "Directories=scalable/places,scalable/devices,scalable/apps,scalable/status",
             "",
             "[scalable/places]",
             "Context=Places",
+            "Size=64",
+            "MinSize=16",
+            "MaxSize=256",
+            "Type=Scalable",
+            "",
+            "[scalable/devices]",
+            "Context=Devices",
+            "Size=64",
+            "MinSize=16",
+            "MaxSize=256",
+            "Type=Scalable",
+            "",
+            "[scalable/apps]",
+            "Context=Applications",
             "Size=64",
             "MinSize=16",
             "MaxSize=256",
@@ -593,8 +712,20 @@ def build_folder_themes(data, out_root=None):
         ])
         (root / "index.theme").write_text(index, encoding="utf-8")
         for icon_name in FOLDER_GLYPHS:
-            svg = render_folder_svg(icon_name, style, is_open=(icon_name in ("folder-open", "folder-visiting")))
+            if icon_name in ("user-trash", "user-trash-full"):
+                svg = render_trash_svg(style, full=(icon_name == "user-trash-full"))
+            else:
+                svg = render_folder_svg(icon_name, style, is_open=(icon_name in ("folder-open", "folder-visiting")))
             (places / f"{icon_name}.svg").write_text(svg, encoding="utf-8")
+        drive_fixed_svg = render_drive_svg(style, removable=False)
+        drive_removable_svg = render_drive_svg(style, removable=True)
+        for dname in fixed_drives:
+            (devices / f"{dname}.svg").write_text(drive_fixed_svg, encoding="utf-8")
+        for dname in removable_drives:
+            (devices / f"{dname}.svg").write_text(drive_removable_svg, encoding="utf-8")
+        files_svg = render_files_app_svg(style)
+        for aname in ("org.gnome.Nautilus", "system-file-manager"):
+            (apps_dir / f"{aname}.svg").write_text(files_svg, encoding="utf-8")
         for sym_name, sym_body in SYMBOLIC_PLACES.items():
             if sym_body in SYMBOLIC_PLACES:
                 sym_body = SYMBOLIC_PLACES[sym_body]

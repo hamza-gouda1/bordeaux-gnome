@@ -3,12 +3,26 @@
 [Icon Theme]
 Name=Bordeaux-Folders
 Comment=Smoked Alcantara architectural folders & clean symbolics
-Inherits=Papirus-Dark,Yaru,hicolor
+Inherits=Papirus-Dark,Yaru-dark,Yaru,hicolor
 Example=folder
-Directories=scalable/places,scalable/status
+Directories=scalable/places,scalable/devices,scalable/apps,scalable/status
 
 [scalable/places]
 Context=Places
+Size=64
+MinSize=16
+MaxSize=256
+Type=Scalable
+
+[scalable/devices]
+Context=Devices
+Size=64
+MinSize=16
+MaxSize=256
+Type=Scalable
+
+[scalable/apps]
+Context=Applications
 Size=64
 MinSize=16
 MaxSize=256

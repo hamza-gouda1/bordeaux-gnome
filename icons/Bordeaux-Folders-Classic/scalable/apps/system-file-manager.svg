@@ -1,0 +1,22 @@
+<!-- Copyright (C) Hamza Gouda -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="shell" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#9e2a47"/>
+      <stop offset="100%" stop-color="#84223b"/>
+    </linearGradient>
+    <linearGradient id="drawer" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#b63656"/>
+      <stop offset="100%" stop-color="#9e2a47"/>
+    </linearGradient>
+  </defs>
+  <rect x="10" y="53" width="44" height="3.2" rx="1.6" fill="#000000" fill-opacity="0.26"/>
+  <rect x="9" y="10" width="46" height="44" rx="6" fill="url(#shell)"/>
+  <path d="M14 11.3 H50" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <rect x="13" y="14" width="38" height="17" rx="3.4" fill="url(#drawer)"/>
+  <rect x="13" y="34" width="38" height="16.5" rx="3.4" fill="url(#drawer)"/>
+  <rect x="16.5" y="15.8" width="14" height="2" rx="1" fill="#d2b88e"/>
+  <rect x="25" y="21.5" width="14" height="3" rx="1.5" fill="#fff5f6" fill-opacity="0.92"/>
+  <rect x="25" y="40.8" width="14" height="3" rx="1.5" fill="#fff5f6" fill-opacity="0.92"/>
+</svg>

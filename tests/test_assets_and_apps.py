@@ -93,12 +93,19 @@ class AtelierAssetsAndAppsTests(unittest.TestCase):
         )
         for theme in icon_themes:
             places = ROOT / "icons" / theme / "scalable" / "places"
+            devices = ROOT / "icons" / theme / "scalable" / "devices"
+            apps_dir = ROOT / "icons" / theme / "scalable" / "apps"
             status = ROOT / "icons" / theme / "scalable" / "status"
             place_svgs = list(places.glob("*.svg"))
+            device_svgs = list(devices.glob("*.svg"))
+            app_svgs = list(apps_dir.glob("*.svg"))
             status_svgs = list(status.glob("*.svg"))
             self.assertGreaterEqual(len(place_svgs), 24)
+            self.assertGreaterEqual(len(device_svgs), 6)
+            self.assertGreaterEqual(len(app_svgs), 2)
+            self.assertTrue((apps_dir / "org.gnome.Nautilus.svg").is_file())
             self.assertGreaterEqual(len(status_svgs), 6)
-            for svg in [*place_svgs, *status_svgs]:
+            for svg in [*place_svgs, *device_svgs, *app_svgs, *status_svgs]:
                 ET.parse(svg)
 
         cursor_themes = (
