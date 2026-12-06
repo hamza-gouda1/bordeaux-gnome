@@ -104,8 +104,7 @@ export default class QaHarness {
         this.run().catch(e => this.fail(e)).finally(() => this.finish());
     }
 
-    disable() {
-        this._aborted = true;
+    _cleanupHarness() {
         for (const id of _timers)
             GLib.Source.remove(id);
         _timers.clear();
@@ -117,6 +116,13 @@ export default class QaHarness {
                 this._logf.close(null);
             } catch {}
         }
+    }
+
+    disable() {
+        if (this._started && !this._finished)
+            return;
+        this._aborted = true;
+        this._cleanupHarness();
     }
 
     log(msg) {
@@ -137,12 +143,7 @@ export default class QaHarness {
             return;
         this._finished = true;
         GLib.file_set_contents(`${OUT}/metrics.json`, JSON.stringify(this.metrics, null, 1));
-        if (this._logf && !this._logClosed) {
-            this._logClosed = true;
-            try {
-                this._logf.close(null);
-            } catch {}
-        }
+        this._cleanupHarness();
         GLib.file_set_contents(`${OUT}/DONE`, 'ok');
     }
 

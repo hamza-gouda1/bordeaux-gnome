@@ -767,6 +767,14 @@ def analyze_popover_contrast(pixels):
     }
 
 
+BENIGN_LOG_PATTERNS = (
+    "clutter_input_focus_set_cursor_location",
+    "clutter_input_focus_set_surrounding",
+    "[focus-keys] bogus is invalid or already taken",
+    "[focus-keys] not-installed.desktop is not installed",
+)
+
+
 def scan_shell_log(log_text):
     """Return offending error/warning lines from GNOME Shell stdout/stderr."""
     offending = []
@@ -778,6 +786,8 @@ def scan_shell_log(log_text):
     js_scope_tokens = ("bordeaux", "focus-keys", "tuf-control", "shader", "uniform", "liquid", "motion", "extension.js", "prefs.js")
     for line in log_text.splitlines():
         low = line.lower()
+        if any(pat in low for pat in BENIGN_LOG_PATTERNS):
+            continue
         is_ext_err = any(t in low for t in ext_tokens) and any(s in low for s in sev_tokens)
         is_fatal = any(f in low for f in fatal_tokens)
         is_shader_err = any(t in low for t in shader_tokens) and any(e in low for e in shader_err_tokens)

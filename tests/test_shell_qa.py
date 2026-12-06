@@ -151,6 +151,10 @@ class ShellQARunnerTests(unittest.TestCase):
     def test_shell_log_catches_extension_and_shader_errors(self):
         log = "\n".join([
             "GNOME Shell-Message: 12:00:00.000: GNOME Shell started",
+            "Clutter-CRITICAL **: 15:51:35.047: clutter_input_focus_set_cursor_location: assertion 'clutter_input_focus_is_focused (focus)' failed",
+            "Clutter-CRITICAL **: 15:51:35.047: clutter_input_focus_set_surrounding: assertion 'clutter_input_focus_is_focused (focus)' failed",
+            "GNOME Shell-WARNING **: 15:51:56.322: [focus-keys] Bogus is invalid or already taken by another shortcut; not bound",
+            "GNOME Shell-WARNING **: 15:52:03.567: [focus-keys] not-installed.desktop is not installed",
             "Gjs-CRITICAL **: 12:00:01.000: Object St.Widget was already disposed",
             "Cogl-WARNING **: 12:00:02.000: Failed to compile GLSL snippet: syntax error",
             "JS ERROR: Extension focus-keys@hamza-gouda: TypeError: x is null",
