@@ -18,9 +18,18 @@ check() {
         failed+=("$name")
     fi
 }
+shellcheck_all() {
+    local scripts=(install.sh uninstall.sh install-boot.sh bin/bordeaux-ctl tools/*.sh tests/*.sh)
+    local f
+    for f in packaging/*/*.sh; do
+        [ -f "$f" ] && scripts+=("$f")
+    done
+    shellcheck -S warning "${scripts[@]}"
+}
 js_syntax() {
     local f rc=0
-    for f in extensions/*/*.js tests/*.js; do
+    for f in extensions/*/*.js tests/*.js tools/qa/*.js tools/qa/*/*.js; do
+        [ -f "$f" ] || continue
         node --input-type=module --check < "$f" || { echo "$f"; rc=1; }
     done
     return "$rc"
@@ -32,18 +41,34 @@ schemas() {
     done
 }
 
-check "shellcheck" shellcheck -S warning install.sh uninstall.sh install-boot.sh bin/bordeaux-ctl tools/*.sh tests/*.sh
+check "shellcheck" shellcheck_all
 check "generated themes" python3 tools/build.py --check
 check "generated app themes" python3 tools/make_apps.py --check
+check "generated boot assets" python3 tools/make_boot.py --check
+check "generated palette svg" python3 tools/make_palette.py --check
+check "generated icons and cursors" python3 tools/make_icons.py --check
+check "generated soundscape" python3 tools/make_sounds.py --check
+check "generated wallpapers" python3 tools/make_wallpapers.py --check
 check "contrast" python3 tools/check_contrast.py
 check "shell and GTK css" python3 tests/test_shell_css.py
 check "follow data" python3 tests/test_follow_json.py
+if [ -f tests/test_shell_qa.py ]; then
+    check "shell qa runner tests" python3 tests/test_shell_qa.py
+fi
 check "python tests" python3 -m unittest discover -s tests
+check "python tool syntax" python3 -m py_compile tools/sync_tuf_palette.py tools/release_archive.py
+check "release archive" python3 tools/release_archive.py --check
 check "javascript syntax" js_syntax
 for f in tests/*.js; do
     check "$(basename "$f")" gjs -m "$f"
 done
 check "extension schemas" schemas
+if command -v desktop-file-validate >/dev/null 2>&1; then
+    check "desktop file" desktop-file-validate studio/data/io.github.hamzagouda.BordeauxStudio.desktop
+fi
+if command -v appstreamcli >/dev/null 2>&1; then
+    check "appstream metainfo" appstreamcli validate --no-net studio/data/io.github.hamzagouda.BordeauxStudio.metainfo.xml
+fi
 check "installer" bash tests/test_install.sh
 check "boot installer" bash tests/test_boot.sh
 check "rustfmt" cargo fmt --all --manifest-path studio/Cargo.toml -- --check

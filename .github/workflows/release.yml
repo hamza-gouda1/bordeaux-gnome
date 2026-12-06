@@ -1,31 +1,68 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) Hamza Gouda
 name: Release archives
+
 on:
+  push:
+    tags:
+      - "v*.*.*"
   workflow_dispatch:
     inputs:
       tag:
         description: Existing release tag (vMAJOR.MINOR.PATCH)
         required: true
+
 permissions:
-  contents: write
+  contents: read
+
 jobs:
   archives:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
-      - name: Build deterministic source archive and checksum
-        env:
-          RELEASE_TAG: ${{ inputs.tag }}
-        run: python3 tools/release_archive.py --tag "$RELEASE_TAG" --out dist
-      - name: Attach archive and checksum to the selected release
-        uses: softprops/action-gh-release@v2
+      - uses: Swatinem/rust-cache@d1527c8d3369a478be320cc4468f773b0a70ff5c # v2.9.3
         with:
-          tag_name: ${{ inputs.tag }}
+          workspaces: studio
+      - name: Install Studio build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgtk-4-dev libadwaita-1-dev desktop-file-utils appstream
+      - name: Build deterministic source archive and extension bundles
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          python3 tools/release_archive.py --tag "$RELEASE_TAG" --out dist --extensions
+      - name: Build prebuilt Studio & CLI release tarball
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          cargo build --release --locked --manifest-path studio/Cargo.toml
+          desktop-file-validate studio/data/io.github.hamzagouda.BordeauxStudio.desktop
+          appstreamcli validate --no-net studio/data/io.github.hamzagouda.BordeauxStudio.metainfo.xml
+          stage="$(mktemp -d)"
+          ver="${RELEASE_TAG#v}"
+          pkg="bordeaux-studio-${ver}-linux-x86_64"
+          install -d -m0755 "$stage/$pkg/bin" "$stage/$pkg/share/applications" "$stage/$pkg/share/metainfo" "$stage/$pkg/share/icons/hicolor/scalable/apps"
+          install -m0755 studio/target/release/bordeaux-studio "$stage/$pkg/bin/bordeaux-studio"
+          install -m0755 studio/target/release/bordeaux-ctl "$stage/$pkg/bin/bordeaux-ctl"
+          install -m0644 studio/data/io.github.hamzagouda.BordeauxStudio.desktop "$stage/$pkg/share/applications/"
+          install -m0644 studio/data/io.github.hamzagouda.BordeauxStudio.metainfo.xml "$stage/$pkg/share/metainfo/"
+          install -m0644 studio/data/io.github.hamzagouda.BordeauxStudio.svg "$stage/$pkg/share/icons/hicolor/scalable/apps/"
+          tar --sort=name --mtime='UTC 2026-01-01' --owner=0 --group=0 --numeric-owner -C "$stage" -cf - "$pkg" | gzip -n9 > "dist/${pkg}.tar.gz"
+          (cd dist && sha256sum "${pkg}.tar.gz" >> SHA256SUMS)
+      - name: Verify release checksums
+        run: (cd dist && sha256sum -c SHA256SUMS)
+      - name: Attach archives and checksums to the release
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
           generate_release_notes: true
           files: |
             dist/*.tar.gz
+            dist/*.shell-extension.zip
             dist/SHA256SUMS

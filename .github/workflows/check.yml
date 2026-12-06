@@ -14,48 +14,23 @@ jobs:
   check:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
+      - uses: Swatinem/rust-cache@d1527c8d3369a478be320cc4468f773b0a70ff5c # v2.9.3
+        with:
+          workspaces: studio
       - name: Install tools and GNOME settings schemas
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends shellcheck nodejs gjs libglib2.0-bin \
             gsettings-desktop-schemas gnome-shell-extensions gnome-shell-extension-ubuntu-dock gnome-settings-daemon-common gnome-terminal dconf-gsettings-backend \
-            libgtk-4-dev libgtk-4-bin libadwaita-1-dev gir1.2-gtk-3.0 gir1.2-gtk-4.0 python3-gi python3-cairo python3-pil
-      - name: shellcheck
-        run: shellcheck -S warning install.sh uninstall.sh install-boot.sh bin/bordeaux-ctl tools/*.sh tests/*.sh
-      - name: Generated themes are up to date
-        run: |
-          python3 tools/build.py --check
-          python3 tools/make_apps.py --check
-      - name: WCAG contrast
-        run: python3 tools/check_contrast.py
-      - name: Install, switch and uninstall in a throwaway home
-        run: |
-          bash tests/test_install.sh
-          bash tests/test_boot.sh
-      - name: Theme and follow-data regression tests
-        run: |
-          python3 tests/test_shell_css.py
-          python3 tests/test_follow_json.py
-          python3 -m unittest discover -s tests
-      - name: Extension syntax and logic
-        run: |
-          for f in extensions/*/*.js tests/*.js; do node --input-type=module --check < "$f"; done
-          if command -v gjs >/dev/null 2>&1; then
-            for f in tests/*.js; do gjs -m "$f"; done
-          else
-            echo "::warning::GJS unavailable on runner; extension logic must pass locally before release"
-          fi
-      - name: Validate extension schemas
-        run: |
-          for d in extensions/*/schemas; do glib-compile-schemas --strict --dry-run "$d"; done
-      - name: Rust Studio & CLI checks
-        run: |
-          cargo fmt --all --manifest-path studio/Cargo.toml -- --check
-          cargo test --workspace --manifest-path studio/Cargo.toml
-          cargo clippy --workspace --all-targets --manifest-path studio/Cargo.toml -- -D warnings
+            libgtk-4-dev libgtk-4-bin libadwaita-1-dev gir1.2-gtk-3.0 gir1.2-gtk-4.0 python3-gi python3-cairo python3-pil \
+            desktop-file-utils appstream python3-yaml
+      - name: Validate GitHub workflow syntax
+        run: python3 -c "import glob, yaml; [yaml.safe_load(open(f, encoding='utf-8')) for f in glob.glob('.github/workflows/*.yml')]"
+      - name: Run repository check suite
+        run: bash tools/check.sh
       - name: Studio refresh test on an offscreen display
         env:
           GSETTINGS_BACKEND: memory
@@ -67,6 +42,13 @@ jobs:
           cp extensions/bordeaux-aura@hamza-gouda/schemas/*.gschema.xml "$GSETTINGS_SCHEMA_DIR/"
           glib-compile-schemas --strict "$GSETTINGS_SCHEMA_DIR"
           gtk4-broadwayd :7 &
-          trap 'kill %1' EXIT
-          sleep 2
+          broadway_pid=$!
+          trap 'kill "$broadway_pid" 2>/dev/null || true' EXIT
+          for _ in $(seq 1 50); do
+            if [ -S "$XDG_RUNTIME_DIR/broadway8087.socket" ] || (echo >/dev/tcp/127.0.0.1/8087) 2>/dev/null; then
+              break
+            fi
+            kill -0 "$broadway_pid" 2>/dev/null || exit 1
+            sleep 0.1
+          done
           cargo test -p bordeaux-studio --manifest-path studio/Cargo.toml -- --ignored --test-threads=1
