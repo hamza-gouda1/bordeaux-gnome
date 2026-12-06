@@ -65,6 +65,7 @@ export class MotionEngine {
         this._enabled = false;
         this._wmIds = [];
         this._grabEndId = 0;
+        this._monitorsId = 0;
         this._seamIdleId = 0;
         this._tilingSettings = null;
         this._overviewWaiters = [];
@@ -105,23 +106,27 @@ export class MotionEngine {
         this._wrapControlsAllocate = null;
     }
 
-    _runSpring(actor, {from, to, stiffness = 320, damping = 0.70, onStep, onComplete}) {
+    _runSpring(actor, {from, to, stiffness = 320, damping = 0.70, posEps, velEps, onStep, onComplete, onCancel}) {
         actor?.__bxSpringCancel?.();
         if (!actor || !this._enabled) {
             onStep?.(to);
             onComplete?.();
             return;
         }
-        const spring = new SpringValue(from);
+        const span = Math.abs(to - from);
+        const spring = new SpringValue(from, {
+            posEps: posEps ?? (span <= 2 ? 0.002 : 0.05),
+            velEps: velEps ?? (span <= 2 ? 0.02 : 0.5),
+        });
         spring.aim(to);
         const pacer = new FramePacer(60);
         const timeline = new Clutter.Timeline({actor, duration: 1000, repeat_count: -1});
         let done = false;
         let frameId = 0;
         let destroyId = 0;
-        const cancel = () => {
+        const cleanup = () => {
             if (done)
-                return;
+                return false;
             done = true;
             this._springAnims.delete(cancel);
             if (actor.__bxSpringCancel === cancel)
@@ -140,6 +145,11 @@ export class MotionEngine {
             } catch {
                 // Actor already gone.
             }
+            return true;
+        };
+        const cancel = () => {
+            if (cleanup())
+                onCancel?.();
         };
         actor.__bxSpringCancel = cancel;
         this._springAnims.add(cancel);
@@ -148,7 +158,7 @@ export class MotionEngine {
             if (done || !this._enabled || !St.Settings.get().enable_animations) {
                 if (!done && !St.Settings.get().enable_animations) {
                     onStep?.(to);
-                    cancel();
+                    cleanup();
                     onComplete?.();
                 } else {
                     cancel();
@@ -161,7 +171,7 @@ export class MotionEngine {
             spring.step(dt, stiffness, damping);
             if (spring.settled) {
                 onStep?.(to);
-                cancel();
+                cleanup();
                 onComplete?.();
                 return;
             }
@@ -227,6 +237,14 @@ export class MotionEngine {
         this._patchBoxPointer();
         this._patchOsd();
         this._tryPatchQuickToggleMenu();
+        if (!this._monitorsId && Main.layoutManager) {
+            this._monitorsId = Main.layoutManager.connect('monitors-changed', () => {
+                if (!this._enabled || this._hidingOsds.size === 0)
+                    return;
+                for (const osd of [...this._hidingOsds])
+                    this._finishOsdHide(osd);
+            });
+        }
     }
 
     _lookupExtSettings(schemaId, extUuids) {
@@ -642,7 +660,8 @@ export class MotionEngine {
             this._dropPreviewFix(preview, true);
             return;
         }
-        const fix = computePreviewBufferFix(metaWin.get_frame_rect?.(), metaWin.get_buffer_rect?.());
+        const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
+        const fix = computePreviewBufferFix(metaWin.get_frame_rect?.(), metaWin.get_buffer_rect?.(), sf);
         if (!fix) {
             this._dropPreviewFix(preview, true);
             return;
@@ -927,9 +946,9 @@ export class MotionEngine {
 
     _windowGapZero() {
         if (!this._tilingSettings) {
-            const schema = Gio.SettingsSchemaSource.get_default()?.lookup('org.gnome.shell.extensions.tiling-assistant', true);
-            if (schema)
-                this._tilingSettings = new Gio.Settings({settings_schema: schema});
+            this._tilingSettings = this._lookupExtSettings(
+                'org.gnome.shell.extensions.tiling-assistant',
+                ['tiling-assistant@leleat-on-github', 'tiling-assistant@ubuntu.com']);
         }
         if (!this._tilingSettings)
             return true;
@@ -967,8 +986,12 @@ export class MotionEngine {
         try {
             if (!win || win.minimized)
                 return;
-            const isTiled = Boolean(win.tiledRect || win.get_tile_match?.() ||
-                win.get_maximized?.() === Meta.MaximizeFlags.VERTICAL);
+            const isVertMax = Boolean(
+                (win.maximized_vertically && !win.maximized_horizontally) ||
+                (typeof win.get_maximized === 'function' &&
+                    Meta.MaximizeFlags &&
+                    win.get_maximized() === Meta.MaximizeFlags.VERTICAL));
+            const isTiled = Boolean(win.tiledRect || win.get_tile_match?.() || isVertMax);
             if (!isTiled)
                 return;
             const ws = win.get_workspace?.() ?? global.workspace_manager?.get_active_workspace?.();
@@ -1083,11 +1106,11 @@ export class MotionEngine {
                 return engine._origBpClose.call(this, PopupAnimation.NONE, onComplete);
             }
             if (!engine._active() || animate === PopupAnimation.NONE ||
-                animate === PopupAnimation.FADE ||
                 (this.has_style_class_name?.('bordeaux-liquid-menu') && !isFallbackSlab) ||
                 this.has_style_class_name?.('hippocrene-menu'))
-                return engine._origBpClose.call(
-                    this, animate === PopupAnimation.FADE ? PopupAnimation.NONE : animate, onComplete);
+                return engine._origBpClose.call(this, animate, onComplete);
+            if (animate === PopupAnimation.FADE)
+                return engine._origBpClose.call(this, PopupAnimation.NONE, onComplete);
 
             if (!this.visible) {
                 onComplete?.();
@@ -1223,18 +1246,25 @@ export class MotionEngine {
     }
 
     _resetOsdBox(osd) {
-        osd._hbox.__bxSpringCancel?.();
-        osd._hbox.remove_all_transitions();
-        osd._hbox.opacity = 255;
-        osd._hbox.set_scale(1, 1);
-        osd._hbox.translation_y = 0;
+        const box = osd?._hbox;
+        if (!box || box.is_destroyed?.())
+            return;
+        box.__bxSpringCancel?.();
+        box.remove_all_transitions();
+        box.opacity = 255;
+        box.set_scale(1, 1);
+        box.translation_y = 0;
     }
 
     _finishOsdHide(osd) {
         if (!this._hidingOsds.delete(osd))
             return;
         this._resetOsdBox(osd);
-        osd._reset();
+        try {
+            osd?._reset?.();
+        } catch {
+            // OSD window already destroyed during hotplug.
+        }
         enableUnredirect(Meta, global);
     }
 
@@ -1295,6 +1325,16 @@ export class MotionEngine {
             const prevClip = this.actor.clip_to_allocation;
             this.actor.clip_to_allocation = true;
             if (t.useSpring && natHeight > 0) {
+                const resetQtActor = () => {
+                    try {
+                        this.actor.clip_to_allocation = prevClip;
+                        this.actor.height = -1;
+                        this.actor.opacity = 255;
+                        this.actor.translation_y = 0;
+                    } catch {
+                        // Actor already destroyed.
+                    }
+                };
                 engine._runSpring(this.actor, {
                     from: 0,
                     to: 1,
@@ -1305,12 +1345,8 @@ export class MotionEngine {
                         this.actor.opacity = Math.round(clamp(v * 255, 0, 255));
                         this.actor.translation_y = -6 * (1 - v);
                     },
-                    onComplete: () => {
-                        this.actor.clip_to_allocation = prevClip;
-                        this.actor.height = -1;
-                        this.actor.opacity = 255;
-                        this.actor.translation_y = 0;
-                    },
+                    onComplete: resetQtActor,
+                    onCancel: resetQtActor,
                 });
                 return;
             }
@@ -1377,6 +1413,14 @@ export class MotionEngine {
         if (this._seamIdleId) {
             GLib.source_remove(this._seamIdleId);
             this._seamIdleId = 0;
+        }
+        if (this._monitorsId) {
+            try {
+                Main.layoutManager?.disconnect(this._monitorsId);
+            } catch {
+                // Already disconnected.
+            }
+            this._monitorsId = 0;
         }
         if (this._grabEndId) {
             try {

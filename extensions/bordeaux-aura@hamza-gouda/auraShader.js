@@ -20,22 +20,28 @@ let _uniformLocs = null;
 
 function ensureAuraPipeline() {
     if (_basePipeline)
-        return;
-    const ctx = Clutter.get_default_backend().get_cogl_context();
-    const tex = Cogl.Texture2D.new_from_data(ctx, 1, 1,
-        Cogl.PixelFormat.RGBA_8888_PRE, 4, new Uint8Array([255, 255, 255, 255]));
-    const base = Cogl.Pipeline.new(ctx);
-    base.set_layer_texture(0, tex);
-    base.set_blend('RGBA = ADD(SRC_COLOR, DST_COLOR*(1-SRC_COLOR[A]))');
-    const fs = Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, AURA_DECLARATIONS, null);
-    fs.set_replace(AURA_FRAGMENT);
-    base.add_snippet(fs);
+        return true;
+    try {
+        const ctx = (global.stage?.context?.get_backend?.() ?? Clutter.get_default_backend()).get_cogl_context();
+        const tex = Cogl.Texture2D.new_from_data(ctx, 1, 1,
+            Cogl.PixelFormat.RGBA_8888_PRE, 4, new Uint8Array([255, 255, 255, 255]));
+        const base = Cogl.Pipeline.new(ctx);
+        base.set_layer_texture(0, tex);
+        base.set_blend('RGBA = ADD(SRC_COLOR, DST_COLOR*(1-SRC_COLOR[A]))');
+        const fs = Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, AURA_DECLARATIONS, null);
+        fs.set_replace(AURA_FRAGMENT);
+        base.add_snippet(fs);
 
-    _uniformLocs = Object.create(null);
-    for (const name of UNIFORM_NAMES)
-        _uniformLocs[name] = base.get_uniform_location(name);
-    _dummyTex = tex;
-    _basePipeline = base;
+        _uniformLocs = Object.create(null);
+        for (const name of UNIFORM_NAMES)
+            _uniformLocs[name] = base.get_uniform_location(name);
+        _dummyTex = tex;
+        _basePipeline = base;
+        return true;
+    } catch (e) {
+        console.warn(`[bordeaux-aura] AuraGlowEffect shader pipeline unavailable: ${e.message}`);
+        return false;
+    }
 }
 
 export function releaseAuraPipeline() {
@@ -48,8 +54,7 @@ export const AuraGlowEffect = GObject.registerClass(
 class BordeauxAuraGlowEffect extends Clutter.Effect {
     _init({paintActor = false} = {}) {
         super._init();
-        ensureAuraPipeline();
-        this._pipeline = _basePipeline.copy();
+        this._pipeline = ensureAuraPipeline() ? (_basePipeline?.copy() ?? null) : null;
         this._paintActor = Boolean(paintActor);
         this._r = 0.62;
         this._g = 0.16;
@@ -87,7 +92,7 @@ class BordeauxAuraGlowEffect extends Clutter.Effect {
     _setScalar(name, value) {
         if (!this._pipeline)
             return;
-        const loc = _uniformLocs[name];
+        const loc = _uniformLocs?.[name] ?? -1;
         if (loc >= 0)
             this._pipeline.set_uniform_1f(loc, value);
     }
@@ -98,12 +103,12 @@ class BordeauxAuraGlowEffect extends Clutter.Effect {
 
     vfunc_modify_paint_volume(pv) {
         const actor = this.get_actor();
-        if (!actor)
+        if (!actor || !actor.has_allocation?.())
             return false;
         const m = this._halo;
         if (m <= 0)
             return true;
-        const alloc = actor.get_allocation_box();
+        const alloc = actor.allocation;
         const box = new Clutter.ActorBox();
         box.set_origin(-m, -m);
         box.set_size(alloc.get_width() + 2 * m, alloc.get_height() + 2 * m);

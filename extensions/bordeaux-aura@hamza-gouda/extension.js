@@ -454,7 +454,6 @@ export default class BordeauxAuraExtension extends Extension {
         safeDisconnect(this._userThemeSettings, this._userThemeId);
         this._userThemeId = 0;
         this._userThemeSettings = null;
-        this._userThemeName = null;
         if (this._releaseDocsId)
             GLib.source_remove(this._releaseDocsId);
         this._releaseDocsId = 0;
@@ -475,6 +474,7 @@ export default class BordeauxAuraExtension extends Extension {
         this._surfaces = null;
         this._follower?.disable();
         this._follower = null;
+        this.lastFollow = null;
         this._writer?.destroy();
         this._writer = null;
         this._token++;
@@ -525,12 +525,13 @@ export default class BordeauxAuraExtension extends Extension {
         this._ifaceId = 0;
         this._exitLockSession();
         this._exitUserSession();
+        this._userThemeName = null;
         this._icons = null;
         this._dashes = null;
         this._settings = null;
         this._iface = null;
         this._cfg = null;
-        this._token = 0;
+        this._token++;
         this._backdropWarned = false;
     }
 
@@ -622,7 +623,7 @@ export default class BordeauxAuraExtension extends Extension {
             if (manager)
                 break;
         }
-        if (token !== this._token)
+        if (!this._userActive || token !== this._token)
             return;
         if (manager === this._dockManager) {
             this._scanDocks();

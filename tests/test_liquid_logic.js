@@ -266,9 +266,33 @@ ok(!shouldYieldCenterNotch(null), 'handles null safely');
         {panelY: 200, panelHeight: 56, marginTop: 8, marginBottom: 8, scale: 1},
     );
     eq([sec.y, sec.height], [208, 40], 'honours non-zero monitor panelY');
+    const bottomClipped = normalizeNotchRect(
+        {x: 800, y: 22, width: 160, height: 40},
+        {panelY: 0, panelHeight: 56, marginTop: 8, marginBottom: 8, scale: 1},
+    );
+    eq([bottomClipped.y, bottomClipped.height], [8, 40], 'clamps bottom overflow without changing valid height');
     ok(normalizeNotchRect(null) === null &&
         normalizeNotchRect({x: 0, y: 0, width: 1, height: 40}) === null,
     'ignores null or degenerate notch rects');
+}
+
+// --- normalized 0->1 spring settling (submenus/OSDs)
+{
+    const unitSpring = new SpringValue(0, {posEps: 0.002, velEps: 0.02});
+    unitSpring.aim(1);
+    let overshoot = false;
+    let settledStep = -1;
+    for (let i = 1; i <= 180; i++) {
+        unitSpring.step(1 / 60, 310, 0.72);
+        if (unitSpring.pos > 1.005)
+            overshoot = true;
+        if (unitSpring.settled) {
+            settledStep = i;
+            break;
+        }
+    }
+    ok(overshoot && settledStep > 15 && settledStep < 180,
+        'normalized 0->1 spring reaches overshoot and settles cleanly');
 }
 
 print(`${passed} passed, ${failed} failed`);

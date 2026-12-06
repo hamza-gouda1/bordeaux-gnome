@@ -300,7 +300,7 @@ export function computeSeamSnap(resizedRect, grabDirs, candidates, {maxGap = 12,
  * buffer_rect grossly exceeds its frame_rect (Mutter CSD/bounding_box desync).
  * Normal CSD shadow deltas (typically <= ~100px) return null.
  */
-export function computePreviewBufferFix(frameRect, bufferRect) {
+export function computePreviewBufferFix(frameRect, bufferRect, scale = 1) {
     if (!frameRect || !bufferRect)
         return null;
     const fw = Number(frameRect.width);
@@ -310,10 +310,12 @@ export function computePreviewBufferFix(frameRect, bufferRect) {
     if (!(fw > 0) || !(fh > 0) || !(bw > 0) || !(bh > 0))
         return null;
 
+    const sf = Number.isFinite(scale) && scale > 0 ? scale : 1;
+    const threshold = 120 * sf;
     const dw = bw - fw;
     const dh = bh - fh;
-    const wideAnomaly = dw > 120 && (bw / fw) > 1.15;
-    const tallAnomaly = dh > 120 && (bh / fh) > 1.15;
+    const wideAnomaly = dw > threshold && (bw / fw) > 1.15;
+    const tallAnomaly = dh > threshold && (bh / fh) > 1.15;
     if (!wideAnomaly && !tallAnomaly)
         return null;
 

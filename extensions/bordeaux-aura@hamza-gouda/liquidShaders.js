@@ -194,8 +194,10 @@ if (d > reach_safe) {
                 : rounded_box_grad(p, body_r, u_body_radius);
         } else {
             vec2 e = vec2(1.5 * sc, 0.0);
-            normal = normalize(vec2(liquid_sdf(p + e.xy) - liquid_sdf(p - e.xy),
-                                    liquid_sdf(p + e.yx) - liquid_sdf(p - e.yx)) + 1e-4);
+            vec2 g = vec2(liquid_sdf(p + e.xy) - liquid_sdf(p - e.xy),
+                          liquid_sdf(p + e.yx) - liquid_sdf(p - e.yx));
+            float gl = length(g);
+            normal = gl > 1e-5 ? g / gl : vec2(0.0, -1.0);
         }
         float depth = min(d / sc, 0.0);
         float edge = exp(depth / 3.8);
@@ -205,7 +207,7 @@ if (d > reach_safe) {
         float key = pow(max(dot(normal, vec2(-0.552, -0.833)), 1e-4), 2.2);
         float fill = pow(max(dot(normal, vec2(0.6, 0.8)), 1e-4), 3.0);
 
-        float text_mask = smoothstep(-1.5 * sc, -${TEXT_INSET.toFixed(1)} * sc, d);
+        float text_mask = 1.0 - smoothstep(-${TEXT_INSET.toFixed(1)} * sc, -1.5 * sc, d);
         if (u_is_light < 0.5) {
             colour = mix(c_base, flow_col, (0.36 + 0.48 * meniscus) * u_intensity * active_mix);
             colour += edge * (key * 0.54 * c_key + fill * 0.28 * c_rim + 0.045 * c_vein) * (0.65 + 0.35 * u_intensity);
@@ -225,7 +227,7 @@ if (d > reach_safe) {
     if (d <= -0.8 * sc) {
         cogl_color_out = vec4(colour, 1.0) * clamp(u_opacity, 0.0, 1.0);
     } else {
-        float cover = smoothstep(0.8 * sc, -0.8 * sc, d);
+        float cover = 1.0 - smoothstep(-0.8 * sc, 0.8 * sc, d);
         float halo_reach = min(reach_safe, ${HALO_REACH.toFixed(1)} * sc);
         float glow = exp(-max(d, 0.0) / (14.0 * sc)) * (0.07 + 0.24 * u_gain) * u_intensity *
             (1.0 - smoothstep(halo_reach * 0.45, halo_reach, d));
@@ -289,7 +291,7 @@ vec2 u_size = max(vec2(u_size_x, u_size_y), vec2(1.0));
 vec2 p = cogl_tex_coord_in[0].xy * u_size;
 vec4 rbox = vec4(0.5, 0.5, max(u_size.x - 1.0, 1.0), max(u_size.y - 1.0, 1.0));
 float d = rounded_box(p, rbox, u_radius);
-float cover = smoothstep(0.75, -0.75, d);
+float cover = 1.0 - smoothstep(-0.75, 0.75, d);
 if (cover <= 0.001) {
     cogl_color_out = vec4(0.0);
 } else {
@@ -318,7 +320,7 @@ ${CARD_APPLY_WAVES}
     vec2 fw = card_flow_weights(wp, u_time);
     float key_l = pow(max(dot(normal, vec2(-0.42, -0.907)), 1e-4), 1.9);
     float fill_l = pow(max(dot(normal, vec2(0.48, 0.877)), 1e-4), 2.4);
-    float text_mask = smoothstep(-1.5, -4.0, d);
+    float text_mask = 1.0 - smoothstep(-4.0, -1.5, d);
 
     vec3 glass_col = vec3(0.0);
     float glass_alpha = 0.0;

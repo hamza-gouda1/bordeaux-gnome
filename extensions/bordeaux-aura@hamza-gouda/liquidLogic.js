@@ -15,7 +15,6 @@ export const CARD_DARK_LUMINANCE_CAP = 0.085;
 export const CARD_ACCENT_LUMINANCE_CAP = 0.155;
 export const CARD_LIGHT_LUMINANCE_FLOOR = 0.72;
 export const TEXT_INSET = 6;
-export const MARGIN_CLOSED = 14;
 export const MARGIN_CLOSED_X = 14;
 export const MARGIN_CLOSED_Y = 8;
 export const MARGIN_OPEN = 32;
@@ -175,9 +174,13 @@ export function normalizeNotchRect(rect, {
     if (ph > 0) {
         const innerHeight = ph - mt - mb;
         if ((mt > 0 || mb > 0) && innerHeight > 1) {
-            if (height > innerHeight + 0.5 || y < py + mt - 0.5) {
+            if (height > innerHeight + 0.5) {
                 y = py + mt;
                 height = innerHeight;
+            } else if (y < py + mt - 0.5) {
+                y = py + mt;
+            } else if (y + height > py + ph - mb + 0.5) {
+                y = py + ph - mb - height;
             }
         } else if (height >= ph - 1 && ph > 44 * sf) {
             const inset = Math.round((ph - 40 * sf) * 0.5);
@@ -204,10 +207,12 @@ export function foldTime(clock, limit) {
 
 /** Exact analytical 1D damped harmonic spring. */
 export class SpringValue {
-    constructor(initial = 0) {
+    constructor(initial = 0, {posEps = 0.05, velEps = 0.5} = {}) {
         this.pos = Number.isFinite(initial) ? initial : 0;
         this.vel = 0;
         this.target = this.pos;
+        this._posEps = Number.isFinite(posEps) && posEps > 0 ? posEps : 0.05;
+        this._velEps = Number.isFinite(velEps) && velEps > 0 ? velEps : 0.5;
     }
 
     aim(target) {
@@ -240,7 +245,7 @@ export class SpringValue {
     }
 
     get settled() {
-        return Math.abs(this.pos - this.target) <= 0.05 && Math.abs(this.vel) <= 0.5;
+        return Math.abs(this.pos - this.target) <= this._posEps && Math.abs(this.vel) <= this._velEps;
     }
 }
 

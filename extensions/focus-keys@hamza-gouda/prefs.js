@@ -233,6 +233,7 @@ export default class FocusKeysPreferences extends ExtensionPreferences {
             if (conflict) {
                 window.add_toast(new Adw.Toast({
                     title: `${accel} is also assigned to ${conflict.appId}`,
+                    use_markup: false,
                 }));
             }
         }));
@@ -264,6 +265,7 @@ export default class FocusKeysPreferences extends ExtensionPreferences {
                 if (desktopShortcut && normAccel(desktopShortcut) === target) {
                     window.add_toast(new Adw.Toast({
                         title: `${accel} conflicts with the Show desktop shortcut`,
+                        use_markup: false,
                     }));
                 }
                 if (oldAccel === null || target !== normAccel(oldAccel)) {
@@ -271,6 +273,7 @@ export default class FocusKeysPreferences extends ExtensionPreferences {
                     if (stolen) {
                         window.add_toast(new Adw.Toast({
                             title: `Moved ${accel} from ${stolen.appId}`,
+                            use_markup: false,
                         }));
                     }
                     l = removeEntry(l, accel); // the new key moves here from any other app

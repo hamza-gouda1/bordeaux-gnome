@@ -3,6 +3,7 @@
 // Pure-logic and lifecycle tests for the Focus Keys extension.
 // Run: gjs -m tests/test_focus_keys.js
 
+import GLib from 'gi://GLib';
 import System from 'system';
 import * as B from '../extensions/focus-keys@hamza-gouda/bindings.js';
 import {FocusKeys} from '../extensions/focus-keys@hamza-gouda/focus.js';
@@ -314,6 +315,13 @@ calls.length = 0;
 display.press('F12', 99);
 eq(calls.pop(), ['launch', 'skip', 99], 'skip_taskbar and override_redirect windows do not block launch');
 skipCore.destroy();
+
+const rootDir = GLib.path_get_dirname(GLib.path_get_dirname(GLib.filename_from_uri(import.meta.url)[0]));
+const focusPrefsSrc = new TextDecoder().decode(
+    GLib.file_get_contents(`${rootDir}/extensions/focus-keys@hamza-gouda/prefs.js`)[1]);
+const toastMatches = [...focusPrefsSrc.matchAll(/new Adw\.Toast\(\{[\s\S]*?\}\)/g)];
+ok(toastMatches.length >= 3 && toastMatches.every(m => m[0].includes('use_markup: false')),
+    'focus-keys prefs disable Pango markup on accelerator toast messages');
 
 print(`${passed} passed, ${failed} failed`);
 System.exit(failed ? 1 : 0);

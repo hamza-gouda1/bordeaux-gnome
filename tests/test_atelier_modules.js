@@ -231,6 +231,20 @@ eq(lockStylesheetPaths('/themes', 'Merlot-Day', true),
     ok(AURA_FRAGMENT.includes('max(vec2(u_size_x, u_size_y), vec2(1.0))'), 'AURA_FRAGMENT guards zero u_size');
     ok(!/\bpow\s*\([^;]*,\s*2\.2\)/.test(LIQUID_FRAGMENT) || LIQUID_FRAGMENT.includes('max(dot('),
         'GLSL pow calls guard non-positive bases');
+    for (const [label, src] of [
+        ['LIQUID_FRAGMENT', LIQUID_FRAGMENT],
+        ['CARD_LIQUID_FRAGMENT', CARD_LIQUID_FRAGMENT],
+        ['AURA_FRAGMENT', AURA_FRAGMENT],
+    ]) {
+        const reversed = [];
+        for (const m of src.matchAll(/\bsmoothstep\(\s*(-?\d+(?:\.\d+)?)(?:\s*\*\s*[a-zA-Z_]\w*)?\s*,\s*(-?\d+(?:\.\d+)?)(?:\s*\*\s*[a-zA-Z_]\w*)?\s*,/g)) {
+            if (Number(m[1]) >= Number(m[2]))
+                reversed.push(m[0]);
+        }
+        eq(reversed, [], `${label} uses monotonic edge0 < edge1 in smoothstep`);
+    }
+    ok(LIQUID_FRAGMENT.includes('length(g)') && LIQUID_FRAGMENT.includes('gl > 1e-5'),
+        'LIQUID_FRAGMENT guards finite-difference gradient before normalization');
 
     const root = GLib.path_get_dirname(GLib.path_get_dirname(GLib.filename_from_uri(import.meta.url)[0]));
     const readSrc = rel => new TextDecoder().decode(GLib.file_get_contents(`${root}/${rel}`)[1]);
@@ -341,6 +355,11 @@ eq(lockStylesheetPaths('/themes', 'Merlot-Day', true),
         {x: 100, y: 100, width: 980, height: 640},
         {x: 74, y: 74, width: 1032, height: 692}
     ), null, 'normal GTK CSD shadow buffer delta returns null');
+    eq(computePreviewBufferFix(
+        {x: 200, y: 200, width: 700, height: 600},
+        {x: 136, y: 136, width: 828, height: 728},
+        2
+    ), null, '2x HiDPI CSD shadow buffer delta returns null');
 
     eq(computePreviewBufferFix(null, {x: 0, y: 0, width: 100, height: 100}), null, 'null rect returns null');
     eq(computePreviewBufferFix(

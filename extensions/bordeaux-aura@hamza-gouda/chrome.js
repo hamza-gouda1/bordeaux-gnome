@@ -310,6 +310,11 @@ export class AtelierChrome {
                     const target = snapBrightnessPercent(curPct, rec.lastPct, 5);
                     if (target !== null)
                         item._proxy.Brightness = target;
+                } else if (Main.brightnessManager?.globalScale && item._scale === Main.brightnessManager.globalScale) {
+                    const curPct = Math.round(item.slider.value * 100);
+                    const target = snapBrightnessPercent(curPct, rec.lastPct, 5);
+                    if (target !== null)
+                        Main.brightnessManager.globalScale.value = target / 100;
                 }
             }
             rec.lastPct = Math.round(item.slider.value * 100);

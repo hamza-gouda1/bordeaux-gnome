@@ -90,38 +90,49 @@ let _cardBasePipeline = null;
 let _cardUniformLocs = null;
 
 function _buildLiquidPipeline(decls, frag, uniformNames) {
-    const ctx = Clutter.get_default_backend().get_cogl_context();
-    if (!_dummyTex) {
-        _dummyTex = Cogl.Texture2D.new_from_data(ctx, 1, 1,
-            Cogl.PixelFormat.RGBA_8888_PRE, 4, new Uint8Array([255, 255, 255, 255]));
-    }
-    const base = Cogl.Pipeline.new(ctx);
-    base.set_layer_texture(0, _dummyTex);
-    base.set_blend('RGBA = ADD(SRC_COLOR, DST_COLOR*(1-SRC_COLOR[A]))');
-    const fs = Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, decls, null);
-    fs.set_replace(frag);
-    base.add_snippet(fs);
+    try {
+        const ctx = (global.stage?.context?.get_backend?.() ?? Clutter.get_default_backend()).get_cogl_context();
+        if (!_dummyTex) {
+            _dummyTex = Cogl.Texture2D.new_from_data(ctx, 1, 1,
+                Cogl.PixelFormat.RGBA_8888_PRE, 4, new Uint8Array([255, 255, 255, 255]));
+        }
+        const base = Cogl.Pipeline.new(ctx);
+        base.set_layer_texture(0, _dummyTex);
+        base.set_blend('RGBA = ADD(SRC_COLOR, DST_COLOR*(1-SRC_COLOR[A]))');
+        const fs = Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, decls, null);
+        fs.set_replace(frag);
+        base.add_snippet(fs);
 
-    const locs = Object.create(null);
-    for (const name of uniformNames)
-        locs[name] = base.get_uniform_location(name);
-    return {base, locs};
+        const locs = Object.create(null);
+        for (const name of uniformNames)
+            locs[name] = base.get_uniform_location(name);
+        return {base, locs};
+    } catch (e) {
+        console.warn(`[bordeaux-aura] Liquid shader pipeline unavailable: ${e.message}`);
+        return null;
+    }
 }
 
 function ensureLiquidPipeline() {
     if (_basePipeline)
-        return;
+        return true;
     const built = _buildLiquidPipeline(LIQUID_DECLARATIONS, LIQUID_FRAGMENT, UNIFORM_NAMES);
+    if (!built)
+        return false;
     _basePipeline = built.base;
     _uniformLocs = built.locs;
+    return true;
 }
 
 function ensureCardLiquidPipeline() {
     if (_cardBasePipeline)
-        return;
+        return true;
     const built = _buildLiquidPipeline(CARD_LIQUID_DECLARATIONS, CARD_LIQUID_FRAGMENT, CARD_UNIFORM_NAMES);
+    if (!built)
+        return false;
     _cardBasePipeline = built.base;
     _cardUniformLocs = built.locs;
+    return true;
 }
 
 export function releaseLiquidPipelines() {
@@ -195,14 +206,13 @@ const LiquidEffect = GObject.registerClass(
 class BordeauxLiquidEffect extends Clutter.Effect {
     _init() {
         super._init();
-        ensureLiquidPipeline();
-        this._pipeline = _basePipeline.copy();
+        this._pipeline = ensureLiquidPipeline() ? (_basePipeline?.copy() ?? null) : null;
     }
 
     setScalar(name, value) {
         if (!this._pipeline)
             return;
-        const loc = _uniformLocs[name];
+        const loc = _uniformLocs?.[name] ?? -1;
         if (loc >= 0)
             this._pipeline.set_uniform_1f(loc, value);
     }
@@ -243,8 +253,7 @@ const SlabLiquidEffect = GObject.registerClass(
 class BordeauxSlabLiquidEffect extends Clutter.Effect {
     _init({palette, intensity = 0.70, radius = 22, margin = SLAB_MARGIN} = {}) {
         super._init();
-        ensureLiquidPipeline();
-        this._pipeline = _basePipeline.copy();
+        this._pipeline = ensureLiquidPipeline() ? (_basePipeline?.copy() ?? null) : null;
         this._palette = parseLiquidPalette(palette);
         this._intensity = intensity;
         this._radius = radius;
@@ -267,7 +276,7 @@ class BordeauxSlabLiquidEffect extends Clutter.Effect {
     setScalar(name, value) {
         if (!this._pipeline)
             return;
-        const loc = _uniformLocs[name];
+        const loc = _uniformLocs?.[name] ?? -1;
         if (loc >= 0)
             this._pipeline.set_uniform_1f(loc, value);
     }
@@ -296,7 +305,9 @@ class BordeauxSlabLiquidEffect extends Clutter.Effect {
         if (!actor || !actor.mapped || !St.Settings.get().enable_animations || this._dead)
             return;
         const [ax, ay] = actor.get_transformed_position();
-        this._waves.add(stageX - ax + this._margin, stageY - ay + this._margin, power);
+        const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
+        const m = Math.round(this._margin * sf);
+        this._waves.add(stageX - ax + m, stageY - ay + m, power);
         this._gainGoal = 0.7;
         this._dirty = true;
         this._wake();
@@ -342,6 +353,10 @@ class BordeauxSlabLiquidEffect extends Clutter.Effect {
     _onFrame() {
         const actor = this.get_actor();
         if (this._dead || !actor?.mapped) {
+            this._waves.clear();
+            this._gainGoal = 0.25;
+            this._gain = 0.25;
+            this._dirty = true;
             this._timeline?.stop();
             return;
         }
@@ -384,9 +399,9 @@ class BordeauxSlabLiquidEffect extends Clutter.Effect {
 
     vfunc_modify_paint_volume(pv) {
         const actor = this.get_actor();
-        if (!actor)
+        if (!actor || !actor.has_allocation?.())
             return false;
-        const alloc = actor.get_allocation_box();
+        const alloc = actor.allocation;
         const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
         const m = Math.round(this._margin * sf);
         const box = new Clutter.ActorBox();
@@ -507,8 +522,7 @@ const CardLiquidEffect = GObject.registerClass(
 class BordeauxCardLiquidEffect extends Clutter.Effect {
     _init({palette, intensity = 0.70, radius = 16, kind = 0, checked = false} = {}) {
         super._init();
-        ensureCardLiquidPipeline();
-        this._pipeline = _cardBasePipeline.copy();
+        this._pipeline = ensureCardLiquidPipeline() ? (_cardBasePipeline?.copy() ?? null) : null;
         this._palette = parseLiquidPalette(palette);
         this._intensity = clamp(intensity, 0, 1);
         this._radius = Math.max(0, radius);
@@ -535,7 +549,7 @@ class BordeauxCardLiquidEffect extends Clutter.Effect {
     setScalar(name, value) {
         if (!this._pipeline)
             return;
-        const loc = _cardUniformLocs[name];
+        const loc = _cardUniformLocs?.[name] ?? -1;
         if (loc >= 0)
             this._pipeline.set_uniform_1f(loc, value);
     }
@@ -637,6 +651,10 @@ class BordeauxCardLiquidEffect extends Clutter.Effect {
     _onFrame() {
         const actor = this.get_actor();
         if (this._dead || !actor?.mapped) {
+            this._hover = this._hoverGoal;
+            this._checked = this._checkedGoal;
+            this._waves.clear();
+            this._dirty = true;
             this._timeline?.stop();
             return;
         }
@@ -849,6 +867,13 @@ class NotchLiquidSurface {
         this._draw();
     }
 
+    refreshMetrics() {
+        if (this._gone)
+            return;
+        this._resize();
+        this._draw();
+    }
+
     setNotch(rect) {
         if (this._gone || !rect)
             return;
@@ -1030,7 +1055,7 @@ class NotchLiquidSurface {
 
     _resetBody() {
         const n = this._notch;
-        const size = Math.max(4, Math.min(20, n.height - 4, n.width));
+        const size = Math.max(8, Math.min(20, n.height - 4, n.width));
         this._body.aim(n.x + (n.width - size) * 0.5, n.y + (n.height - size) * 0.5, size, size);
         this._body.snap();
     }
@@ -1051,7 +1076,7 @@ class NotchLiquidSurface {
             this._body.aim(this._card.x, this._card.y, this._card.width, this._card.height);
         } else {
             const n = this._notch;
-            const size = Math.max(4, Math.min(20 * sf, n.height - 4, n.width));
+            const size = Math.max(8, Math.min(20 * sf, n.height - 4, n.width));
             this._body.aim(n.x + (n.width - size) * 0.5, n.y + (n.height - size) * 0.5, size, size);
         }
     }
@@ -1120,22 +1145,22 @@ class NotchLiquidSurface {
         this.actor.set_size(this._bounds.width, this._bounds.height);
     }
 
-    _wake() {
+    _wake(firingTimerId = 0) {
         if (this._gone || !this._timeline || !this.actor)
             return;
         if (!this.actor.mapped) {
-            this._rest();
+            this._rest(firingTimerId);
             return;
         }
         if (!this._animated) {
-            this._rest();
+            this._rest(firingTimerId);
             this._snapPalette();
             this._highlight = this._highlightGoal;
             this._jump();
             return;
         }
         if (this._isStill()) {
-            this._rest();
+            this._rest(firingTimerId);
             this._draw();
             return;
         }
@@ -1144,7 +1169,7 @@ class NotchLiquidSurface {
             !this._body.settled || Math.abs(this._highlight - this._highlightGoal) > 1e-3;
         if (fast ? this._timeline.is_playing() : this._timerId)
             return;
-        this._rest();
+        this._rest(firingTimerId);
         this._pacer.setRate(fast ? OPEN_FPS : CLOSED_FPS);
         this._pacer.reset();
         if (fast) {
@@ -1192,7 +1217,7 @@ class NotchLiquidSurface {
             }
             this._onStateChange?.();
         } else {
-            this._wake();
+            this._wake(firingTimerId);
         }
     }
 
@@ -1390,16 +1415,20 @@ export class LiquidManager {
             this._syncOsdSlabs(cfg, pal);
             this._syncDockSlabs(cfg, pal);
         }
-        for (const rec of this._notches.values())
+        for (const rec of this._notches.values()) {
             rec.lastRect = null;
+            rec.surface.refreshMetrics?.();
+        }
         this._queueSync();
     }
 
     _onThemeChanged() {
         if (!this._enabled)
             return;
-        for (const rec of this._notches.values())
+        for (const rec of this._notches.values()) {
             rec.lastRect = null;
+            rec.surface.refreshMetrics?.();
+        }
         for (const rec of this._slabs.values()) {
             rec.effect._cachedRadius = -1;
             rec.effect._dirty = true;
@@ -1519,11 +1548,16 @@ export class LiquidManager {
     }
 
     syncDocks(dashes) {
-        this._docks.clear();
+        const next = new Set();
         for (const d of dashes ?? []) {
             if (d?._background)
-                this._docks.add(d._background);
+                next.add(d._background);
         }
+        for (const oldBg of this._docks) {
+            if (!next.has(oldBg))
+                this._detachSlab(oldBg);
+        }
+        this._docks = next;
         if (!this._enabled)
             return;
         const cfg = this._getCfg?.() ?? {};
@@ -1637,6 +1671,7 @@ export class LiquidManager {
             ids: [],
             activeMenu: null,
             openRetries: 0,
+            allocRetries: 0,
             closeLaterId: 0,
             lastRect: null,
         };
@@ -2420,8 +2455,12 @@ export class LiquidManager {
             if (msgView) {
                 this._hookCardContainer(msgView, item => {
                     inspectMessageItem(item);
-                    if (item?._list)
+                    if (item?._list) {
                         this._hookCardContainer(item._list, inspectMessageItem);
+                    } else if (item && !item.has_style_class_name?.('message') &&
+                               !item.get_child?.()?.has_style_class_name?.('message')) {
+                        this._hookCardContainer(item, inspectMessageItem);
+                    }
                 });
             }
         }
@@ -2498,12 +2537,16 @@ export class LiquidManager {
             let rect = null;
             if (rec.anchor?.mapped) {
                 if (rec.anchor.has_allocation()) {
+                    rec.allocRetries = 0;
                     rect = measureStageRect(rec.anchor);
                     if (rect)
                         rec.lastRect = {...rect};
                 } else {
                     rect = rec.lastRect ? {...rec.lastRect} : null;
-                    this._queueSync();
+                    if ((rec.allocRetries ?? 0) < 6) {
+                        rec.allocRetries = (rec.allocRetries ?? 0) + 1;
+                        this._queueSync();
+                    }
                 }
             }
             const hasChildren = (rec.anchor.get_children?.() ?? []).some(

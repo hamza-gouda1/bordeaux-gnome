@@ -268,6 +268,8 @@ export default class BordeauxAuraPreferences extends ExtensionPreferences {
             'Metaball notch-to-popup pour', 'Pour Quick Settings and Calendar seamlessly from their top-bar notches');
         const liquidRipples = addBoolRow(liquidGroup, 'liquid-ripples',
             'Interactive shockwave ripples', 'Emit specular ripples on notch, Quick Settings, workspace, and OSD actions');
+        liquidSurfaces.bind_property('active', specularBevels, 'sensitive',
+            GObject.BindingFlags.SYNC_CREATE | GObject.BindingFlags.INVERT_BOOLEAN);
         const liquidAmbient = addBoolRow(liquidGroup, 'liquid-ambient',
             'Ambient idle shimmer', 'Gentle idle shimmer; off keeps strict 0 fps at rest');
         const liquidIntensityRow = new Adw.ActionRow({

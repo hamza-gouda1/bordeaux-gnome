@@ -227,11 +227,12 @@ const THEME_DIRS = () => [
 ];
 
 export function detectGtkTheme(scheme, themeDirs = THEME_DIRS()) {
+    const dirs = Array.isArray(themeDirs) ? themeDirs : THEME_DIRS();
     const candidates = scheme === 'dark'
         ? ['Yaru-dark', 'adw-gtk3-dark', 'Adwaita-dark']
         : ['Yaru', 'adw-gtk3', 'Adwaita'];
     for (const name of candidates) {
-        if (themeDirs.some(d => GLib.file_test(`${d}/${name}`, GLib.FileTest.IS_DIR)))
+        if (dirs.some(d => GLib.file_test(`${d}/${name}`, GLib.FileTest.IS_DIR)))
             return name;
     }
     return scheme === 'dark' ? 'Adwaita-dark' : 'Adwaita';
