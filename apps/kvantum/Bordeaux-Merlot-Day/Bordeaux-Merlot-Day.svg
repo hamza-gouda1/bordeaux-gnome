@@ -1,9 +1,36 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <rect id="panel-normal" x="8" y="8" width="64" height="64" rx="12" fill="#f8f4ee" stroke="#d6cab9"/>
-  <rect id="button-normal" x="80" y="8" width="64" height="32" rx="8" fill="#ece4d8" stroke="#d6cab9"/>
-  <rect id="button-focused" x="80" y="48" width="64" height="32" rx="8" fill="#e6ddcf" stroke="#8c6b33"/>
-  <rect id="button-pressed" x="80" y="88" width="64" height="32" rx="8" fill="#7a1c34" stroke="#8e2a44"/>
-  <rect id="focus-frame" x="8" y="80" width="64" height="40" rx="8" fill="none" stroke="#8c6b33" stroke-width="2"/>
-  <rect id="menu-normal" x="152" y="8" width="88" height="88" rx="14" fill="#f3eee6" stroke="#d6cab9"/>
-  <rect id="scrollbar-slider" x="152" y="104" width="12" height="48" rx="6" fill="#6b575b"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="320" viewBox="0 0 320 320">
+  <rect id="window-normal" x="8" y="8" width="48" height="48" fill="#f8f4ee"/>
+  <rect id="panel-normal" x="64" y="8" width="48" height="48" rx="8" fill="#fdfbf7" stroke="#d6cab9"/>
+  <rect id="dock-normal" x="120" y="8" width="48" height="48" rx="8" fill="#efe8dd" stroke="#d6cab9"/>
+  <rect id="button-normal" x="8" y="64" width="64" height="28" rx="7" fill="#ece4d8" stroke="#d6cab9"/>
+  <rect id="button-focused" x="8" y="96" width="64" height="28" rx="7" fill="#e6ddcf" stroke="#8c6b33"/>
+  <rect id="button-pressed" x="8" y="128" width="64" height="28" rx="7" fill="#7a1c34" stroke="#8e2a44"/>
+  <rect id="button-toggled" x="8" y="160" width="64" height="28" rx="7" fill="#7a1c34" stroke="#936e38"/>
+  <rect id="button-disabled" x="8" y="192" width="64" height="28" rx="7" fill="#f8f4ee" stroke="#d6cab9"/>
+  <rect id="lineedit-normal" x="80" y="64" width="64" height="28" rx="7" fill="#fdfbf7" stroke="#8d7e71"/>
+  <rect id="lineedit-focused" x="80" y="96" width="64" height="28" rx="7" fill="#fdfbf7" stroke="#8c6b33" stroke-width="1.5"/>
+  <rect id="lineedit-disabled" x="80" y="128" width="64" height="28" rx="7" fill="#f8f4ee" stroke="#d6cab9"/>
+  <rect id="menu-normal" x="176" y="8" width="80" height="80" rx="12" fill="#f3eee6" stroke="#d6cab9"/>
+  <rect id="menuitem-normal" x="176" y="96" width="80" height="24" rx="6" fill="none"/>
+  <rect id="menuitem-focused" x="176" y="124" width="80" height="24" rx="6" fill="#ead9d6"/>
+  <rect id="menuitem-pressed" x="176" y="152" width="80" height="24" rx="6" fill="#7a1c34"/>
+  <rect id="tooltip-normal" x="176" y="184" width="80" height="32" rx="8" fill="#fdfbf7" stroke="#8d7e71"/>
+  <rect id="tab-normal" x="80" y="164" width="56" height="26" rx="6" fill="#f8f4ee" stroke="#d6cab9"/>
+  <rect id="tab-focused" x="80" y="194" width="56" height="26" rx="6" fill="#e6ddcf" stroke="#8c6b33"/>
+  <rect id="tab-toggled" x="80" y="224" width="56" height="26" rx="6" fill="#ece4d8" stroke="#936e38"/>
+  <rect id="header-normal" x="8" y="228" width="64" height="22" fill="#fdfbf7" stroke="#d6cab9"/>
+  <rect id="header-focused" x="8" y="254" width="64" height="22" fill="#e6ddcf" stroke="#8d7e71"/>
+  <rect id="scrollbar-slider-normal" x="272" y="8" width="10" height="44" rx="5" fill="#6b575b"/>
+  <rect id="scrollbar-slider-focused" x="288" y="8" width="10" height="44" rx="5" fill="#936e38"/>
+  <rect id="slider-groove-normal" x="268" y="64" width="40" height="6" rx="3" fill="#cfc4b4"/>
+  <circle id="slider-cursor-normal" cx="276" cy="84" r="7" fill="#ffffff" stroke="#8d7e71"/>
+  <circle id="slider-cursor-focused" cx="296" cy="84" r="7" fill="#ffffff" stroke="#8c6b33" stroke-width="1.5"/>
+  <rect id="progress-groove-normal" x="268" y="102" width="44" height="8" rx="4" fill="#cfc4b4"/>
+  <rect id="progress-indicator-normal" x="268" y="116" width="44" height="8" rx="4" fill="#7a1c34"/>
+  <rect id="checkbox-normal" x="268" y="136" width="16" height="16" rx="4" fill="#fdfbf7" stroke="#8d7e71"/>
+  <rect id="checkbox-toggled" x="292" y="136" width="16" height="16" rx="4" fill="#7a1c34" stroke="#8e2a44"/>
+  <circle id="radio-normal" cx="276" cy="170" r="8" fill="#fdfbf7" stroke="#8d7e71"/>
+  <circle id="radio-toggled" cx="300" cy="170" r="8" fill="#7a1c34" stroke="#8e2a44"/>
+  <rect id="splitter-normal" x="268" y="192" width="4" height="32" fill="#d6cab9"/>
+  <rect id="focus-frame" x="176" y="224" width="64" height="36" rx="8" fill="none" stroke="#8c6b33" stroke-width="2"/>
 </svg>

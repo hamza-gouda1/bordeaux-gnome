@@ -4,17 +4,34 @@
   --lwt-text-color: #f0eeed !important;
   --toolbar-bgcolor: #1a191c !important;
   --toolbar-color: #f0eeed !important;
+  --toolbarbutton-icon-fill: #f0eeed !important;
   --toolbar-field-background-color: #252328 !important;
   --toolbar-field-color: #f0eeed !important;
   --toolbar-field-border-color: #867e87 !important;
   --toolbar-field-focus-background-color: #252328 !important;
+  --toolbar-field-focus-color: #f0eeed !important;
+  --urlbar-box-bgcolor: #2a272d !important;
+  --urlbar-box-text-color: #f0eeed !important;
+  --urlbar-box-focus-bgcolor: #312e34 !important;
+  --urlbarView-highlight-background: #3d2029 !important;
+  --urlbarView-highlight-color: #f0eeed !important;
   --tab-selected-bgcolor: #2a272d !important;
   --tab-selected-textcolor: #f0eeed !important;
+  --button-bgcolor: #2a272d !important;
+  --button-hover-bgcolor: #312e34 !important;
+  --button-active-bgcolor: #a82a3e !important;
   --arrowpanel-background: #1f1d21 !important;
   --arrowpanel-color: #f0eeed !important;
   --arrowpanel-border-color: #39343c !important;
   --focus-outline-color: #ceaa78 !important;
+  --newtab-background-color: #141315 !important;
+  --newtab-text-primary-color: #f0eeed !important;
 }
-#TabsToolbar .tab-background[selected] {
-  border-top: 2px solid #ceaa78 !important;
+#navigator-toolbox {
+  background-color: #141315 !important;
+  border-bottom: 1px solid #39343c !important;
+}
+.tabbrowser-tab[selected] .tab-background {
+  background-color: #2a272d !important;
+  box-shadow: inset 0 2px 0 #ceaa78 !important;
 }

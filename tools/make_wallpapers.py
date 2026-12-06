@@ -18,7 +18,9 @@ PIGMENTS below, not from the UI tokens. Needs only Pillow and numpy.
   tools/make_wallpapers.py --variant Bordeaux --preview 1280x800 --out /tmp/wp
 """
 import argparse
+import sys
 import tomllib
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import numpy as np
@@ -346,8 +348,8 @@ def render_dawn_dusk(bordeaux_pal, merlot_pal, mode, w, h, seed):
     return postprocess(img, x, y, dark, L, seed, aspect=aspect)
 
 
-def write_dynamic_xml(dyn_dir):
-    """Emit 86400s 24-hour GNOME slideshow templates using ${BG_DIR}."""
+def render_dynamic_xml():
+    """Return 86400s 24-hour GNOME slideshow template using ${BG_DIR}."""
     segments = [
         ("Oxblood-Noir.jpg", 19800.0, "Bordeaux-Dawn.jpg", 3600.0),
         ("Bordeaux-Dawn.jpg", 9000.0, "Merlot-Day.jpg", 3600.0),
@@ -375,21 +377,65 @@ def write_dynamic_xml(dyn_dir):
             "  </transition>",
         ])
     lines.append("</background>")
-    (dyn_dir / "bordeaux-24h.xml.tmpl").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return "\n".join(lines) + "\n"
 
-    props = "\n".join([
+
+def render_dynamic_properties_xml():
+    return "\n".join([
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<!DOCTYPE wallpapers SYSTEM "gnome-wp-list.dtd">',
         "<wallpapers>",
         '  <wallpaper deleted="false">',
         "    <name>Bordeaux Atelier (24-Hour Dynamic)</name>",
         "    <filename>${BG_DIR}/bordeaux-24h.xml</filename>",
+        "    <filename-dark>${BG_DIR}/bordeaux-24h.xml</filename-dark>",
         "    <options>zoom</options>",
         "  </wallpaper>",
         "</wallpapers>",
         "",
     ])
-    (dyn_dir / "bordeaux-24h-properties.xml.tmpl").write_text(props, encoding="utf-8")
+
+
+def write_dynamic_xml(dyn_dir):
+    """Emit 86400s 24-hour GNOME slideshow templates using ${BG_DIR}."""
+    (dyn_dir / "bordeaux-24h.xml.tmpl").write_text(render_dynamic_xml(), encoding="utf-8")
+    (dyn_dir / "bordeaux-24h-properties.xml.tmpl").write_text(render_dynamic_properties_xml(), encoding="utf-8")
+
+
+def check_wallpapers(out_dir, variants):
+    problems = []
+    expected = []
+    for n, v in variants.items():
+        expected.append((out_dir / f"{n}.jpg", (3840, 2400)))
+        expected.append((out_dir / f"{n}-1080p.jpg", (1920, 1080)))
+        if v["scheme"] == "dark":
+            expected.append((out_dir / "grub" / f"{n}.png", (1920, 1080)))
+        expected.append((out_dir / "collections" / f"Cannocchiale-{n}.jpg", (2560, 1600)))
+        expected.append((out_dir / "collections" / f"Scarpa-{n}.jpg", (2560, 1600)))
+    expected.append((out_dir / "dynamic" / "Bordeaux-Dawn.jpg", (3840, 2400)))
+    expected.append((out_dir / "dynamic" / "Bordeaux-Dusk.jpg", (3840, 2400)))
+
+    for path, want_size in expected:
+        if not path.is_file():
+            problems.append(f"missing wallpaper: {path}")
+            continue
+        with Image.open(path) as im:
+            if im.size != want_size or im.mode != "RGB":
+                problems.append(f"{path.name}: got {im.size} {im.mode}, want {want_size} RGB")
+
+    dyn = out_dir / "dynamic"
+    tmpl = dyn / "bordeaux-24h.xml.tmpl"
+    ptmpl = dyn / "bordeaux-24h-properties.xml.tmpl"
+    if not tmpl.is_file() or tmpl.read_text(encoding="utf-8") != render_dynamic_xml():
+        problems.append("wallpapers/dynamic/bordeaux-24h.xml.tmpl is missing or stale")
+    else:
+        tree = ET.fromstring(tmpl.read_text(encoding="utf-8"))
+        total = sum(float(el.text) for el in tree.findall(".//duration"))
+        if abs(total - 86400.0) > 1e-3:
+            problems.append(f"bordeaux-24h.xml.tmpl durations sum to {total}, expected 86400.0")
+    if not ptmpl.is_file() or ptmpl.read_text(encoding="utf-8") != render_dynamic_properties_xml():
+        problems.append("wallpapers/dynamic/bordeaux-24h-properties.xml.tmpl is missing or stale")
+    return problems, len(expected)
 
 
 def save_jpeg(im, path, quality, cap=None):
@@ -411,10 +457,18 @@ def main():
     ap.add_argument("--out", type=Path, default=ROOT / "wallpapers")
     ap.add_argument("--quality", type=int, default=92)
     ap.add_argument("--preview", metavar="WxH", help="render one PNG at this size only")
+    ap.add_argument("--check", action="store_true", help="verify committed wallpapers and XML templates")
     a = ap.parse_args()
 
     with open(ROOT / "tokens" / "tokens.toml", "rb") as fh:
         variants = tomllib.load(fh)["variant"]
+    if a.check:
+        problems, n_files = check_wallpapers(a.out, variants)
+        if problems:
+            print("wallpaper check failed:", *problems, sep="\n  ", file=sys.stderr)
+            sys.exit(1)
+        print(f"{n_files} wallpapers and 2 dynamic XML templates valid")
+        return
     names = [a.variant] if a.variant else list(variants)
     for n in names:
         if n not in variants:
@@ -462,7 +516,7 @@ def main():
         bp, mp = PIGMENTS["Bordeaux"], PIGMENTS["Merlot-Day"]
         for mode, fname in (("dawn", "Bordeaux-Dawn.jpg"), ("dusk", "Bordeaux-Dusk.jpg")):
             p = dyn / fname
-            q = save_jpeg(render_dawn_dusk(bp, mp, mode, 1920, 1200, a.seed), p, a.quality, 350_000)
+            q = save_jpeg(render_dawn_dusk(bp, mp, mode, 3840, 2400, a.seed), p, a.quality, MAX_BYTES)
             print(p, p.stat().st_size // 1024, "KB", f"q{q}")
         write_dynamic_xml(dyn)
         print(dyn / "bordeaux-24h.xml.tmpl")

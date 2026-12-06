@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<style-scheme id="bordeaux" _name="Bordeaux Bordeaux" version="1.0">
+<style-scheme id="bordeaux" _name="Bordeaux" version="1.0">
   <author>Hamza Gouda</author>
   <_description>Quiet Wine</_description>
   <metadata>

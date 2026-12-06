@@ -126,7 +126,7 @@ class AtelierAssetsAndAppsTests(unittest.TestCase):
                 raw = cur.read_bytes()
                 magic, hdr, ver, ntoc = struct.unpack_from("<4sIII", raw, 0)
                 self.assertEqual((magic, hdr, ver), (b"Xcur", 16, 0x10000))
-                expected_tocs = 36 if cur.name in ("watch", "left_ptr_watch") else 3
+                expected_tocs = 48 if cur.name in ("watch", "left_ptr_watch") else 4
                 self.assertEqual(ntoc, expected_tocs, f"unexpected ntoc in {theme}/{cur.name}")
                 for i in range(ntoc):
                     _t, nom, off = struct.unpack_from("<III", raw, 16 + i * 12)

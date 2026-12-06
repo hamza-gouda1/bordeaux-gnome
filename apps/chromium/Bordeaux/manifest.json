@@ -15,10 +15,35 @@
         33,
         37
       ],
+      "frame_incognito": [
+        36,
+        29,
+        32
+      ],
+      "frame_incognito_inactive": [
+        25,
+        20,
+        22
+      ],
       "toolbar": [
         32,
         26,
         29
+      ],
+      "background_tab": [
+        25,
+        20,
+        22
+      ],
+      "background_tab_inactive": [
+        41,
+        33,
+        37
+      ],
+      "background_tab_incognito": [
+        25,
+        20,
+        22
       ],
       "tab_text": [
         243,
@@ -26,6 +51,16 @@
         238
       ],
       "tab_background_text": [
+        207,
+        195,
+        198
+      ],
+      "tab_background_text_inactive": [
+        181,
+        168,
+        172
+      ],
+      "tab_background_text_incognito": [
         207,
         195,
         198
@@ -54,6 +89,11 @@
         243,
         236,
         238
+      ],
+      "ntp_link": [
+        223,
+        199,
+        159
       ],
       "toolbar_button_icon": [
         243,

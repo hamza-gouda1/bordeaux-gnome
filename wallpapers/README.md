@@ -14,11 +14,11 @@ Grain plus TPDF dither, so no banding.
 
 - Bordeaux: deep wine. Oxblood-Noir: the same drape, carbon-neutral and lower key.
   Merlot-Day: ivory satin with merlot in the fold shadows.
-- `<Variant>.jpg` 3840x2400 (capped at 1.5 MB), `<Variant>-1080p.jpg` 1920x1080 (lock screen)
+- `<Variant>.jpg` 3840x2400 (capped at 1.5 MB), `<Variant>-1080p.jpg` 1920x1080 (Low-RAM desktop & lock screen)
 - `grub/<Variant>.png` 1920x1080, the same drape, gentler grain (dark variants only)
 - `collections/Cannocchiale-<Variant>.jpg` and `collections/Scarpa-<Variant>.jpg`
   2560x1600: concentric brushed dials, and stepped plaster planes with a gold seam
-- `dynamic/` 1920x1200 Dawn and Dusk stills, plus the 24-hour slideshow templates
+- `dynamic/` 3840x2400 Dawn and Dusk stills, plus the 24-hour slideshow templates
 
 Regenerate: `tools/make_wallpapers.py [--variant NAME] [--collection drape|cannocchiale|scarpa|dynamic|all] [--seed N] [--out DIR]`
 Quick look: `tools/make_wallpapers.py --variant Bordeaux --preview 1280x800 --out /tmp/wp`

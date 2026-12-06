@@ -1,0 +1,21 @@
+<!-- Copyright (C) Hamza Gouda -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="back" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#9e2a47"/>
+      <stop offset="100%" stop-color="#84223b"/>
+    </linearGradient>
+    <linearGradient id="front" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#b63656"/>
+      <stop offset="100%" stop-color="#9e2a47"/>
+    </linearGradient>
+  </defs>
+  <rect x="7" y="51.5" width="50" height="4" rx="2" fill="#000000" fill-opacity="0.22"/>
+  <path d="M8 14 C8 11.8 9.8 10 12 10 H24.5 C26.1 10 27.6 10.7 28.6 12 L31.2 15.2 H52 C54.2 15.2 56 17 56 19.2 V28 H8 Z" fill="url(#back)"/>
+  <rect x="11" y="16.5" width="42" height="10" rx="2.2" fill="#fff5f6" fill-opacity="0.90"/>
+  <path d="M7 20 C7 18 8.6 16.5 10.5 16.5 H53.5 C55.4 16.5 57 18 57 20 V48.5 C57 51.5 54.5 54 51.5 54 H12.5 C9.5 54 7 51.5 7 48.5 Z" fill="url(#front)"/>
+  <path d="M10.5 17.0 H53.5" stroke="#FFFFFF" stroke-opacity="0.22" stroke-width="1" stroke-linecap="round"/>
+  <rect x="12" y="19" width="11" height="2" rx="1" fill="#d2b88e"/>
+  <path d="M25.5 32 H38.5 M29 32 V29.8 H35 V32 M27 32 L28 43.5 H36 L37 32 M30.5 35 V40.5 M33.5 35 V40.5" fill="none" stroke="#fff5f6" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

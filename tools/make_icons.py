@@ -3,12 +3,14 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Generate Bordeaux Atelier folder icon themes (SVG) and PyCairo X11 cursor themes (Xcur)."""
 
+import argparse
 import math
 import pathlib
 import re
 import shutil
 import struct
 import sys
+import tempfile
 import xml.etree.ElementTree as ET
 
 import cairo
@@ -72,6 +74,23 @@ FOLDER_GLYPHS = {
         '<circle cx="36.5" cy="41.5" r="2.1" fill="none" stroke="{emblem}" stroke-width="{sw}"/>'
         '<path d="M28.9 35.5 L34.6 32.5 M28.9 37.5 L34.6 40.5" stroke="{emblem}" stroke-width="{sw}" stroke-linecap="round"/>'
     ),
+    "folder-recent": (
+        '<circle cx="32" cy="36.5" r="6.8" fill="none" stroke="{emblem}" stroke-width="{sw}"/>'
+        '<path d="M32 32.5 V36.5 L35 38.5" fill="none" stroke="{emblem}" stroke-width="{sw}" stroke-linecap="round" stroke-linejoin="round"/>'
+    ),
+    "user-bookmarks": (
+        '<path d="M32 29.5 L34.2 34 L39 34.7 L35.5 38.1 L36.3 43 L32 40.7 L27.7 43 L28.5 38.1 L25 34.7 L29.8 34 Z" '
+        'fill="none" stroke="{emblem}" stroke-width="{sw}" stroke-linejoin="round"/>'
+    ),
+    "user-trash": (
+        '<path d="M25.5 32 H38.5 M29 32 V29.8 H35 V32 M27 32 L28 43.5 H36 L37 32 M30.5 35 V40.5 M33.5 35 V40.5" '
+        'fill="none" stroke="{emblem}" stroke-width="{sw}" stroke-linecap="round" stroke-linejoin="round"/>'
+    ),
+    "user-trash-full": (
+        '<path d="M25.5 32 H38.5 M29 32 V29.8 H35 V32 M27 32 L28 43.5 H36 L37 32" '
+        'fill="none" stroke="{emblem}" stroke-width="{sw}" stroke-linecap="round" stroke-linejoin="round"/>'
+        '<path d="M28.5 35.5 H35.5 L34.8 41.5 H29.2 Z" fill="{emblem}"/>'
+    ),
 }
 
 SYMBOLIC_PLACES = {
@@ -87,6 +106,10 @@ SYMBOLIC_PLACES = {
     "folder-videos-symbolic": '<rect x="2" y="3" width="12" height="10" rx="1.5" fill="none" stroke="#bebebe" stroke-width="1.35"/><polygon points="6.6,5.7 10.8,8 6.6,10.3" fill="none" stroke="#bebebe" stroke-width="1.3" stroke-linejoin="round"/>',
     "folder-templates-symbolic": '<path d="M3 13.2 L13 2.8 V13.2 Z" fill="none" stroke="#bebebe" stroke-width="1.35" stroke-linejoin="round"/>',
     "folder-publicshare-symbolic": '<circle cx="4" cy="8" r="1.6" fill="none" stroke="#bebebe" stroke-width="1.3"/><circle cx="11.5" cy="4" r="1.6" fill="none" stroke="#bebebe" stroke-width="1.3"/><circle cx="11.5" cy="12" r="1.6" fill="none" stroke="#bebebe" stroke-width="1.3"/><path d="M5.4 7.2 L10.1 4.8 M5.4 8.8 L10.1 11.2" stroke="#bebebe" stroke-width="1.3"/>',
+    "folder-recent-symbolic": '<circle cx="8" cy="8" r="5.3" fill="none" stroke="#bebebe" stroke-width="1.35"/><path d="M8 4.8 V8.2 L10.5 9.8" fill="none" stroke="#bebebe" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>',
+    "user-bookmarks-symbolic": '<path d="M8 2.2 L9.7 5.8 L13.6 6.4 L10.8 9.1 L11.5 13.0 L8 11.1 L4.5 13.0 L5.2 9.1 L2.4 6.4 L6.3 5.8 Z" fill="none" stroke="#bebebe" stroke-width="1.3" stroke-linejoin="round"/>',
+    "user-trash-symbolic": '<path d="M3 4.2 H13 M6 4.2 V2.5 H10 V4.2 M4.2 4.2 L5 13.5 H11 L11.8 4.2 M6.8 6.8 V11.2 M9.2 6.8 V11.2" fill="none" stroke="#bebebe" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>',
+    "user-trash-full-symbolic": '<path d="M3 4.2 H13 M6 4.2 V2.5 H10 V4.2 M4.2 4.2 L5 13.5 H11 L11.8 4.2" fill="none" stroke="#bebebe" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.6 7 H10.4 L9.9 11.8 H6.1 Z" fill="#bebebe"/>',
 }
 
 SYMBOLIC_STATUS = {
@@ -214,7 +237,6 @@ CURSOR_SYMLINKS = {
     # Text
     "text": "xterm",
     "ibeam": "xterm",
-    "vertical-text": "xterm",
     # Busy / Progress (12-frame horological ring)
     "wait": "watch",
     "progress": "left_ptr_watch",
@@ -499,7 +521,8 @@ def render_symbolic_svg(body):
 """
 
 
-def build_folder_themes(data):
+def build_folder_themes(data, out_root=None):
+    target_root = out_root or ROOT
     bordeaux = tl.variant_tokens(data, "Bordeaux")
     merlot = tl.variant_tokens(data, "Merlot-Day")
 
@@ -538,7 +561,7 @@ def build_folder_themes(data):
         }),
     )
     for theme_name, inherits, comment, style in specs:
-        root = ROOT / "icons" / theme_name
+        root = target_root / "icons" / theme_name
         places = root / "scalable" / "places"
         status = root / "scalable" / "status"
         places.mkdir(parents=True, exist_ok=True)
@@ -804,7 +827,12 @@ def draw_cursor(kind, size, colors, frame=0, n_frames=12):
         cr.fill()
         xhot, yhot = round(10.3 * size / 24.0), round(3.0 * size / 24.0)
 
-    elif kind == "xterm":
+    elif kind in ("xterm", "vertical-text"):
+        cr.save()
+        if kind == "vertical-text":
+            cr.translate(12.0, 12.0)
+            cr.rotate(math.pi / 2.0)
+            cr.translate(-12.0, -12.0)
         for lw, col in ((2.8, core), (1.25, rim)):
             cr.set_source_rgba(*col)
             cr.set_line_width(lw)
@@ -818,6 +846,7 @@ def draw_cursor(kind, size, colors, frame=0, n_frames=12):
             cr.curve_to(10.5, 19.8, 11.5, 19.3, 12.0, 18.7)
             cr.curve_to(12.5, 19.3, 13.5, 19.8, 15.0, 19.8)
             cr.stroke()
+        cr.restore()
 
     elif kind == "watch":
         _draw_spinner(cr, 12.0, 12.0, 7.4, frame, n_frames, rim, accent, core)
@@ -939,8 +968,12 @@ def draw_cursor(kind, size, colors, frame=0, n_frames=12):
         cr.restore()
 
     elif kind == "not-allowed":
-        cr.arc(12, 12, 7.2, 0, math.tau)
-        _stroke_fill(cr, core, accent, 1.8)
+        cr.arc(12, 12, 7.3, 0, math.tau)
+        cr.set_source_rgba(*rim)
+        cr.set_line_width(3.0)
+        cr.stroke()
+        cr.arc(12, 12, 7.1, 0, math.tau)
+        _stroke_fill(cr, core, accent, 1.7)
         cr.move_to(7.5, 7.5)
         cr.line_to(16.5, 16.5)
         cr.set_source_rgba(*rim)
@@ -1024,49 +1057,68 @@ def draw_cursor(kind, size, colors, frame=0, n_frames=12):
     return out, max(0, min(size - 1, xhot)), max(0, min(size - 1, yhot))
 
 
-def build_cursor_themes(data):
-    sizes = (24, 32, 48)
-    bordeaux_toks = tl.variant_tokens(data, "Bordeaux")
+CURSOR_SIZES = (24, 32, 48, 64)
+CURSOR_PRIMARIES = (
+    "left_ptr", "hand2", "xterm", "vertical-text", "watch", "left_ptr_watch",
+    "crosshair", "plus", "fleur",
+    "sb_v_double_arrow", "sb_h_double_arrow", "bd_double_arrow", "fd_double_arrow",
+    "col-resize", "row-resize",
+    "left_side", "right_side", "top_side", "bottom_side",
+    "top_left_corner", "top_right_corner", "bottom_left_corner", "bottom_right_corner",
+    "not-allowed", "grab", "grabbing", "help",
+    "copy", "link", "context-menu", "zoom-in", "zoom-out", "pencil", "color-picker",
+)
+CURSOR_ANIMATED = {"watch", "left_ptr_watch"}
 
-    specs = (
-        ("Bordeaux-Cursor", "DMZ-Black", {
+
+def cursor_specs(data):
+    bordeaux_toks = tl.variant_tokens(data, "Bordeaux")
+    return (
+        ("Bordeaux-Cursor", "DMZ-Black,Yaru,hicolor", {
             "core": (15, 12, 13, 255),
             "rim": (246, 243, 241, 255),
             "accent": rgba(bordeaux_toks["accent-hi"]),
         }),
-        ("Bordeaux-Cursor-Light", "DMZ-White", {
+        ("Bordeaux-Cursor-Light", "DMZ-White,Yaru,hicolor", {
             "core": (250, 248, 246, 255),
             "rim": (24, 18, 20, 255),
             "accent": rgba(bordeaux_toks["accent"]),
         }),
-        ("Bordeaux-Cursor-Alabaster", "DMZ-White", {
+        ("Bordeaux-Cursor-Alabaster", "DMZ-White,Yaru,hicolor", {
             "core": (248, 246, 244, 255),
             "rim": (15, 12, 13, 255),
             "accent": rgba(bordeaux_toks["accent-hi"]),
         }),
         # Vintage is the preserved v1 look: fixed colours, so palette changes leave it alone.
-        ("Bordeaux-Cursor-Vintage", "DMZ-Black", {
+        ("Bordeaux-Cursor-Vintage", "DMZ-Black,Yaru,hicolor", {
             "core": rgba("#151112"),
             "rim": rgba("#C9AE86"),
             "accent": rgba("#A8354F"),
         }),
-        ("Bordeaux-Cursor-Vintage-Light", "DMZ-White", {
+        ("Bordeaux-Cursor-Vintage-Light", "DMZ-White,Yaru,hicolor", {
             "core": rgba("#FDFBF7"),
             "rim": rgba("#7A1C34"),
             "accent": rgba("#936E38"),
         }),
     )
-    primaries = (
-        "left_ptr", "hand2", "xterm", "watch", "left_ptr_watch",
-        "crosshair", "plus", "fleur",
-        "sb_v_double_arrow", "sb_h_double_arrow", "bd_double_arrow", "fd_double_arrow",
-        "col-resize", "row-resize",
-        "left_side", "right_side", "top_side", "bottom_side",
-        "top_left_corner", "top_right_corner", "bottom_left_corner", "bottom_right_corner",
-        "not-allowed", "grab", "grabbing", "help",
-        "copy", "link", "context-menu", "zoom-in", "zoom-out", "pencil", "color-picker",
-    )
-    animated = {"watch", "left_ptr_watch"}
+
+
+def cursor_index_text(theme_name, inherits):
+    return "\n".join([
+        "# Copyright (C) Hamza Gouda",
+        "# SPDX-License-Identifier: GPL-3.0-or-later",
+        "[Icon Theme]",
+        f"Name={theme_name}",
+        f"Inherits={inherits}",
+        "",
+    ])
+
+
+def build_cursor_themes(data):
+    sizes = CURSOR_SIZES
+    specs = cursor_specs(data)
+    primaries = CURSOR_PRIMARIES
+    animated = CURSOR_ANIMATED
     n_frames = 12
     frame_delay_ms = 55
 
@@ -1076,15 +1128,7 @@ def build_cursor_themes(data):
         if cur_dir.exists():
             shutil.rmtree(cur_dir)
         cur_dir.mkdir(parents=True, exist_ok=True)
-        index = "\n".join([
-            "# Copyright (C) Hamza Gouda",
-            "# SPDX-License-Identifier: GPL-3.0-or-later",
-            "[Icon Theme]",
-            f"Name={theme_name}",
-            f"Inherits={inherits}",
-            "",
-        ])
-        (root / "index.theme").write_text(index, encoding="utf-8")
+        (root / "index.theme").write_text(cursor_index_text(theme_name, inherits), encoding="utf-8")
         (root / "cursor.theme").write_text(f"[Icon Theme]\nInherits={theme_name}\n", encoding="utf-8")
 
         for name in primaries:
@@ -1107,8 +1151,67 @@ def build_cursor_themes(data):
             link.symlink_to(target)
 
 
+def check_all(data):
+    stale = []
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_root = pathlib.Path(tmp)
+        build_folder_themes(data, out_root=tmp_root)
+        for gen_path in sorted(tmp_root.rglob("*")):
+            if not gen_path.is_file():
+                continue
+            rel = gen_path.relative_to(tmp_root)
+            live = ROOT / rel
+            if not live.is_file() or live.read_text(encoding="utf-8") != gen_path.read_text(encoding="utf-8"):
+                stale.append(str(rel))
+
+    for theme_name, inherits, _colors in cursor_specs(data):
+        tdir = ROOT / "icons" / theme_name
+        idx = tdir / "index.theme"
+        cur_theme = tdir / "cursor.theme"
+        if not idx.is_file() or idx.read_text(encoding="utf-8") != cursor_index_text(theme_name, inherits):
+            stale.append(f"icons/{theme_name}/index.theme")
+        want_ct = f"[Icon Theme]\nInherits={theme_name}\n"
+        if not cur_theme.is_file() or cur_theme.read_text(encoding="utf-8") != want_ct:
+            stale.append(f"icons/{theme_name}/cursor.theme")
+        cur_dir = tdir / "cursors"
+        for cname in CURSOR_PRIMARIES:
+            cpath = cur_dir / cname
+            if not cpath.is_file() or cpath.is_symlink():
+                stale.append(f"icons/{theme_name}/cursors/{cname}")
+                continue
+            raw = cpath.read_bytes()
+            if len(raw) < XCUR_HEADER_SIZE:
+                stale.append(f"icons/{theme_name}/cursors/{cname}")
+                continue
+            magic, hdr, ver, ntoc = struct.unpack_from("<4sIII", raw, 0)
+            want_toc = len(CURSOR_SIZES) * (12 if cname in CURSOR_ANIMATED else 1)
+            if (magic, hdr, ver, ntoc) != (XCUR_MAGIC, XCUR_HEADER_SIZE, XCUR_VERSION, want_toc):
+                stale.append(f"icons/{theme_name}/cursors/{cname}")
+                continue
+            sizes_seen = {struct.unpack_from("<III", raw, 16 + i * 12)[1] for i in range(ntoc)}
+            if sizes_seen != set(CURSOR_SIZES):
+                stale.append(f"icons/{theme_name}/cursors/{cname}")
+        for alias, target in CURSOR_SYMLINKS.items():
+            link = cur_dir / alias
+            if not link.is_symlink() or link.readlink() != pathlib.Path(target) or not (cur_dir / target).is_file():
+                stale.append(f"icons/{theme_name}/cursors/{alias}")
+    return stale
+
+
 def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--check", action="store_true", help="exit 1 if icons/ or cursors differ from generator")
+    args = ap.parse_args()
+
     data = tl.load()
+    if args.check:
+        stale = check_all(data)
+        if stale:
+            print("stale icons/cursors (run tools/make_icons.py):", *stale, sep="\n  ", file=sys.stderr)
+            sys.exit(1)
+        print("5 icon themes and 5 cursor themes up to date")
+        return
+
     build_folder_themes(data)
     build_cursor_themes(data)
     print("generated 5 icon themes and 5 PyCairo Bordeaux-Cursor themes")
