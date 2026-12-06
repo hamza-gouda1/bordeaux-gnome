@@ -9,6 +9,11 @@ ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 DATA=${XDG_DATA_HOME:-$HOME/.local/share}
 CONF=${XDG_CONFIG_HOME:-$HOME/.config}
 STATE=${XDG_STATE_HOME:-$HOME/.local/state}/bordeaux-gnome
+_TMPDIRS=()
+cleanup() {
+    [ "${#_TMPDIRS[@]}" -eq 0 ] || rm -rf -- "${_TMPDIRS[@]}"
+}
+trap cleanup EXIT
 LEGACY_BACKUP=0
 if [ -d "$STATE/backup" ] && [ ! -d "$STATE/backup/assets" ]; then
     LEGACY_BACKUP=1
@@ -23,12 +28,13 @@ ICONS=0
 CURSOR=0
 TERM_DEFAULT=0
 SHORTCUTS=1
-FLATPAK=0
+FLATPAK=auto
 SOUNDS=0
 DYN_WALLPAPER=0
 APPS=0
 CEREMONIAL=0
 BUILD_STUDIO=0
+THEMES=1
 FOCUS_UUID=focus-keys@hamza-gouda
 FOCUS_SCHEMA=org.gnome.shell.extensions.focus-keys
 # App shortcuts the Focus Keys extension gets by default (ACCELERATOR=desktop id).
@@ -42,7 +48,8 @@ usage() {
     cat <<EOF
 usage: $(basename "$0") [--variant NAME] [--wallpaper] [--dynamic-wallpaper] [--dry-run]
        [--no-preset] [--icons] [--cursor] [--sounds] [--apps] [--ceremonial-font]
-       [--build-studio] [--terminal-default] [--no-shortcuts] [--static] [--flatpak]
+       [--build-studio] [--terminal-default] [--no-shortcuts] [--static]
+       [--themes] [--flatpak|--no-flatpak] [--yes]
 
   -v, --variant NAME   bordeaux (default), oxblood-noir, merlot-day: the one shown
                        now. The desktop then follows the Dark Style switch: Merlot
@@ -59,14 +66,18 @@ usage: $(basename "$0") [--variant NAME] [--wallpaper] [--dynamic-wallpaper] [--
       --cursor         install & apply Bordeaux-Cursor{,-Light,-Alabaster,-Vintage}
       --sounds         install & apply synthesized Bordeaux acoustic sound theme
       --apps           install Atelier themes for Ptyxis, Ghostty, Kitty, Alacritty,
-                       GtkSourceView 5, qt6ct, Kvantum, and VS Code
+                       GtkSourceView 5, qt6ct, Kvantum, VS Code, Neovim, Tmux,
+                       Starship, Bat, Fzf, Firefox, and Chromium
       --ceremonial-font  show the lock-screen clock in Georgia (or your system serif)
       --build-studio   compile native Rust bordeaux-studio & bordeaux-ctl before installing
       --terminal-default  make the Bordeaux Terminal profile the default one
       --no-shortcuts   skip the Focus Keys extension (app shortcuts that bring an
                        open window to the front instead of an "is ready"
                        notification) and its default Control+F9 = Spotify
-      --flatpak        grant user Flatpak apps read-only access to ~/.config/gtk-{3,4}.0
+      --themes         explicitly install shell & GTK themes (default)
+      --flatpak        grant user Flatpak apps GTK/theme/icon overrides (auto when flatpak exists)
+      --no-flatpak     skip Flatpak user overrides
+  -y, --yes            non-interactive mode (default)
 EOF
 }
 
@@ -87,7 +98,10 @@ while [ $# -gt 0 ]; do
         --terminal-default) TERM_DEFAULT=1; shift ;;
         --no-shortcuts) SHORTCUTS=0; shift ;;
         --static) FOLLOW=0; shift ;;
+        --themes) THEMES=1; shift ;;
         --flatpak) FLATPAK=1; shift ;;
+        --no-flatpak) FLATPAK=0; shift ;;
+        -y|--yes|--non-interactive) shift ;;
         -h|--help) usage; exit 0 ;;
         *) usage >&2; exit 2 ;;
     esac
@@ -114,11 +128,17 @@ detect_gtk_theme() {
             fi
         done
     done
-    printf '%s\n' "${candidates[0]}"
+    # Adwaita / Adwaita-dark are built into libgtk-3.so on Fedora/Arch where Yaru is absent.
+    if [ "$scheme" = dark ]; then
+        printf 'Adwaita-dark\n'
+    else
+        printf 'Adwaita\n'
+    fi
 }
 
-case $VARIANT in
-    bordeaux) THEME=Bordeaux; GTK_THEME=$(detect_gtk_theme dark); SCHEME=prefer-dark ;;
+VARIANT_NORM=$(printf '%s' "$VARIANT" | tr '[:upper:]_' '[:lower:]-')
+case $VARIANT_NORM in
+    bordeaux) VARIANT=bordeaux; THEME=Bordeaux; GTK_THEME=$(detect_gtk_theme dark); SCHEME=prefer-dark ;;
     oxblood-noir|noir) VARIANT=oxblood-noir; THEME=Oxblood-Noir; GTK_THEME=$(detect_gtk_theme dark); SCHEME=prefer-dark ;;
     merlot-day|merlot) VARIANT=merlot-day; THEME=Merlot-Day; GTK_THEME=$(detect_gtk_theme light); SCHEME=prefer-light ;;
     *) echo "unknown variant: $VARIANT" >&2; usage >&2; exit 2 ;;
@@ -133,6 +153,12 @@ run() {
     else
         "$@"
     fi
+}
+sanitize_perms() {
+    local target=$1
+    [ "$DRY" = 0 ] || return 0
+    [ -e "$target" ] || return 0
+    chmod -R u+rwX,go+rX,go-w -- "$target"
 }
 has_key() { gsettings writable "$1" "$2" >/dev/null 2>&1; }
 
@@ -238,7 +264,10 @@ snapshot_asset() {
                 ;;
         esac
     fi
-    if [ -e "$dest" ] || [ -L "$dest" ]; then
+    if [ -L "$dest" ] && [ -d "$dest" ]; then
+        mkdir -p "$saved"
+        cp -aL -- "$dest/." "$saved/"
+    elif [ -e "$dest" ] || [ -L "$dest" ]; then
         cp -a -- "$dest" "$saved"
     fi
     : > "$saved.recorded"
@@ -492,9 +521,10 @@ install_focus_keys() {
     local cur merged new verb entry why
     say "Installing the Focus Keys extension (app shortcuts that bring an open window to the front)"
     snapshot_asset "extension-$FOCUS_UUID" "$dest"
-    run rm -rf "$dest"
+    run rm -rf -- "$dest"
     run mkdir -p "$dest"
     copy_ext "$src" "$dest"
+    sanitize_perms "$dest"
     if command -v glib-compile-schemas >/dev/null 2>&1; then
         run glib-compile-schemas "$dest/schemas"
     else
@@ -556,9 +586,10 @@ install_aura() {
         : > "$ASTATE/installed-by-us"
     fi
     snapshot_asset "extension-$AURA_UUID" "$dest"
-    run rm -rf "$dest"
+    run rm -rf -- "$dest"
     run mkdir -p "$dest"
     copy_ext "$src" "$dest"
+    sanitize_perms "$dest"
     if command -v glib-compile-schemas >/dev/null 2>&1; then
         run glib-compile-schemas "$dest/schemas"
     else
@@ -576,17 +607,67 @@ install_aura() {
     fi
 }
 
+prune_blur_pipeline() {
+    python3 - "$1" "$2" <<'PY'
+import os, sys
+from gi.repository import Gio, GLib
+schema_id = sys.argv[1].partition(":")[0]
+dirs = [p for p in os.environ.get("GSETTINGS_SCHEMA_DIR", "").split(":") if p]
+src = Gio.SettingsSchemaSource.get_default()
+for p in reversed(dirs):
+    src = Gio.SettingsSchemaSource.new_from_directory(p, src, False)
+schema = src.lookup(schema_id, True)
+vtype = schema.get_key("pipelines").get_value_type()
+cur_v = GLib.Variant.parse(vtype, sys.argv[2], None, None)
+entries = [ent for ent in (cur_v.get_child_value(i) for i in range(cur_v.n_children())) if ent.get_child_value(0).get_string() != "pipeline_bordeaux_slab"]
+if not entries:
+    print("@a{sa{sv}} {}")
+else:
+    print(GLib.Variant.new_array(cur_v.get_child_value(0).get_type(), entries).print_(True))
+PY
+}
+
+migrate_legacy() {
+    local blur=org.gnome.shell.extensions.blur-my-shell cur cleaned d
+    if [ -d "$DATA/sounds/bordeaux-velvet" ]; then
+        say "Migrating legacy sound theme ($DATA/sounds/bordeaux-velvet)"
+        run rm -rf -- "${DATA:?}/sounds/bordeaux-velvet"
+    fi
+    if [ -d "$DATA/themes/Bordeaux-Slab" ]; then
+        say "Removing legacy v0.1 theme ($DATA/themes/Bordeaux-Slab)"
+        run rm -rf -- "${DATA:?}/themes/Bordeaux-Slab"
+    fi
+    if has_pkey "$blur" pipelines; then
+        cur=$(gs get "$blur" pipelines)
+        if grep -q 'pipeline_bordeaux_slab' <<<"$cur"; then
+            d=$(schema_dir "$blur")
+            if [ -n "$d" ]; then
+                cleaned=$(GSETTINGS_SCHEMA_DIR="$d${GSETTINGS_SCHEMA_DIR:+:$GSETTINGS_SCHEMA_DIR}" prune_blur_pipeline "$blur" "$cur")
+            else
+                cleaned=$(prune_blur_pipeline "$blur" "$cur")
+            fi
+            if [ -n "$cleaned" ]; then
+                gs_run set "$blur" pipelines "$cleaned"
+            fi
+        fi
+    fi
+}
+
 say "Installing Bordeaux GNOME: $THEME"
 backup
+migrate_legacy
 
-say "Copying the three themes to $DATA/themes"
-run mkdir -p "$DATA/themes"
-for dir in "$ROOT"/themes/*/; do
-    name=$(basename "$dir")
-    snapshot_asset "theme-$name" "$DATA/themes/$name"
-    run rm -rf "${DATA:?}/themes/$name"
-    run cp -r "$dir" "$DATA/themes/$name"
-done
+if [ "$THEMES" = 1 ]; then
+    say "Copying the three themes to $DATA/themes"
+    run mkdir -p "$DATA/themes"
+    for dir in "$ROOT"/themes/*/; do
+        name=$(basename "$dir")
+        snapshot_asset "theme-$name" "$DATA/themes/$name"
+        run rm -rf -- "${DATA:?}/themes/$name"
+        run cp -a -- "$dir" "$DATA/themes/$name"
+        sanitize_perms "$DATA/themes/$name"
+    done
+fi
 
 # The User Themes extension searches ~/.themes BEFORE ~/.local/share/themes, so an
 # older copy there silently wins and the shell keeps running the old stylesheet.
@@ -609,8 +690,8 @@ say "Applying $THEME colors to GTK 3 and GTK 4 apps"
 for v in 3 4; do
     run mkdir -p "$CONF/gtk-$v.0"
     snapshot_asset "gtk-$v.css" "$CONF/gtk-$v.0/gtk.css"
-    run rm -f "$CONF/gtk-$v.0/gtk.css"
-    run cp "$ROOT/themes/$THEME/gtk-$v.0/gtk.css" "$CONF/gtk-$v.0/gtk.css"
+    run rm -f -- "$CONF/gtk-$v.0/gtk.css"
+    run install -m0644 "$ROOT/themes/$THEME/gtk-$v.0/gtk.css" "$CONF/gtk-$v.0/gtk.css"
 done
 set_key org.gnome.desktop.interface gtk-theme "$GTK_THEME"
 set_key org.gnome.desktop.interface color-scheme "$SCHEME"
@@ -645,13 +726,26 @@ if [ "$DYN_WALLPAPER" = 1 ]; then
         snapshot_asset bg-props-bordeaux "$props_dir/bordeaux-24h.xml"
         run mkdir -p "$bg" "$props_dir"
         for w in "$ROOT"/wallpapers/*.jpg "$ROOT"/wallpapers/dynamic/*.jpg; do
-            [ -f "$w" ] && run cp "$w" "$bg/"
+            [ -f "$w" ] || continue
+            case $(basename "$w") in *-1080p.jpg) continue ;; esac
+            run install -m0644 "$w" "$bg/$(basename "$w")"
         done
         if [ "$DRY" = 1 ]; then
             say "  would render $bg/bordeaux-24h.xml and $props_dir/bordeaux-24h.xml"
         else
-            sed "s|\${BG_DIR}|$bg|g" "$ROOT/wallpapers/dynamic/bordeaux-24h.xml.tmpl" > "$bg/bordeaux-24h.xml"
-            sed "s|\${BG_DIR}|$bg|g" "$ROOT/wallpapers/dynamic/bordeaux-24h-properties.xml.tmpl" > "$props_dir/bordeaux-24h.xml"
+            python3 - "$ROOT/wallpapers/dynamic/bordeaux-24h.xml.tmpl" "$bg/bordeaux-24h.xml" "$bg" <<'PY'
+import pathlib, sys
+from xml.sax.saxutils import escape
+text = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+pathlib.Path(sys.argv[2]).write_text(text.replace("${BG_DIR}", escape(sys.argv[3])), encoding="utf-8")
+PY
+            python3 - "$ROOT/wallpapers/dynamic/bordeaux-24h-properties.xml.tmpl" "$props_dir/bordeaux-24h.xml" "$bg" <<'PY'
+import pathlib, sys
+from xml.sax.saxutils import escape
+text = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+pathlib.Path(sys.argv[2]).write_text(text.replace("${BG_DIR}", escape(sys.argv[3])), encoding="utf-8")
+PY
+            chmod 0644 "$bg/bordeaux-24h.xml" "$props_dir/bordeaux-24h.xml"
         fi
         say "Wallpaper: 24-hour dynamic Atelier slideshow"
         set_key org.gnome.desktop.background picture-uri "file://$bg/bordeaux-24h.xml"
@@ -673,7 +767,12 @@ elif [ "$WALLPAPER" = 1 ]; then
         snapshot_asset wallpapers "$bg"
         run mkdir -p "$bg"
         for w in "$ROOT"/wallpapers/*.jpg; do
-            if [ "$FOLLOW" = 1 ] || [ "$(basename "$w")" = "$THEME.jpg" ]; then run cp "$w" "$bg/"; fi
+            [ -f "$w" ] || continue
+            bname=$(basename "$w")
+            case $bname in *-1080p.jpg) continue ;; esac
+            if [ "$FOLLOW" = 1 ] || [ "$bname" = "$THEME.jpg" ]; then
+                run install -m0644 "$w" "$bg/$bname"
+            fi
         done
         say "Wallpapers: $light (light style), $dark (dark style)"
         set_key org.gnome.desktop.background picture-uri "file://$bg/$light.jpg"
@@ -690,8 +789,9 @@ if [ "$ICONS" = 1 ] && [ -d "$ROOT/icons/Bordeaux-Folders" ]; then
     for iname in Bordeaux-Folders Bordeaux-Folders-Light Bordeaux-Minimal Bordeaux-Folders-Classic Bordeaux-Folders-Classic-Light; do
         [ -d "$ROOT/icons/$iname" ] || continue
         snapshot_asset "icons-$iname" "$DATA/icons/$iname"
-        run rm -rf "${DATA:?}/icons/$iname"
-        run cp -a "$ROOT/icons/$iname" "$DATA/icons/$iname"
+        run rm -rf -- "${DATA:?}/icons/$iname"
+        run cp -a -- "$ROOT/icons/$iname" "$DATA/icons/$iname"
+        sanitize_perms "$DATA/icons/$iname"
         if command -v gtk-update-icon-cache >/dev/null 2>&1; then
             run gtk-update-icon-cache -f -t "$DATA/icons/$iname" || true
         fi
@@ -704,17 +804,19 @@ if [ "$CURSOR" = 1 ] && [ -d "$ROOT/icons/Bordeaux-Cursor" ]; then
     for cname in Bordeaux-Cursor Bordeaux-Cursor-Light Bordeaux-Cursor-Alabaster Bordeaux-Cursor-Vintage Bordeaux-Cursor-Vintage-Light; do
         [ -d "$ROOT/icons/$cname" ] || continue
         snapshot_asset "icons-$cname" "$DATA/icons/$cname"
-        run rm -rf "${DATA:?}/icons/$cname"
-        run cp -a "$ROOT/icons/$cname" "$DATA/icons/$cname"
+        run rm -rf -- "${DATA:?}/icons/$cname"
+        run cp -a -- "$ROOT/icons/$cname" "$DATA/icons/$cname"
+        sanitize_perms "$DATA/icons/$cname"
     done
 fi
 
 if [ "$SOUNDS" = 1 ] && [ -d "$ROOT/sounds/bordeaux" ]; then
     say "Installing Bordeaux acoustic sound theme"
     snapshot_asset sound-bordeaux "$DATA/sounds/bordeaux"
-    run rm -rf "${DATA:?}/sounds/bordeaux"
+    run rm -rf -- "${DATA:?}/sounds/bordeaux"
     run mkdir -p "$DATA/sounds"
-    run cp -a "$ROOT/sounds/bordeaux" "$DATA/sounds/bordeaux"
+    run cp -a -- "$ROOT/sounds/bordeaux" "$DATA/sounds/bordeaux"
+    sanitize_perms "$DATA/sounds/bordeaux"
     preset_set org.gnome.desktop.sound theme-name "'bordeaux'"
     preset_set org.gnome.desktop.sound event-sounds true
 fi
@@ -728,25 +830,93 @@ if [ "$APPS" = 1 ] && [ -d "$ROOT/apps" ]; then
     snapshot_asset app-gtksourceview "$DATA/gtksourceview-5/styles"
     snapshot_asset app-qt6ct "$CONF/qt6ct/colors"
     snapshot_asset app-kvantum "$CONF/Kvantum"
+    snapshot_asset app-neovim "$CONF/nvim/colors"
+    snapshot_asset app-tmux "$CONF/tmux/themes"
+    snapshot_asset app-starship "$CONF/starship/themes"
+    snapshot_asset app-bat "$CONF/bat/themes"
+    snapshot_asset app-fzf "$CONF/fzf/themes"
     run mkdir -p "$DATA/org.gnome.Ptyxis/palettes" "$CONF/ghostty/themes" \
         "$CONF/kitty/themes" "$CONF/alacritty/themes" \
-        "$DATA/gtksourceview-5/styles" "$CONF/qt6ct/colors" "$CONF/Kvantum"
-    run cp "$ROOT"/apps/ptyxis/*.palette "$DATA/org.gnome.Ptyxis/palettes/"
-    run cp "$ROOT"/apps/ghostty/* "$CONF/ghostty/themes/"
-    run cp "$ROOT"/apps/kitty/*.conf "$CONF/kitty/themes/"
-    run cp "$ROOT"/apps/alacritty/*.toml "$CONF/alacritty/themes/"
-    run cp "$ROOT"/apps/gtksourceview-5/*.xml "$DATA/gtksourceview-5/styles/"
-    run cp "$ROOT"/apps/qt6ct/*.conf "$CONF/qt6ct/colors/"
-    run cp -r "$ROOT"/apps/kvantum/* "$CONF/Kvantum/"
+        "$DATA/gtksourceview-5/styles" "$CONF/qt6ct/colors" "$CONF/Kvantum" \
+        "$CONF/nvim/colors" "$CONF/tmux/themes" "$CONF/starship/themes" \
+        "$CONF/bat/themes" "$CONF/fzf/themes"
+    run install -m0644 "$ROOT"/apps/ptyxis/*.palette "$DATA/org.gnome.Ptyxis/palettes/"
+    run install -m0644 "$ROOT"/apps/ghostty/* "$CONF/ghostty/themes/"
+    run install -m0644 "$ROOT"/apps/kitty/*.conf "$CONF/kitty/themes/"
+    run install -m0644 "$ROOT"/apps/alacritty/*.toml "$CONF/alacritty/themes/"
+    run install -m0644 "$ROOT"/apps/gtksourceview-5/*.xml "$DATA/gtksourceview-5/styles/"
+    run install -m0644 "$ROOT"/apps/qt6ct/*.conf "$CONF/qt6ct/colors/"
+    run cp -a -- "$ROOT"/apps/kvantum/* "$CONF/Kvantum/"
+    sanitize_perms "$CONF/Kvantum"
+    run install -m0644 "$ROOT"/apps/neovim/*.lua "$CONF/nvim/colors/"
+    run install -m0644 "$ROOT"/apps/tmux/*.conf "$CONF/tmux/themes/"
+    run install -m0644 "$ROOT"/apps/starship/*.toml "$CONF/starship/themes/"
+    run install -m0644 "$ROOT"/apps/bat/*.tmTheme "$CONF/bat/themes/"
+    run install -m0644 "$ROOT"/apps/fzf/*.sh "$CONF/fzf/themes/"
     if [ -d "$HOME/.vscode/extensions" ] || [ -d "$CONF/Code" ]; then
         snapshot_asset app-vscode "$HOME/.vscode/extensions/hamza-gouda.bordeaux-atelier-1.0.0"
         run mkdir -p "$HOME/.vscode/extensions/hamza-gouda.bordeaux-atelier-1.0.0"
-        run cp -r "$ROOT/apps/vscode/." "$HOME/.vscode/extensions/hamza-gouda.bordeaux-atelier-1.0.0/"
+        run cp -a -- "$ROOT/apps/vscode/." "$HOME/.vscode/extensions/hamza-gouda.bordeaux-atelier-1.0.0/"
+        sanitize_perms "$HOME/.vscode/extensions/hamza-gouda.bordeaux-atelier-1.0.0"
+    fi
+    if [ -d "$ROOT/apps/chromium/$THEME" ]; then
+        snapshot_asset app-chromium "$DATA/bordeaux-gnome/chromium/Bordeaux-Atelier"
+        run rm -rf -- "$DATA/bordeaux-gnome/chromium/Bordeaux-Atelier"
+        run mkdir -p "$DATA/bordeaux-gnome/chromium/Bordeaux-Atelier"
+        run cp -a -- "$ROOT/apps/chromium/$THEME/." "$DATA/bordeaux-gnome/chromium/Bordeaux-Atelier/"
+        sanitize_perms "$DATA/bordeaux-gnome/chromium/Bordeaux-Atelier"
+    fi
+    if [ -d "$ROOT/apps/firefox/$THEME" ]; then
+        snapshot_asset app-firefox "$DATA/bordeaux-gnome/firefox"
+        run mkdir -p "$DATA/bordeaux-gnome/firefox"
+        run install -m0644 "$ROOT/apps/firefox/user.js" "$DATA/bordeaux-gnome/firefox/user.js"
+        run install -m0644 "$ROOT/apps/firefox/$THEME/userChrome.css" "$DATA/bordeaux-gnome/firefox/userChrome.css"
+        ff_idx=0
+        for ff_base in "$HOME/.mozilla/firefox" "$HOME/.var/app/org.mozilla.firefox/.mozilla/firefox" "$HOME/snap/firefox/common/.mozilla/firefox"; do
+            [ -d "$ff_base" ] || continue
+            for ff_prof in "$ff_base"/*/; do
+                [ -f "$ff_prof/prefs.js" ] || continue
+                ff_idx=$((ff_idx + 1))
+                snapshot_asset "firefox-chrome-$ff_idx" "$ff_prof/chrome/userChrome.css"
+                snapshot_asset "firefox-userjs-$ff_idx" "$ff_prof/user.js"
+                if [ "$DRY" = 0 ]; then
+                    mkdir -p "$STATE"
+                    printf '%s\n' "$ff_prof" >> "$STATE/firefox-profiles"
+                fi
+                run mkdir -p "$ff_prof/chrome"
+                run install -m0644 "$ROOT/apps/firefox/$THEME/userChrome.css" "$ff_prof/chrome/userChrome.css"
+                if [ "$DRY" = 1 ]; then
+                    say "  would ensure toolkit.legacyUserProfileCustomizations.stylesheets in $ff_prof/user.js"
+                else
+                    if [ ! -f "$ff_prof/user.js" ] || ! grep -Fq 'toolkit.legacyUserProfileCustomizations.stylesheets' "$ff_prof/user.js"; then
+                        cat "$ROOT/apps/firefox/user.js" >> "$ff_prof/user.js"
+                        chmod 0644 "$ff_prof/user.js"
+                    fi
+                fi
+            done
+        done
     fi
 fi
 
 if [ "$FOLLOW" = 1 ]; then
     install_aura
+elif [ -f "$ASTATE/installed-by-us" ]; then
+    say "Switching to static mode: removing previously installed Bordeaux Aura extension"
+    if [ -f "$ASTATE/enabled-by-us" ] && has_key org.gnome.shell enabled-extensions; then
+        exts=$(python3 - "$(gsettings get org.gnome.shell enabled-extensions)" "$AURA_UUID" <<'PY'
+import sys
+from gi.repository import GLib
+cur = GLib.Variant.parse(GLib.VariantType("as"), sys.argv[1]).unpack()
+print(GLib.Variant("as", [e for e in cur if e != sys.argv[2]]).print_(False))
+PY
+)
+        run gsettings set org.gnome.shell enabled-extensions "$exts"
+        [ "$DRY" = 0 ] && rm -f -- "$ASTATE/enabled-by-us"
+    fi
+    if [ ! -f "$ASTATE/preexisting" ]; then
+        run rm -rf -- "${DATA:?}/gnome-shell/extensions/$AURA_UUID"
+    fi
+    [ "$DRY" = 0 ] && rm -f -- "$ASTATE/installed-by-us"
 fi
 
 if [ "$PRESET" = 1 ] || [ "$ICONS" = 1 ] || [ "$CURSOR" = 1 ]; then
@@ -763,26 +933,56 @@ if [ "$PRESET" = 1 ]; then
     fi
 fi
 
-if [ "$FLATPAK" = 1 ]; then
+flatpak_has_fs() {
+    local show=$1 target=$2
+    grep -Eq "(^|[;=])${target//./\\.}(:ro|:rw)?($|;)" <<<"$show"
+}
+
+if [ "$FLATPAK" = 1 ] || { [ "$FLATPAK" = auto ] && [ "$THEMES" = 1 ] && command -v flatpak >/dev/null 2>&1; }; then
     if command -v flatpak >/dev/null 2>&1; then
         fp_show=$(flatpak override --user --show 2>/dev/null || true)
-        for fs in xdg-config/gtk-3.0:ro xdg-config/gtk-4.0:ro; do
+        for fs in xdg-config/gtk-3.0:ro xdg-config/gtk-4.0:ro xdg-data/themes:ro xdg-data/icons:ro; do
             fs_base=${fs%:ro}
-            if ! grep -Fq "$fs_base" <<<"$fp_show"; then
+            if ! flatpak_has_fs "$fp_show" "$fs_base"; then
                 run flatpak override --user --filesystem="$fs"
                 if [ "$DRY" = 0 ]; then
                     mkdir -p "$STATE"
-                    printf '%s\n' "$fs_base" >> "$STATE/flatpak"
+                    if ! grep -qxF "$fs_base" "$STATE/flatpak" 2>/dev/null; then
+                        printf '%s\n' "$fs_base" >> "$STATE/flatpak"
+                    fi
                 fi
             fi
         done
-    else
+        if ! grep -q '^GTK_THEME=' <<<"$fp_show" || { [ -f "$STATE/flatpak-env" ] && grep -qxF 'GTK_THEME' "$STATE/flatpak-env" 2>/dev/null; }; then
+            run flatpak override --user --env="GTK_THEME=$GTK_THEME"
+            if [ "$DRY" = 0 ]; then
+                mkdir -p "$STATE"
+                if ! grep -qxF "GTK_THEME" "$STATE/flatpak-env" 2>/dev/null; then
+                    printf 'GTK_THEME\n' >> "$STATE/flatpak-env"
+                fi
+            fi
+        fi
+    elif [ "$FLATPAK" = 1 ]; then
         warn "flatpak is not installed; skipping --flatpak override"
     fi
 fi
 
 if [ "$SHORTCUTS" = 1 ]; then
     install_focus_keys
+elif [ -d "$FSTATE" ]; then
+    say "Removing previously installed Focus Keys shortcuts (--no-shortcuts)"
+    if [ -f "$FSTATE/enabled-by-us" ] && has_key org.gnome.shell enabled-extensions; then
+        exts=$(python3 - "$(gsettings get org.gnome.shell enabled-extensions)" "$FOCUS_UUID" <<'PY'
+import sys
+from gi.repository import GLib
+cur = GLib.Variant.parse(GLib.VariantType("as"), sys.argv[1]).unpack()
+print(GLib.Variant("as", [e for e in cur if e != sys.argv[2]]).print_(False))
+PY
+)
+        run gsettings set org.gnome.shell enabled-extensions "$exts"
+        [ "$DRY" = 0 ] && rm -f -- "$FSTATE/enabled-by-us"
+    fi
+    run rm -rf -- "${DATA:?}/gnome-shell/extensions/$FOCUS_UUID"
 fi
 
 if [ "$BUILD_STUDIO" = 1 ] && [ -f "$ROOT/studio/Cargo.toml" ]; then
@@ -794,29 +994,57 @@ if [ "$BUILD_STUDIO" = 1 ] && [ -f "$ROOT/studio/Cargo.toml" ]; then
     fi
 fi
 
+studio_ver=""
+if [ -f "$ROOT/studio/Cargo.toml" ]; then
+    studio_ver=$(sed -n 's/^version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$ROOT/studio/Cargo.toml" | head -n 1 || true)
+fi
+use_rust_ctl=0
 if [ -x "$ROOT/studio/target/release/bordeaux-ctl" ]; then
+    bin_ver=$("$ROOT/studio/target/release/bordeaux-ctl" --version 2>/dev/null | awk '{print $NF}' || true)
+    if [ -n "$studio_ver" ] && [ -n "$bin_ver" ] && [ "$bin_ver" != "$studio_ver" ]; then
+        warn "prebuilt target/release/bordeaux-ctl ($bin_ver) is older than repo ($studio_ver); using bin/bordeaux-ctl (pass --build-studio to rebuild)"
+    else
+        use_rust_ctl=1
+    fi
+fi
+
+if [ "$use_rust_ctl" = 1 ]; then
     snapshot_asset bordeaux-ctl "$HOME/.local/bin/bordeaux-ctl"
     run mkdir -p "$HOME/.local/bin"
-    run cp "$ROOT/studio/target/release/bordeaux-ctl" "$HOME/.local/bin/bordeaux-ctl"
-    run chmod +x "$HOME/.local/bin/bordeaux-ctl"
+    run install -m0755 "$ROOT/studio/target/release/bordeaux-ctl" "$HOME/.local/bin/bordeaux-ctl"
 elif [ -f "$ROOT/bin/bordeaux-ctl" ]; then
     snapshot_asset bordeaux-ctl "$HOME/.local/bin/bordeaux-ctl"
     run mkdir -p "$HOME/.local/bin"
-    run cp "$ROOT/bin/bordeaux-ctl" "$HOME/.local/bin/bordeaux-ctl"
-    run chmod +x "$HOME/.local/bin/bordeaux-ctl"
+    run install -m0755 "$ROOT/bin/bordeaux-ctl" "$HOME/.local/bin/bordeaux-ctl"
 fi
 
 if [ -x "$ROOT/studio/target/release/bordeaux-studio" ]; then
     say "Installing Bordeaux Atelier Studio desktop application"
     snapshot_asset bordeaux-studio "$HOME/.local/bin/bordeaux-studio"
     run mkdir -p "$HOME/.local/bin"
-    run cp "$ROOT/studio/target/release/bordeaux-studio" "$HOME/.local/bin/bordeaux-studio"
-    run chmod +x "$HOME/.local/bin/bordeaux-studio"
+    run install -m0755 "$ROOT/studio/target/release/bordeaux-studio" "$HOME/.local/bin/bordeaux-studio"
     if [ -f "$ROOT/studio/data/io.github.hamzagouda.BordeauxStudio.desktop" ]; then
         snapshot_asset studio-desktop "$DATA/applications/io.github.hamzagouda.BordeauxStudio.desktop"
         run mkdir -p "$DATA/applications"
-        run cp "$ROOT/studio/data/io.github.hamzagouda.BordeauxStudio.desktop" \
-            "$DATA/applications/io.github.hamzagouda.BordeauxStudio.desktop"
+        if [ "$DRY" = 1 ]; then
+            say "  would install $DATA/applications/io.github.hamzagouda.BordeauxStudio.desktop (Exec=$HOME/.local/bin/bordeaux-studio)"
+        else
+            python3 - "$ROOT/studio/data/io.github.hamzagouda.BordeauxStudio.desktop" \
+                "$DATA/applications/io.github.hamzagouda.BordeauxStudio.desktop" \
+                "$HOME/.local/bin/bordeaux-studio" <<'PY'
+import pathlib, sys
+src, dst, exe = sys.argv[1], sys.argv[2], sys.argv[3]
+quoted = f'"{exe}"' if any(c in exe for c in ' \t"$`\\') else exe
+lines = []
+for line in pathlib.Path(src).read_text(encoding="utf-8").splitlines():
+    if line.startswith("Exec="):
+        lines.append(f"Exec={quoted}")
+    else:
+        lines.append(line)
+pathlib.Path(dst).write_text("\n".join(lines) + "\n", encoding="utf-8")
+PY
+            chmod 0644 "$DATA/applications/io.github.hamzagouda.BordeauxStudio.desktop"
+        fi
         if command -v update-desktop-database >/dev/null 2>&1; then
             run update-desktop-database "$DATA/applications" || true
         fi
@@ -824,7 +1052,7 @@ if [ -x "$ROOT/studio/target/release/bordeaux-studio" ]; then
     if [ -f "$ROOT/studio/data/io.github.hamzagouda.BordeauxStudio.svg" ]; then
         snapshot_asset studio-icon "$DATA/icons/hicolor/scalable/apps/io.github.hamzagouda.BordeauxStudio.svg"
         run mkdir -p "$DATA/icons/hicolor/scalable/apps"
-        run cp "$ROOT/studio/data/io.github.hamzagouda.BordeauxStudio.svg" \
+        run install -m0644 "$ROOT/studio/data/io.github.hamzagouda.BordeauxStudio.svg" \
             "$DATA/icons/hicolor/scalable/apps/io.github.hamzagouda.BordeauxStudio.svg"
         if command -v gtk-update-icon-cache >/dev/null 2>&1; then
             run gtk-update-icon-cache -f -t -i "$DATA/icons/hicolor" || true

@@ -15,6 +15,11 @@ GDM_DIR=/usr/share/gnome-shell/theme/Bordeaux
 GDM_FILE=$GDM_DIR/gdm-theme.gresource
 GDM_LINK=/usr/share/gnome-shell/gdm-theme.gresource
 BACKUP_DIR=/var/lib/bordeaux-gnome/boot-backup
+_BOOT_TMPDIRS=()
+cleanup() {
+    [ "${#_BOOT_TMPDIRS[@]}" -eq 0 ] || rm -rf -- "${_BOOT_TMPDIRS[@]}"
+}
+trap cleanup EXIT
 
 if [ -d /boot/grub2 ] && command -v grub2-mkconfig >/dev/null 2>&1; then
     GRUB_DIR=/boot/grub2/themes/bordeaux
@@ -48,10 +53,11 @@ while [ $# -gt 0 ]; do
         *) usage >&2; exit 2 ;;
     esac
 done
-case $VARIANT in
-    bordeaux|Bordeaux) VARIANT=Bordeaux ;;
-    oxblood-noir|noir|Oxblood-Noir) VARIANT=Oxblood-Noir ;;
-    merlot-day|merlot|Merlot-Day) VARIANT=Merlot-Day ;;
+VARIANT_NORM=$(printf '%s' "$VARIANT" | tr '[:upper:]_' '[:lower:]-')
+case $VARIANT_NORM in
+    bordeaux) VARIANT=Bordeaux ;;
+    oxblood-noir|noir) VARIANT=Oxblood-Noir ;;
+    merlot-day|merlot) VARIANT=Merlot-Day ;;
     *) echo "unknown variant: $VARIANT" >&2; usage >&2; exit 2 ;;
 esac
 case $ONLY in all|grub|plymouth|gdm) ;; *) usage >&2; exit 2 ;; esac
@@ -72,6 +78,13 @@ esac
 if [ "$DRY" = 0 ] && [ "$(id -u)" != 0 ]; then
     echo "run as root (sudo), or add --dry-run to preview" >&2
     exit 1
+fi
+if [ "$DRY" = 0 ] && [ "$(id -u)" = 0 ]; then
+    export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    unset PYTHONPATH PYTHONHOME PYTHONSTARTUP
+fi
+if [ "$DRY" = 1 ] && [ "$REMOVE" = 1 ] && [ -d "$BACKUP_DIR" ] && [ ! -r "$BACKUP_DIR" ]; then
+    printf 'note: %s is root-only (0700); run with sudo to inspect exact saved targets\n' "$BACKUP_DIR" >&2
 fi
 
 plymouth_script_installed() {
@@ -99,7 +112,7 @@ if [ "$DRY" = 0 ]; then
         fi
     fi
     if [ "$DO_GDM" = 1 ]; then
-        for cmd in update-alternatives gresource glib-compile-resources; do
+        for cmd in gresource glib-compile-resources; do
             command -v "$cmd" >/dev/null 2>&1 || { echo "missing command: $cmd" >&2; exit 1; }
         done
     fi
@@ -151,34 +164,83 @@ grub_regen() {
 }
 
 grub_install() {
+    local rollback_stage=""
+    if [ "$DRY" = 0 ]; then
+        rollback_stage=$(mktemp -d)
+        _BOOT_TMPDIRS+=("$rollback_stage")
+        [ -e "$GRUB_DIR" ] && cp -a -- "$GRUB_DIR" "$rollback_stage/grub-dir" || true
+        [ -e "$GRUB_CFG" ] && cp -a -- "$GRUB_CFG" "$rollback_stage/grub-cfg" || true
+        [ -e "$GRUB_DEFAULT_FILE" ] && cp -a -- "$GRUB_DEFAULT_FILE" "$rollback_stage/grub-default" || true
+    fi
+    grub_rollback() {
+        [ -n "$rollback_stage" ] || return 0
+        echo "error: GRUB install failed; rolling back changes" >&2
+        rm -rf -- "$GRUB_DIR"
+        [ -e "$rollback_stage/grub-dir" ] && cp -a -- "$rollback_stage/grub-dir" "$GRUB_DIR" || true
+        rm -f -- "$GRUB_CFG"
+        [ -e "$rollback_stage/grub-cfg" ] && cp -a -- "$rollback_stage/grub-cfg" "$GRUB_CFG" || true
+        if [ -e "$rollback_stage/grub-default" ]; then
+            cp -a -- "$rollback_stage/grub-default" "$GRUB_DEFAULT_FILE"
+        fi
+    }
     say "Installing the GRUB theme to $GRUB_DIR"
     backup_asset grub-theme "$GRUB_DIR"
     run rm -rf -- "$GRUB_DIR"
-    run mkdir -p "$GRUB_DIR"
-    run cp "$ROOT"/boot/grub/bordeaux/* "$GRUB_DIR/"
+    run install -d -m0755 "$GRUB_DIR"
+    run install -m0644 "$ROOT"/boot/grub/bordeaux/* "$GRUB_DIR/"
     if [ -f "$ROOT/wallpapers/grub/$VARIANT.png" ]; then
-        run cp "$ROOT/wallpapers/grub/$VARIANT.png" "$GRUB_DIR/background.png"
+        run install -m0644 "$ROOT/wallpapers/grub/$VARIANT.png" "$GRUB_DIR/background.png"
     else
         say "  no GRUB image for $VARIANT; using the plain background color"
         run sed -i '/^desktop-image:/d' "$GRUB_DIR/theme.txt"
     fi
     if [ -d /etc/default/grub.d ] && ! command -v grub2-mkconfig >/dev/null 2>&1; then
         backup_asset grub-config "$GRUB_CFG"
-        run mkdir -p "$(dirname "$GRUB_CFG")"
+        run install -d -m0755 "$(dirname "$GRUB_CFG")"
         if [ "$DRY" = 1 ]; then
             say "  would write $GRUB_CFG"
         else
-            printf 'GRUB_THEME="%s/theme.txt"\n' "$GRUB_DIR" > "$GRUB_CFG"
+            printf 'GRUB_THEME="%s/theme.txt"\n' "$GRUB_DIR" > "$GRUB_CFG.tmp.$$"
+            chmod 0644 "$GRUB_CFG.tmp.$$"
+            mv -f -- "$GRUB_CFG.tmp.$$" "$GRUB_CFG"
+        fi
+        if [ -f "$GRUB_DEFAULT_FILE" ] && grep -Eq '^[[:space:]]*GRUB_TERMINAL_OUTPUT="?console"?[[:space:]]*$' "$GRUB_DEFAULT_FILE"; then
+            backup_asset grub-default "$GRUB_DEFAULT_FILE"
+            if [ "$DRY" = 1 ]; then
+                say "  would comment out GRUB_TERMINAL_OUTPUT=console in $GRUB_DEFAULT_FILE"
+            else
+                python3 -I - "$GRUB_DEFAULT_FILE" <<'PY'
+import os, pathlib, re, tempfile, sys
+p = pathlib.Path(sys.argv[1])
+mode = p.stat().st_mode & 0o777
+lines = [
+    f"# {line}" if re.match(r'^GRUB_TERMINAL_OUTPUT="?console"?$', line.strip()) else line
+    for line in p.read_text().splitlines()
+]
+fd, tmp = tempfile.mkstemp(dir=str(p.parent), prefix=".grub.")
+try:
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+        fh.flush()
+        os.fsync(fh.fileno())
+    os.chmod(tmp, mode)
+    os.replace(tmp, p)
+except Exception:
+    os.unlink(tmp)
+    raise
+PY
+            fi
         fi
     else
         backup_asset grub-default "$GRUB_DEFAULT_FILE"
         if [ "$DRY" = 1 ]; then
             say "  would set GRUB_THEME in $GRUB_DEFAULT_FILE"
         else
-            python3 - "$GRUB_DEFAULT_FILE" "$GRUB_DIR/theme.txt" <<'PY'
-import pathlib, re, sys
+            python3 -I - "$GRUB_DEFAULT_FILE" "$GRUB_DIR/theme.txt" <<'PY'
+import os, pathlib, re, tempfile, sys
 p = pathlib.Path(sys.argv[1])
 text = p.read_text() if p.is_file() else ""
+mode = (p.stat().st_mode & 0o777) if p.exists() else 0o644
 lines = []
 saw_theme = False
 for line in text.splitlines():
@@ -191,11 +253,24 @@ for line in text.splitlines():
         lines.append(line)
 if not saw_theme:
     lines.append(f'GRUB_THEME="{sys.argv[2]}"')
-p.write_text("\n".join(lines) + "\n")
+fd, tmp = tempfile.mkstemp(dir=str(p.parent), prefix=".grub.")
+try:
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+        fh.flush()
+        os.fsync(fh.fileno())
+    os.chmod(tmp, mode)
+    os.replace(tmp, p)
+except Exception:
+    os.unlink(tmp)
+    raise
 PY
         fi
     fi
-    grub_regen
+    if ! grub_regen; then
+        grub_rollback
+        return 1
+    fi
 }
 
 grub_remove() {
@@ -217,11 +292,17 @@ plymouth_rebuild() {
 }
 
 plymouth_install() {
+    local rollback_stage=""
+    if [ "$DRY" = 0 ]; then
+        rollback_stage=$(mktemp -d)
+        _BOOT_TMPDIRS+=("$rollback_stage")
+        [ -e "$PLY_DIR" ] && cp -a -- "$PLY_DIR" "$rollback_stage/ply-dir" || true
+    fi
     say "Installing the Plymouth splash to $PLY_DIR"
     backup_asset plymouth-theme "$PLY_DIR"
     run rm -rf -- "$PLY_DIR"
-    run mkdir -p "$PLY_DIR"
-    run cp "$ROOT"/boot/plymouth/bordeaux/* "$PLY_DIR/"
+    run install -d -m0755 "$PLY_DIR"
+    run install -m0644 "$ROOT"/boot/plymouth/bordeaux/* "$PLY_DIR/"
 
     if command -v update-alternatives >/dev/null 2>&1 && LC_ALL=C update-alternatives --query default.plymouth >/dev/null 2>&1; then
         if [ ! -f "$BACKUP_DIR/plymouth-selection" ]; then
@@ -229,9 +310,9 @@ plymouth_install() {
                 say "  would save original Plymouth selection and registration"
             else
                 if LC_ALL=C update-alternatives --query default.plymouth > "$BACKUP_DIR/plymouth-selection.tmp"; then
-                    mv "$BACKUP_DIR/plymouth-selection.tmp" "$BACKUP_DIR/plymouth-selection"
+                    mv -f -- "$BACKUP_DIR/plymouth-selection.tmp" "$BACKUP_DIR/plymouth-selection"
                 else
-                    rm -f "$BACKUP_DIR/plymouth-selection.tmp"
+                    rm -f -- "$BACKUP_DIR/plymouth-selection.tmp"
                     : > "$BACKUP_DIR/plymouth-selection"
                 fi
             fi
@@ -243,11 +324,19 @@ plymouth_install() {
     elif command -v plymouth-set-default-theme >/dev/null 2>&1; then
         if [ ! -f "$BACKUP_DIR/plymouth-theme-name" ] && [ "$DRY" = 0 ]; then
             install -d -m0700 "$BACKUP_DIR"
-            plymouth-set-default-theme > "$BACKUP_DIR/plymouth-theme-name" || :
+            plymouth-set-default-theme > "$BACKUP_DIR/plymouth-theme-name.tmp" || :
+            mv -f -- "$BACKUP_DIR/plymouth-theme-name.tmp" "$BACKUP_DIR/plymouth-theme-name"
         fi
         run plymouth-set-default-theme bordeaux
     fi
-    plymouth_rebuild
+    if ! plymouth_rebuild; then
+        echo "error: initramfs rebuild failed; rolling back Plymouth theme" >&2
+        if [ -n "$rollback_stage" ]; then
+            rm -rf -- "$PLY_DIR"
+            [ -e "$rollback_stage/ply-dir" ] && cp -a -- "$rollback_stage/ply-dir" "$PLY_DIR" || true
+        fi
+        return 1
+    fi
 }
 
 plymouth_remove() {
@@ -267,15 +356,15 @@ plymouth_remove() {
         else
             say "Original Plymouth selection unavailable; inspect update-alternatives before rebooting"
         fi
-        run rm -f "$selection"
+        run rm -f -- "$selection"
         plymouth_rebuild
     elif [ -f "$BACKUP_DIR/plymouth-theme-name" ]; then
         restore_asset plymouth-theme "$PLY_DIR"
-        original=$(cat "$BACKUP_DIR/plymouth-theme-name")
+        original=$(tr -d '\r\n' < "$BACKUP_DIR/plymouth-theme-name")
         if [ -n "$original" ]; then
-            run plymouth-set-default-theme "$original"
+            run plymouth-set-default-theme "$original" || true
         fi
-        run rm -f "$BACKUP_DIR/plymouth-theme-name"
+        run rm -f -- "$BACKUP_DIR/plymouth-theme-name"
         plymouth_rebuild
     else
         say "No saved Plymouth selection; leaving the splash unchanged"
@@ -284,7 +373,10 @@ plymouth_remove() {
 
 gdm_base_resource() {
     local cand
-    for cand in /usr/share/gnome-shell/theme/Yaru/gnome-shell-theme.gresource /usr/share/gnome-shell/gnome-shell-theme.gresource; do
+    for cand in \
+        /usr/share/gnome-shell/theme/Yaru/gnome-shell-theme.gresource \
+        /usr/share/gnome-shell/gnome-shell-theme.gresource \
+        /usr/share/gnome-shell/theme/gnome-shell-theme.gresource; do
         if [ -f "$cand" ]; then
             printf '%s\n' "$cand"
             return 0
@@ -294,34 +386,48 @@ gdm_base_resource() {
 }
 
 gdm_install() {
-    local base work built entry rel
+    local base work built entry rel has_ua=0
     base=$(gdm_base_resource) || { echo "error: cannot locate base gnome-shell-theme.gresource" >&2; exit 1; }
+    if command -v update-alternatives >/dev/null 2>&1; then
+        has_ua=1
+    fi
     say "Installing reversible GDM theme from $base ($VARIANT)"
-    backup_asset gdm-theme "$GDM_DIR"
-    if [ ! -f "$BACKUP_DIR/gdm-selection" ]; then
-        if [ "$DRY" = 1 ]; then
-            say "  would save original gdm-theme.gresource selection"
-        else
-            install -d -m0700 "$BACKUP_DIR"
-            if LC_ALL=C update-alternatives --query gdm-theme.gresource > "$BACKUP_DIR/gdm-selection.tmp" 2>/dev/null; then
-                mv "$BACKUP_DIR/gdm-selection.tmp" "$BACKUP_DIR/gdm-selection"
+    if [ "$has_ua" = 1 ]; then
+        backup_asset gdm-theme "$GDM_DIR"
+        if [ ! -f "$BACKUP_DIR/gdm-selection" ]; then
+            if [ "$DRY" = 1 ]; then
+                say "  would save original gdm-theme.gresource selection"
             else
-                rm -f "$BACKUP_DIR/gdm-selection.tmp"
-                : > "$BACKUP_DIR/gdm-selection"
+                install -d -m0700 "$BACKUP_DIR"
+                if LC_ALL=C update-alternatives --query gdm-theme.gresource > "$BACKUP_DIR/gdm-selection.tmp" 2>/dev/null; then
+                    mv -f -- "$BACKUP_DIR/gdm-selection.tmp" "$BACKUP_DIR/gdm-selection"
+                else
+                    rm -f -- "$BACKUP_DIR/gdm-selection.tmp"
+                    : > "$BACKUP_DIR/gdm-selection"
+                fi
             fi
         fi
+    else
+        backup_asset gdm-direct "$base"
     fi
     if [ "$DRY" = 1 ]; then
-        say "  would compile $GDM_FILE and register via update-alternatives"
+        if [ "$has_ua" = 1 ]; then
+            say "  would compile $GDM_FILE and register via update-alternatives"
+        else
+            say "  would compile and replace $base (backed up to $BACKUP_DIR/gdm-direct)"
+        fi
         return 0
     fi
     work=$(mktemp -d)
-    trap 'rm -rf "$work"' RETURN
-    for entry in $(gresource list "$base"); do
+    if declare -p _BOOT_TMPDIRS >/dev/null 2>&1; then
+        _BOOT_TMPDIRS+=("$work")
+    fi
+    while IFS= read -r entry; do
+        [ -n "$entry" ] || continue
         rel=${entry#/org/gnome/shell/theme/}
         mkdir -p "$work/$(dirname "$rel")"
         gresource extract "$base" "$entry" > "$work/$rel"
-    done
+    done < <(gresource list "$base")
     if [ -f "$work/gdm.css" ]; then
         printf '\n/* Bordeaux Atelier GDM overrides */\n' >> "$work/gdm.css"
         cat "$ROOT/themes/$VARIANT/gnome-shell/gdm.css" >> "$work/gdm.css"
@@ -333,7 +439,7 @@ gdm_install() {
     elif [ -f "$ROOT/wallpapers/Bordeaux.jpg" ]; then
         cp "$ROOT/wallpapers/Bordeaux.jpg" "$work/bordeaux-wallpaper.jpg"
     fi
-    python3 - "$work" <<'PY'
+    python3 -I - "$work" <<'PY'
 import pathlib, sys
 from xml.sax.saxutils import escape
 root = pathlib.Path(sys.argv[1])
@@ -344,28 +450,52 @@ for rel in files:
 xml.extend(["  </gresource>", "</gresources>"])
 (root / "gnome-shell-theme.gresource.xml").write_text("\n".join(xml) + "\n")
 PY
-    # Build and check before touching the live theme: a failed compile must not
-    # leave the login screen pointing at a missing file.
-    built=$work.gresource
+    # Build and check inside $work before touching the live theme: a failed compile
+    # must not leave the login screen pointing at a missing file.
+    built=$work/gdm-theme.gresource
     if ! glib-compile-resources --sourcedir="$work" --target="$built" "$work/gnome-shell-theme.gresource.xml" ||
        ! gresource list "$built" | grep -xF /org/gnome/shell/theme/gdm.css >/dev/null; then
-        rm -f -- "$built"
+        rm -rf -- "$work"
         echo "error: could not build the GDM theme; the current login screen is unchanged" >&2
-        exit 1
+        return 1
     fi
-    run mkdir -p "$GDM_DIR"
-    run install -m0644 "$built" "$GDM_FILE.new"
-    run mv -f -- "$GDM_FILE.new" "$GDM_FILE"
-    rm -f -- "$built"
-    if ! grep -qxF "Alternative: $GDM_FILE" "$BACKUP_DIR/gdm-selection" 2>/dev/null; then
-        run update-alternatives --install "$GDM_LINK" gdm-theme.gresource "$GDM_FILE" 50
+    if [ "$has_ua" = 1 ]; then
+        run install -d -m0755 "$GDM_DIR"
+        if ! run install -m0644 "$built" "$GDM_FILE.new" || ! run mv -f -- "$GDM_FILE.new" "$GDM_FILE"; then
+            rm -f -- "$GDM_FILE.new"
+            rm -rf -- "$work"
+            return 1
+        fi
+        rm -rf -- "$work"
+        if ! grep -qxF "Alternative: $GDM_FILE" "$BACKUP_DIR/gdm-selection" 2>/dev/null; then
+            if ! run update-alternatives --install "$GDM_LINK" gdm-theme.gresource "$GDM_FILE" 50; then
+                restore_asset gdm-theme "$GDM_DIR"
+                return 1
+            fi
+        fi
+        if ! run update-alternatives --set gdm-theme.gresource "$GDM_FILE"; then
+            restore_asset gdm-theme "$GDM_DIR"
+            return 1
+        fi
+    else
+        if ! run install -m0644 "$built" "$base.new" || ! run mv -f -- "$base.new" "$base"; then
+            rm -f -- "$base.new"
+            rm -rf -- "$work"
+            restore_asset gdm-direct "$base"
+            return 1
+        fi
+        rm -rf -- "$work"
     fi
-    run update-alternatives --set gdm-theme.gresource "$GDM_FILE"
 }
 
 gdm_remove() {
     say "Removing the GDM theme"
-    local selection=$BACKUP_DIR/gdm-selection original status
+    local selection=$BACKUP_DIR/gdm-selection original status base
+    if [ -f "$BACKUP_DIR/gdm-direct/recorded" ]; then
+        base=$(gdm_base_resource) || base=/usr/share/gnome-shell/gnome-shell-theme.gresource
+        restore_asset gdm-direct "$base"
+        return 0
+    fi
     [ -f "$selection" ] || { say "No saved GDM selection; leaving unchanged"; return 0; }
     if ! grep -qxF "Alternative: $GDM_FILE" "$selection"; then
         run update-alternatives --remove gdm-theme.gresource "$GDM_FILE"
@@ -378,7 +508,7 @@ gdm_remove() {
     elif [ -n "$original" ] && [ -e "$original" ]; then
         run update-alternatives --set gdm-theme.gresource "$original"
     fi
-    run rm -f "$selection"
+    run rm -f -- "$selection"
 }
 
 if [ "$REMOVE" = 1 ]; then

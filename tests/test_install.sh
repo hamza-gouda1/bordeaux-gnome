@@ -577,4 +577,93 @@ rm -rf "${UT_DIR%/schemas}" "${RWC_DIR%/schemas}"
 # Bad input is refused.
 if "$ROOT/install.sh" --variant nope >/dev/null 2>&1; then fail "accepted a bad variant"; fi
 
+# ---- Flatpak overrides (including !negation re-enable, --no-flatpak, uninstall cleanup) ----
+mkdir -p "$T/fpbin"
+FP_STATE=$T/fp-state
+printf 'filesystems=!xdg-config/gtk-3.0;!xdg-config/gtk-4.0;\n' > "$FP_STATE"
+cat > "$T/fpbin/flatpak" <<'SH'
+#!/usr/bin/env bash
+set -euo pipefail
+state=${MOCK_FP_STATE:?}
+log=${MOCK_FP_LOG:?}
+printf '%s\n' "$*" >> "$log"
+if [ "${1:-}" = "override" ] && [ "${2:-}" = "--user" ]; then
+    case ${3:-} in
+        --show)
+            cat "$state" 2>/dev/null || true
+            ;;
+        --filesystem=*)
+            fs=${3#--filesystem=}
+            printf 'filesystems=%s;\n' "$fs" >> "$state"
+            ;;
+        --env=*)
+            ev=${3#--env=}
+            printf '%s\n' "$ev" >> "$state"
+            ;;
+    esac
+fi
+SH
+chmod +x "$T/fpbin/flatpak"
+export MOCK_FP_STATE=$FP_STATE MOCK_FP_LOG=$T/fp.log
+: > "$MOCK_FP_LOG"
+PATH="$T/fpbin:$PATH" "$ROOT/install.sh" --no-preset --no-shortcuts --static --no-flatpak >/dev/null 2>&1
+[ ! -s "$MOCK_FP_LOG" ] || fail "--no-flatpak still ran flatpak override"
+"$ROOT/uninstall.sh" >/dev/null 2>&1
+
+: > "$MOCK_FP_LOG"
+PATH="$T/fpbin:$PATH" "$ROOT/install.sh" --no-preset --no-shortcuts --static --flatpak >/dev/null 2>&1
+for want_fs in xdg-config/gtk-3.0:ro xdg-config/gtk-4.0:ro xdg-data/themes:ro xdg-data/icons:ro; do
+    grep -q -- "--filesystem=$want_fs" "$MOCK_FP_LOG" || fail "missing flatpak override --filesystem=$want_fs (even after !negation)"
+done
+grep -q -- "--env=GTK_THEME=" "$MOCK_FP_LOG" || fail "missing flatpak --env=GTK_THEME"
+: > "$MOCK_FP_LOG"
+PATH="$T/fpbin:$PATH" "$ROOT/uninstall.sh" >/dev/null 2>&1
+for want_fs in xdg-config/gtk-3.0 xdg-config/gtk-4.0 xdg-data/themes xdg-data/icons; do
+    grep -q -- "--nofilesystem=$want_fs" "$MOCK_FP_LOG" || fail "uninstall did not clean flatpak --nofilesystem=$want_fs"
+done
+grep -q -- "--unset-env=GTK_THEME" "$MOCK_FP_LOG" || fail "uninstall did not unset flatpak GTK_THEME"
+unset MOCK_FP_STATE MOCK_FP_LOG
+
+# ---- Pre-existing file inside symlinked app dir + Firefox/Chromium/dev apps + legacy migration ----
+mkdir -p "$T/dotfiles2" "$HOME/.mozilla/firefox/test.default-release"
+echo "user-alacritty" > "$T/dotfiles2/Bordeaux.toml"
+mkdir -p "$XDG_CONFIG_HOME/alacritty"
+rm -rf "$XDG_CONFIG_HOME/alacritty/themes"
+ln -s "$T/dotfiles2" "$XDG_CONFIG_HOME/alacritty/themes"
+echo 'user_pref("browser.startup.homepage", "about:blank");' > "$HOME/.mozilla/firefox/test.default-release/prefs.js"
+mkdir -p "$XDG_DATA_HOME/sounds/bordeaux-velvet" "$XDG_DATA_HOME/themes/Bordeaux-Slab"
+touch "$XDG_DATA_HOME/sounds/bordeaux-velvet/index.theme" "$XDG_DATA_HOME/themes/Bordeaux-Slab/index.theme"
+
+"$ROOT/install.sh" --no-preset --no-shortcuts --static --apps >/dev/null 2>&1
+[ ! -e "$XDG_DATA_HOME/sounds/bordeaux-velvet" ] || fail "legacy bordeaux-velvet not migrated"
+[ ! -e "$XDG_DATA_HOME/themes/Bordeaux-Slab" ] || fail "legacy Bordeaux-Slab not migrated"
+[ -f "$HOME/.mozilla/firefox/test.default-release/chrome/userChrome.css" ] || fail "firefox userChrome.css not installed"
+grep -q 'toolkit.legacyUserProfileCustomizations.stylesheets' "$HOME/.mozilla/firefox/test.default-release/user.js" || fail "firefox user.js not updated"
+[ -f "$XDG_DATA_HOME/bordeaux-gnome/chromium/Bordeaux-Atelier/manifest.json" ] || fail "chromium unpacked theme missing"
+[ -f "$XDG_CONFIG_HOME/nvim/colors/bordeaux.lua" ] || fail "neovim theme missing"
+[ -f "$XDG_CONFIG_HOME/tmux/themes/Bordeaux.conf" ] || fail "tmux theme missing"
+[ -f "$XDG_CONFIG_HOME/starship/themes/Bordeaux.toml" ] || fail "starship theme missing"
+[ -f "$XDG_CONFIG_HOME/bat/themes/Bordeaux-Bordeaux.tmTheme" ] || fail "bat theme missing"
+[ -f "$XDG_CONFIG_HOME/fzf/themes/Bordeaux.sh" ] || fail "fzf theme missing"
+if find "$XDG_DATA_HOME/themes/Bordeaux" -perm -0002 -print -quit | grep -q .; then
+    fail "world-writable file installed in themes/Bordeaux"
+fi
+
+# bordeaux-ctl parity: path traversal rejection, underscore/case switch, wallpaper safety
+if "$ROOT/bin/bordeaux-ctl" icons ../evil >/dev/null 2>&1; then fail "bordeaux-ctl accepted path traversal"; fi
+"$ROOT/bin/bordeaux-ctl" --version >/dev/null || fail "bordeaux-ctl --version failed"
+mkdir -p "$XDG_DATA_HOME/backgrounds/bordeaux-gnome/collections"
+cp "$ROOT/wallpapers/collections/Scarpa-Bordeaux.jpg" "$XDG_DATA_HOME/backgrounds/bordeaux-gnome/collections/"
+cp "$ROOT/wallpapers/Bordeaux.jpg" "$ROOT/wallpapers/Oxblood-Noir.jpg" "$XDG_DATA_HOME/backgrounds/bordeaux-gnome/"
+gsettings set org.gnome.desktop.background picture-uri-dark "'file://$XDG_DATA_HOME/backgrounds/bordeaux-gnome/collections/Scarpa-Bordeaux.jpg'"
+"$ROOT/bin/bordeaux-ctl" switch oxblood_noir >/dev/null
+[ "$(gsettings get org.gnome.desktop.background picture-uri-dark)" = "'file://$XDG_DATA_HOME/backgrounds/bordeaux-gnome/collections/Scarpa-Bordeaux.jpg'" ] \
+    || fail "bordeaux-ctl switch clobbered Scarpa collection wallpaper"
+
+"$ROOT/uninstall.sh" >/dev/null 2>&1
+[ "$(cat "$T/dotfiles2/Bordeaux.toml")" = "user-alacritty" ] || fail "pre-existing file inside symlinked app dir was lost"
+[ ! -e "$HOME/.mozilla/firefox/test.default-release/chrome/userChrome.css" ] || fail "firefox userChrome.css left behind"
+[ ! -e "$XDG_DATA_HOME/bordeaux-gnome/chromium" ] || fail "chromium theme left behind"
+[ ! -e "$XDG_CONFIG_HOME/nvim/colors/bordeaux.lua" ] || fail "neovim theme left behind"
+
 echo "install tests passed"

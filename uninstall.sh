@@ -9,6 +9,11 @@ DATA=${XDG_DATA_HOME:-$HOME/.local/share}
 CONF=${XDG_CONFIG_HOME:-$HOME/.config}
 STATE=${XDG_STATE_HOME:-$HOME/.local/state}/bordeaux-gnome
 DRY=0
+_TMPDIRS=()
+cleanup() {
+    [ "${#_TMPDIRS[@]}" -eq 0 ] || rm -rf -- "${_TMPDIRS[@]}"
+}
+trap cleanup EXIT
 
 case ${1:-} in
     -n|--dry-run) DRY=1 ;;
@@ -57,22 +62,30 @@ restore_asset() {
 # touched, so anything added there since the install survives. The first-install
 # snapshot of DEST supplies the originals of files we replaced.
 restore_files() {
-    local src=$2 dest=$3 saved="$STATE/backup/assets/$1" f rel
-    [ -f "$saved.recorded" ] || return 0
-    # A saved symlink points back at the live folder: it holds no originals.
+    local src=$2 dest=$3 saved="$STATE/backup/assets/$1" f rel recorded=0
+    [ -d "$src" ] || return 0
+    if [ -f "$saved.recorded" ]; then
+        recorded=1
+    elif [ ! -d "$dest" ]; then
+        return 0
+    fi
     while IFS= read -r -d '' f; do
         rel=${f#"$src"/}
-        if [ ! -L "$saved" ] && [ -f "$saved/$rel" ]; then
-            run mkdir -p "$(dirname "$dest/$rel")"
-            run cp -a -- "$saved/$rel" "$dest/$rel"
-        elif [ -e "$dest/$rel" ] || [ -L "$dest/$rel" ]; then
+        if [ "$recorded" = 1 ]; then
+            if [ ! -L "$saved" ] && [ -f "$saved/$rel" ]; then
+                run mkdir -p "$(dirname "$dest/$rel")"
+                run cp -a -- "$saved/$rel" "$dest/$rel"
+            elif [ -e "$dest/$rel" ] || [ -L "$dest/$rel" ]; then
+                run rm -f -- "$dest/$rel"
+            fi
+        elif [ -f "$dest/$rel" ] && cmp -s "$f" "$dest/$rel"; then
             run rm -f -- "$dest/$rel"
         fi
     done < <(find "$src" -type f -print0)
     # Drop the folders we leave empty; DEST itself only if it was not there before.
     while IFS= read -r -d '' f; do
         rel=${f#"$src"}
-        if [ -z "$rel" ] && { [ -e "$saved" ] || [ -L "$saved" ]; }; then continue; fi
+        if [ -z "$rel" ] && [ "$recorded" = 1 ] && { [ -e "$saved" ] || [ -L "$saved" ]; }; then continue; fi
         if [ -d "$dest$rel" ] && [ ! -L "$dest$rel" ]; then
             run rmdir --ignore-fail-on-non-empty -- "$dest$rel"
         fi
@@ -182,6 +195,12 @@ if [ -f "$STATE/flatpak" ] && command -v flatpak >/dev/null 2>&1; then
         run flatpak override --user --nofilesystem="$fs"
     done < "$STATE/flatpak"
 fi
+if [ -f "$STATE/flatpak-env" ] && command -v flatpak >/dev/null 2>&1; then
+    while IFS= read -r ev; do
+        [ -n "$ev" ] || continue
+        run flatpak override --user --unset-env="$ev"
+    done < "$STATE/flatpak-env"
+fi
 
 # Focus Keys: take out only the shortcuts and the enable that install.sh added
 # (other tools, e.g. tuf-control, may have added their own entries).
@@ -256,25 +275,31 @@ if [ -d "$STATE/backup/legacy-themes" ]; then
         case $name in *.[0-9]*) continue ;; esac
         if [ ! -e "$HOME/.themes/$name" ]; then
             run mkdir -p "$HOME/.themes"
-            run cp -r "$dir" "$HOME/.themes/$name"
+            run cp -a -- "${dir%/}" "$HOME/.themes/$name"
         fi
     done
 fi
 # The sounds dir came from an older version that shipped a sound theme.
 if ! restore_asset wallpapers "$DATA/backgrounds/bordeaux-gnome"; then
-    run rm -rf "${DATA:?}/backgrounds/bordeaux-gnome"
+    run rm -rf -- "${DATA:?}/backgrounds/bordeaux-gnome"
 fi
-restore_asset bg-props-bordeaux "$DATA/gnome-background-properties/bordeaux-24h.xml" || true
+if ! restore_asset bg-props-bordeaux "$DATA/gnome-background-properties/bordeaux-24h.xml"; then
+    run rm -f -- "$DATA/gnome-background-properties/bordeaux-24h.xml"
+fi
 for ic in \
     Bordeaux-Folders Bordeaux-Folders-Light Bordeaux-Minimal Bordeaux-Folders-Classic Bordeaux-Folders-Classic-Light \
     Bordeaux-Cursor Bordeaux-Cursor-Light Bordeaux-Cursor-Alabaster Bordeaux-Cursor-Vintage Bordeaux-Cursor-Vintage-Light; do
     if ! restore_asset "icons-$ic" "$DATA/icons/$ic" &&
        cmp -s "$ROOT/icons/$ic/index.theme" "$DATA/icons/$ic/index.theme"; then
-        run rm -rf "${DATA:?}/icons/$ic"    # copied by bordeaux-studio or bordeaux-ctl
+        run rm -rf -- "${DATA:?}/icons/$ic"    # copied by bordeaux-studio or bordeaux-ctl
     fi
 done
 if ! restore_asset sound-bordeaux "$DATA/sounds/bordeaux"; then
-    run rm -rf "${DATA:?}/sounds/bordeaux"
+    if [ -f "$DATA/sounds/bordeaux/index.theme" ] && cmp -s "$ROOT/sounds/bordeaux/index.theme" "$DATA/sounds/bordeaux/index.theme"; then
+        run rm -rf -- "${DATA:?}/sounds/bordeaux"
+    else
+        run rm -rf -- "${DATA:?}/sounds/bordeaux"
+    fi
 fi
 restore_files app-ptyxis "$ROOT/apps/ptyxis" "$DATA/org.gnome.Ptyxis/palettes"
 restore_files app-ghostty "$ROOT/apps/ghostty" "$CONF/ghostty/themes"
@@ -283,15 +308,49 @@ restore_files app-alacritty "$ROOT/apps/alacritty" "$CONF/alacritty/themes"
 restore_files app-gtksourceview "$ROOT/apps/gtksourceview-5" "$DATA/gtksourceview-5/styles"
 restore_files app-qt6ct "$ROOT/apps/qt6ct" "$CONF/qt6ct/colors"
 restore_files app-kvantum "$ROOT/apps/kvantum" "$CONF/Kvantum"
+restore_files app-neovim "$ROOT/apps/neovim" "$CONF/nvim/colors"
+restore_files app-tmux "$ROOT/apps/tmux" "$CONF/tmux/themes"
+restore_files app-starship "$ROOT/apps/starship" "$CONF/starship/themes"
+restore_files app-bat "$ROOT/apps/bat" "$CONF/bat/themes"
+restore_files app-fzf "$ROOT/apps/fzf" "$CONF/fzf/themes"
+if ! restore_asset app-chromium "$DATA/bordeaux-gnome/chromium/Bordeaux-Atelier"; then
+    run rm -rf -- "${DATA:?}/bordeaux-gnome/chromium/Bordeaux-Atelier"
+fi
+if ! restore_asset app-firefox "$DATA/bordeaux-gnome/firefox"; then
+    run rm -rf -- "${DATA:?}/bordeaux-gnome/firefox"
+fi
+if [ -f "$STATE/firefox-profiles" ]; then
+    ff_idx=0
+    while IFS= read -r ff_prof; do
+        [ -n "$ff_prof" ] || continue
+        ff_idx=$((ff_idx + 1))
+        restore_asset "firefox-chrome-$ff_idx" "$ff_prof/chrome/userChrome.css" || true
+        restore_asset "firefox-userjs-$ff_idx" "$ff_prof/user.js" || true
+        if [ -d "$ff_prof/chrome" ]; then
+            run rmdir --ignore-fail-on-non-empty -- "$ff_prof/chrome"
+        fi
+    done < "$STATE/firefox-profiles"
+fi
+for d in "$DATA/bordeaux-gnome/chromium" "$DATA/bordeaux-gnome"; do
+    if [ -d "$d" ] && [ ! -L "$d" ]; then
+        run rmdir --ignore-fail-on-non-empty -- "$d"
+    fi
+done
 restore_asset app-vscode "$HOME/.vscode/extensions/hamza-gouda.bordeaux-atelier-1.0.0" || true
 restore_asset bordeaux-ctl "$HOME/.local/bin/bordeaux-ctl" || true
 restore_asset bordeaux-studio "$HOME/.local/bin/bordeaux-studio" || true
 restore_asset studio-desktop "$DATA/applications/io.github.hamzagouda.BordeauxStudio.desktop" || true
 restore_asset studio-icon "$DATA/icons/hicolor/scalable/apps/io.github.hamzagouda.BordeauxStudio.svg" || true
-run rm -rf "${DATA:?}/sounds/bordeaux-velvet"
+run rm -rf -- "${DATA:?}/sounds/bordeaux-velvet"
 reset_if_gone org.gnome.desktop.interface icon-theme "$DATA/icons" "$HOME/.icons" /usr/share/icons
 reset_if_gone org.gnome.desktop.interface cursor-theme "$DATA/icons" "$HOME/.icons" /usr/share/icons
+sound_was=$(gsettings get org.gnome.desktop.sound theme-name 2>/dev/null || true)
 reset_if_gone org.gnome.desktop.sound theme-name "$DATA/sounds" /usr/share/sounds
+if [ "$sound_was" = "'bordeaux'" ] && [ ! -e "$DATA/sounds/bordeaux" ]; then
+    if [ ! -f "$STATE/backup/preset.txt" ] || ! grep -q '^org\.gnome\.desktop\.sound event-sounds ' "$STATE/backup/preset.txt"; then
+        run gsettings reset org.gnome.desktop.sound event-sounds 2>/dev/null || true
+    fi
+fi
 if [ -n "$(ls -A "$STATE/presets" 2>/dev/null)" ]; then
     say "Keeping your saved Studio presets in $STATE/presets"
     run find "$STATE" -mindepth 1 -maxdepth 1 ! -name presets -exec rm -rf -- {} +
