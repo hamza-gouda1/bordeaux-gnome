@@ -11,6 +11,7 @@ use gtk4::prelude::*;
 use libadwaita as adw;
 use libadwaita::prelude::*;
 
+use crate::pages::{action_row, pref_group};
 use crate::window::AppCtx;
 
 struct LookItem {
@@ -113,22 +114,19 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
     let page = adw::PreferencesPage::new();
 
     // ---- Cursors --------------------------------------------------------
-    let cur_group = adw::PreferencesGroup::builder()
-        .title("Pointer & Resize Cursors")
-        .description(
+    let cur_group = pref_group(
+        "Pointer & Resize Cursors",
+        Some(
             "PyCairo 4x supersampled vectors with animated wait dial and complete resize coverage.",
-        )
-        .build();
+        ),
+    );
     page.add(&cur_group);
 
     let cur_buttons: Rc<std::cell::RefCell<Vec<(&'static str, gtk4::Button)>>> =
         Rc::new(std::cell::RefCell::new(Vec::new()));
 
     for item in CURSORS {
-        let row = adw::ActionRow::builder()
-            .title(item.title)
-            .subtitle(item.subtitle)
-            .build();
+        let row = action_row(item.title, Some(item.subtitle));
         let badge = gtk4::Label::builder()
             .label(item.badge)
             .css_classes(["atelier-pill"])
@@ -162,20 +160,17 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
     }
 
     // ---- Folder & Symbolic Icons ----------------------------------------
-    let icon_group = adw::PreferencesGroup::builder()
-        .title("Folders & Status Symbolics")
-        .description("Architectural folios paired with pixel-snapped monoline status icons.")
-        .build();
+    let icon_group = pref_group(
+        "Folders & Status Symbolics",
+        Some("Architectural folios paired with pixel-snapped monoline status icons."),
+    );
     page.add(&icon_group);
 
     let icon_buttons: Rc<std::cell::RefCell<Vec<(&'static str, gtk4::Button)>>> =
         Rc::new(std::cell::RefCell::new(Vec::new()));
 
     for item in ICONS {
-        let row = adw::ActionRow::builder()
-            .title(item.title)
-            .subtitle(item.subtitle)
-            .build();
+        let row = action_row(item.title, Some(item.subtitle));
         row.add_prefix(&folder_preview_widget(&ctx, item.id));
 
         let badge = gtk4::Label::builder()

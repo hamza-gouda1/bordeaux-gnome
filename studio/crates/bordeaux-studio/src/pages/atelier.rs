@@ -12,6 +12,7 @@ use gtk4::prelude::*;
 use libadwaita as adw;
 use libadwaita::prelude::*;
 
+use crate::pages::{action_row, pref_group};
 use crate::window::AppCtx;
 
 struct VariantCardSpec {
@@ -64,10 +65,10 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
     let page = adw::PreferencesPage::new();
 
     // ---- Variant Gallery -------------------------------------------------
-    let var_group = adw::PreferencesGroup::builder()
-        .title("Active Variant")
-        .description("Switch Shell, GTK 3/4 accents, Blur pipelines, and Terminal live.")
-        .build();
+    let var_group = pref_group(
+        "Active Variant",
+        Some("Switch Shell, GTK 3/4 accents, Blur pipelines, and Terminal live."),
+    );
     page.add(&var_group);
 
     let cards_box = gtk4::Box::builder()
@@ -136,9 +137,7 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
     var_group.add(&cards_box);
 
     // ---- Light & Dark Following -----------------------------------------
-    let follow_group = adw::PreferencesGroup::builder()
-        .title("Light & Dark Following")
-        .build();
+    let follow_group = pref_group("Light & Dark Following", None);
     page.add(&follow_group);
 
     let follow_row = adw::SwitchRow::builder()
@@ -207,17 +206,19 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
         let idx = row.selected() as usize;
         if let Some(choice) = dark_choices.get(idx) {
             let mut gs = ctx_d.gs.borrow_mut();
-            let _ = gs.set_string(AURA_SCHEMA, "dark-variant", choice);
+            if let Err(e) = gs.set_string(AURA_SCHEMA, "dark-variant", choice) {
+                ctx_d.notify(&e);
+            }
         }
     });
 
     // ---- Saved & Built-in Studio Presets ---------------------------------
-    let preset_group = adw::PreferencesGroup::builder()
-        .title("Studio Presets")
-        .description(
-            "Switch between Atelier v2, your saved v1 Classic setup, or your custom snapshots.",
-        )
-        .build();
+    let preset_group = pref_group(
+        "Studio Presets",
+        Some(
+            "Switch between Atelier v3, v2, your saved v1 Classic setup, or your custom snapshots.",
+        ),
+    );
     page.add(&preset_group);
 
     let save_entry = adw::EntryRow::builder()
@@ -263,10 +264,7 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
                 .css_classes(["boxed-list"])
                 .build();
             for p in list_presets(&ctx_p.paths) {
-                let row = adw::ActionRow::builder()
-                    .title(&p.name)
-                    .subtitle(&p.description)
-                    .build();
+                let row = action_row(&p.name, Some(&p.description));
                 let badge = gtk4::Label::builder()
                     .label(if p.builtin { "BUILTIN" } else { "SAVED" })
                     .css_classes(["atelier-pill"])

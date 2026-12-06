@@ -71,5 +71,19 @@ for (const job of pending.values()) job.done();
 a.opacity = 128;
 manualToggle.destroy({restore: false});
 ok(a.minimized && a.opacity === 255, 'lock destroy keeps window minimized and resets opacity');
+
+// Multi-monitor & skip_taskbar: eligible windows across monitors fade, while skip_taskbar stays visible.
+const mon2 = {minimized: false, alive: true, monitor: 1};
+const traySkip = {minimized: false, alive: true, skip: true, monitor: 1};
+a.minimized = false; b.minimized = false;
+curWs = 0; wsWindows = () => [a, mon2, traySkip]; pending.clear();
+const multiMonToggle = makeToggle();
+ok(multiMonToggle.toggle() === 'hidden' && pending.has(a) && pending.has(mon2) && !pending.has(traySkip),
+    'multi-monitor windows hide together while skip_taskbar stays visible');
+for (const job of pending.values()) job.done();
+ok(a.minimized && mon2.minimized && !traySkip.minimized, 'all monitor windows minimized');
+ok(multiMonToggle.toggle() === 'restored' && !a.minimized && !mon2.minimized, 'multi-monitor restore');
+multiMonToggle.destroy({restore: false});
+
 print(`${passed} passed, 0 failed`);
 System.exit(0);

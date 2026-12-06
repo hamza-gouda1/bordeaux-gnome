@@ -3,16 +3,21 @@
 
 use std::process;
 
+use bordeaux_core::presets::slugify;
 use bordeaux_core::{
-    apply_preset, apply_wallpaper, cross_app_status, install_and_apply_cursor,
+    apply_preset, apply_wallpaper, cross_app_status, delete_user_preset, install_and_apply_cursor,
     install_and_apply_icons, install_cross_apps, list_presets, probe_ram, read_status, run_doctor,
-    save_user_preset, set_motion, snapshot_current, switch_variant, Paths, SchemaRegistry,
+    save_user_preset, set_motion, snapshot_current, switch_variant, to_json_pretty, Paths,
+    SchemaRegistry, StudioPreset,
 };
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
 #[command(name = "bordeaux-ctl", version, about = "Bordeaux Atelier native CLI")]
 struct Cli {
+    /// Emit machine-readable JSON output where supported
+    #[arg(long, global = true)]
+    json: bool,
     #[command(subcommand)]
     cmd: Cmd,
 }
@@ -52,88 +57,164 @@ enum PresetCmd {
     List,
     Save { name: String },
     Apply { name: String },
+    Show { name: String },
+    Delete { name: String },
+}
+
+fn find_preset<'a>(presets: &'a [StudioPreset], query: &str) -> Option<&'a StudioPreset> {
+    let q_slug = slugify(query);
+    presets
+        .iter()
+        .find(|p| p.name.eq_ignore_ascii_case(query))
+        .or_else(|| presets.iter().find(|p| slugify(&p.name) == q_slug))
+        .or_else(|| {
+            presets.iter().find(|p| {
+                p.name
+                    .to_ascii_lowercase()
+                    .starts_with(&query.trim().to_ascii_lowercase())
+            })
+        })
 }
 
 fn main() {
     let cli = Cli::parse();
+    if let Err(err) = run(cli) {
+        eprintln!("error: {err}");
+        process::exit(1);
+    }
+}
+
+fn run(cli: Cli) -> Result<(), String> {
     let paths = Paths::discover();
     let mut gs = SchemaRegistry::new(&paths.extension_dirs());
 
-    let res: Result<(), String> = match cli.cmd {
+    match cli.cmd {
         Cmd::Status => {
             let s = read_status(&paths, &mut gs);
-            println!("Bordeaux Atelier Status");
-            println!("  installed variant : {}", s.installed_variant);
-            println!("  color-scheme      : {}", s.color_scheme);
-            println!("  shell theme       : {}", s.shell_theme);
-            println!("  gtk theme         : {}", s.gtk_theme);
-            println!("  icon theme        : {}", s.icon_theme);
-            println!("  cursor theme      : {}", s.cursor_theme);
-            println!("  sound theme       : {}", s.sound_theme);
-            if let (Some(on), Some(prof)) = (s.thick_animations, s.animation_profile.as_deref()) {
-                println!("  thick animations  : {on} ({prof})");
-            }
-            if let Some(gap) = s.fix_tiled_resize_gap {
-                println!("  resize seam snap  : {gap}");
-            }
-            if let (Some(lk), Some(ce)) = (s.lock_screen_theme, s.ceremonial_display) {
-                println!("  lock screen       : {lk} (ceremonial: {ce})");
-            }
-            if let (Some(ls), Some(ln)) = (s.liquid_surfaces, s.liquid_notches) {
-                println!("  liquid optics     : {ls} (notches: {ln})");
+            if cli.json {
+                println!("{}", to_json_pretty(&s)?);
+            } else {
+                println!("Bordeaux Atelier Status");
+                println!("  installed variant : {}", s.installed_variant);
+                println!("  color-scheme      : {}", s.color_scheme);
+                println!("  shell theme       : {}", s.shell_theme);
+                println!("  gtk theme         : {}", s.gtk_theme);
+                println!("  icon theme        : {}", s.icon_theme);
+                println!("  cursor theme      : {}", s.cursor_theme);
+                println!("  sound theme       : {}", s.sound_theme);
+                if let (Some(on), Some(prof)) = (s.thick_animations, s.animation_profile.as_deref())
+                {
+                    println!("  thick animations  : {on} ({prof})");
+                }
+                if let Some(gap) = s.fix_tiled_resize_gap {
+                    println!("  resize seam snap  : {gap}");
+                }
+                if let (Some(lk), Some(ce)) = (s.lock_screen_theme, s.ceremonial_display) {
+                    println!("  lock screen       : {lk} (ceremonial: {ce})");
+                }
+                if let (Some(ls), Some(ln)) = (s.liquid_surfaces, s.liquid_notches) {
+                    println!("  liquid optics     : {ls} (notches: {ln})");
+                }
             }
             Ok(())
         }
-        Cmd::Switch { variant } => switch_variant(&paths, &mut gs, &variant)
-            .map(|v| println!("Switched active Bordeaux Atelier variant to {v}")),
-        Cmd::Motion { profile } => {
-            set_motion(&mut gs, &profile).map(|p| println!("Atelier motion set to {p}"))
+        Cmd::Switch { variant } => {
+            let v = switch_variant(&paths, &mut gs, &variant)?;
+            println!("Switched active Bordeaux Atelier variant to {v}");
+            Ok(())
         }
-        Cmd::Icons { theme } => install_and_apply_icons(&paths, &mut gs, &theme)
-            .map(|()| println!("Icon theme set to {theme}")),
-        Cmd::Cursor { theme } => install_and_apply_cursor(&paths, &mut gs, &theme)
-            .map(|()| println!("Cursor theme set to {theme}")),
+        Cmd::Motion { profile } => {
+            let p = set_motion(&mut gs, &profile)?;
+            println!("Atelier motion set to {p}");
+            Ok(())
+        }
+        Cmd::Icons { theme } => {
+            install_and_apply_icons(&paths, &mut gs, &theme)?;
+            println!("Icon theme set to {theme}");
+            Ok(())
+        }
+        Cmd::Cursor { theme } => {
+            install_and_apply_cursor(&paths, &mut gs, &theme)?;
+            println!("Cursor theme set to {theme}");
+            Ok(())
+        }
         Cmd::Wallpaper { preset } => {
-            apply_wallpaper(&paths, &mut gs, &preset).map(|lbl| println!("Wallpaper set to {lbl}"))
+            let lbl = apply_wallpaper(&paths, &mut gs, &preset)?;
+            println!("Wallpaper set to {lbl}");
+            Ok(())
         }
         Cmd::Preset { action } => match action {
             PresetCmd::List => {
-                for p in list_presets(&paths) {
-                    let kind = if p.builtin { "builtin" } else { "saved  " };
-                    println!("  [{kind}] {} — {}", p.name, p.description);
+                let all = list_presets(&paths);
+                if cli.json {
+                    println!("{}", to_json_pretty(&all)?);
+                } else {
+                    for p in all {
+                        let kind = if p.builtin { "builtin" } else { "saved  " };
+                        println!("  [{kind}] {} — {}", p.name, p.description);
+                    }
                 }
                 Ok(())
             }
             PresetCmd::Save { name } => {
                 let snap = snapshot_current(&paths, &mut gs, &name);
-                save_user_preset(&paths, snap)
-                    .map(|path| println!("Saved preset '{name}' to {path}"))
+                let path = save_user_preset(&paths, snap)?;
+                println!("Saved preset '{name}' to {path}");
+                Ok(())
             }
             PresetCmd::Apply { name } => {
                 let all = list_presets(&paths);
-                let found = all
-                    .iter()
-                    .find(|p| p.name.eq_ignore_ascii_case(&name))
+                let p = find_preset(&all, &name)
                     .cloned()
-                    .ok_or_else(|| format!("preset not found: {name}"));
-                match found {
-                    Ok(p) => apply_preset(&paths, &mut gs, &p)
-                        .map(|()| println!("Applied preset '{}'", p.name)),
-                    Err(e) => Err(e),
+                    .ok_or_else(|| format!("preset not found: {name}"))?;
+                apply_preset(&paths, &mut gs, &p)?;
+                println!("Applied preset '{}'", p.name);
+                Ok(())
+            }
+            PresetCmd::Show { name } => {
+                let all = list_presets(&paths);
+                let p =
+                    find_preset(&all, &name).ok_or_else(|| format!("preset not found: {name}"))?;
+                if cli.json {
+                    println!("{}", to_json_pretty(p)?);
+                } else {
+                    print!("{}", p.to_toml_pretty()?);
+                }
+                Ok(())
+            }
+            PresetCmd::Delete { name } => {
+                let all = list_presets(&paths);
+                if let Some(p) = find_preset(&all, &name) {
+                    if p.builtin {
+                        return Err(format!("cannot delete built-in preset '{}'", p.name));
+                    }
+                    delete_user_preset(&paths, &p.name)?;
+                    println!("Deleted preset '{}'", p.name);
+                    Ok(())
+                } else {
+                    delete_user_preset(&paths, &name)
                 }
             }
         },
         Cmd::Apps { action } => match action.as_str() {
-            "install" => install_cross_apps(&paths)
-                .map(|n| println!("Installed {n} Bordeaux cross-app theme targets.")),
+            "install" => {
+                let n = install_cross_apps(&paths)?;
+                println!("Installed {n} Bordeaux cross-app theme targets.");
+                Ok(())
+            }
             "status" => {
-                for item in cross_app_status(&paths) {
-                    let tag = if item.installed {
-                        "[installed]"
-                    } else {
-                        "[missing]  "
-                    };
-                    println!("  {tag} {:<15} {}", item.name, item.target);
+                let items = cross_app_status(&paths);
+                if cli.json {
+                    println!("{}", to_json_pretty(&items)?);
+                } else {
+                    for item in items {
+                        let tag = if item.installed {
+                            "[installed]"
+                        } else {
+                            "[missing]  "
+                        };
+                        println!("  {tag} {:<15} {}", item.name, item.target);
+                    }
                 }
                 Ok(())
             }
@@ -143,27 +224,45 @@ fn main() {
         },
         Cmd::Ram => {
             let r = probe_ram();
-            match r.gnome_shell_pid {
-                Some(pid) => println!(
-                    "gnome-shell (pid {pid}): RSS {:.1} MiB | PSS {:.1} MiB | bordeaux-ctl RSS {:.2} MiB",
-                    r.gnome_shell_rss_mb, r.gnome_shell_pss_mb, r.self_rss_mb
-                ),
-                None => println!("gnome-shell not running | bordeaux-ctl RSS {:.2} MiB", r.self_rss_mb),
+            if cli.json {
+                println!("{}", to_json_pretty(&r)?);
+            } else {
+                match r.gnome_shell_pid {
+                    Some(pid) => println!(
+                        "gnome-shell (pid {pid}): RSS {:.1} MiB | PSS {:.1} MiB | bordeaux-ctl RSS {:.2} MiB",
+                        r.gnome_shell_rss_mb, r.gnome_shell_pss_mb, r.self_rss_mb
+                    ),
+                    None => println!(
+                        "gnome-shell not running | bordeaux-ctl RSS {:.2} MiB",
+                        r.self_rss_mb
+                    ),
+                }
             }
             Ok(())
         }
         Cmd::Doctor => {
-            println!("Bordeaux Atelier Doctor");
-            for check in run_doctor(&paths) {
-                let tag = if check.ok { "[ok]" } else { "[--]" };
-                println!("  {tag} {:<52} {}", check.label, check.detail);
+            let checks = run_doctor(&paths);
+            let has_critical_fail = checks.iter().any(|c| c.critical && !c.ok);
+            if cli.json {
+                println!("{}", to_json_pretty(&checks)?);
+            } else {
+                println!("Bordeaux Atelier Doctor");
+                for check in &checks {
+                    let tag = if check.ok {
+                        "[ok]"
+                    } else if check.critical {
+                        "[!!]"
+                    } else {
+                        "[--]"
+                    };
+                    println!("  {tag} {:<52} {}", check.label, check.detail);
+                }
             }
-            Ok(())
+            if has_critical_fail {
+                Err("doctor detected critical configuration issues".to_string())
+            } else {
+                Ok(())
+            }
         }
-    };
-
-    if let Err(err) = res {
-        eprintln!("error: {err}");
-        process::exit(1);
     }
 }

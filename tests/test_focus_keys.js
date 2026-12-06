@@ -292,5 +292,28 @@ warningCache.destroy({writeStatus: false});
 ok(desktopSettings.get_strv('show-desktop-grab-status')[0] !== 'disabled',
     'writeStatus: false preserves previous status across lock disable');
 
+// --- switchable filtering (skip_taskbar, override-redirect, minimized)
+const skipApp = new FakeApp('skip', [
+    mkWin('hidden', 100, 1, {skip_taskbar: true}),
+    mkWin('popup', 200, 2, {override_redirect: true}),
+]);
+const skipCore = new FocusKeys({
+    settings: new FakeSettings(['F12=skip.desktop']),
+    display, grabFlags: 0, modes: 3, noModes: 0, startingState: 'stopped',
+    bindingName: a => `external-grab-${a}`,
+    allowKeybinding: () => {},
+    lookupApp: id => (id === 'skip.desktop' ? skipApp : null),
+    switchable: w => w.type === 'normal' && !w.skip_taskbar && !w.override_redirect,
+    activateWindow: () => {},
+    launch: (app, t) => calls.push(['launch', app.id, t]),
+    missing: () => {},
+    log: () => {},
+});
+skipCore.enable();
+calls.length = 0;
+display.press('F12', 99);
+eq(calls.pop(), ['launch', 'skip', 99], 'skip_taskbar and override_redirect windows do not block launch');
+skipCore.destroy();
+
 print(`${passed} passed, ${failed} failed`);
 System.exit(failed ? 1 : 0);

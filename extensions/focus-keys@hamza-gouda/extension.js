@@ -39,7 +39,7 @@ export default class FocusKeysExtension extends Extension {
             bindingName: action => Meta.external_binding_name_for_action(action),
             allowKeybinding: (name, modes) => Main.wm.allowKeybinding(name, modes),
             lookupApp: id => appSystem.lookup_app(id),
-            switchable: w => SWITCHABLE.has(w.get_window_type()) && !w.skip_taskbar,
+            switchable: w => SWITCHABLE.has(w.get_window_type()) && !w.skip_taskbar && !w.is_override_redirect?.(),
             activateWindow: (w, time) => Main.activateWindow(w, time || global.get_current_time()),
             launch: (app, time) => {
                 Main.overview.hide();
@@ -70,11 +70,15 @@ export default class FocusKeysExtension extends Extension {
             workspace: () => global.workspace_manager.get_active_workspace(),
             windows: () => global.display.get_tab_list(Meta.TabList.NORMAL_ALL,
                 global.workspace_manager.get_active_workspace()),
-            eligible: w => SWITCHABLE.has(w.get_window_type()) && !w.skip_taskbar && w.can_minimize(),
-            alive: w => !!w.get_compositor_private(),
+            eligible: w => SWITCHABLE.has(w.get_window_type()) && !w.skip_taskbar &&
+                !w.is_override_redirect?.() && w.can_minimize(),
+            alive: w => {
+                const actor = w?.get_compositor_private?.();
+                return Boolean(actor && !actor.is_destroyed?.());
+            },
             fade: (w, delay, done) => {
                 const actor = w.get_compositor_private();
-                if (!actor || !St.Settings.get().enable_animations) {
+                if (!actor || actor.is_destroyed?.() || !St.Settings.get().enable_animations) {
                     done();
                     return;
                 }
@@ -91,28 +95,32 @@ export default class FocusKeysExtension extends Extension {
             },
             minimize: w => {
                 const actor = w.get_compositor_private();
-                if (actor)
+                if (actor && !actor.is_destroyed?.())
                     Main.wm.skipNextEffect(actor);
                 w.minimize();
             },
             unminimize: w => {
                 const actor = w.get_compositor_private();
-                if (actor)
+                if (actor && !actor.is_destroyed?.())
                     Main.wm.skipNextEffect(actor);
                 w.unminimize();
             },
             reset: w => {
                 const actor = w.get_compositor_private();
-                if (actor)
+                if (actor && !actor.is_destroyed?.())
                     actor.opacity = 255;
             },
-            cancel: w => w.get_compositor_private()?.remove_transition('opacity'),
+            cancel: w => {
+                const actor = w.get_compositor_private();
+                if (actor && !actor.is_destroyed?.())
+                    actor.remove_transition('opacity');
+            },
             activate: w => Main.activateWindow(w, global.get_current_time()),
         });
         this._desktopBinding = new DesktopBinding({
             settings: this._settings,
             add: () => Main.wm.addKeybinding('show-desktop-shortcut', this._settings,
-                Meta.KeyBindingFlags.NONE, Shell.ActionMode.NORMAL, () => this._desktop.toggle()),
+                Meta.KeyBindingFlags.NONE, Shell.ActionMode.NORMAL, () => this._desktop?.toggle()),
             remove: () => Main.wm.removeKeybinding('show-desktop-shortcut'),
             none: Meta.KeyBindingAction.NONE,
             log: msg => console.warn(`[focus-keys] ${msg}`),

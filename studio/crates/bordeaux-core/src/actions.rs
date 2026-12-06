@@ -6,6 +6,7 @@ use std::path::Path;
 use std::process::Command;
 
 use gio::prelude::*;
+use serde::Serialize;
 
 use crate::gsettings::{
     SchemaRegistry, AURA_SCHEMA, BG_SCHEMA, IFACE_SCHEMA, SCREENSAVER_SCHEMA, SOUND_SCHEMA,
@@ -13,7 +14,7 @@ use crate::gsettings::{
 };
 use crate::paths::Paths;
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct StatusReport {
     pub installed_variant: String,
     pub color_scheme: String,
@@ -31,7 +32,7 @@ pub struct StatusReport {
     pub liquid_notches: Option<bool>,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct RamSnapshot {
     pub gnome_shell_pid: Option<u32>,
     pub gnome_shell_rss_mb: f64,
@@ -39,14 +40,15 @@ pub struct RamSnapshot {
     pub self_rss_mb: f64,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct DoctorCheck {
     pub ok: bool,
+    pub critical: bool,
     pub label: String,
     pub detail: String,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize)]
 pub struct CrossAppItem {
     pub name: &'static str,
     pub installed: bool,
@@ -59,6 +61,14 @@ pub fn normalize_variant(input: &str) -> Result<&'static str, String> {
         "oxblood-noir" | "oxblood_noir" | "noir" => Ok("Oxblood-Noir"),
         "merlot-day" | "merlot_day" | "merlot" => Ok("Merlot-Day"),
         other => Err(format!("unknown variant: {other}")),
+    }
+}
+
+fn variant_accent(variant: &str) -> &'static str {
+    match variant {
+        "Oxblood-Noir" => "#A82A3E",
+        "Merlot-Day" => "#7A1C34",
+        _ => "#9E2A47",
     }
 }
 
@@ -79,29 +89,58 @@ pub fn detect_gtk_theme(paths: &Paths, dark: bool) -> &'static str {
             return c;
         }
     }
-    candidates[0]
+    candidates[2]
 }
 
-fn is_ours_gtk(repo: &Path, path: &Path, ver: u8) -> bool {
+fn is_ours_gtk(themes_roots: &[&Path], path: &Path, ver: u8) -> bool {
     let Ok(cur) = fs::read(path) else {
         return !path.exists();
     };
-    let Ok(entries) = fs::read_dir(repo.join("themes")) else {
-        return false;
-    };
-    for ent in entries.flatten() {
-        let p = ent.path().join(format!("gtk-{ver}.0/gtk.css"));
-        if let Ok(cand) = fs::read(&p) {
-            if cand == cur {
-                return true;
+    for root in themes_roots {
+        let Ok(entries) = fs::read_dir(root) else {
+            continue;
+        };
+        for ent in entries.flatten() {
+            let p = ent.path().join(format!("gtk-{ver}.0/gtk.css"));
+            if let Ok(cand) = fs::read(&p) {
+                if cand == cur {
+                    return true;
+                }
             }
         }
     }
     false
 }
 
+#[cfg(unix)]
+fn strip_world_group_write(path: &Path) {
+    use std::os::unix::fs::PermissionsExt;
+    if let Ok(meta) = fs::metadata(path) {
+        let mode = meta.permissions().mode();
+        if mode & 0o022 != 0 {
+            let _ = fs::set_permissions(path, fs::Permissions::from_mode(mode & !0o022));
+        }
+    }
+}
+
+#[cfg(not(unix))]
+fn strip_world_group_write(_path: &Path) {}
+
+fn validate_theme_name(theme: &str) -> Result<(), String> {
+    if theme.is_empty()
+        || theme == "."
+        || theme.contains("..")
+        || theme.contains('/')
+        || theme.contains('\\')
+    {
+        return Err(format!("invalid theme name: {theme}"));
+    }
+    Ok(())
+}
+
 pub fn copy_dir_all(src: &Path, dst: &Path) -> Result<(), String> {
     fs::create_dir_all(dst).map_err(|e| format!("mkdir {}: {e}", dst.display()))?;
+    strip_world_group_write(dst);
     for entry in fs::read_dir(src).map_err(|e| format!("readdir {}: {e}", src.display()))? {
         let entry = entry.map_err(|e| format!("entry {}: {e}", src.display()))?;
         let ft = entry
@@ -122,6 +161,7 @@ pub fn copy_dir_all(src: &Path, dst: &Path) -> Result<(), String> {
         } else if ft.is_file() {
             fs::copy(entry.path(), &target)
                 .map_err(|e| format!("copy {}: {e}", target.display()))?;
+            strip_world_group_write(&target);
         }
     }
     Ok(())
@@ -166,6 +206,15 @@ pub fn switch_variant(
     gs: &mut SchemaRegistry,
     input: &str,
 ) -> Result<&'static str, String> {
+    switch_variant_with_options(paths, gs, input, true)
+}
+
+pub fn switch_variant_with_options(
+    paths: &Paths,
+    gs: &mut SchemaRegistry,
+    input: &str,
+    update_wallpaper: bool,
+) -> Result<&'static str, String> {
     let var = normalize_variant(input)?;
     let is_dark = var != "Merlot-Day";
     let scheme = if is_dark {
@@ -175,41 +224,74 @@ pub fn switch_variant(
     };
     let gtk = detect_gtk_theme(paths, is_dark);
 
-    gs.set_string(IFACE_SCHEMA, "gtk-theme", gtk)?;
-    gs.set_string(IFACE_SCHEMA, "color-scheme", scheme)?;
+    gs.set_string_deferred(IFACE_SCHEMA, "gtk-theme", gtk)?;
+    gs.set_string_deferred(IFACE_SCHEMA, "color-scheme", scheme)?;
     if gs.has_key(USER_THEME_SCHEMA, "name") {
-        let _ = gs.set_string(USER_THEME_SCHEMA, "name", var);
+        gs.set_string_deferred(USER_THEME_SCHEMA, "name", var)?;
     }
     if is_dark && gs.has_key(AURA_SCHEMA, "dark-variant") {
-        let _ = gs.set_string(AURA_SCHEMA, "dark-variant", var);
+        gs.set_string_deferred(AURA_SCHEMA, "dark-variant", var)?;
+    }
+    if gs.has_key(AURA_SCHEMA, "accent") {
+        gs.set_string_deferred(AURA_SCHEMA, "accent", variant_accent(var))?;
     }
 
+    let data_themes = paths.data_dir.join("themes");
+    let mut theme_roots = Vec::new();
     if let Some(repo) = paths.repo.as_deref() {
+        theme_roots.push(repo.join("themes"));
+    }
+    if data_themes.is_dir() {
+        theme_roots.push(data_themes);
+    }
+    let root_refs: Vec<&Path> = theme_roots.iter().map(Path::new).collect();
+    if !root_refs.is_empty() {
         for v in [3u8, 4u8] {
-            let src = repo.join(format!("themes/{var}/gtk-{v}.0/gtk.css"));
+            let Some(src) = root_refs
+                .iter()
+                .map(|r| r.join(format!("{var}/gtk-{v}.0/gtk.css")))
+                .find(|p| p.is_file())
+            else {
+                continue;
+            };
             let dst_dir = paths.config_dir.join(format!("gtk-{v}.0"));
             let dst = dst_dir.join("gtk.css");
-            if src.is_file() && !dst.is_symlink() && is_ours_gtk(repo, &dst, v) {
+            if !dst.is_symlink() && is_ours_gtk(&root_refs, &dst, v) {
                 fs::create_dir_all(&dst_dir)
                     .map_err(|e| format!("mkdir {}: {e}", dst_dir.display()))?;
                 fs::copy(&src, &dst).map_err(|e| format!("copy {}: {e}", dst.display()))?;
+                strip_world_group_write(&dst);
             }
         }
     }
 
-    let bg = paths.data_dir.join("backgrounds/bordeaux-gnome");
-    let bg_file = bg.join(format!("{var}.jpg"));
-    if is_dark && bg_file.is_file() {
-        let uri = file_uri(&bg_file);
-        let _ = gs.set_string(BG_SCHEMA, "picture-uri-dark", &uri);
-        let _ = gs.set_string(SCREENSAVER_SCHEMA, "picture-uri", &uri);
+    if update_wallpaper && is_dark {
+        let bg = paths.data_dir.join("backgrounds/bordeaux-gnome");
+        let bg_file = bg.join(format!("{var}.jpg"));
+        if bg_file.is_file() {
+            let cur_dark = gs
+                .get_string(BG_SCHEMA, "picture-uri-dark")
+                .unwrap_or_default();
+            let should_update =
+                cur_dark.trim().is_empty() || wallpaper_id_for_uri(&cur_dark, &bg) == "drape-4k";
+            if should_update {
+                let uri = file_uri(&bg_file);
+                gs.set_string_deferred(BG_SCHEMA, "picture-uri-dark", &uri)?;
+                if gs.has_key(SCREENSAVER_SCHEMA, "picture-uri") {
+                    gs.set_string_deferred(SCREENSAVER_SCHEMA, "picture-uri", &uri)?;
+                }
+            }
+        }
     }
 
-    let _ = fs::create_dir_all(&paths.state_dir);
-    let _ = fs::write(
+    gs.sync();
+    fs::create_dir_all(&paths.state_dir)
+        .map_err(|e| format!("mkdir {}: {e}", paths.state_dir.display()))?;
+    fs::write(
         paths.state_dir.join("variant"),
         format!("{}\n", var.to_ascii_lowercase()),
-    );
+    )
+    .map_err(|e| format!("write variant state: {e}"))?;
     Ok(var)
 }
 
@@ -224,8 +306,9 @@ pub fn set_motion(gs: &mut SchemaRegistry, profile: &str) -> Result<String, Stri
             Ok("off".to_string())
         }
         "liquid" | "silk" | "spring" | "cinema" | "atelier" | "velvet" | "crisp" => {
-            gs.set_bool(AURA_SCHEMA, "thick-animations", true)?;
-            gs.set_string(AURA_SCHEMA, "animation-profile", &norm)?;
+            gs.set_bool_deferred(AURA_SCHEMA, "thick-animations", true)?;
+            gs.set_string_deferred(AURA_SCHEMA, "animation-profile", &norm)?;
+            gs.sync();
             Ok(norm)
         }
         _ => Err(format!(
@@ -239,6 +322,7 @@ pub fn install_and_apply_icons(
     gs: &mut SchemaRegistry,
     theme: &str,
 ) -> Result<(), String> {
+    validate_theme_name(theme)?;
     if let Some(repo) = paths.repo.as_deref() {
         let src = repo.join("icons").join(theme);
         if src.is_dir() {
@@ -258,6 +342,7 @@ pub fn install_and_apply_cursor(
     gs: &mut SchemaRegistry,
     theme: &str,
 ) -> Result<(), String> {
+    validate_theme_name(theme)?;
     if let Some(repo) = paths.repo.as_deref() {
         let src = repo.join("icons").join(theme);
         if src.is_dir() {
@@ -273,12 +358,50 @@ pub fn install_and_apply_sound(
     gs: &mut SchemaRegistry,
     enable: bool,
 ) -> Result<(), String> {
+    let prior_path = paths.state_dir.join("prior-sound");
     if !enable {
-        // Back to the distribution's default, and only if the theme in use is ours.
-        return match gs.get_string(SOUND_SCHEMA, "theme-name").as_deref() {
-            Some("bordeaux") => gs.reset(SOUND_SCHEMA, "theme-name"),
-            _ => Ok(()),
-        };
+        if gs.get_string(SOUND_SCHEMA, "theme-name").as_deref() != Some("bordeaux") {
+            return Ok(());
+        }
+        if let Ok(raw) = fs::read_to_string(&prior_path) {
+            let mut prev_theme: Option<String> = None;
+            let mut prev_events: Option<bool> = None;
+            for line in raw.lines() {
+                if let Some(val) = line.strip_prefix("theme=") {
+                    prev_theme = Some(val.to_string());
+                } else if let Some(val) = line.strip_prefix("event-sounds=") {
+                    prev_events = val.parse::<bool>().ok();
+                }
+            }
+            if let Some(theme) = prev_theme.filter(|t| !t.is_empty() && t != "bordeaux") {
+                gs.set_string_deferred(SOUND_SCHEMA, "theme-name", &theme)?;
+            } else {
+                gs.reset_deferred(SOUND_SCHEMA, "theme-name")?;
+            }
+            if let Some(ev) = prev_events {
+                gs.set_bool_deferred(SOUND_SCHEMA, "event-sounds", ev)?;
+            } else {
+                gs.reset_deferred(SOUND_SCHEMA, "event-sounds")?;
+            }
+            gs.sync();
+            let _ = fs::remove_file(&prior_path);
+            return Ok(());
+        }
+        gs.reset_deferred(SOUND_SCHEMA, "theme-name")?;
+        gs.reset_deferred(SOUND_SCHEMA, "event-sounds")?;
+        gs.sync();
+        return Ok(());
+    }
+    let cur_theme = gs
+        .get_string(SOUND_SCHEMA, "theme-name")
+        .unwrap_or_default();
+    if !cur_theme.is_empty() && cur_theme != "bordeaux" && !prior_path.exists() {
+        let cur_events = gs.get_bool(SOUND_SCHEMA, "event-sounds").unwrap_or(true);
+        let _ = fs::create_dir_all(&paths.state_dir);
+        let _ = fs::write(
+            &prior_path,
+            format!("theme={cur_theme}\nevent-sounds={cur_events}\n"),
+        );
     }
     if let Some(repo) = paths.repo.as_deref() {
         let src = repo.join("sounds/bordeaux");
@@ -287,8 +410,10 @@ pub fn install_and_apply_sound(
             copy_dir_all(&src, &dst)?;
         }
     }
-    gs.set_string(SOUND_SCHEMA, "theme-name", "bordeaux")?;
-    gs.set_bool(SOUND_SCHEMA, "event-sounds", true)
+    gs.set_string_deferred(SOUND_SCHEMA, "theme-name", "bordeaux")?;
+    gs.set_bool_deferred(SOUND_SCHEMA, "event-sounds", true)?;
+    gs.sync();
+    Ok(())
 }
 
 struct WallpaperSet {
@@ -362,6 +487,21 @@ pub fn wallpaper_id_for_uri(uri: &str, bg_dir: &Path) -> &'static str {
         .map_or("", |w| w.ids[0])
 }
 
+fn xml_escape(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    for ch in input.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&apos;"),
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
 pub fn apply_wallpaper(
     paths: &Paths,
     gs: &mut SchemaRegistry,
@@ -373,40 +513,51 @@ pub fn apply_wallpaper(
         .ok_or_else(|| "repository path not found".to_string())?;
     let bg_dir = paths.data_dir.join("backgrounds/bordeaux-gnome");
     fs::create_dir_all(&bg_dir).map_err(|e| format!("mkdir {}: {e}", bg_dir.display()))?;
+    strip_world_group_write(&bg_dir);
 
     let norm = spec.trim().to_ascii_lowercase();
     if norm == "dynamic-24h" || norm == "24h" {
         let wdir = repo.join("wallpapers");
         for dir in [&wdir, &wdir.join("dynamic")] {
-            if let Ok(entries) = fs::read_dir(dir) {
-                for ent in entries.flatten() {
-                    let p = ent.path();
-                    if p.extension().and_then(|e| e.to_str()) == Some("jpg") {
-                        if let Some(name) = p.file_name() {
-                            let _ = fs::copy(&p, bg_dir.join(name));
-                        }
+            for ent in fs::read_dir(dir)
+                .map_err(|e| format!("readdir {}: {e}", dir.display()))?
+                .flatten()
+            {
+                let p = ent.path();
+                if p.extension().and_then(|e| e.to_str()) == Some("jpg") {
+                    if let Some(name) = p.file_name() {
+                        let dst = bg_dir.join(name);
+                        fs::copy(&p, &dst).map_err(|e| format!("copy {}: {e}", p.display()))?;
+                        strip_world_group_write(&dst);
                     }
                 }
             }
         }
+        let escaped_bg = xml_escape(&bg_dir.to_string_lossy());
         let tmpl = fs::read_to_string(wdir.join("dynamic/bordeaux-24h.xml.tmpl"))
             .map_err(|e| format!("read dynamic template: {e}"))?;
-        let rendered = tmpl.replace("${BG_DIR}", &bg_dir.to_string_lossy());
+        let rendered = tmpl.replace("${BG_DIR}", &escaped_bg);
         let xml_path = bg_dir.join("bordeaux-24h.xml");
         fs::write(&xml_path, rendered).map_err(|e| format!("write {}: {e}", xml_path.display()))?;
 
         let props_dir = paths.data_dir.join("gnome-background-properties");
         fs::create_dir_all(&props_dir)
             .map_err(|e| format!("mkdir {}: {e}", props_dir.display()))?;
-        if let Ok(ptmpl) = fs::read_to_string(wdir.join("dynamic/bordeaux-24h-properties.xml.tmpl"))
-        {
-            let p_rendered = ptmpl.replace("${BG_DIR}", &bg_dir.to_string_lossy());
-            let _ = fs::write(props_dir.join("bordeaux-24h.xml"), p_rendered);
+        let prop_tmpl_path = wdir.join("dynamic/bordeaux-24h-properties.xml.tmpl");
+        if prop_tmpl_path.is_file() {
+            let ptmpl = fs::read_to_string(&prop_tmpl_path)
+                .map_err(|e| format!("read properties template: {e}"))?;
+            let p_rendered = ptmpl.replace("${BG_DIR}", &escaped_bg);
+            fs::write(props_dir.join("bordeaux-24h.xml"), p_rendered)
+                .map_err(|e| format!("write background properties: {e}"))?;
         }
         let uri = file_uri(&xml_path);
-        gs.set_string(BG_SCHEMA, "picture-uri", &uri)?;
-        gs.set_string(BG_SCHEMA, "picture-uri-dark", &uri)?;
-        let _ = gs.set_string(SCREENSAVER_SCHEMA, "picture-uri", &uri);
+        gs.set_string_deferred(BG_SCHEMA, "picture-uri", &uri)?;
+        gs.set_string_deferred(BG_SCHEMA, "picture-uri-dark", &uri)?;
+        if gs.has_key(SCREENSAVER_SCHEMA, "picture-uri") {
+            gs.set_string_deferred(SCREENSAVER_SCHEMA, "picture-uri", &uri)?;
+        }
+        gs.sync();
         return Ok("24-hour dynamic slideshow".to_string());
     }
 
@@ -420,12 +571,17 @@ pub fn apply_wallpaper(
     let dst_l = bg_dir.join(src_l.file_name().ok_or("invalid light file")?);
     let dst_d = bg_dir.join(src_d.file_name().ok_or("invalid dark file")?);
     fs::copy(&src_l, &dst_l).map_err(|e| format!("copy {}: {e}", src_l.display()))?;
+    strip_world_group_write(&dst_l);
     fs::copy(&src_d, &dst_d).map_err(|e| format!("copy {}: {e}", src_d.display()))?;
+    strip_world_group_write(&dst_d);
     let uri_l = file_uri(&dst_l);
     let uri_d = file_uri(&dst_d);
-    gs.set_string(BG_SCHEMA, "picture-uri", &uri_l)?;
-    gs.set_string(BG_SCHEMA, "picture-uri-dark", &uri_d)?;
-    let _ = gs.set_string(SCREENSAVER_SCHEMA, "picture-uri", &uri_d);
+    gs.set_string_deferred(BG_SCHEMA, "picture-uri", &uri_l)?;
+    gs.set_string_deferred(BG_SCHEMA, "picture-uri-dark", &uri_d)?;
+    if gs.has_key(SCREENSAVER_SCHEMA, "picture-uri") {
+        gs.set_string_deferred(SCREENSAVER_SCHEMA, "picture-uri", &uri_d)?;
+    }
+    gs.sync();
     Ok(set.label.to_string())
 }
 
@@ -554,6 +710,35 @@ pub fn install_cross_apps(paths: &Paths) -> Result<usize, String> {
     Ok(copied)
 }
 
+pub fn flatpak_available() -> bool {
+    Command::new("flatpak")
+        .arg("--version")
+        .output()
+        .is_ok_and(|o| o.status.success())
+}
+
+pub fn parse_flatpak_filesystems(text: &str) -> bool {
+    let mut has_gtk3 = false;
+    let mut has_gtk4 = false;
+    for line in text.lines() {
+        let Some(rest) = line.strip_prefix("filesystems=") else {
+            continue;
+        };
+        for item in rest.split(';').map(str::trim).filter(|s| !s.is_empty()) {
+            if item.starts_with('!') {
+                continue;
+            }
+            let path = item.split(':').next().unwrap_or("");
+            if path == "xdg-config/gtk-3.0" {
+                has_gtk3 = true;
+            } else if path == "xdg-config/gtk-4.0" {
+                has_gtk4 = true;
+            }
+        }
+    }
+    has_gtk3 && has_gtk4
+}
+
 pub fn flatpak_css_enabled() -> bool {
     let Ok(out) = Command::new("flatpak")
         .args(["override", "--user", "--show"])
@@ -561,8 +746,10 @@ pub fn flatpak_css_enabled() -> bool {
     else {
         return false;
     };
-    let text = String::from_utf8_lossy(&out.stdout);
-    text.contains("xdg-config/gtk-3.0") && text.contains("xdg-config/gtk-4.0")
+    if !out.status.success() {
+        return false;
+    }
+    parse_flatpak_filesystems(&String::from_utf8_lossy(&out.stdout))
 }
 
 pub fn set_flatpak_css(enable: bool) -> Result<(), String> {
@@ -660,6 +847,7 @@ pub fn run_doctor(paths: &Paths) -> Vec<DoctorCheck> {
         .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string());
     checks.push(DoctorCheck {
         ok: shell_ver.is_some(),
+        critical: false,
         label: "GNOME Shell".to_string(),
         detail: shell_ver.unwrap_or_else(|| "not installed / headless".to_string()),
     });
@@ -672,16 +860,19 @@ pub fn run_doctor(paths: &Paths) -> Vec<DoctorCheck> {
         "bordeaux-aura@hamza-gouda",
         "focus-keys@hamza-gouda",
     ] {
-        let present = paths
-            .data_dir
-            .join("gnome-shell/extensions")
-            .join(ext)
-            .is_dir()
-            || Path::new("/usr/share/gnome-shell/extensions")
-                .join(ext)
-                .is_dir();
+        let user_dir = paths.data_dir.join("gnome-shell/extensions").join(ext);
+        let sys_dir = Path::new("/usr/share/gnome-shell/extensions").join(ext);
+        let ext_dir = if user_dir.is_dir() {
+            Some(user_dir)
+        } else if sys_dir.is_dir() {
+            Some(sys_dir)
+        } else {
+            None
+        };
+        let present = ext_dir.is_some();
         checks.push(DoctorCheck {
             ok: present,
+            critical: false,
             label: ext.to_string(),
             detail: if present {
                 "installed".to_string()
@@ -689,6 +880,21 @@ pub fn run_doctor(paths: &Paths) -> Vec<DoctorCheck> {
                 "optional / absent".to_string()
             },
         });
+        if matches!(ext, "bordeaux-aura@hamza-gouda" | "focus-keys@hamza-gouda") {
+            if let Some(dir) = ext_dir {
+                let compiled = dir.join("schemas/gschemas.compiled").is_file();
+                checks.push(DoctorCheck {
+                    ok: compiled,
+                    critical: true,
+                    label: format!("Schema {ext}"),
+                    detail: if compiled {
+                        "compiled".to_string()
+                    } else {
+                        "missing schemas/gschemas.compiled".to_string()
+                    },
+                });
+            }
+        }
     }
 
     if let Ok(out) = Command::new("fc-list").args([":", "family"]).output() {
@@ -700,6 +906,7 @@ pub fn run_doctor(paths: &Paths) -> Vec<DoctorCheck> {
             });
             checks.push(DoctorCheck {
                 ok: found,
+                critical: false,
                 label: format!("Font {f}"),
                 detail: if found {
                     "installed".to_string()
@@ -720,6 +927,7 @@ pub fn run_doctor(paths: &Paths) -> Vec<DoctorCheck> {
         if shadowed {
             checks.push(DoctorCheck {
                 ok: false,
+                critical: true,
                 label: format!("Shadowed ~/.themes/{v}"),
                 detail: "older copy overrides ~/.local/share/themes".to_string(),
             });
@@ -762,5 +970,26 @@ mod tests {
         let (rss, pss) = parse_smaps_rollup(sample);
         assert!((rss - 240.0).abs() < 0.01);
         assert!((pss - 200.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn test_parse_flatpak_filesystems() {
+        assert!(parse_flatpak_filesystems(
+            "[Context]\nfilesystems=xdg-config/gtk-3.0:ro;xdg-config/gtk-4.0:ro;\n"
+        ));
+        assert!(!parse_flatpak_filesystems(
+            "[Context]\nfilesystems=!xdg-config/gtk-3.0;!xdg-config/gtk-4.0;\n"
+        ));
+        assert!(!parse_flatpak_filesystems(
+            "[Context]\nfilesystems=xdg-config/gtk-3.0:ro;!xdg-config/gtk-4.0;\n"
+        ));
+    }
+
+    #[test]
+    fn test_validate_theme_name() {
+        assert!(validate_theme_name("Bordeaux-Folders").is_ok());
+        assert!(validate_theme_name("../etc").is_err());
+        assert!(validate_theme_name("a/b").is_err());
+        assert!(validate_theme_name("").is_err());
     }
 }

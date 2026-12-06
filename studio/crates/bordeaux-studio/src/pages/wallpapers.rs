@@ -11,6 +11,7 @@ use gtk4::prelude::*;
 use libadwaita as adw;
 use libadwaita::prelude::*;
 
+use crate::pages::pref_group;
 use crate::window::AppCtx;
 
 struct WallpaperCard {
@@ -68,10 +69,10 @@ const WALLPAPERS: &[WallpaperCard] = &[
 
 pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
     let page = adw::PreferencesPage::new();
-    let group = adw::PreferencesGroup::builder()
-        .title("Wallpaper Collections")
-        .description("Thumbnails decode lazily when this view is opened so Studio uses zero extra VRAM while idle.")
-        .build();
+    let group = pref_group(
+        "Wallpaper Collections",
+        Some("Thumbnails decode lazily off the UI thread when this view opens."),
+    );
     page.add(&group);
 
     let flow = gtk4::FlowBox::builder()
@@ -143,22 +144,57 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
         if loaded.replace(true) {
             return;
         }
-        let Some(repo) = ctx_m.paths.repo.as_deref() else {
+        let Some(repo) = ctx_m.paths.repo.clone() else {
             return;
         };
-        for (holder, rel) in slots.iter() {
-            let p = repo.join(rel);
-            if !p.is_file() {
-                continue;
+        let slots_c = slots.clone();
+        glib::MainContext::default().spawn_local(async move {
+            let paths: Vec<(usize, std::path::PathBuf)> = slots_c
+                .iter()
+                .enumerate()
+                .map(|(i, (_, rel))| (i, repo.join(rel)))
+                .collect();
+            let decoded = gio::spawn_blocking(move || {
+                paths
+                    .into_iter()
+                    .filter_map(|(idx, path)| {
+                        if !path.is_file() {
+                            return None;
+                        }
+                        let pb = Pixbuf::from_file_at_scale(&path, 220, 124, true).ok()?;
+                        let w = pb.width();
+                        let h = pb.height();
+                        let stride = pb.rowstride() as usize;
+                        let alpha = pb.has_alpha();
+                        let bytes = pb.read_pixel_bytes().to_vec();
+                        Some((idx, w, h, stride, alpha, bytes))
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .await;
+            if let Ok(items) = decoded {
+                for (idx, w, h, stride, alpha, bytes) in items {
+                    if let Some((holder, _)) = slots_c.get(idx) {
+                        let fmt = if alpha {
+                            gdk::MemoryFormat::R8g8b8a8
+                        } else {
+                            gdk::MemoryFormat::R8g8b8
+                        };
+                        let tex = gdk::MemoryTexture::new(
+                            w,
+                            h,
+                            fmt,
+                            &glib::Bytes::from_owned(bytes),
+                            stride,
+                        );
+                        let pic = gtk4::Picture::for_paintable(&tex);
+                        pic.set_size_request(220, 124);
+                        pic.set_content_fit(gtk4::ContentFit::Cover);
+                        holder.append(&pic);
+                    }
+                }
             }
-            if let Ok(pb) = Pixbuf::from_file_at_scale(&p, 220, 124, true) {
-                let tex = gdk::Texture::for_pixbuf(&pb);
-                let pic = gtk4::Picture::for_paintable(&tex);
-                pic.set_size_request(220, 124);
-                pic.set_content_fit(gtk4::ContentFit::Cover);
-                holder.append(&pic);
-            }
-        }
+        });
     });
 
     page.upcast()

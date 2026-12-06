@@ -4,7 +4,9 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+use bordeaux_core::gsettings::{AURA_SCHEMA, IFACE_SCHEMA, SOUND_SCHEMA, USER_THEME_SCHEMA};
 use bordeaux_core::{Paths, SchemaRegistry};
+use gio::prelude::SettingsExt;
 use gtk4::prelude::*;
 use libadwaita as adw;
 use libadwaita::prelude::AdwApplicationWindowExt;
@@ -17,6 +19,8 @@ pub struct AppCtx {
     pub toast_overlay: adw::ToastOverlay,
     refresh_cbs: RefCell<Vec<Rc<dyn Fn()>>>,
     refreshing: Cell<bool>,
+    refresh_queued: Cell<bool>,
+    watchers: RefCell<Vec<gio::Settings>>,
 }
 
 impl AppCtx {
@@ -27,6 +31,8 @@ impl AppCtx {
             toast_overlay,
             refresh_cbs: RefCell::new(Vec::new()),
             refreshing: Cell::new(false),
+            refresh_queued: Cell::new(false),
+            watchers: RefCell::new(Vec::new()),
         })
     }
 
@@ -51,6 +57,41 @@ impl AppCtx {
             cb();
         }
         self.refreshing.set(false);
+    }
+
+    pub fn schedule_refresh(self: &Rc<Self>) {
+        if self.refreshing.get() || self.refresh_queued.replace(true) {
+            return;
+        }
+        let ctx_w = Rc::downgrade(self);
+        glib::idle_add_local_once(move || {
+            if let Some(ctx) = ctx_w.upgrade() {
+                ctx.refresh_queued.set(false);
+                ctx.trigger_refresh();
+            }
+        });
+    }
+
+    pub fn watch_external_settings(self: &Rc<Self>) {
+        let mut settings_objs = Vec::new();
+        {
+            let mut gs = self.gs.borrow_mut();
+            for schema in [AURA_SCHEMA, IFACE_SCHEMA, SOUND_SCHEMA, USER_THEME_SCHEMA] {
+                if let Some(s) = gs.watched_settings(schema) {
+                    settings_objs.push(s);
+                }
+            }
+        }
+        let mut watchers = self.watchers.borrow_mut();
+        for s in settings_objs {
+            let ctx_w = Rc::downgrade(self);
+            s.connect_changed(None, move |_, _| {
+                if let Some(ctx) = ctx_w.upgrade() {
+                    ctx.schedule_refresh();
+                }
+            });
+            watchers.push(s);
+        }
     }
 }
 
@@ -109,6 +150,7 @@ pub fn build_window(app: &adw::Application) -> adw::ApplicationWindow {
     stack.add_named(&pages::wallpapers::build(ctx.clone()), Some("wallpapers"));
     stack.add_named(&pages::ecosystem::build(ctx.clone()), Some("ecosystem"));
     stack.add_named(&pages::doctor::build(ctx.clone()), Some("doctor"));
+    ctx.watch_external_settings();
 
     let sidebar_list = gtk4::ListBox::builder()
         .selection_mode(gtk4::SelectionMode::Single)
@@ -237,7 +279,9 @@ mod tests {
             pages::atelier::build(ctx.clone()),
             pages::motion::build(ctx.clone()),
             pages::looks::build(ctx.clone()),
+            pages::wallpapers::build(ctx.clone()),
             pages::ecosystem::build(ctx.clone()),
+            pages::doctor::build(ctx.clone()),
         ];
         {
             let mut gs = ctx.gs.borrow_mut();

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) Hamza Gouda
 
+use std::cell::Cell;
 use std::rc::Rc;
 
 use bordeaux_core::{apply_preset, builtin_presets, probe_ram, run_doctor};
@@ -8,20 +9,21 @@ use gtk4::prelude::*;
 use libadwaita as adw;
 use libadwaita::prelude::*;
 
+use crate::pages::{action_row, pref_group};
 use crate::window::AppCtx;
 
 pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
     let page = adw::PreferencesPage::new();
 
     // ---- RAM Monitor & Low-Memory Diet ----------------------------------
-    let ram_group = adw::PreferencesGroup::builder()
-        .title("Memory Footprint")
-        .description("Measured live from /proc/pid/smaps_rollup — zero polling daemons or background scripts.")
-        .build();
+    let ram_group = pref_group(
+        "Memory Footprint",
+        Some("Measured live from /proc/pid/smaps_rollup — zero polling daemons or background scripts."),
+    );
     page.add(&ram_group);
 
-    let shell_row = adw::ActionRow::builder().title("GNOME Shell").build();
-    let studio_row = adw::ActionRow::builder().title("Bordeaux Studio").build();
+    let shell_row = action_row("GNOME Shell", Some("Open this page to measure…"));
+    let studio_row = action_row("Bordeaux Studio", Some("Open this page to measure…"));
     let refresh_btn = gtk4::Button::builder()
         .icon_name("view-refresh-symbolic")
         .valign(gtk4::Align::Center)
@@ -30,10 +32,10 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
     refresh_btn.update_property(&[gtk4::accessible::Property::Label("Refresh metrics")]);
     shell_row.add_suffix(&refresh_btn);
 
-    let low_ram_row = adw::ActionRow::builder()
-        .title("Ultra-Low RAM Preset")
-        .subtitle("Switches to 1080p wallpaper and disables extra overview/Alt-Tab halos")
-        .build();
+    let low_ram_row = action_row(
+        "Ultra-Low RAM Preset",
+        Some("Switches to 1080p wallpaper and disables extra overview/Alt-Tab halos"),
+    );
     let low_ram_btn = gtk4::Button::builder()
         .label("Apply Diet")
         .valign(gtk4::Align::Center)
@@ -48,29 +50,90 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
         let sh = shell_row.clone();
         let st = studio_row.clone();
         Rc::new(move || {
-            let r = probe_ram();
-            match r.gnome_shell_pid {
-                Some(pid) => {
-                    sh.set_subtitle(&format!(
-                        "PID {pid} · RSS {:.1} MiB · PSS {:.1} MiB",
-                        r.gnome_shell_rss_mb, r.gnome_shell_pss_mb
+            let sh_c = sh.clone();
+            let st_c = st.clone();
+            glib::MainContext::default().spawn_local(async move {
+                if let Ok(r) = gio::spawn_blocking(probe_ram).await {
+                    match r.gnome_shell_pid {
+                        Some(pid) => {
+                            sh_c.set_subtitle(&format!(
+                                "PID {pid} · RSS {:.1} MiB · PSS {:.1} MiB",
+                                r.gnome_shell_rss_mb, r.gnome_shell_pss_mb
+                            ));
+                        }
+                        None => {
+                            sh_c.set_subtitle("GNOME Shell process not detected in this session")
+                        }
+                    }
+                    st_c.set_subtitle(&format!(
+                        "RSS {:.1} MiB (exits cleanly when closed)",
+                        r.self_rss_mb
                     ));
                 }
-                None => sh.set_subtitle("GNOME Shell process not detected in this session"),
-            }
-            st.set_subtitle(&format!(
-                "RSS {:.1} MiB (exits cleanly when closed)",
-                r.self_rss_mb
-            ));
+            });
         })
     };
-    update_ram();
+
+    // ---- Doctor Diagnostics ---------------------------------------------
+    let doc_group = pref_group("System Diagnostics", None);
+    page.add(&doc_group);
+
+    let list = gtk4::ListBox::builder()
+        .selection_mode(gtk4::SelectionMode::None)
+        .css_classes(["boxed-list"])
+        .build();
+    let placeholder_row = action_row(
+        "Diagnostics",
+        Some("Checking GNOME Shell, extensions, and fonts…"),
+    );
+    list.append(&placeholder_row);
+    doc_group.add(&list);
+
+    let run_checks: Rc<dyn Fn()> = {
+        let ctx_d = ctx.clone();
+        let list_c = list.clone();
+        Rc::new(move || {
+            let paths = ctx_d.paths.clone();
+            let list_r = list_c.clone();
+            glib::MainContext::default().spawn_local(async move {
+                if let Ok(checks) = gio::spawn_blocking(move || run_doctor(&paths)).await {
+                    while let Some(child) = list_r.first_child() {
+                        list_r.remove(&child);
+                    }
+                    for check in checks {
+                        let row = action_row(&check.label, Some(&check.detail));
+                        let icon_name = if check.ok {
+                            "emblem-ok-symbolic"
+                        } else if check.critical {
+                            "dialog-warning-symbolic"
+                        } else {
+                            "dialog-information-symbolic"
+                        };
+                        let icon = gtk4::Image::from_icon_name(icon_name);
+                        row.add_prefix(&icon);
+                        list_r.append(&row);
+                    }
+                }
+            });
+        })
+    };
 
     let upd_c = update_ram.clone();
-    refresh_btn.connect_clicked(move |_| upd_c());
+    let chk_c = run_checks.clone();
+    refresh_btn.connect_clicked(move |_| {
+        upd_c();
+        chk_c();
+    });
 
     let upd_m = update_ram.clone();
-    page.connect_map(move |_| upd_m());
+    let chk_m = run_checks.clone();
+    let ran_doctor = Rc::new(Cell::new(false));
+    page.connect_map(move |_| {
+        upd_m();
+        if !ran_doctor.replace(true) {
+            chk_m();
+        }
+    });
 
     let ctx_lr = ctx.clone();
     low_ram_btn.connect_clicked(move |_| {
@@ -91,31 +154,6 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
             }
         }
     });
-
-    // ---- Doctor Diagnostics ---------------------------------------------
-    let doc_group = adw::PreferencesGroup::builder()
-        .title("System Diagnostics")
-        .build();
-    page.add(&doc_group);
-
-    let list = gtk4::ListBox::builder()
-        .selection_mode(gtk4::SelectionMode::None)
-        .css_classes(["boxed-list"])
-        .build();
-    for check in run_doctor(&ctx.paths) {
-        let row = adw::ActionRow::builder()
-            .title(&check.label)
-            .subtitle(&check.detail)
-            .build();
-        let icon = gtk4::Image::from_icon_name(if check.ok {
-            "emblem-ok-symbolic"
-        } else {
-            "dialog-information-symbolic"
-        });
-        row.add_prefix(&icon);
-        list.append(&row);
-    }
-    doc_group.add(&list);
 
     page.upcast()
 }

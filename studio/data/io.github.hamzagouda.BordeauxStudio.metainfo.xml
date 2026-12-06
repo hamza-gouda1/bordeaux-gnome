@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (C) Hamza Gouda -->
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<component type="desktop-application">
+  <id>io.github.hamzagouda.BordeauxStudio</id>
+  <metadata_license>FSFAP</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Bordeaux Atelier Studio</name>
+  <summary>Control center for Bordeaux GNOME themes, motion, cursors, icons, and presets</summary>
+  <description>
+    <p>
+      Bordeaux Atelier Studio is the native GTK 4 and Libadwaita control center for
+      Bordeaux GNOME. Switch between Bordeaux, Oxblood Noir, and Merlot Day variants
+      live, tune analytical spring motion profiles and GLSL liquid optics, choose
+      icons, cursors, and wallpapers, preview the acoustic soundscape, manage
+      saved presets, and run system diagnostics.
+    </p>
+  </description>
+  <developer id="io.github.hamzagouda">
+    <name>Hamza Gouda</name>
+  </developer>
+  <url type="homepage">https://github.com/hamza-gouda1/bordeaux-gnome</url>
+  <url type="bugtracker">https://github.com/hamza-gouda1/bordeaux-gnome/issues</url>
+  <launchable type="desktop-id">io.github.hamzagouda.BordeauxStudio.desktop</launchable>
+  <provides>
+    <binary>bordeaux-studio</binary>
+    <binary>bordeaux-ctl</binary>
+  </provides>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.3.1" date="2026-12-06">
+      <description>
+        <p>Atelier v3 release with GLSL liquid optics, preset management, and Studio diagnostics.</p>
+      </description>
+    </release>
+  </releases>
+</component>

@@ -13,13 +13,57 @@ import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/ex
 import {normAccel, parseEntry, removeEntry, setEntry} from './bindings.js';
 import {desktopBindingSubtitle} from './desktopBinding.js';
 
+const USE_SHORTCUT_LABEL = typeof Gtk.ShortcutLabel === 'function' &&
+    (Gtk.get_major_version() < 4 || (Gtk.get_major_version() === 4 && Gtk.get_minor_version() < 18));
+
 /** Parses typed text such as "<Control>F9" or "XF86Launch1"; null when GTK cannot. */
 function validAccel(text) {
     const t = (text ?? '').trim();
     if (!t)
         return null;
-    const [ok, key] = Gtk.accelerator_parse(t);
-    return ok && key ? t : null;
+    const [ok, key, mods] = Gtk.accelerator_parse(t);
+    return ok && key && Gtk.accelerator_valid(key, mods) ? t : null;
+}
+
+function formatAccelLabel(accel) {
+    if (!accel)
+        return '';
+    const [ok, key, mods] = Gtk.accelerator_parse(accel);
+    return ok && key ? Gtk.accelerator_get_label(key, mods) : accel;
+}
+
+function makeShortcutBadge(accel = '', disabledText = 'Not set') {
+    if (USE_SHORTCUT_LABEL) {
+        const widget = new Gtk.ShortcutLabel({accelerator: accel, disabled_text: disabledText});
+        return {
+            widget,
+            setAccelerator: a => {
+                widget.accelerator = a;
+            },
+        };
+    }
+    const widget = new Gtk.Label({
+        label: accel ? formatAccelLabel(accel) : disabledText,
+        css_classes: accel ? ['caption'] : ['dim-label', 'caption'],
+    });
+    return {
+        widget,
+        setAccelerator: a => {
+            widget.label = a ? formatAccelLabel(a) : disabledText;
+            if (a)
+                widget.remove_css_class('dim-label');
+            else
+                widget.add_css_class('dim-label');
+        },
+    };
+}
+
+function makePlainRow(title, subtitle = '') {
+    const row = new Adw.ActionRow({use_markup: false});
+    row.title = title;
+    if (subtitle)
+        row.subtitle = subtitle;
+    return row;
 }
 
 function appInfo(id) {
@@ -42,14 +86,16 @@ function chooseApp(parent, done) {
         margin_top: 8, margin_bottom: 8, margin_start: 12, margin_end: 12});
     const search = new Gtk.SearchEntry({placeholder_text: 'Search apps'});
     const list = new Gtk.ListBox({selection_mode: Gtk.SelectionMode.NONE, css_classes: ['boxed-list']});
+    list.set_placeholder(new Adw.StatusPage({
+        icon_name: 'edit-find-symbolic',
+        title: 'No matching apps',
+        description: 'Try a different search term.',
+    }));
     const apps = Gio.AppInfo.get_all().filter(a => a.should_show() && a.get_id())
         .sort((a, b) => a.get_display_name().localeCompare(b.get_display_name()));
     for (const a of apps) {
-        const row = new Adw.ActionRow({
-            title: GLib.markup_escape_text(a.get_display_name(), -1),
-            subtitle: GLib.markup_escape_text(a.get_id(), -1),
-            activatable: true,
-        });
+        const row = makePlainRow(a.get_display_name(), a.get_id());
+        row.activatable = true;
         const icon = a.get_icon();
         if (icon)
             row.add_prefix(new Gtk.Image({gicon: icon, pixel_size: 32}));
@@ -62,6 +108,17 @@ function chooseApp(parent, done) {
     }
     list.set_filter_func(row => !search.text || (row._needle ?? '').includes(search.text.toLowerCase()));
     search.connect('search-changed', () => list.invalidate_filter());
+
+    const esc = new Gtk.EventControllerKey();
+    esc.connect('key-pressed', (_c, keyval) => {
+        if (keyval === Gdk.KEY_Escape) {
+            win.close();
+            return Gdk.EVENT_STOP;
+        }
+        return Gdk.EVENT_PROPAGATE;
+    });
+    win.add_controller(esc);
+
     box.append(search);
     box.append(new Gtk.ScrolledWindow({child: list, vexpand: true, hscrollbar_policy: Gtk.PolicyType.NEVER}));
     view.set_content(box);
@@ -81,8 +138,10 @@ function captureAccel(parent, appName, done) {
     const status = new Adw.StatusPage({
         icon_name: 'preferences-desktop-keyboard-shortcuts-symbolic',
         title: `Press the shortcut for ${appName}`,
-        description: 'Esc cancels. A key that already opens something cannot be pressed ' +
+        description: GLib.markup_escape_text(
+            'Esc cancels. A key that already opens something cannot be pressed ' +
             'here; type its name instead, e.g. XF86Launch1 or <Control>F9.',
+            -1),
     });
     const entry = new Gtk.Entry({placeholder_text: 'or type it, then Enter', width_chars: 28,
         halign: Gtk.Align.CENTER});
@@ -115,10 +174,14 @@ function captureAccel(parent, appName, done) {
         const key = Gdk.keyval_to_lower(keyval);
         if (!Gtk.accelerator_valid(key, mask))
             return Gdk.EVENT_STOP; // a lone modifier: keep waiting
-        // Plain letters, digits and Tab/Backspace/Enter without a modifier
-        // would hijack typing; those go to the entry instead.
-        const editing = [Gdk.KEY_Tab, Gdk.KEY_ISO_Left_Tab, Gdk.KEY_BackSpace, Gdk.KEY_Return, Gdk.KEY_KP_Enter];
-        if (!mask && (key < 0x80 || editing.includes(key)))
+        // Plain characters, navigation, and editing keys without a modifier go to the entry.
+        const editing = [
+            Gdk.KEY_Tab, Gdk.KEY_ISO_Left_Tab, Gdk.KEY_BackSpace,
+            Gdk.KEY_Return, Gdk.KEY_KP_Enter, Gdk.KEY_Delete, Gdk.KEY_Insert,
+            Gdk.KEY_Left, Gdk.KEY_Right, Gdk.KEY_Up, Gdk.KEY_Down,
+            Gdk.KEY_Home, Gdk.KEY_End, Gdk.KEY_Page_Up, Gdk.KEY_Page_Down,
+        ];
+        if (!mask && (key < 0x80 || Gdk.keyval_to_unicode(key) !== 0 || editing.includes(key)))
             return Gdk.EVENT_PROPAGATE;
         win.close();
         done(Gtk.accelerator_name(key, mask));
@@ -151,28 +214,38 @@ export default class FocusKeysPreferences extends ExtensionPreferences {
         page.add(group);
 
         const behaviour = new Adw.PreferencesGroup({title: 'Behaviour'});
-        const cycle = new Adw.SwitchRow({
-            title: 'Cycle through windows',
-            subtitle: 'Pressing the shortcut again moves to the app’s next window',
-        });
+        const cycle = new Adw.SwitchRow({use_markup: false});
+        cycle.title = 'Cycle through windows';
+        cycle.subtitle = 'Pressing the shortcut again moves to the app’s next window';
         settings.bind('cycle-windows', cycle, 'active', Gio.SettingsBindFlags.DEFAULT);
         behaviour.add(cycle);
-        const desktop = new Adw.ActionRow({title: 'Show desktop',
-            subtitle: 'Fade visible windows; press again to restore. Off until a shortcut is set.'});
-        const desktopLabel = new Gtk.ShortcutLabel({disabled_text: 'Not set'});
-        const desktopButton = new Gtk.Button({valign: Gtk.Align.CENTER, child: desktopLabel,
+        const desktop = makePlainRow('Show desktop',
+            'Fade visible windows; press again to restore. Off until a shortcut is set.');
+        const desktopBadge = makeShortcutBadge('', 'Not set');
+        const desktopButton = new Gtk.Button({valign: Gtk.Align.CENTER, child: desktopBadge.widget,
             tooltip_text: 'Set the show desktop shortcut'});
-        desktopButton.connect('clicked', () => captureAccel(window, 'Show desktop',
-            accel => settings.set_strv('show-desktop-shortcut', [accel])));
+        const list = () => settings.get_strv('bindings');
+        const write = l => settings.set_strv('bindings', l);
+
+        desktopButton.connect('clicked', () => captureAccel(window, 'Show desktop', accel => {
+            const conflict = list().map(parseEntry).find(e => e && normAccel(e.accel) === normAccel(accel));
+            settings.set_strv('show-desktop-shortcut', [accel]);
+            if (conflict) {
+                window.add_toast(new Adw.Toast({
+                    title: `${accel} is also assigned to ${conflict.appId}`,
+                }));
+            }
+        }));
         const desktopClear = new Gtk.Button({valign: Gtk.Align.CENTER, icon_name: 'edit-clear-symbolic',
             tooltip_text: 'Disable the show desktop shortcut'});
         desktopClear.connect('clicked', () => settings.reset('show-desktop-shortcut'));
         const desktopUpdate = () => {
-            desktopLabel.accelerator = settings.get_strv('show-desktop-shortcut')[0] ?? '';
-            desktopClear.sensitive = !!desktopLabel.accelerator;
-            desktop.subtitle = GLib.markup_escape_text(desktopBindingSubtitle(
+            const cur = settings.get_strv('show-desktop-shortcut')[0] ?? '';
+            desktopBadge.setAccelerator(cur);
+            desktopClear.sensitive = !!cur;
+            desktop.subtitle = desktopBindingSubtitle(
                 settings.get_strv('show-desktop-shortcut'),
-                settings.get_strv('show-desktop-grab-status')), -1);
+                settings.get_strv('show-desktop-grab-status'));
         };
         desktopUpdate();
         desktop.add_suffix(desktopButton);
@@ -180,16 +253,28 @@ export default class FocusKeysPreferences extends ExtensionPreferences {
         behaviour.add(desktop);
         page.add(behaviour);
 
-        const list = () => settings.get_strv('bindings');
-        const write = l => settings.set_strv('bindings', l);
         let rows = [];
 
         const edit = (oldAccel, appId) => {
             const name = appInfo(appId)?.get_display_name() ?? appId;
             captureAccel(window, name, accel => {
                 let l = list();
-                if (oldAccel === null || normAccel(accel) !== normAccel(oldAccel))
+                const target = normAccel(accel);
+                const desktopShortcut = settings.get_strv('show-desktop-shortcut')[0] ?? '';
+                if (desktopShortcut && normAccel(desktopShortcut) === target) {
+                    window.add_toast(new Adw.Toast({
+                        title: `${accel} conflicts with the Show desktop shortcut`,
+                    }));
+                }
+                if (oldAccel === null || target !== normAccel(oldAccel)) {
+                    const stolen = l.map(parseEntry).find(e => e && normAccel(e.accel) === target);
+                    if (stolen) {
+                        window.add_toast(new Adw.Toast({
+                            title: `Moved ${accel} from ${stolen.appId}`,
+                        }));
+                    }
                     l = removeEntry(l, accel); // the new key moves here from any other app
+                }
                 write(setEntry(l, accel, appId, oldAccel ?? accel));
             });
         };
@@ -200,19 +285,18 @@ export default class FocusKeysPreferences extends ExtensionPreferences {
             for (const [idx, text] of list().entries()) {
                 const e = parseEntry(text);
                 const info = e ? appInfo(e.appId) : null;
-                const row = new Adw.ActionRow({
-                    title: GLib.markup_escape_text(info?.get_display_name() ?? e?.appId ?? text, -1),
-                    subtitle: GLib.markup_escape_text(!e ? 'Not understood: ACCELERATOR=app.desktop'
+                const row = makePlainRow(
+                    info?.get_display_name() ?? e?.appId ?? text,
+                    !e ? 'Not understood: ACCELERATOR=app.desktop'
                         : !validAccel(e.accel) ? `${e.appId}: the shortcut ${e.accel} is not a valid key`
-                            : info ? e.appId : `${e.appId}: not installed`, -1),
-                });
+                            : info ? e.appId : `${e.appId}: not installed`);
                 const icon = info?.get_icon();
                 row.add_prefix(icon ? new Gtk.Image({gicon: icon, pixel_size: 32})
                     : new Gtk.Image({icon_name: 'dialog-warning-symbolic', pixel_size: 32}));
                 if (e) {
                     const keyBtn = new Gtk.Button({valign: Gtk.Align.CENTER, css_classes: ['flat'],
                         tooltip_text: 'Change the shortcut',
-                        child: new Gtk.ShortcutLabel({accelerator: e.accel, disabled_text: e.accel})});
+                        child: makeShortcutBadge(e.accel, e.accel).widget});
                     keyBtn.connect('clicked', () => edit(e.accel, e.appId));
                     row.add_suffix(keyBtn);
                 }
@@ -224,7 +308,7 @@ export default class FocusKeysPreferences extends ExtensionPreferences {
                 rows.push(row);
             }
             if (!rows.length) {
-                const empty = new Adw.ActionRow({title: 'No shortcuts yet', subtitle: 'Add one with +'});
+                const empty = makePlainRow('No shortcuts yet', 'Add one with +');
                 group.add(empty);
                 rows.push(empty);
             }

@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::actions::{
     apply_wallpaper, install_and_apply_cursor, install_and_apply_icons, install_and_apply_sound,
-    read_status, set_motion, switch_variant, wallpaper_id_for_uri,
+    read_status, set_motion, switch_variant_with_options, wallpaper_id_for_uri,
 };
 use crate::gsettings::{SchemaRegistry, AURA_SCHEMA, BG_SCHEMA};
 use crate::paths::Paths;
@@ -59,6 +59,12 @@ pub struct StudioPreset {
     pub shader_aura: bool,
     #[serde(default)]
     pub builtin: bool,
+}
+
+impl StudioPreset {
+    pub fn to_toml_pretty(&self) -> Result<String, String> {
+        toml::to_string_pretty(self).map_err(|e| format!("serialize TOML: {e}"))
+    }
 }
 
 pub fn builtin_presets() -> Vec<StudioPreset> {
@@ -221,20 +227,45 @@ pub fn builtin_presets() -> Vec<StudioPreset> {
     ]
 }
 
+fn fnv1a_32(s: &str) -> u32 {
+    let mut h: u32 = 0x811c_9dc5;
+    for b in s.as_bytes() {
+        h ^= u32::from(*b);
+        h = h.wrapping_mul(0x0100_0193);
+    }
+    h
+}
+
 pub fn slugify(name: &str) -> String {
+    let trimmed_input = name.trim();
+    if trimmed_input.is_empty() {
+        return "custom-preset".to_string();
+    }
     let mut out = String::new();
-    for ch in name.trim().chars() {
+    for ch in trimmed_input.chars() {
         if ch.is_ascii_alphanumeric() {
             out.push(ch.to_ascii_lowercase());
         } else if !out.ends_with('-') {
             out.push('-');
         }
     }
-    let trimmed = out.trim_matches('-').to_string();
-    if trimmed.is_empty() {
-        "custom-preset".to_string()
+    let ascii_slug = out.trim_matches('-').to_string();
+    let has_non_ascii_alnum = trimmed_input
+        .chars()
+        .any(|c| !c.is_ascii() && c.is_alphanumeric());
+    if !has_non_ascii_alnum {
+        if ascii_slug.is_empty() {
+            "custom-preset".to_string()
+        } else {
+            ascii_slug
+        }
     } else {
-        trimmed
+        let hash = fnv1a_32(trimmed_input);
+        if ascii_slug.is_empty() {
+            format!("preset-{hash:08x}")
+        } else {
+            format!("{ascii_slug}-{hash:08x}")
+        }
     }
 }
 
@@ -315,24 +346,53 @@ pub fn snapshot_current(paths: &Paths, gs: &mut SchemaRegistry, name: &str) -> S
     }
 }
 
+fn find_user_preset_file(dir: &std::path::Path, name: &str) -> Option<std::path::PathBuf> {
+    if let Ok(entries) = fs::read_dir(dir) {
+        for ent in entries.flatten() {
+            let p = ent.path();
+            if p.extension().and_then(|s| s.to_str()) != Some("toml") {
+                continue;
+            }
+            if let Ok(raw) = fs::read_to_string(&p) {
+                if let Ok(preset) = toml::from_str::<StudioPreset>(&raw) {
+                    if preset.name == name {
+                        return Some(p);
+                    }
+                }
+            }
+        }
+    }
+    let fallback = dir.join(format!("{}.toml", slugify(name)));
+    fallback.is_file().then_some(fallback)
+}
+
 pub fn save_user_preset(paths: &Paths, mut preset: StudioPreset) -> Result<String, String> {
     preset.builtin = false;
     let dir = paths.presets_dir();
     fs::create_dir_all(&dir).map_err(|e| format!("mkdir {}: {e}", dir.display()))?;
-    let slug = slugify(&preset.name);
-    let path = dir.join(format!("{slug}.toml"));
+    let path = if let Some(existing) = find_user_preset_file(&dir, &preset.name) {
+        existing
+    } else {
+        let base = slugify(&preset.name);
+        let mut candidate = dir.join(format!("{base}.toml"));
+        let mut suffix = 2u32;
+        while candidate.exists() {
+            candidate = dir.join(format!("{base}-{suffix}.toml"));
+            suffix += 1;
+        }
+        candidate
+    };
     let body = toml::to_string_pretty(&preset).map_err(|e| format!("serialize TOML: {e}"))?;
     fs::write(&path, body).map_err(|e| format!("write {}: {e}", path.display()))?;
     Ok(path.display().to_string())
 }
 
 pub fn delete_user_preset(paths: &Paths, name: &str) -> Result<(), String> {
-    let slug = slugify(name);
-    let path = paths.presets_dir().join(format!("{slug}.toml"));
-    if path.is_file() {
-        fs::remove_file(&path).map_err(|e| format!("remove {}: {e}", path.display()))?;
-    }
-    Ok(())
+    let dir = paths.presets_dir();
+    let Some(path) = find_user_preset_file(&dir, name) else {
+        return Err(format!("preset not found: {name}"));
+    };
+    fs::remove_file(&path).map_err(|e| format!("remove {}: {e}", path.display()))
 }
 
 pub fn apply_preset(
@@ -340,40 +400,43 @@ pub fn apply_preset(
     gs: &mut SchemaRegistry,
     preset: &StudioPreset,
 ) -> Result<(), String> {
-    switch_variant(paths, gs, &preset.variant)?;
+    switch_variant_with_options(paths, gs, &preset.variant, false)?;
     if gs.has_key(AURA_SCHEMA, "enabled") {
-        let _ = gs.set_bool(AURA_SCHEMA, "enabled", preset.aura_enabled);
-        let _ = gs.set_bool(AURA_SCHEMA, "follow-color-scheme", preset.follow_dark_style);
-        let _ = gs.set_string(AURA_SCHEMA, "dark-variant", &preset.dark_variant);
-        let _ = gs.set_int(AURA_SCHEMA, "intensity", preset.aura_intensity);
-        let _ = gs.set_int(AURA_SCHEMA, "blur-radius", preset.aura_blur);
-        let _ = gs.set_bool(AURA_SCHEMA, "specular-bevels", preset.specular_bevels);
-        let _ = gs.set_bool(AURA_SCHEMA, "live-readouts", preset.live_readouts);
-        let _ = gs.set_bool(AURA_SCHEMA, "app-grid-aura", preset.app_grid_aura);
-        let _ = gs.set_bool(AURA_SCHEMA, "alt-tab-aura", preset.alt_tab_aura);
-        let _ = gs.set_bool(AURA_SCHEMA, "fix-tiled-resize-gap", preset.fix_tiled_gap);
-        let _ = gs.set_bool(AURA_SCHEMA, "lock-screen-theme", preset.lock_screen_theme);
-        let _ = gs.set_bool(AURA_SCHEMA, "ceremonial-display", preset.ceremonial_display);
+        gs.set_bool_deferred(AURA_SCHEMA, "enabled", preset.aura_enabled)?;
+        gs.set_bool_deferred(AURA_SCHEMA, "follow-color-scheme", preset.follow_dark_style)?;
+        gs.set_string_deferred(AURA_SCHEMA, "dark-variant", &preset.dark_variant)?;
+        gs.set_int_deferred(AURA_SCHEMA, "intensity", preset.aura_intensity)?;
+        gs.set_int_deferred(AURA_SCHEMA, "blur-radius", preset.aura_blur)?;
+        gs.set_bool_deferred(AURA_SCHEMA, "specular-bevels", preset.specular_bevels)?;
+        gs.set_bool_deferred(AURA_SCHEMA, "live-readouts", preset.live_readouts)?;
+        gs.set_bool_deferred(AURA_SCHEMA, "app-grid-aura", preset.app_grid_aura)?;
+        gs.set_bool_deferred(AURA_SCHEMA, "alt-tab-aura", preset.alt_tab_aura)?;
+        gs.set_bool_deferred(AURA_SCHEMA, "fix-tiled-resize-gap", preset.fix_tiled_gap)?;
+        gs.set_bool_deferred(AURA_SCHEMA, "lock-screen-theme", preset.lock_screen_theme)?;
+        gs.set_bool_deferred(AURA_SCHEMA, "ceremonial-display", preset.ceremonial_display)?;
         if gs.has_key(AURA_SCHEMA, "liquid-surfaces") {
-            let _ = gs.set_bool(AURA_SCHEMA, "liquid-surfaces", preset.liquid_surfaces);
-            let _ = gs.set_bool(AURA_SCHEMA, "liquid-notches", preset.liquid_notches);
-            let _ = gs.set_bool(AURA_SCHEMA, "liquid-pour", preset.liquid_pour);
-            let _ = gs.set_bool(AURA_SCHEMA, "liquid-ripples", preset.liquid_ripples);
-            let _ = gs.set_bool(AURA_SCHEMA, "liquid-ambient", preset.liquid_ambient);
-            let _ = gs.set_int(AURA_SCHEMA, "liquid-intensity", preset.liquid_intensity);
-            let _ = gs.set_bool(AURA_SCHEMA, "shader-aura", preset.shader_aura);
+            gs.set_bool_deferred(AURA_SCHEMA, "liquid-surfaces", preset.liquid_surfaces)?;
+            gs.set_bool_deferred(AURA_SCHEMA, "liquid-notches", preset.liquid_notches)?;
+            gs.set_bool_deferred(AURA_SCHEMA, "liquid-pour", preset.liquid_pour)?;
+            gs.set_bool_deferred(AURA_SCHEMA, "liquid-ripples", preset.liquid_ripples)?;
+            gs.set_bool_deferred(AURA_SCHEMA, "liquid-ambient", preset.liquid_ambient)?;
+            gs.set_int_deferred(AURA_SCHEMA, "liquid-intensity", preset.liquid_intensity)?;
+            gs.set_bool_deferred(AURA_SCHEMA, "shader-aura", preset.shader_aura)?;
+        }
+        gs.sync();
+    }
+    if gs.has_key(AURA_SCHEMA, "thick-animations") {
+        if preset.motion_enabled {
+            set_motion(gs, &preset.motion_profile)?;
+        } else {
+            set_motion(gs, "off")?;
         }
     }
-    if preset.motion_enabled {
-        let _ = set_motion(gs, &preset.motion_profile);
-    } else {
-        let _ = set_motion(gs, "off");
-    }
-    let _ = install_and_apply_icons(paths, gs, &preset.icon_theme);
-    let _ = install_and_apply_cursor(paths, gs, &preset.cursor_theme);
-    let _ = install_and_apply_sound(paths, gs, preset.sound_enabled);
+    install_and_apply_icons(paths, gs, &preset.icon_theme)?;
+    install_and_apply_cursor(paths, gs, &preset.cursor_theme)?;
+    install_and_apply_sound(paths, gs, preset.sound_enabled)?;
     if !preset.wallpaper_id.is_empty() {
-        let _ = apply_wallpaper(paths, gs, &preset.wallpaper_id);
+        apply_wallpaper(paths, gs, &preset.wallpaper_id)?;
     }
     Ok(())
 }
@@ -394,6 +457,8 @@ mod tests {
     fn test_slugify() {
         assert_eq!(slugify("My Custom Setup 2026!"), "my-custom-setup-2026");
         assert_eq!(slugify("   "), "custom-preset");
+        assert_ne!(slugify("إعداد بوردو"), slugify("تخصيص آخر"));
+        assert!(slugify("إعداد بوردو").starts_with("preset-"));
     }
 
     #[test]

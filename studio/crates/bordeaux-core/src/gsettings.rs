@@ -17,20 +17,25 @@ pub const USER_THEME_SCHEMA: &str = "org.gnome.shell.extensions.user-theme";
 pub struct SchemaRegistry {
     source: Option<gio::SettingsSchemaSource>,
     cache: HashMap<String, Option<gio::Settings>>,
+    dirty: bool,
 }
 
 impl SchemaRegistry {
     pub fn new(ext_dirs: &[PathBuf]) -> Self {
         let mut source = gio::SettingsSchemaSource::default();
-        for base in ext_dirs {
+        // SettingsSchemaSource::from_directory layers each source on top of its parent,
+        // so iterate in reverse order to give user extension schemas highest precedence.
+        for base in ext_dirs.iter().rev() {
             let Ok(entries) = std::fs::read_dir(base) else {
                 continue;
             };
-            for entry in entries.flatten() {
-                let sdir = entry.path().join("schemas");
-                if !sdir.join("gschemas.compiled").is_file() {
-                    continue;
-                }
+            let mut dirs: Vec<PathBuf> = entries
+                .flatten()
+                .map(|e| e.path().join("schemas"))
+                .filter(|sdir| sdir.join("gschemas.compiled").is_file())
+                .collect();
+            dirs.sort();
+            for sdir in dirs {
                 if let Ok(next) =
                     gio::SettingsSchemaSource::from_directory(&sdir, source.as_ref(), false)
                 {
@@ -41,6 +46,7 @@ impl SchemaRegistry {
         Self {
             source,
             cache: HashMap::new(),
+            dirty: false,
         }
     }
 
@@ -59,92 +65,161 @@ impl SchemaRegistry {
         s
     }
 
+    pub fn sync(&mut self) {
+        if self.dirty {
+            gio::Settings::sync();
+            self.dirty = false;
+        }
+    }
+
     pub fn has_key(&mut self, schema_id: &str, key: &str) -> bool {
         self.settings(schema_id)
             .and_then(|s| s.settings_schema())
             .is_some_and(|sch| sch.has_key(key))
     }
 
-    pub fn get_string(&mut self, schema_id: &str, key: &str) -> Option<String> {
-        if !self.has_key(schema_id, key) {
-            return None;
+    fn settings_with_type(
+        &mut self,
+        schema_id: &str,
+        key: &str,
+        expected: &glib::VariantTy,
+    ) -> Result<gio::Settings, String> {
+        let s = self
+            .settings(schema_id)
+            .ok_or_else(|| format!("schema {schema_id} unavailable"))?;
+        let sch = s
+            .settings_schema()
+            .ok_or_else(|| format!("schema {schema_id} unavailable"))?;
+        if !sch.has_key(key) {
+            return Err(format!("schema {schema_id} / {key} unavailable"));
         }
-        self.settings(schema_id).map(|s| s.string(key).to_string())
+        let actual = sch.key(key).value_type();
+        if actual != expected {
+            return Err(format!(
+                "schema {schema_id} / {key} type mismatch: expected {expected}, got {actual}"
+            ));
+        }
+        Ok(s)
+    }
+
+    pub fn get_string(&mut self, schema_id: &str, key: &str) -> Option<String> {
+        self.settings_with_type(schema_id, key, glib::VariantTy::STRING)
+            .ok()
+            .map(|s| s.string(key).to_string())
+    }
+
+    pub fn set_string_deferred(
+        &mut self,
+        schema_id: &str,
+        key: &str,
+        val: &str,
+    ) -> Result<(), String> {
+        let s = self.settings_with_type(schema_id, key, glib::VariantTy::STRING)?;
+        s.set_string(key, val)
+            .map_err(|e| format!("failed setting {schema_id} {key}: {e}"))?;
+        self.dirty = true;
+        Ok(())
     }
 
     pub fn set_string(&mut self, schema_id: &str, key: &str, val: &str) -> Result<(), String> {
+        self.set_string_deferred(schema_id, key, val)?;
+        self.sync();
+        Ok(())
+    }
+
+    pub fn reset_deferred(&mut self, schema_id: &str, key: &str) -> Result<(), String> {
         let s = self
             .settings(schema_id)
             .filter(|st| st.settings_schema().is_some_and(|sc| sc.has_key(key)))
             .ok_or_else(|| format!("schema {schema_id} / {key} unavailable"))?;
-        s.set_string(key, val)
-            .map_err(|e| format!("failed setting {schema_id} {key}: {e}"))?;
-        gio::Settings::sync();
+        s.reset(key);
+        self.dirty = true;
         Ok(())
     }
 
     pub fn reset(&mut self, schema_id: &str, key: &str) -> Result<(), String> {
-        if !self.has_key(schema_id, key) {
-            return Err(format!("schema {schema_id} / {key} unavailable"));
-        }
-        if let Some(s) = self.settings(schema_id) {
-            s.reset(key);
-            gio::Settings::sync();
-        }
+        self.reset_deferred(schema_id, key)?;
+        self.sync();
         Ok(())
     }
 
     pub fn get_bool(&mut self, schema_id: &str, key: &str) -> Option<bool> {
-        if !self.has_key(schema_id, key) {
-            return None;
-        }
-        self.settings(schema_id).map(|s| s.boolean(key))
+        self.settings_with_type(schema_id, key, glib::VariantTy::BOOLEAN)
+            .ok()
+            .map(|s| s.boolean(key))
+    }
+
+    pub fn set_bool_deferred(
+        &mut self,
+        schema_id: &str,
+        key: &str,
+        val: bool,
+    ) -> Result<(), String> {
+        let s = self.settings_with_type(schema_id, key, glib::VariantTy::BOOLEAN)?;
+        s.set_boolean(key, val)
+            .map_err(|e| format!("failed setting {schema_id} {key}: {e}"))?;
+        self.dirty = true;
+        Ok(())
     }
 
     pub fn set_bool(&mut self, schema_id: &str, key: &str, val: bool) -> Result<(), String> {
-        let s = self
-            .settings(schema_id)
-            .filter(|st| st.settings_schema().is_some_and(|sc| sc.has_key(key)))
-            .ok_or_else(|| format!("schema {schema_id} / {key} unavailable"))?;
-        s.set_boolean(key, val)
-            .map_err(|e| format!("failed setting {schema_id} {key}: {e}"))?;
-        gio::Settings::sync();
+        self.set_bool_deferred(schema_id, key, val)?;
+        self.sync();
         Ok(())
     }
 
     pub fn get_int(&mut self, schema_id: &str, key: &str) -> Option<i32> {
-        if !self.has_key(schema_id, key) {
-            return None;
-        }
-        self.settings(schema_id).map(|s| s.int(key))
+        self.settings_with_type(schema_id, key, glib::VariantTy::INT32)
+            .ok()
+            .map(|s| s.int(key))
+    }
+
+    pub fn set_int_deferred(&mut self, schema_id: &str, key: &str, val: i32) -> Result<(), String> {
+        let s = self.settings_with_type(schema_id, key, glib::VariantTy::INT32)?;
+        s.set_int(key, val)
+            .map_err(|e| format!("failed setting {schema_id} {key}: {e}"))?;
+        self.dirty = true;
+        Ok(())
     }
 
     pub fn set_int(&mut self, schema_id: &str, key: &str, val: i32) -> Result<(), String> {
-        let s = self
-            .settings(schema_id)
-            .filter(|st| st.settings_schema().is_some_and(|sc| sc.has_key(key)))
-            .ok_or_else(|| format!("schema {schema_id} / {key} unavailable"))?;
-        s.set_int(key, val)
-            .map_err(|e| format!("failed setting {schema_id} {key}: {e}"))?;
-        gio::Settings::sync();
+        self.set_int_deferred(schema_id, key, val)?;
+        self.sync();
         Ok(())
     }
 
     pub fn get_double(&mut self, schema_id: &str, key: &str) -> Option<f64> {
-        if !self.has_key(schema_id, key) {
-            return None;
-        }
-        self.settings(schema_id).map(|s| s.double(key))
+        self.settings_with_type(schema_id, key, glib::VariantTy::DOUBLE)
+            .ok()
+            .map(|s| s.double(key))
+    }
+
+    pub fn set_double_deferred(
+        &mut self,
+        schema_id: &str,
+        key: &str,
+        val: f64,
+    ) -> Result<(), String> {
+        let s = self.settings_with_type(schema_id, key, glib::VariantTy::DOUBLE)?;
+        s.set_double(key, val)
+            .map_err(|e| format!("failed setting {schema_id} {key}: {e}"))?;
+        self.dirty = true;
+        Ok(())
     }
 
     pub fn set_double(&mut self, schema_id: &str, key: &str, val: f64) -> Result<(), String> {
-        let s = self
-            .settings(schema_id)
-            .filter(|st| st.settings_schema().is_some_and(|sc| sc.has_key(key)))
-            .ok_or_else(|| format!("schema {schema_id} / {key} unavailable"))?;
-        s.set_double(key, val)
-            .map_err(|e| format!("failed setting {schema_id} {key}: {e}"))?;
-        gio::Settings::sync();
+        self.set_double_deferred(schema_id, key, val)?;
+        self.sync();
         Ok(())
+    }
+
+    pub fn watched_settings(&mut self, schema_id: &str) -> Option<gio::Settings> {
+        self.settings(schema_id)
+    }
+}
+
+impl Drop for SchemaRegistry {
+    fn drop(&mut self) {
+        self.sync();
     }
 }
