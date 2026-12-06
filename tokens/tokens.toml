@@ -940,3 +940,8 @@ fg = "fg-0"                 # lock-screen clock hint pill
 bg = "glass-strong"
 over = "lock-dim"
 min = 4.5
+[[contrast.pair]]
+fg = "on-accent"            # checked Quick Toggle subtitle over accent-hi
+fg-alpha = 92
+bg = "accent-hi"
+min = 4.5

@@ -528,7 +528,7 @@ StIcon {
 }
 
 .quick-toggle:checked StBoxLayout > .quick-toggle-subtitle {
-    color: rgba(255, 247, 242, 0.85);
+    color: rgba(255, 247, 242, 0.92);
 }
 
 .quick-toggle-menu .header .icon {
@@ -1449,6 +1449,11 @@ StScrollView.vfade {
     border-color: #8D7E71;
 }
 
+.page-navigation-arrow:focus,
+.page-navigation-arrow:focus:hover {
+    box-shadow: inset 0 0 0 2px #8C6B33 !important;
+}
+
 /* Overview Window Close & Workspace Thumbnails */
 .window-close {
     background-color: rgba(250, 247, 242, 0.96);
@@ -1469,6 +1474,11 @@ StScrollView.vfade {
     background-color: #7A1C34;
     color: #FFF7F2;
     border-color: #8E2A44;
+}
+
+.window-close:focus,
+.window-close:focus:hover {
+    box-shadow: inset 0 0 0 2px #8C6B33 !important;
 }
 
 .workspace-thumbnails .workspace-thumbnail {
@@ -2073,7 +2083,7 @@ StScrollBar StBin#trough {
 
 StScrollBar StButton#vhandle,
 StScrollBar StButton#hhandle {
-    background-color: rgba(107, 87, 91, 0.7);
+    background-color: rgba(107, 87, 91, 0.75);
     border: 3px solid transparent;
     border-radius: 9999px;
 }
@@ -2121,8 +2131,8 @@ StScrollBar StButton#hhandle:active {
     background-image: url("checkbox-checked.svg");
     background-size: contain;
     background-color: #7A1C34;
-    border-color: #8C6B33;
-    box-shadow: inset 0 0 0 2px #8C6B33 !important;
+    border-color: #FFF2DC;
+    box-shadow: inset 0 0 0 2px #FFF2DC !important;
 }
 
 /* ---- Screenshot UI (complete coverage, zero Yaru orange leaks) ---- */
@@ -2279,6 +2289,11 @@ StScrollBar StButton#hhandle:active {
     border-color: #8D7E71;
 }
 
+.quick-slider .icon-button:focus,
+.quick-slider .icon-button:focus:hover {
+    box-shadow: inset 0 0 0 2px #8C6B33 !important;
+}
+
 .quick-settings-system-item {
     background-color: #F3EEE6;
     border: 1px solid transparent;
@@ -2305,6 +2320,11 @@ StScrollBar StButton#hhandle:active {
     border-color: #8D7E71;
 }
 
+.quick-settings-system-item .power-item:focus,
+.quick-settings-system-item .power-item:focus:hover {
+    box-shadow: inset 0 0 0 2px #8C6B33 !important;
+}
+
 .quick-settings-system-item .icon-button {
     background-color: #ECE4D8 !important;
     color: #2B1A1E !important;
@@ -2323,6 +2343,11 @@ StScrollBar StButton#hhandle:active {
 
 .quick-settings-system-item .icon-button:active {
     background-color: #DCD1C1 !important;
+}
+
+.quick-settings-system-item .icon-button:focus,
+.quick-settings-system-item .icon-button:focus:hover {
+    box-shadow: inset 0 0 0 2px #8C6B33 !important;
 }
 
 .quick-toggle-menu {
@@ -2499,7 +2524,7 @@ StScrollBar StButton#hhandle:active {
 
 .login-dialog .user-widget .user-widget-label,
 .unlock-dialog .user-widget .user-widget-label {
-    color: #2B1A1E;
+    color: #FFFFFF;
     font-size: 15px;
     font-weight: 600;
 }
@@ -2514,11 +2539,11 @@ StScrollBar StButton#hhandle:active {
 
 .login-dialog .login-dialog-message-warning,
 .unlock-dialog .login-dialog-message-warning {
-    color: #7A4A0A;
+    color: #FFDB9C;
 }
 
 .login-dialog-message {
-    color: #5A454A;
+    color: #FFF2DC;
 }
 
 .login-dialog-prompt-layout {

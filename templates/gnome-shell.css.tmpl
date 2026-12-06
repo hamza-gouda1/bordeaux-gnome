@@ -527,7 +527,7 @@ StIcon {
 }
 
 .quick-toggle:checked StBoxLayout > .quick-toggle-subtitle {
-    color: ${on-accent@85};
+    color: ${on-accent@92};
 }
 
 .quick-toggle-menu .header .icon {
@@ -1448,6 +1448,11 @@ StScrollView.vfade {
     border-color: ${border-strong};
 }
 
+.page-navigation-arrow:focus,
+.page-navigation-arrow:focus:hover {
+    box-shadow: inset 0 0 0 2px ${focus} !important;
+}
+
 /* Overview Window Close & Workspace Thumbnails */
 .window-close {
     background-color: ${glass-strong};
@@ -1468,6 +1473,11 @@ StScrollView.vfade {
     background-color: ${accent};
     color: ${on-accent};
     border-color: ${accent-hi};
+}
+
+.window-close:focus,
+.window-close:focus:hover {
+    box-shadow: inset 0 0 0 2px ${focus} !important;
 }
 
 .workspace-thumbnails .workspace-thumbnail {
@@ -2072,7 +2082,7 @@ StScrollBar StBin#trough {
 
 StScrollBar StButton#vhandle,
 StScrollBar StButton#hhandle {
-    background-color: ${fg-2@70};
+    background-color: ${fg-2@75};
     border: 3px solid transparent;
     border-radius: ${r-pill};
 }
@@ -2120,8 +2130,8 @@ StScrollBar StButton#hhandle:active {
     background-image: url("checkbox-checked.svg");
     background-size: contain;
     background-color: ${accent};
-    border-color: ${focus};
-    box-shadow: inset 0 0 0 2px ${focus} !important;
+    border-color: ${focus-on-accent};
+    box-shadow: inset 0 0 0 2px ${focus-on-accent} !important;
 }
 
 /* ---- Screenshot UI (complete coverage, zero Yaru orange leaks) ---- */
@@ -2278,6 +2288,11 @@ StScrollBar StButton#hhandle:active {
     border-color: ${border-strong};
 }
 
+.quick-slider .icon-button:focus,
+.quick-slider .icon-button:focus:hover {
+    box-shadow: inset 0 0 0 2px ${focus} !important;
+}
+
 .quick-settings-system-item {
     background-color: ${matte};
     border: 1px solid transparent;
@@ -2304,6 +2319,11 @@ StScrollBar StButton#hhandle:active {
     border-color: ${border-strong};
 }
 
+.quick-settings-system-item .power-item:focus,
+.quick-settings-system-item .power-item:focus:hover {
+    box-shadow: inset 0 0 0 2px ${focus} !important;
+}
+
 .quick-settings-system-item .icon-button {
     background-color: ${tile} !important;
     color: ${fg-0} !important;
@@ -2322,6 +2342,11 @@ StScrollBar StButton#hhandle:active {
 
 .quick-settings-system-item .icon-button:active {
     background-color: ${bg-4} !important;
+}
+
+.quick-settings-system-item .icon-button:focus,
+.quick-settings-system-item .icon-button:focus:hover {
+    box-shadow: inset 0 0 0 2px ${focus} !important;
 }
 
 .quick-toggle-menu {
@@ -2498,7 +2523,7 @@ StScrollBar StButton#hhandle:active {
 
 .login-dialog .user-widget .user-widget-label,
 .unlock-dialog .user-widget .user-widget-label {
-    color: ${fg-0};
+    color: ${lock-fg};
     font-size: ${fs-title};
     font-weight: ${fw-semibold};
 }
@@ -2513,11 +2538,11 @@ StScrollBar StButton#hhandle:active {
 
 .login-dialog .login-dialog-message-warning,
 .unlock-dialog .login-dialog-message-warning {
-    color: ${warning};
+    color: ${lock-warning};
 }
 
 .login-dialog-message {
-    color: ${fg-1};
+    color: ${lock-date};
 }
 
 .login-dialog-prompt-layout {
