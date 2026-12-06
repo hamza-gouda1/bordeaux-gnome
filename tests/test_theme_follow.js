@@ -228,6 +228,15 @@ eq(A.mergeDict(cur, ours).print(false),
 
 // --- applyVariant end to end on a temp tree
 const tmp = GLib.dir_make_tmp('bxfollow-XXXXXX');
+GLib.mkdir_with_parents(`${tmp}/themes-yaru/Yaru`, 0o755);
+GLib.mkdir_with_parents(`${tmp}/themes-adw/adw-gtk3`, 0o755);
+GLib.mkdir_with_parents(`${tmp}/themes-adw/adw-gtk3-dark`, 0o755);
+eq(A.detectGtkTheme('light', []), 'Adwaita', 'detectGtkTheme falls back to Adwaita when none present');
+eq(A.detectGtkTheme('dark', []), 'Adwaita-dark', 'detectGtkTheme falls back to Adwaita-dark when none present');
+eq(A.detectGtkTheme('light', [`${tmp}/themes-adw`]), 'adw-gtk3', 'detectGtkTheme prefers adw-gtk3 when present');
+eq(A.detectGtkTheme('dark', [`${tmp}/themes-adw`]), 'adw-gtk3-dark', 'detectGtkTheme prefers adw-gtk3-dark when present');
+eq(A.detectGtkTheme('light', [`${tmp}/themes-yaru`]), 'Yaru', 'detectGtkTheme prefers Yaru when present');
+
 for (const d of docs) {
     for (const v of ['3', '4']) {
         GLib.mkdir_with_parents(`${tmp}/data/themes/${d.variant}/gtk-${v}.0`, 0o755);
@@ -239,10 +248,12 @@ for (const v of ['3', '4']) {
     GLib.file_set_contents(`${tmp}/conf/gtk-${v}.0/gtk.css`, `Bordeaux ${v}`);
 }
 ifs.set_string('gtk-theme', 'Yaru-dark');
-const res = A.applyVariant('Merlot-Day', {docs, writer: w, dataDir: `${tmp}/data`, configDir: `${tmp}/conf`});
+const res = A.applyVariant('Merlot-Day', {docs, writer: w, dataDir: `${tmp}/data`, configDir: `${tmp}/conf`, themeDirs: [`${tmp}/themes-yaru`]});
 eq(ifs.get_string('gtk-theme'), 'Yaru', 'applyVariant: GTK theme light');
 eq(res.files.length, 2, 'applyVariant: both GTK stylesheets switched');
 eq(new TextDecoder().decode(GLib.file_get_contents(`${tmp}/conf/gtk-4.0/gtk.css`)[1]), 'Merlot-Day 4', 'gtk-4.0 now light');
+A.applyVariant('Merlot-Day', {docs, writer: w, dataDir: `${tmp}/data`, configDir: `${tmp}/conf`, themeDirs: []});
+eq(ifs.get_string('gtk-theme'), 'Adwaita', 'applyVariant: GTK theme light falls back to Adwaita when no themes installed');
 let threw = false;
 try {
     A.applyVariant('Nope', {docs, writer: w});

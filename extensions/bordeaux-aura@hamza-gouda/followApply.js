@@ -226,25 +226,25 @@ const THEME_DIRS = () => [
     ...GLib.get_system_data_dirs().map(d => GLib.build_filenamev([d, 'themes'])),
 ];
 
-export function detectGtkTheme(scheme) {
+export function detectGtkTheme(scheme, themeDirs = THEME_DIRS()) {
     const candidates = scheme === 'dark'
         ? ['Yaru-dark', 'adw-gtk3-dark', 'Adwaita-dark']
         : ['Yaru', 'adw-gtk3', 'Adwaita'];
     for (const name of candidates) {
-        if (THEME_DIRS().some(d => GLib.file_test(`${d}/${name}`, GLib.FileTest.IS_DIR)))
+        if (themeDirs.some(d => GLib.file_test(`${d}/${name}`, GLib.FileTest.IS_DIR)))
             return name;
     }
     return scheme === 'dark' ? 'Adwaita-dark' : 'Adwaita';
 }
 
 export function applyVariant(name, {docs, writer, dataDir = GLib.get_user_data_dir(),
-    configDir = GLib.get_user_config_dir(), log = () => {}}) {
+    configDir = GLib.get_user_config_dir(), themeDirs = THEME_DIRS(), log = () => {}}) {
     const doc = docs.find(d => d.variant === name);
     if (!doc)
         throw new Error(`no data for variant ${name}`);
     const bgDir = `${dataDir}/backgrounds/bordeaux-gnome`;
     const gtkChoices = ['Yaru-dark', 'Yaru', 'adw-gtk3-dark', 'adw-gtk3', 'Adwaita-dark', 'Adwaita'];
-    const gtkTheme = detectGtkTheme(doc.scheme);
+    const gtkTheme = detectGtkTheme(doc.scheme, themeDirs);
     const res = {ops: [], files: []};
     for (const op of buildOps(doc, docs, {bgDir, gtkTheme, gtkChoices}))
         res.ops.push([op.schema, op.key, writer.apply(op)]);
