@@ -5,10 +5,10 @@ use std::process;
 
 use bordeaux_core::presets::slugify;
 use bordeaux_core::{
-    apply_preset, apply_wallpaper, cross_app_status, delete_user_preset, install_and_apply_cursor,
-    install_and_apply_icons, install_cross_apps, list_presets, probe_ram, read_status, run_doctor,
-    save_user_preset, set_motion, snapshot_current, switch_variant, to_json_pretty, Paths,
-    SchemaRegistry, StudioPreset,
+    apply_preset, apply_wallpaper, cross_app_status, delete_user_preset, error_json,
+    install_and_apply_cursor, install_and_apply_icons, install_cross_apps, list_presets, probe_ram,
+    read_status, run_doctor, save_user_preset, set_motion, snapshot_current, switch_variant,
+    to_json_pretty, Paths, SchemaRegistry, StudioPreset,
 };
 use clap::{Parser, Subcommand};
 
@@ -62,24 +62,32 @@ enum PresetCmd {
 }
 
 fn find_preset<'a>(presets: &'a [StudioPreset], query: &str) -> Option<&'a StudioPreset> {
-    let q_slug = slugify(query);
+    let trimmed = query.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let q_slug = slugify(trimmed);
+    let q_lower = trimmed.to_ascii_lowercase();
     presets
         .iter()
-        .find(|p| p.name.eq_ignore_ascii_case(query))
+        .find(|p| p.name.eq_ignore_ascii_case(trimmed))
         .or_else(|| presets.iter().find(|p| slugify(&p.name) == q_slug))
         .or_else(|| {
-            presets.iter().find(|p| {
-                p.name
-                    .to_ascii_lowercase()
-                    .starts_with(&query.trim().to_ascii_lowercase())
-            })
+            presets
+                .iter()
+                .find(|p| p.name.to_ascii_lowercase().starts_with(&q_lower))
         })
 }
 
 fn main() {
     let cli = Cli::parse();
+    let json = cli.json;
     if let Err(err) = run(cli) {
-        eprintln!("error: {err}");
+        if json {
+            eprintln!("{}", error_json(&err));
+        } else {
+            eprintln!("error: {err}");
+        }
         process::exit(1);
     }
 }
@@ -264,5 +272,26 @@ fn run(cli: Cli) -> Result<(), String> {
                 Ok(())
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::find_preset;
+    use bordeaux_core::presets::builtin_presets;
+
+    #[test]
+    fn test_find_preset_empty_and_prefix() {
+        let all = builtin_presets();
+        assert!(find_preset(&all, "").is_none());
+        assert!(find_preset(&all, "   ").is_none());
+        assert_eq!(
+            find_preset(&all, "Atelier v3").map(|p| p.name.as_str()),
+            Some("Atelier v3 — Liquid")
+        );
+        assert_eq!(
+            find_preset(&all, "ultra-low-ram").map(|p| p.name.as_str()),
+            Some("Ultra-Low RAM")
+        );
     }
 }

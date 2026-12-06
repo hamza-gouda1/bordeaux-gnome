@@ -51,13 +51,44 @@ const VARIANTS: &[VariantCardSpec] = &[
     },
 ];
 
-fn color_dot(hex: &str) -> gtk4::Box {
-    let dot = gtk4::Box::builder().css_classes(["swatch-dot"]).build();
-    let provider = gtk4::CssProvider::new();
-    provider.load_from_string(&format!(".swatch-dot {{ background-color: {hex}; }}"));
-    #[allow(deprecated)]
-    dot.style_context()
-        .add_provider(&provider, gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION);
+fn parse_hex_rgb(hex: &str) -> (f64, f64, f64) {
+    let h = hex.trim().trim_start_matches('#');
+    if h.len() == 6 {
+        if let (Ok(r), Ok(g), Ok(b)) = (
+            u8::from_str_radix(&h[0..2], 16),
+            u8::from_str_radix(&h[2..4], 16),
+            u8::from_str_radix(&h[4..6], 16),
+        ) {
+            return (
+                f64::from(r) / 255.0,
+                f64::from(g) / 255.0,
+                f64::from(b) / 255.0,
+            );
+        }
+    }
+    (0.5, 0.5, 0.5)
+}
+
+fn color_dot(hex: &str) -> gtk4::DrawingArea {
+    let (r, g, b) = parse_hex_rgb(hex);
+    let dot = gtk4::DrawingArea::builder()
+        .content_width(16)
+        .content_height(16)
+        .css_classes(["swatch-dot"])
+        .valign(gtk4::Align::Center)
+        .build();
+    dot.set_draw_func(move |_area, cr, w, h| {
+        let radius = (f64::from(w.min(h)) * 0.5 - 1.0).max(1.0);
+        cr.arc(
+            f64::from(w) * 0.5,
+            f64::from(h) * 0.5,
+            radius,
+            0.0,
+            std::f64::consts::TAU,
+        );
+        cr.set_source_rgb(r, g, b);
+        let _ = cr.fill();
+    });
     dot
 }
 
@@ -274,6 +305,8 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
                     .label("Apply")
                     .valign(gtk4::Align::Center)
                     .build();
+                let apply_label = format!("Apply preset {}", p.name);
+                apply_btn.update_property(&[gtk4::accessible::Property::Label(&apply_label)]);
                 row.add_suffix(&badge);
                 row.add_suffix(&apply_btn);
 
@@ -326,7 +359,7 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
 
     let ctx_s = ctx.clone();
     let entry_c = save_entry.clone();
-    save_btn.connect_clicked(move |_| {
+    let trigger_save: Rc<dyn Fn()> = Rc::new(move || {
         let name = entry_c.text().trim().to_string();
         if name.is_empty() {
             ctx_s.notify("Enter a preset name first");
@@ -344,6 +377,9 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
             Err(e) => ctx_s.notify(&format!("Save failed: {e}")),
         }
     });
+    let save_from_btn = trigger_save.clone();
+    save_btn.connect_clicked(move |_| save_from_btn());
+    save_entry.connect_entry_activated(move |_| trigger_save());
 
     page.upcast()
 }

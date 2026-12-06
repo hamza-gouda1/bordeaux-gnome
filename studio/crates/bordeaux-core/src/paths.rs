@@ -2,7 +2,79 @@
 // Copyright (C) Hamza Gouda
 
 use std::env;
+use std::fs::{self, OpenOptions};
+use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+static ATOMIC_SEQ: AtomicU64 = AtomicU64::new(0);
+
+#[cfg(unix)]
+fn strip_world_group_write_path(path: &Path) {
+    use std::os::unix::fs::PermissionsExt;
+    if let Ok(meta) = fs::metadata(path) {
+        let mode = meta.permissions().mode();
+        if mode & 0o022 != 0 {
+            let _ = fs::set_permissions(path, fs::Permissions::from_mode(mode & !0o022));
+        }
+    }
+}
+
+#[cfg(not(unix))]
+fn strip_world_group_write_path(_path: &Path) {}
+
+pub fn atomic_write(path: &Path, data: &[u8]) -> Result<(), String> {
+    let parent = path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    fs::create_dir_all(parent).map_err(|e| format!("mkdir {}: {e}", parent.display()))?;
+    let pid = std::process::id();
+    for _ in 0..32 {
+        let seq = ATOMIC_SEQ.fetch_add(1, Ordering::Relaxed);
+        let tmp = parent.join(format!(".bordeaux-tmp.{pid}.{seq}"));
+        match OpenOptions::new().write(true).create_new(true).open(&tmp) {
+            Ok(mut fh) => {
+                let res = fh
+                    .write_all(data)
+                    .and_then(|()| fh.sync_all())
+                    .map_err(|e| format!("write {}: {e}", tmp.display()));
+                drop(fh);
+                if let Err(err) = res {
+                    let _ = fs::remove_file(&tmp);
+                    return Err(err);
+                }
+                strip_world_group_write_path(&tmp);
+                if let Err(err) = fs::rename(&tmp, path) {
+                    let _ = fs::remove_file(&tmp);
+                    return Err(format!(
+                        "rename {} -> {}: {err}",
+                        tmp.display(),
+                        path.display()
+                    ));
+                }
+                return Ok(());
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(format!("create temp {}: {e}", tmp.display())),
+        }
+    }
+    Err(format!(
+        "exhausted temp file attempts for {}",
+        path.display()
+    ))
+}
+
+fn xdg_data_dirs() -> Vec<PathBuf> {
+    env::var_os("XDG_DATA_DIRS")
+        .filter(|v| !v.is_empty())
+        .map(|raw| {
+            env::split_paths(&raw)
+                .filter(|p| !p.as_os_str().is_empty())
+                .collect()
+        })
+        .unwrap_or_default()
+}
 
 #[derive(Debug, Clone)]
 pub struct Paths {
@@ -46,11 +118,18 @@ impl Paths {
     }
 
     pub fn extension_dirs(&self) -> Vec<PathBuf> {
-        vec![
+        let mut dirs = vec![
             self.data_dir.join("gnome-shell/extensions"),
             PathBuf::from("/usr/local/share/gnome-shell/extensions"),
             PathBuf::from("/usr/share/gnome-shell/extensions"),
-        ]
+        ];
+        for base in xdg_data_dirs() {
+            let cand = base.join("gnome-shell/extensions");
+            if !dirs.contains(&cand) {
+                dirs.push(cand);
+            }
+        }
+        dirs
     }
 }
 
@@ -78,11 +157,16 @@ pub fn resolve_repo(state_dir: &Path, data_dir: &Path) -> Option<PathBuf> {
             }
         }
     }
-    [
+    let mut candidates = vec![
         data_dir.join("bordeaux-gnome"),
         PathBuf::from("/usr/local/share/bordeaux-gnome"),
         PathBuf::from("/usr/share/bordeaux-gnome"),
-    ]
-    .into_iter()
-    .find(|cand| is_repo_root(cand))
+    ];
+    for base in xdg_data_dirs() {
+        let cand = base.join("bordeaux-gnome");
+        if !candidates.contains(&cand) {
+            candidates.push(cand);
+        }
+    }
+    candidates.into_iter().find(|cand| is_repo_root(cand))
 }

@@ -132,7 +132,11 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
                 }
             });
 
-            flow.insert(&btn, -1);
+            let child = gtk4::FlowBoxChild::builder()
+                .focusable(false)
+                .child(&btn)
+                .build();
+            flow.insert(&child, -1);
             s.push((thumb_holder, w.preview_rel));
         }
         Rc::new(s)

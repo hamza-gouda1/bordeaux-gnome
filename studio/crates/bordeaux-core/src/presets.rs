@@ -10,11 +10,7 @@ use crate::actions::{
     read_status, set_motion, switch_variant_with_options, wallpaper_id_for_uri,
 };
 use crate::gsettings::{SchemaRegistry, AURA_SCHEMA, BG_SCHEMA};
-use crate::paths::Paths;
-
-fn default_true() -> bool {
-    true
-}
+use crate::paths::{atomic_write, Paths};
 
 fn default_liquid_intensity() -> i32 {
     70
@@ -43,19 +39,19 @@ pub struct StudioPreset {
     pub alt_tab_aura: bool,
     pub lock_screen_theme: bool,
     pub ceremonial_display: bool,
-    #[serde(default = "default_true")]
+    #[serde(default)]
     pub liquid_surfaces: bool,
-    #[serde(default = "default_true")]
+    #[serde(default)]
     pub liquid_notches: bool,
-    #[serde(default = "default_true")]
+    #[serde(default)]
     pub liquid_pour: bool,
-    #[serde(default = "default_true")]
+    #[serde(default)]
     pub liquid_ripples: bool,
     #[serde(default)]
     pub liquid_ambient: bool,
     #[serde(default = "default_liquid_intensity")]
     pub liquid_intensity: i32,
-    #[serde(default = "default_true")]
+    #[serde(default)]
     pub shader_aura: bool,
     #[serde(default)]
     pub builtin: bool,
@@ -253,7 +249,7 @@ pub fn slugify(name: &str) -> String {
     let has_non_ascii_alnum = trimmed_input
         .chars()
         .any(|c| !c.is_ascii() && c.is_alphanumeric());
-    if !has_non_ascii_alnum {
+    let raw = if !has_non_ascii_alnum {
         if ascii_slug.is_empty() {
             "custom-preset".to_string()
         } else {
@@ -264,8 +260,19 @@ pub fn slugify(name: &str) -> String {
         if ascii_slug.is_empty() {
             format!("preset-{hash:08x}")
         } else {
-            format!("{ascii_slug}-{hash:08x}")
+            let max_stem = 111usize;
+            let stem = if ascii_slug.len() > max_stem {
+                ascii_slug[..max_stem].trim_end_matches('-')
+            } else {
+                &ascii_slug
+            };
+            format!("{stem}-{hash:08x}")
         }
+    };
+    if raw.len() > 120 {
+        raw[..120].trim_end_matches('-').to_string()
+    } else {
+        raw
     }
 }
 
@@ -275,7 +282,7 @@ pub fn list_presets(paths: &Paths) -> Vec<StudioPreset> {
         let mut custom = Vec::new();
         for ent in entries.flatten() {
             let p = ent.path();
-            if p.extension().and_then(|s| s.to_str()) != Some("toml") {
+            if p.is_symlink() || p.extension().and_then(|s| s.to_str()) != Some("toml") {
                 continue;
             }
             if let Ok(raw) = fs::read_to_string(&p) {
@@ -350,7 +357,7 @@ fn find_user_preset_file(dir: &std::path::Path, name: &str) -> Option<std::path:
     if let Ok(entries) = fs::read_dir(dir) {
         for ent in entries.flatten() {
             let p = ent.path();
-            if p.extension().and_then(|s| s.to_str()) != Some("toml") {
+            if p.is_symlink() || p.extension().and_then(|s| s.to_str()) != Some("toml") {
                 continue;
             }
             if let Ok(raw) = fs::read_to_string(&p) {
@@ -363,10 +370,15 @@ fn find_user_preset_file(dir: &std::path::Path, name: &str) -> Option<std::path:
         }
     }
     let fallback = dir.join(format!("{}.toml", slugify(name)));
-    fallback.is_file().then_some(fallback)
+    (!fallback.is_symlink() && fallback.is_file()).then_some(fallback)
 }
 
 pub fn save_user_preset(paths: &Paths, mut preset: StudioPreset) -> Result<String, String> {
+    let trimmed = preset.name.trim();
+    if trimmed.is_empty() || trimmed.chars().any(char::is_control) {
+        return Err("invalid preset name".to_string());
+    }
+    preset.name = trimmed.to_string();
     preset.builtin = false;
     let dir = paths.presets_dir();
     fs::create_dir_all(&dir).map_err(|e| format!("mkdir {}: {e}", dir.display()))?;
@@ -376,14 +388,14 @@ pub fn save_user_preset(paths: &Paths, mut preset: StudioPreset) -> Result<Strin
         let base = slugify(&preset.name);
         let mut candidate = dir.join(format!("{base}.toml"));
         let mut suffix = 2u32;
-        while candidate.exists() {
+        while candidate.exists() || candidate.is_symlink() {
             candidate = dir.join(format!("{base}-{suffix}.toml"));
             suffix += 1;
         }
         candidate
     };
     let body = toml::to_string_pretty(&preset).map_err(|e| format!("serialize TOML: {e}"))?;
-    fs::write(&path, body).map_err(|e| format!("write {}: {e}", path.display()))?;
+    atomic_write(&path, body.as_bytes())?;
     Ok(path.display().to_string())
 }
 
@@ -487,10 +499,51 @@ lock_screen_theme = true
 ceremonial_display = false
 "#;
         let parsed: StudioPreset = toml::from_str(legacy).expect("parse legacy v2");
-        assert!(parsed.liquid_surfaces);
-        assert!(parsed.liquid_notches);
+        assert!(!parsed.liquid_surfaces);
+        assert!(!parsed.liquid_notches);
+        assert!(!parsed.liquid_pour);
+        assert!(!parsed.liquid_ripples);
+        assert!(!parsed.shader_aura);
         assert!(!parsed.liquid_ambient);
         assert_eq!(parsed.liquid_intensity, 70);
-        assert!(parsed.shader_aura);
+    }
+
+    #[test]
+    fn test_preset_crud_validation_and_symlinks() {
+        let root = std::env::temp_dir().join(format!("bx-preset-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let paths = Paths {
+            repo: None,
+            data_dir: root.join("share"),
+            config_dir: root.join("config"),
+            state_dir: root.join("state"),
+            home_dir: root.clone(),
+        };
+        let mut bad = builtin_presets().remove(0);
+        bad.name = "   ".to_string();
+        assert!(save_user_preset(&paths, bad.clone()).is_err());
+        bad.name = "Bad\nName".to_string();
+        assert!(save_user_preset(&paths, bad).is_err());
+
+        let long_name = "a".repeat(220);
+        assert!(slugify(&long_name).len() <= 120);
+
+        let mut custom = builtin_presets().remove(0);
+        custom.name = "My Saved Setup".to_string();
+        let saved = save_user_preset(&paths, custom).expect("save custom");
+        assert!(std::path::Path::new(&saved).is_file());
+        #[cfg(unix)]
+        {
+            let link = paths.presets_dir().join("ignored-link.toml");
+            let _ = std::os::unix::fs::symlink(&saved, &link);
+        }
+        let listed = list_presets(&paths);
+        assert_eq!(
+            listed.iter().filter(|p| p.name == "My Saved Setup").count(),
+            1
+        );
+        delete_user_preset(&paths, "My Saved Setup").expect("delete custom");
+        assert!(!std::path::Path::new(&saved).exists());
+        let _ = fs::remove_dir_all(&root);
     }
 }

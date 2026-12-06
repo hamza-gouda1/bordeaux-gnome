@@ -156,6 +156,7 @@ pub fn build_window(app: &adw::Application) -> adw::ApplicationWindow {
         .selection_mode(gtk4::SelectionMode::Single)
         .css_classes(["navigation-sidebar"])
         .build();
+    sidebar_list.update_property(&[gtk4::accessible::Property::Label("Sections")]);
     for sec in SECTIONS {
         let row = gtk4::ListBoxRow::new();
         row.set_widget_name(sec.id);

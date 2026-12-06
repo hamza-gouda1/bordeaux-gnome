@@ -23,3 +23,7 @@ pub use presets::{
 pub fn to_json_pretty<T: serde::Serialize>(val: &T) -> Result<String, String> {
     serde_json::to_string_pretty(val).map_err(|e| format!("json serialize: {e}"))
 }
+
+pub fn error_json(err: &str) -> String {
+    serde_json::json!({ "ok": false, "error": err }).to_string()
+}

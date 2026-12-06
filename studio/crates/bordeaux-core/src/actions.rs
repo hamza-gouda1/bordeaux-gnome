@@ -12,7 +12,7 @@ use crate::gsettings::{
     SchemaRegistry, AURA_SCHEMA, BG_SCHEMA, IFACE_SCHEMA, SCREENSAVER_SCHEMA, SOUND_SCHEMA,
     USER_THEME_SCHEMA,
 };
-use crate::paths::Paths;
+use crate::paths::{atomic_write, Paths};
 
 #[derive(Debug, Clone, Serialize)]
 pub struct StatusReport {
@@ -129,9 +129,10 @@ fn strip_world_group_write(_path: &Path) {}
 fn validate_theme_name(theme: &str) -> Result<(), String> {
     if theme.is_empty()
         || theme == "."
-        || theme.contains("..")
-        || theme.contains('/')
-        || theme.contains('\\')
+        || theme == ".."
+        || !theme
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-'))
     {
         return Err(format!("invalid theme name: {theme}"));
     }
@@ -257,10 +258,8 @@ pub fn switch_variant_with_options(
             let dst_dir = paths.config_dir.join(format!("gtk-{v}.0"));
             let dst = dst_dir.join("gtk.css");
             if !dst.is_symlink() && is_ours_gtk(&root_refs, &dst, v) {
-                fs::create_dir_all(&dst_dir)
-                    .map_err(|e| format!("mkdir {}: {e}", dst_dir.display()))?;
-                fs::copy(&src, &dst).map_err(|e| format!("copy {}: {e}", dst.display()))?;
-                strip_world_group_write(&dst);
+                let css = fs::read(&src).map_err(|e| format!("read {}: {e}", src.display()))?;
+                atomic_write(&dst, &css)?;
             }
         }
     }
@@ -285,11 +284,9 @@ pub fn switch_variant_with_options(
     }
 
     gs.sync();
-    fs::create_dir_all(&paths.state_dir)
-        .map_err(|e| format!("mkdir {}: {e}", paths.state_dir.display()))?;
-    fs::write(
-        paths.state_dir.join("variant"),
-        format!("{}\n", var.to_ascii_lowercase()),
+    atomic_write(
+        &paths.state_dir.join("variant"),
+        format!("{}\n", var.to_ascii_lowercase()).as_bytes(),
     )
     .map_err(|e| format!("write variant state: {e}"))?;
     Ok(var)
@@ -397,10 +394,9 @@ pub fn install_and_apply_sound(
         .unwrap_or_default();
     if !cur_theme.is_empty() && cur_theme != "bordeaux" && !prior_path.exists() {
         let cur_events = gs.get_bool(SOUND_SCHEMA, "event-sounds").unwrap_or(true);
-        let _ = fs::create_dir_all(&paths.state_dir);
-        let _ = fs::write(
+        let _ = atomic_write(
             &prior_path,
-            format!("theme={cur_theme}\nevent-sounds={cur_events}\n"),
+            format!("theme={cur_theme}\nevent-sounds={cur_events}\n").as_bytes(),
         );
     }
     if let Some(repo) = paths.repo.as_deref() {
@@ -481,6 +477,18 @@ pub fn wallpaper_id_for_uri(uri: &str, bg_dir: &Path) -> &'static str {
     if name == DYNAMIC_XML {
         return "dynamic-24h";
     }
+    if matches!(
+        name.as_str(),
+        "Bordeaux.jpg" | "Oxblood-Noir.jpg" | "Merlot-Day.jpg"
+    ) {
+        return "drape-4k";
+    }
+    if matches!(
+        name.as_str(),
+        "Bordeaux-1080p.jpg" | "Oxblood-Noir-1080p.jpg" | "Merlot-Day-1080p.jpg"
+    ) {
+        return "drape-1080p";
+    }
     WALLPAPER_SETS
         .iter()
         .find(|w| w.dark.rsplit('/').next() == Some(name.as_str()))
@@ -538,7 +546,7 @@ pub fn apply_wallpaper(
             .map_err(|e| format!("read dynamic template: {e}"))?;
         let rendered = tmpl.replace("${BG_DIR}", &escaped_bg);
         let xml_path = bg_dir.join("bordeaux-24h.xml");
-        fs::write(&xml_path, rendered).map_err(|e| format!("write {}: {e}", xml_path.display()))?;
+        atomic_write(&xml_path, rendered.as_bytes())?;
 
         let props_dir = paths.data_dir.join("gnome-background-properties");
         fs::create_dir_all(&props_dir)
@@ -548,8 +556,7 @@ pub fn apply_wallpaper(
             let ptmpl = fs::read_to_string(&prop_tmpl_path)
                 .map_err(|e| format!("read properties template: {e}"))?;
             let p_rendered = ptmpl.replace("${BG_DIR}", &escaped_bg);
-            fs::write(props_dir.join("bordeaux-24h.xml"), p_rendered)
-                .map_err(|e| format!("write background properties: {e}"))?;
+            atomic_write(&props_dir.join("bordeaux-24h.xml"), p_rendered.as_bytes())?;
         }
         let uri = file_uri(&xml_path);
         gs.set_string_deferred(BG_SCHEMA, "picture-uri", &uri)?;
@@ -616,6 +623,29 @@ pub fn cross_app_status(paths: &Paths) -> Vec<CrossAppItem> {
                 .home_dir
                 .join(".vscode/extensions/hamza-gouda.bordeaux-atelier-1.0.0/package.json"),
         ),
+        ("Neovim", paths.config_dir.join("nvim/colors/bordeaux.lua")),
+        ("Tmux", paths.config_dir.join("tmux/themes/Bordeaux.conf")),
+        (
+            "Starship",
+            paths.config_dir.join("starship/themes/Bordeaux.toml"),
+        ),
+        (
+            "Bat",
+            paths
+                .config_dir
+                .join("bat/themes/Bordeaux-Bordeaux.tmTheme"),
+        ),
+        ("Fzf", paths.config_dir.join("fzf/themes/Bordeaux.sh")),
+        (
+            "Chromium",
+            paths
+                .data_dir
+                .join("bordeaux-gnome/chromium/Bordeaux-Atelier/manifest.json"),
+        ),
+        (
+            "Firefox",
+            paths.data_dir.join("bordeaux-gnome/firefox/userChrome.css"),
+        ),
     ];
     items
         .into_iter()
@@ -636,6 +666,10 @@ pub fn install_cross_apps(paths: &Paths) -> Result<usize, String> {
     if !apps.is_dir() {
         return Err("apps/ directory missing in repository".to_string());
     }
+    let active_var = fs::read_to_string(paths.state_dir.join("variant"))
+        .ok()
+        .and_then(|raw| normalize_variant(raw.trim()).ok())
+        .unwrap_or("Bordeaux");
     let dirs = [
         (
             apps.join("ptyxis"),
@@ -666,6 +700,31 @@ pub fn install_cross_apps(paths: &Paths) -> Result<usize, String> {
             apps.join("qt6ct"),
             paths.config_dir.join("qt6ct/colors"),
             Some("conf"),
+        ),
+        (
+            apps.join("neovim"),
+            paths.config_dir.join("nvim/colors"),
+            Some("lua"),
+        ),
+        (
+            apps.join("tmux"),
+            paths.config_dir.join("tmux/themes"),
+            Some("conf"),
+        ),
+        (
+            apps.join("starship"),
+            paths.config_dir.join("starship/themes"),
+            Some("toml"),
+        ),
+        (
+            apps.join("bat"),
+            paths.config_dir.join("bat/themes"),
+            Some("tmTheme"),
+        ),
+        (
+            apps.join("fzf"),
+            paths.config_dir.join("fzf/themes"),
+            Some("sh"),
         ),
     ];
     let mut copied = 0usize;
@@ -706,6 +765,35 @@ pub fn install_cross_apps(paths: &Paths) -> Result<usize, String> {
                 .join(".vscode/extensions/hamza-gouda.bordeaux-atelier-1.0.0"),
         )?;
         copied += 1;
+    }
+    let chromium_src = apps.join("chromium").join(active_var);
+    if chromium_src.is_dir() {
+        let chromium_dst = paths
+            .data_dir
+            .join("bordeaux-gnome/chromium/Bordeaux-Atelier");
+        if chromium_dst.exists() {
+            fs::remove_dir_all(&chromium_dst)
+                .map_err(|e| format!("clean {}: {e}", chromium_dst.display()))?;
+        }
+        copy_dir_all(&chromium_src, &chromium_dst)?;
+        copied += 1;
+    }
+    let firefox_var = apps.join("firefox").join(active_var);
+    if firefox_var.is_dir() {
+        let ff_dst = paths.data_dir.join("bordeaux-gnome/firefox");
+        fs::create_dir_all(&ff_dst).map_err(|e| format!("mkdir {}: {e}", ff_dst.display()))?;
+        let user_js = apps.join("firefox/user.js");
+        if user_js.is_file() {
+            fs::copy(&user_js, ff_dst.join("user.js"))
+                .map_err(|e| format!("copy {}: {e}", user_js.display()))?;
+            copied += 1;
+        }
+        let chrome_css = firefox_var.join("userChrome.css");
+        if chrome_css.is_file() {
+            fs::copy(&chrome_css, ff_dst.join("userChrome.css"))
+                .map_err(|e| format!("copy {}: {e}", chrome_css.display()))?;
+            copied += 1;
+        }
     }
     Ok(copied)
 }
@@ -955,7 +1043,10 @@ mod tests {
         let bg = Path::new("/home/a b/.local/share/backgrounds/bordeaux-gnome");
         let id = |name: &str| wallpaper_id_for_uri(&file_uri(&bg.join(name)), bg);
         assert_eq!(id("Bordeaux.jpg"), "drape-4k");
+        assert_eq!(id("Oxblood-Noir.jpg"), "drape-4k");
+        assert_eq!(id("Merlot-Day.jpg"), "drape-4k");
         assert_eq!(id("Bordeaux-1080p.jpg"), "drape-1080p");
+        assert_eq!(id("Oxblood-Noir-1080p.jpg"), "drape-1080p");
         assert_eq!(id("Scarpa-Oxblood-Noir.jpg"), "scarpa-oxblood");
         assert_eq!(id("bordeaux-24h.xml"), "dynamic-24h");
         assert_eq!(id("holiday.jpg"), "");
@@ -990,6 +1081,42 @@ mod tests {
         assert!(validate_theme_name("Bordeaux-Folders").is_ok());
         assert!(validate_theme_name("../etc").is_err());
         assert!(validate_theme_name("a/b").is_err());
+        assert!(validate_theme_name("bad theme").is_err());
         assert!(validate_theme_name("").is_err());
+    }
+
+    #[test]
+    fn test_cross_app_install_and_status_15_targets() {
+        let repo = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .and_then(|p| p.parent())
+            .and_then(|p| p.parent())
+            .expect("repo root");
+        let root = std::env::temp_dir().join(format!("bx-apps-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let paths = Paths {
+            repo: Some(repo.to_path_buf()),
+            data_dir: root.join("share"),
+            config_dir: root.join("config"),
+            state_dir: root.join("state"),
+            home_dir: root.clone(),
+        };
+        let n = install_cross_apps(&paths).expect("install cross apps");
+        assert!(n >= 15);
+        let status = cross_app_status(&paths);
+        assert_eq!(status.len(), 15);
+        for item in status {
+            if item.name == "VS Code" {
+                continue;
+            }
+            assert!(item.installed, "missing cross-app target: {}", item.name);
+        }
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn test_paths_extension_dirs_include_xdg_data_dirs() {
+        let p = Paths::discover();
+        assert!(!p.extension_dirs().is_empty());
     }
 }

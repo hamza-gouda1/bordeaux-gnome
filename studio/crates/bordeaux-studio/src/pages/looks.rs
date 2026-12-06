@@ -136,6 +136,8 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
             .label("Use")
             .valign(gtk4::Align::Center)
             .build();
+        let cur_label = format!("Use {}", item.title);
+        btn.update_property(&[gtk4::accessible::Property::Label(&cur_label)]);
         row.add_suffix(&badge);
         row.add_suffix(&btn);
         cur_group.add(&row);
@@ -182,6 +184,8 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
             .label("Use")
             .valign(gtk4::Align::Center)
             .build();
+        let icon_label = format!("Use {}", item.title);
+        btn.update_property(&[gtk4::accessible::Property::Label(&icon_label)]);
         row.add_suffix(&badge);
         row.add_suffix(&btn);
         icon_group.add(&row);
@@ -210,13 +214,16 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
         let cb = cur_buttons.clone();
         let ib = icon_buttons.clone();
         Rc::new(move || {
-            let mut gs = ctx_s.gs.borrow_mut();
-            let cur = gs
-                .get_string(IFACE_SCHEMA, "cursor-theme")
-                .unwrap_or_default();
-            let ico = gs
-                .get_string(IFACE_SCHEMA, "icon-theme")
-                .unwrap_or_default();
+            let (cur, ico) = {
+                let mut gs = ctx_s.gs.borrow_mut();
+                let cur = gs
+                    .get_string(IFACE_SCHEMA, "cursor-theme")
+                    .unwrap_or_default();
+                let ico = gs
+                    .get_string(IFACE_SCHEMA, "icon-theme")
+                    .unwrap_or_default();
+                (cur, ico)
+            };
             for (id, btn) in cb.borrow().iter() {
                 if cur == *id {
                     btn.set_label("Active");
