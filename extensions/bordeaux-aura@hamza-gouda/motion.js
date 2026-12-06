@@ -58,18 +58,27 @@ export class MotionEngine {
         this._seamIdleId = 0;
         this._tilingSettings = null;
         this._overviewWaiters = [];
+        this._overviewIdles = new Set();
         this._trackedActors = new Map();
         this._springAnims = new Set();
         this._origBpOpen = null;
         this._origBpClose = null;
+        this._wrapBpOpen = null;
+        this._wrapBpClose = null;
         this._origOsdShow = null;
         this._origOsdHide = null;
         this._origOsdSetLevel = null;
+        this._wrapOsdShow = null;
+        this._wrapOsdHide = null;
+        this._wrapOsdSetLevel = null;
         this._hidingOsds = new Set();
         this._origWsSwitch = null;
+        this._wrapWsSwitch = null;
         this._qtMenuProto = null;
         this._origQtOpen = null;
         this._origQtClose = null;
+        this._wrapQtOpen = null;
+        this._wrapQtClose = null;
         this._qsGridId = 0;
         this._wsAnimObj = null;
     }
@@ -94,7 +103,7 @@ export class MotionEngine {
             done = true;
             this._springAnims.delete(cancel);
             if (actor.__bxSpringCancel === cancel)
-                actor.__bxSpringCancel = null;
+                delete actor.__bxSpringCancel;
             try {
                 timeline.stop();
                 if (frameId)
@@ -114,8 +123,14 @@ export class MotionEngine {
         this._springAnims.add(cancel);
         destroyId = actor.connect('destroy', cancel);
         frameId = timeline.connect('new-frame', () => {
-            if (done || !this._enabled) {
-                cancel();
+            if (done || !this._enabled || !St.Settings.get().enable_animations) {
+                if (!done && !St.Settings.get().enable_animations) {
+                    onStep?.(to);
+                    cancel();
+                    onComplete?.();
+                } else {
+                    cancel();
+                }
                 return;
             }
             const dt = pacer.tick(GLib.get_monotonic_time());
@@ -150,18 +165,27 @@ export class MotionEngine {
     _trackActor(actor) {
         if (!actor || this._trackedActors.has(actor))
             return;
-        const destroyId = actor.connect?.('destroy', () => this._trackedActors.delete(actor)) ?? 0;
-        this._trackedActors.set(actor, destroyId);
+        const rec = {destroyId: 0, dead: false};
+        rec.destroyId = actor.connect?.('destroy', () => {
+            rec.dead = true;
+            this._trackedActors.delete(actor);
+        }) ?? 0;
+        this._trackedActors.set(actor, rec);
+    }
+
+    _isActorDead(actor) {
+        const rec = this._trackedActors.get(actor);
+        return rec ? rec.dead : false;
     }
 
     _untrackActor(actor) {
-        const destroyId = this._trackedActors.get(actor);
-        if (destroyId === undefined)
+        const rec = this._trackedActors.get(actor);
+        if (!rec)
             return;
         this._trackedActors.delete(actor);
-        if (destroyId) {
+        if (rec.destroyId && !rec.dead) {
             try {
-                actor.disconnect?.(destroyId);
+                actor.disconnect?.(rec.destroyId);
             } catch {
                 // Actor already destroyed.
             }
@@ -197,18 +221,46 @@ export class MotionEngine {
         if (!this._active() || !actor)
             return;
         if (Main.overview?.visible) {
-            const waiter = {resolve: null, id: 0};
-            waiter.id = Main.overview.connect('hidden', () => {
-                try {
-                    Main.overview.disconnect(waiter.id);
-                } catch {
-                    // Overview already gone.
+            const waiter = {actor, id: 0, destroyId: 0, dead: false};
+            const cleanup = () => {
+                if (waiter.id) {
+                    try {
+                        Main.overview?.disconnect(waiter.id);
+                    } catch {
+                        // Overview already gone.
+                    }
+                    waiter.id = 0;
+                }
+                if (waiter.destroyId && !waiter.dead) {
+                    try {
+                        actor.disconnect(waiter.destroyId);
+                    } catch {
+                        // Actor already gone.
+                    }
+                    waiter.destroyId = 0;
                 }
                 const idx = this._overviewWaiters.indexOf(waiter);
                 if (idx >= 0)
                     this._overviewWaiters.splice(idx, 1);
-                if (this._active() && !actor.is_destroyed?.() && wm._mapping?.has(actor))
-                    this._applyMapEase(wm, actor);
+            };
+            waiter.destroyId = actor.connect('destroy', () => {
+                waiter.dead = true;
+                waiter.destroyId = 0;
+                cleanup();
+            });
+            waiter.id = Main.overview.connect('hidden', () => {
+                waiter.id = 0;
+                cleanup();
+                if (waiter.dead || !this._active())
+                    return;
+                const idleId = GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+                    this._overviewIdles.delete(idleId);
+                    if (!waiter.dead && this._active() && wm._mapping?.has(actor))
+                        this._applyMapEase(wm, actor);
+                    return GLib.SOURCE_REMOVE;
+                });
+                GLib.Source.set_name_by_id(idleId, '[bordeaux-aura] overview-map');
+                this._overviewIdles.add(idleId);
             });
             this._overviewWaiters.push(waiter);
             return;
@@ -240,8 +292,10 @@ export class MotionEngine {
             duration: t.map,
             mode: this._mode(t.openMode),
             onStopped: () => {
+                const dead = this._isActorDead(actor);
                 this._untrackActor(actor);
-                wm._mapWindowDone(global.window_manager, actor);
+                if (!dead)
+                    wm._mapWindowDone(global.window_manager, actor);
             },
         });
     }
@@ -264,8 +318,10 @@ export class MotionEngine {
             duration: t.destroy,
             mode: this._mode(t.closeMode),
             onStopped: () => {
+                const dead = this._isActorDead(actor);
                 this._untrackActor(actor);
-                wm._destroyWindowDone(global.window_manager, actor);
+                if (!dead)
+                    wm._destroyWindowDone(global.window_manager, actor);
             },
         });
     }
@@ -307,8 +363,10 @@ export class MotionEngine {
             duration: t.minimize,
             mode,
             onStopped: () => {
+                const dead = this._isActorDead(actor);
                 this._untrackActor(actor);
-                wm._minimizeWindowDone(global.window_manager, actor);
+                if (!dead)
+                    wm._minimizeWindowDone(global.window_manager, actor);
             },
         });
     }
@@ -338,8 +396,10 @@ export class MotionEngine {
             duration: t.unminimize,
             mode,
             onStopped: () => {
+                const dead = this._isActorDead(actor);
                 this._untrackActor(actor);
-                wm._unminimizeWindowDone(global.window_manager, actor);
+                if (!dead)
+                    wm._unminimizeWindowDone(global.window_manager, actor);
             },
         });
     }
@@ -366,8 +426,10 @@ export class MotionEngine {
             duration: t.size,
             mode,
             onStopped: () => {
+                const dead = this._isActorDead(actor);
                 this._untrackActor(actor);
-                wm._sizeChangeWindowDone(global.window_manager, actor);
+                if (!dead)
+                    wm._sizeChangeWindowDone(global.window_manager, actor);
             },
         });
     }
@@ -380,7 +442,7 @@ export class MotionEngine {
         const orig = wsAnim.animateSwitch;
         this._wsAnimObj = wsAnim;
         this._origWsSwitch = orig;
-        wsAnim.animateSwitch = function (from, to, direction, onComplete) {
+        this._wrapWsSwitch = function (from, to, direction, onComplete) {
             orig.call(this, from, to, direction, onComplete);
             if (!engine._active())
                 return;
@@ -395,6 +457,7 @@ export class MotionEngine {
                 }
             }
         };
+        wsAnim.animateSwitch = this._wrapWsSwitch;
     }
 
     _windowGapZero() {
@@ -439,6 +502,10 @@ export class MotionEngine {
         try {
             if (!win || win.minimized)
                 return;
+            const isTiled = Boolean(win.tiledRect || win.get_tile_match?.() ||
+                win.get_maximized?.() === Meta.MaximizeFlags.VERTICAL);
+            if (!isTiled)
+                return;
             const ws = win.get_workspace?.() ?? global.workspace_manager?.get_active_workspace?.();
             const mon = win.get_monitor?.();
             const r = win.get_frame_rect();
@@ -472,12 +539,13 @@ export class MotionEngine {
         this._origBpOpen = BoxPointer.prototype.open;
         this._origBpClose = BoxPointer.prototype.close;
 
-        BoxPointer.prototype.open = function (animate, onComplete) {
+        this._wrapBpOpen = function (animate, onComplete) {
             const cfg = engine._getCfg?.();
             const isLiquidMenu = Boolean(
                 this.has_style_class_name?.('bordeaux-liquid-menu') &&
                 engine._enabled && cfg?.enabled && cfg?.liquidSurfaces && cfg?.liquidNotches);
-            if (isLiquidMenu) {
+            const isFallbackSlab = Boolean(this.bin?.child?.has_style_class_name?.('bordeaux-liquid-slab'));
+            if (isLiquidMenu && !isFallbackSlab) {
                 this.remove_all_transitions();
                 this.set_scale(1, 1);
                 this.translation_x = 0;
@@ -487,10 +555,9 @@ export class MotionEngine {
                 if (this.bin) {
                     this.bin.remove_transition('opacity');
                     if (animate !== PopupAnimation.NONE && St.Settings.get().enable_animations) {
-                        const isSlab = Boolean(this.bin.child?.has_style_class_name?.('bordeaux-liquid-slab'));
                         const isSwitch = animate === PopupAnimation.FADE;
-                        const delay = isSlab ? 0 : (isSwitch ? 45 : 105);
-                        const duration = isSlab ? 110 : (isSwitch ? 120 : 145);
+                        const delay = isSwitch ? 45 : 105;
+                        const duration = isSwitch ? 120 : 145;
                         this.bin.opacity = 0;
                         this.bin.ease({
                             opacity: 255,
@@ -505,7 +572,7 @@ export class MotionEngine {
                 return;
             }
             if (!engine._active() || animate === PopupAnimation.NONE ||
-                this.has_style_class_name?.('bordeaux-liquid-menu') ||
+                (this.has_style_class_name?.('bordeaux-liquid-menu') && !isFallbackSlab) ||
                 this.has_style_class_name?.('hippocrene-menu'))
                 return engine._origBpOpen.call(this, animate, onComplete);
 
@@ -537,12 +604,13 @@ export class MotionEngine {
             });
         };
 
-        BoxPointer.prototype.close = function (animate, onComplete) {
+        this._wrapBpClose = function (animate, onComplete) {
             const cfg = engine._getCfg?.();
             const isLiquidMenu = Boolean(
                 this.has_style_class_name?.('bordeaux-liquid-menu') &&
                 engine._enabled && cfg?.enabled && cfg?.liquidSurfaces && cfg?.liquidNotches);
-            if (isLiquidMenu) {
+            const isFallbackSlab = Boolean(this.bin?.child?.has_style_class_name?.('bordeaux-liquid-slab'));
+            if (isLiquidMenu && !isFallbackSlab) {
                 if (this.bin) {
                     this.bin.remove_transition('opacity');
                     this.bin.opacity = 255;
@@ -551,7 +619,7 @@ export class MotionEngine {
             }
             if (!engine._active() || animate === PopupAnimation.NONE ||
                 animate === PopupAnimation.FADE ||
-                this.has_style_class_name?.('bordeaux-liquid-menu') ||
+                (this.has_style_class_name?.('bordeaux-liquid-menu') && !isFallbackSlab) ||
                 this.has_style_class_name?.('hippocrene-menu'))
                 return engine._origBpClose.call(
                     this, animate === PopupAnimation.FADE ? PopupAnimation.NONE : animate, onComplete);
@@ -575,6 +643,8 @@ export class MotionEngine {
                 duration: t.popupClose,
                 mode: engine._mode(t.closeMode),
                 onStopped: () => {
+                    this._muteKeys = false;
+                    this._muteInput = false;
                     this.hide();
                     this.opacity = 255;
                     this.set_scale(1, 1);
@@ -584,6 +654,9 @@ export class MotionEngine {
                 },
             });
         };
+
+        BoxPointer.prototype.open = this._wrapBpOpen;
+        BoxPointer.prototype.close = this._wrapBpClose;
     }
 
     _patchOsd() {
@@ -594,7 +667,7 @@ export class MotionEngine {
         this._origOsdHide = OsdWindow.prototype._hide;
         this._origOsdSetLevel = OsdWindow.prototype.setLevel;
 
-        OsdWindow.prototype.show = function () {
+        this._wrapOsdShow = function () {
             const wasVisible = this.visible;
             // Shown again while fading out: drop the fade so its end cannot hide the new OSD.
             const revived = engine._hidingOsds.delete(this);
@@ -639,7 +712,7 @@ export class MotionEngine {
             });
         };
 
-        OsdWindow.prototype._hide = function () {
+        this._wrapOsdHide = function () {
             if (!engine._active() || !this._hbox)
                 return engine._origOsdHide.call(this);
             const t = engine._timings();
@@ -654,12 +727,12 @@ export class MotionEngine {
                 scale_y: 0.95,
                 duration: t.osdHide,
                 mode: engine._mode(t.closeMode),
-                onComplete: () => engine._finishOsdHide(this),
+                onStopped: () => engine._finishOsdHide(this),
             });
             return GLib.SOURCE_REMOVE;
         };
 
-        OsdWindow.prototype.setLevel = function (value) {
+        this._wrapOsdSetLevel = function (value) {
             if (!engine._active() || !this._level)
                 return engine._origOsdSetLevel.call(this, value);
             const t = engine._timings();
@@ -678,6 +751,10 @@ export class MotionEngine {
             }
             this._updateBoxVisibility?.();
         };
+
+        OsdWindow.prototype.show = this._wrapOsdShow;
+        OsdWindow.prototype._hide = this._wrapOsdHide;
+        OsdWindow.prototype.setLevel = this._wrapOsdSetLevel;
     }
 
     _resetOsdBox(osd) {
@@ -733,18 +810,25 @@ export class MotionEngine {
         this._origQtOpen = proto.open;
         this._origQtClose = proto.close;
 
-        proto.open = function (animate) {
+        this._wrapQtOpen = function (animate) {
             if (!engine._active() || animate === PopupAnimation.NONE || this.isOpen)
                 return engine._origQtOpen.call(this, animate);
 
+            this.actor.__bxSpringCancel?.();
+            this.actor.remove_all_transitions();
+            this.actor.height = -1;
+            if (this.box) {
+                this.box.remove_all_transitions?.();
+                this.box.opacity = 255;
+            }
             this.actor.show();
             this.isOpen = true;
             this.emit('open-state-changed', true);
 
             const t = engine._timings();
             const [, natHeight] = this.actor.get_preferred_height(-1);
-            this.actor.__bxSpringCancel?.();
-            this.actor.remove_all_transitions();
+            const prevClip = this.actor.clip_to_allocation;
+            this.actor.clip_to_allocation = true;
             if (t.useSpring && natHeight > 0) {
                 engine._runSpring(this.actor, {
                     from: 0,
@@ -757,6 +841,7 @@ export class MotionEngine {
                         this.actor.translation_y = -6 * (1 - v);
                     },
                     onComplete: () => {
+                        this.actor.clip_to_allocation = prevClip;
                         this.actor.height = -1;
                         this.actor.opacity = 255;
                         this.actor.translation_y = 0;
@@ -773,13 +858,16 @@ export class MotionEngine {
                 translation_y: 0,
                 duration: t.subMenu,
                 mode: engine._mode(t.openMode),
-                onComplete: () => {
+                onStopped: () => {
+                    this.actor.clip_to_allocation = prevClip;
                     this.actor.height = -1;
+                    this.actor.opacity = 255;
+                    this.actor.translation_y = 0;
                 },
             });
         };
 
-        proto.close = function (animate) {
+        this._wrapQtClose = function (animate) {
             if (!engine._active() || animate === PopupAnimation.NONE || !this.isOpen)
                 return engine._origQtClose.call(this, animate);
 
@@ -788,13 +876,17 @@ export class MotionEngine {
 
             const t = engine._timings();
             this.actor.__bxSpringCancel?.();
+            this.actor.remove_all_transitions();
+            const prevClip = this.actor.clip_to_allocation;
+            this.actor.clip_to_allocation = true;
             this.actor.ease({
                 height: 0,
                 opacity: 0,
                 translation_y: -6,
                 duration: Math.round(t.subMenu * 0.78),
                 mode: engine._mode(t.closeMode),
-                onComplete: () => {
+                onStopped: () => {
+                    this.actor.clip_to_allocation = prevClip;
                     this.actor.hide();
                     this.actor.height = -1;
                     this.actor.opacity = 255;
@@ -803,6 +895,9 @@ export class MotionEngine {
                 },
             });
         };
+
+        proto.open = this._wrapQtOpen;
+        proto.close = this._wrapQtClose;
     }
 
     destroy() {
@@ -810,6 +905,9 @@ export class MotionEngine {
         for (const cancel of [...this._springAnims])
             cancel();
         this._springAnims.clear();
+        for (const id of this._overviewIdles)
+            GLib.source_remove(id);
+        this._overviewIdles.clear();
         if (this._seamIdleId) {
             GLib.source_remove(this._seamIdleId);
             this._seamIdleId = 0;
@@ -833,12 +931,19 @@ export class MotionEngine {
         }
         this._wmIds = [];
         for (const waiter of this._overviewWaiters.splice(0)) {
+            waiter.dead = true;
             try {
-                Main.overview?.disconnect(waiter.id);
+                if (waiter.id)
+                    Main.overview?.disconnect(waiter.id);
             } catch {
                 // Overview already gone.
             }
-            waiter.resolve?.();
+            try {
+                if (waiter.destroyId)
+                    waiter.actor?.disconnect(waiter.destroyId);
+            } catch {
+                // Actor already gone.
+            }
         }
 
         if (this._qsGridId) {
@@ -850,11 +955,12 @@ export class MotionEngine {
             this._qsGridId = 0;
         }
 
-        for (const [actor, destroyId] of [...this._trackedActors.entries()]) {
+        for (const [actor, rec] of [...this._trackedActors.entries()]) {
             try {
-                if (destroyId)
-                    actor.disconnect?.(destroyId);
-                actor.remove_all_transitions();
+                if (rec.destroyId && !rec.dead)
+                    actor.disconnect?.(rec.destroyId);
+                if (!rec.dead)
+                    actor.remove_all_transitions();
             } catch {
                 // Actor already destroyed.
             }
@@ -862,30 +968,42 @@ export class MotionEngine {
         this._trackedActors.clear();
 
         if (this._wsAnimObj && this._origWsSwitch) {
-            this._wsAnimObj.animateSwitch = this._origWsSwitch;
+            if (this._wsAnimObj.animateSwitch === this._wrapWsSwitch)
+                this._wsAnimObj.animateSwitch = this._origWsSwitch;
             this._wsAnimObj = null;
             this._origWsSwitch = null;
+            this._wrapWsSwitch = null;
         }
 
         if (this._origBpOpen) {
-            BoxPointer.prototype.open = this._origBpOpen;
-            BoxPointer.prototype.close = this._origBpClose;
+            if (BoxPointer.prototype.open === this._wrapBpOpen)
+                BoxPointer.prototype.open = this._origBpOpen;
+            if (BoxPointer.prototype.close === this._wrapBpClose)
+                BoxPointer.prototype.close = this._origBpClose;
             this._origBpOpen = null;
             this._origBpClose = null;
+            this._wrapBpOpen = null;
+            this._wrapBpClose = null;
         }
 
         if (this._origOsdShow) {
-            OsdWindow.prototype.show = this._origOsdShow;
-            OsdWindow.prototype._hide = this._origOsdHide;
-            OsdWindow.prototype.setLevel = this._origOsdSetLevel;
+            if (OsdWindow.prototype.show === this._wrapOsdShow)
+                OsdWindow.prototype.show = this._origOsdShow;
+            if (OsdWindow.prototype._hide === this._wrapOsdHide)
+                OsdWindow.prototype._hide = this._origOsdHide;
+            if (OsdWindow.prototype.setLevel === this._wrapOsdSetLevel)
+                OsdWindow.prototype.setLevel = this._origOsdSetLevel;
             this._origOsdShow = null;
             this._origOsdHide = null;
             this._origOsdSetLevel = null;
+            this._wrapOsdShow = null;
+            this._wrapOsdHide = null;
+            this._wrapOsdSetLevel = null;
         }
         for (const osd of Main.osdWindowManager?._osdWindows ?? []) {
             if (!osd?._hbox)
                 continue;
-            // Stopping a fade-out skips its onComplete, which would leave the OSD on
+            // Stopping a fade-out skips its onStopped, which would leave the OSD on
             // screen and unredirection off, so finish the hide here.
             if (this._hidingOsds.has(osd))
                 this._finishOsdHide(osd);
@@ -895,11 +1013,15 @@ export class MotionEngine {
         this._hidingOsds.clear();
 
         if (this._qtMenuProto && this._origQtOpen) {
-            this._qtMenuProto.open = this._origQtOpen;
-            this._qtMenuProto.close = this._origQtClose;
+            if (this._qtMenuProto.open === this._wrapQtOpen)
+                this._qtMenuProto.open = this._origQtOpen;
+            if (this._qtMenuProto.close === this._wrapQtClose)
+                this._qtMenuProto.close = this._origQtClose;
             this._qtMenuProto = null;
             this._origQtOpen = null;
             this._origQtClose = null;
+            this._wrapQtOpen = null;
+            this._wrapQtClose = null;
         }
     }
 }
