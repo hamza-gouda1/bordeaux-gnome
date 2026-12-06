@@ -1,7 +1,11 @@
 *.pyc
 .mimosa/
 __pycache__/
+.ruff_cache/
 schemas/gschemas.compiled
+dist/
+*.shell-extension.zip
+SHA256SUMS
 
 # Local tool configuration and credentials
 .aws/

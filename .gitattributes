@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) Hamza Gouda
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.oga binary
+*.svg text eol=lf
+
+.github/ export-ignore
+.gitignore export-ignore
+.gitattributes export-ignore
+docs/v2-previews/ export-ignore
