@@ -7,10 +7,12 @@ import GLib from 'gi://GLib';
 import System from 'system';
 import {
     MOTION_PROFILES,
+    computePreviewBufferFix,
     computeSeamSnap,
     enableUnredirect,
     hasOsdLevel,
     motionTimings,
+    shouldStartOnDesktop,
 } from '../extensions/bordeaux-aura@hamza-gouda/motionLogic.js';
 import {
     bevelSpec,
@@ -245,10 +247,100 @@ eq(lockStylesheetPaths('/themes', 'Merlot-Day', true),
         'prefs.js escapes Pango ampersand in PreferencesGroup title');
 
     const motionSrc = readSrc('extensions/bordeaux-aura@hamza-gouda/motion.js');
-    ok(motionSrc.includes('set_pivot_point?.(0, 0)') && motionSrc.includes('_unclipOverviewWindows'),
-        'motion.js resets pivot points after ease and restores Overview clip_to_allocation on disable');
+    ok(motionSrc.includes('set_pivot_point?.(0, 0)') &&
+       motionSrc.includes('computePreviewBufferFix') &&
+       motionSrc.includes('_restoreOverviewPreviews') &&
+       motionSrc.includes('Workspace.prototype._addWindowClone') &&
+       motionSrc.includes('_origAddWindowClone') &&
+       motionSrc.includes('_wrapAddWindowClone') &&
+       motionSrc.includes('_watchOverviewPreview') &&
+       motionSrc.includes("layout.connect_after('notify::bounding-box'") &&
+       motionSrc.includes("metaWin.connect('size-changed'") &&
+       motionSrc.includes('wc.natural_width = fix.boundingBox.width') &&
+       motionSrc.includes('natural_width_set = false') &&
+       motionSrc.includes('natural_height_set = false') &&
+       !motionSrc.includes('wc.clip_to_allocation = true'),
+        'motion.js wraps Workspace.prototype._addWindowClone, watches every created preview, sets natural_width/height, and restores cleanly on disable');
+    ok(motionSrc.includes('_hookStartupDesktop') &&
+       motionSrc.includes('_unhookStartupDesktop') &&
+       motionSrc.includes('shouldStartOnDesktop') &&
+       !motionSrc.includes('Main.sessionMode.hasOverview = false'),
+        'motion.js hooks desktop startup without clobbering Main.sessionMode.hasOverview');
     ok(notchSrc.includes('_syncSearchSlab') && notchSrc.includes('Main.overview?.searchEntry'),
         'liquidNotch.js attaches liquid slab to Main.overview.searchEntry');
+
+    // --- Startup-on-desktop policy helper
+    eq(shouldStartOnDesktop({justPerfectionStatus: 0, dockDisableOverview: false}), true,
+        'just-perfection startup-status=0 lands on desktop');
+    eq(shouldStartOnDesktop({justPerfectionStatus: 1, dockDisableOverview: true}), true,
+        'dash-to-dock disable-overview-on-startup=true lands on desktop');
+    eq(shouldStartOnDesktop({justPerfectionStatus: 0, dockDisableOverview: true}), true,
+        'both desktop flags enabled lands on desktop');
+    eq(shouldStartOnDesktop({justPerfectionStatus: 1, dockDisableOverview: false}), false,
+        'overview startup preferences allow Overview at login');
+    eq(shouldStartOnDesktop({}), false, 'missing startup preferences default to stock behavior');
+
+    // --- Overview preview buffer_rect vs frame_rect geometry correction
+    const maxFix = computePreviewBufferFix(
+        {x: 0, y: 56, width: 1002, height: 1144},
+        {x: 0, y: 56, width: 1920, height: 1144}
+    );
+    ok(maxFix !== null && maxFix.boundingBox.width === 1920 &&
+       Math.abs(maxFix.scaleX - 1002 / 1920) < 1e-9 && maxFix.scaleY === 1 && maxFix.offsetRatioX === 0,
+        'wide buffer desync expands boundingBox to buffer_rect and scales clone width cleanly');
+
+    const offsetFix = computePreviewBufferFix(
+        {x: 200, y: 56, width: 1002, height: 1144},
+        {x: 0, y: 56, width: 1920, height: 1144}
+    );
+    ok(offsetFix !== null && Math.abs(offsetFix.offsetRatioX - 200 / 1002) < 1e-9 && offsetFix.offsetRatioY === 0,
+        'offset buffer origin produces proportional X translation ratio');
+
+    const tallFix = computePreviewBufferFix(
+        {x: 0, y: 56, width: 1920, height: 600},
+        {x: 0, y: 56, width: 1920, height: 1144}
+    );
+    ok(tallFix !== null && tallFix.boundingBox.height === 1144 &&
+       tallFix.scaleX === 1 && Math.abs(tallFix.scaleY - 600 / 1144) < 1e-9,
+        'tall buffer desync expands boundingBox height and scales clone height cleanly');
+
+    // Simulate C clutter_actor_allocate_available_size + ShellWindowPreviewLayout::allocate
+    for (const [label, frame, buffer] of [
+        ['zero-offset', {x: 0, y: 56, width: 1002, height: 1144}, {x: 0, y: 56, width: 1920, height: 1144}],
+        ['x-offset', {x: 200, y: 56, width: 1002, height: 1144}, {x: 0, y: 56, width: 1920, height: 1144}],
+    ]) {
+        const simFix = computePreviewBufferFix(frame, buffer);
+        const availW = 1582;
+        const availH = 939;
+        const natW = simFix.boundingBox.width;
+        const natH = simFix.boundingBox.height;
+        const wcW = Math.min(availW, Math.max(0, natW));
+        const wcH = Math.min(availH, Math.max(0, natH));
+        const layoutScaleX = wcW / frame.width;
+        const layoutScaleY = wcH / frame.height;
+        const cloneOriginX = (buffer.x - frame.x) * layoutScaleX;
+        const cloneAllocW = buffer.width * layoutScaleX;
+        const cloneAllocH = buffer.height * layoutScaleY;
+        const paintedW = cloneAllocW * simFix.scaleX;
+        const paintedH = cloneAllocH * simFix.scaleY;
+        const paintedLeft = cloneOriginX + simFix.offsetRatioX * wcW;
+        ok(Math.abs(paintedW - availW) < 1e-6 &&
+           Math.abs(paintedH - availH) < 1e-6 &&
+           Math.abs((paintedW / paintedH) - (availW / availH)) < 1e-6 &&
+           Math.abs(paintedLeft) < 1e-6,
+            `${label} preview pipeline fills availW=${availW}x${availH} without aspect squish or X shift`);
+    }
+
+    eq(computePreviewBufferFix(
+        {x: 100, y: 100, width: 980, height: 640},
+        {x: 74, y: 74, width: 1032, height: 692}
+    ), null, 'normal GTK CSD shadow buffer delta returns null');
+
+    eq(computePreviewBufferFix(null, {x: 0, y: 0, width: 100, height: 100}), null, 'null rect returns null');
+    eq(computePreviewBufferFix(
+        {x: 0, y: 0, width: 0, height: 100},
+        {x: 0, y: 0, width: 100, height: 100}
+    ), null, 'zero width frame returns null');
 }
 
 print(`${passed} passed, ${failed} failed`);

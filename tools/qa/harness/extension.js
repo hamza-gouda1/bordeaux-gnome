@@ -305,6 +305,8 @@ export default class QaHarness {
                 _timers.add(timerId);
             });
         }
+        this.metrics.startupOverviewVisible = Boolean(Main.overview?.visible);
+        this.metrics.startupHasOverview = Boolean(Main.sessionMode?.hasOverview);
         Main.overview.hide();
         await sleep(2500);
         await this.moveTo(1500, 700, 1);
@@ -592,6 +594,20 @@ export default class QaHarness {
                 await this.moveTo(960, 560, 8);
                 await sleep(1200);
                 await this.shot('overview-hover', Main.overview._overview);
+                const wsDisplay = Main.overview?._overview?._controls?._workspacesDisplay;
+                const motion = Main.extensionManager.lookup(AURA_UUID)?.stateObj?._motion;
+                if (wsDisplay && motion?._overviewPreviewWatchers) {
+                    wsDisplay._updateWorkspacesViews();
+                    await sleep(200);
+                    const views = wsDisplay._workspacesViews ?? [];
+                    const previews = views.flatMap(v =>
+                        (v?._workspaces ?? v?._workspacesView?._workspaces ?? [])
+                            .flatMap(ws => ws?._windows ?? [])
+                    );
+                    this.metrics.overviewGestureRecreateCount = previews.length;
+                    this.metrics.overviewGestureRecreateWatched = previews.length > 0 &&
+                        previews.every(p => motion._overviewPreviewWatchers.has(p));
+                }
                 Main.overview.searchEntry.set_text('term');
                 await sleep(2500);
                 await this.shot('search', Main.overview._overview);

@@ -144,6 +144,8 @@ def render_preset(toks):
         # DEFAULT draws round running-app dots (focused one gold via the theme CSS);
         # DASHES draws a bar on the dock's inner edge, which is a gold strip when focused.
         ("core", dock, "running-indicator-style", gv_str("DEFAULT")),
+        # Land on empty desktop at login rather than Overview (Ubuntu Dock / GNOME 46).
+        ("core", dock, "disable-overview-on-startup", "true"),
         ("core", ui, "clock-show-weekday", "true"),
         # blur-my-shell (pipeline schema): our two pipelines are merged into the
         # user's existing ones; no panel blur, it would flatten the three capsules.
@@ -196,6 +198,7 @@ def render_preset(toks):
         ("core", "org.gnome.shell.extensions.just-perfection", "animation", "1"),
         # No half-visible neighbouring workspace at the right edge of the overview.
         ("core", "org.gnome.shell.extensions.just-perfection", "workspace-peek", "false"),
+        ("core", "org.gnome.shell.extensions.just-perfection", "startup-status", "0"),
         ("core", "org.gnome.Terminal.Legacy.Settings", "theme-variant", gv_str(scheme)),
         # Even 5% volume steps (divides 100% and 150% cleanly instead of GNOME's 6% default).
         ("core", "org.gnome.settings-daemon.plugins.media-keys", "volume-step", "5"),

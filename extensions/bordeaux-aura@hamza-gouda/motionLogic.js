@@ -294,3 +294,46 @@ export function computeSeamSnap(resizedRect, grabDirs, candidates, {maxGap = 12,
     }
     return out;
 }
+
+/**
+ * Correct Overview WindowPreview geometry when an Electron/Wayland surface's
+ * buffer_rect grossly exceeds its frame_rect (Mutter CSD/bounding_box desync).
+ * Normal CSD shadow deltas (typically <= ~100px) return null.
+ */
+export function computePreviewBufferFix(frameRect, bufferRect) {
+    if (!frameRect || !bufferRect)
+        return null;
+    const fw = Number(frameRect.width);
+    const fh = Number(frameRect.height);
+    const bw = Number(bufferRect.width);
+    const bh = Number(bufferRect.height);
+    if (!(fw > 0) || !(fh > 0) || !(bw > 0) || !(bh > 0))
+        return null;
+
+    const dw = bw - fw;
+    const dh = bh - fh;
+    const wideAnomaly = dw > 120 && (bw / fw) > 1.15;
+    const tallAnomaly = dh > 120 && (bh / fh) > 1.15;
+    if (!wideAnomaly && !tallAnomaly)
+        return null;
+
+    const targetW = wideAnomaly ? bw : fw;
+    const targetH = tallAnomaly ? bh : fh;
+    const targetX = wideAnomaly ? Number(bufferRect.x) : Number(frameRect.x);
+    const targetY = tallAnomaly ? Number(bufferRect.y) : Number(frameRect.y);
+    return {
+        boundingBox: {x: targetX, y: targetY, width: targetW, height: targetH},
+        scaleX: fw / targetW,
+        scaleY: fh / targetH,
+        offsetRatioX: wideAnomaly ? (Number(frameRect.x) - Number(bufferRect.x)) / fw : 0,
+        offsetRatioY: tallAnomaly ? (Number(frameRect.y) - Number(bufferRect.y)) / fh : 0,
+    };
+}
+
+/**
+ * Determine whether the session should land on the empty desktop instead of
+ * opening Activities Overview during login startup.
+ */
+export function shouldStartOnDesktop({justPerfectionStatus = null, dockDisableOverview = null} = {}) {
+    return justPerfectionStatus === 0 || dockDisableOverview === true;
+}

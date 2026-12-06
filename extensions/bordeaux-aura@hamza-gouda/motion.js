@@ -15,9 +15,18 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {BoxPointer, PopupAnimation} from 'resource:///org/gnome/shell/ui/boxpointer.js';
 import {OsdWindow} from 'resource:///org/gnome/shell/ui/osdWindow.js';
+import {Workspace} from 'resource:///org/gnome/shell/ui/workspace.js';
 
 import {FramePacer, SpringValue, clamp} from './liquidLogic.js';
-import {clutterModeFor, computeSeamSnap, enableUnredirect, hasOsdLevel, motionTimings} from './motionLogic.js';
+import {
+    clutterModeFor,
+    computePreviewBufferFix,
+    computeSeamSnap,
+    enableUnredirect,
+    hasOsdLevel,
+    motionTimings,
+    shouldStartOnDesktop,
+} from './motionLogic.js';
 
 function slideVector(side, distance) {
     switch (side) {
@@ -59,9 +68,11 @@ export class MotionEngine {
         this._tilingSettings = null;
         this._overviewWaiters = [];
         this._overviewIdles = new Set();
-        this._overviewClipIds = [];
-        this._overviewClipState = new Map();
-        this._overviewContainers = new Map();
+        this._overviewPreviewIds = [];
+        this._overviewPreviewFixes = new Map();
+        this._overviewPreviewWatchers = new Map();
+        this._origAddWindowClone = null;
+        this._wrapAddWindowClone = null;
         this._trackedActors = new Map();
         this._springAnims = new Set();
         this._origBpOpen = null;
@@ -84,6 +95,10 @@ export class MotionEngine {
         this._wrapQtClose = null;
         this._qsGridId = 0;
         this._wsAnimObj = null;
+        this._origStartupAnim = null;
+        this._wrapStartupAnim = null;
+        this._startupCompleteId = 0;
+        this._startupRepairIdleId = 0;
     }
 
     _runSpring(actor, {from, to, stiffness = 320, damping = 0.70, onStep, onComplete}) {
@@ -199,74 +214,402 @@ export class MotionEngine {
         if (this._enabled)
             return;
         this._enabled = true;
+        this._hookStartupDesktop();
         this._hookWindowManager();
         this._hookWorkspaceSwitch();
         this._hookResizeSeamSnap();
-        this._hookOverviewClip();
+        this._hookOverviewPreviews();
         this._patchBoxPointer();
         this._patchOsd();
         this._tryPatchQuickToggleMenu();
     }
 
-    _hookOverviewClip() {
-        if (this._overviewClipIds.length || !Main.overview?.connect)
-            return;
-        this._overviewClipIds.push(
-            Main.overview.connect('showing', () => this._clipOverviewWindows()),
-            Main.overview.connect('hidden', () => this._unclipOverviewWindows())
-        );
-        if (Main.overview.visible)
-            this._clipOverviewWindows();
+    _lookupExtSettings(schemaId, extUuids) {
+        try {
+            const defaultSource = Gio.SettingsSchemaSource.get_default();
+            let schema = defaultSource?.lookup(schemaId, true) ?? null;
+            if (!schema) {
+                for (const uuid of extUuids) {
+                    const schemasDir = Main.extensionManager?.lookup?.(uuid)?.dir?.get_child?.('schemas');
+                    if (schemasDir?.query_exists?.(null)) {
+                        const src = Gio.SettingsSchemaSource.new_from_directory(
+                            schemasDir.get_path(), defaultSource, false);
+                        schema = src?.lookup(schemaId, false) ?? null;
+                        if (schema)
+                            break;
+                    }
+                }
+            }
+            return schema ? new Gio.Settings({settings_schema: schema}) : null;
+        } catch {
+            return null;
+        }
     }
 
-    _clipPreview(preview) {
-        const wc = preview?.window_container;
-        if (!wc || this._overviewClipState.has(wc))
-            return;
-        const prev = Boolean(wc.clip_to_allocation);
-        const did = wc.connect('destroy', () => this._overviewClipState.delete(wc));
-        this._overviewClipState.set(wc, {prev, did});
-        wc.clip_to_allocation = true;
+    _readStartupPrefs() {
+        let justPerfectionStatus = null;
+        let dockDisableOverview = null;
+        const jp = this._lookupExtSettings(
+            'org.gnome.shell.extensions.just-perfection',
+            ['just-perfection-desktop@just-perfection']);
+        if (jp) {
+            try {
+                justPerfectionStatus = jp.get_int('startup-status');
+            } catch {
+                justPerfectionStatus = null;
+            }
+        }
+        const dock = this._lookupExtSettings(
+            'org.gnome.shell.extensions.dash-to-dock',
+            ['dash-to-dock@micxgx.gmail.com', 'ubuntu-dock@ubuntu.com']);
+        if (dock) {
+            try {
+                dockDisableOverview = dock.get_boolean('disable-overview-on-startup');
+            } catch {
+                dockDisableOverview = null;
+            }
+        }
+        return {justPerfectionStatus, dockDisableOverview};
     }
 
-    _clipOverviewWindows() {
-        if (!this._active())
+    _restoreStartupAnim() {
+        if (this._origStartupAnim && Main.overview) {
+            if (Main.overview.runStartupAnimation === this._wrapStartupAnim)
+                Main.overview.runStartupAnimation = this._origStartupAnim;
+        }
+        this._origStartupAnim = null;
+        this._wrapStartupAnim = null;
+    }
+
+    _hookStartupDesktop() {
+        if (!Main.layoutManager?._startingUp || !Main.overview)
+            return;
+        if (!shouldStartOnDesktop(this._readStartupPrefs()))
+            return;
+
+        if (!Main.overview.visible && !Main.overview._shown &&
+            typeof Main.overview.runStartupAnimation === 'function' && !this._origStartupAnim) {
+            const orig = Main.overview.runStartupAnimation;
+            const engine = this;
+            this._origStartupAnim = orig;
+            this._wrapStartupAnim = function (callback) {
+                engine._restoreStartupAnim();
+                const uiGroup = Main.layoutManager?.uiGroup;
+                if (uiGroup) {
+                    uiGroup.opacity = 255;
+                    uiGroup.set_scale?.(1, 1);
+                }
+                callback?.();
+            };
+            Main.overview.runStartupAnimation = this._wrapStartupAnim;
+        } else if (Main.overview.visible || Main.overview._shown) {
+            Main.overview.hide?.();
+        }
+
+        if (!this._startupCompleteId) {
+            this._startupCompleteId = Main.layoutManager.connect('startup-complete', () => {
+                if (this._startupCompleteId) {
+                    try {
+                        Main.layoutManager.disconnect(this._startupCompleteId);
+                    } catch {
+                        // LayoutManager already gone.
+                    }
+                    this._startupCompleteId = 0;
+                }
+                this._restoreStartupAnim();
+                if (Main.overview?.visible || Main.overview?._shown)
+                    Main.overview.hide?.();
+                if (!this._startupRepairIdleId) {
+                    this._startupRepairIdleId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+                        this._startupRepairIdleId = 0;
+                        if (this._enabled && !Main.sessionMode?.isLocked && !Main.sessionMode?.isGreeter &&
+                            !Main.overview?.isDummy && Main.sessionMode?.hasOverview === false)
+                            Main.sessionMode.hasOverview = true;
+                        return GLib.SOURCE_REMOVE;
+                    });
+                    GLib.Source.set_name_by_id(this._startupRepairIdleId, '[bordeaux-aura] startup-repair');
+                }
+            });
+        }
+    }
+
+    _unhookStartupDesktop() {
+        this._restoreStartupAnim();
+        if (this._startupCompleteId) {
+            try {
+                Main.layoutManager?.disconnect(this._startupCompleteId);
+            } catch {
+                // LayoutManager already gone.
+            }
+            this._startupCompleteId = 0;
+        }
+        if (this._startupRepairIdleId) {
+            GLib.source_remove(this._startupRepairIdleId);
+            this._startupRepairIdleId = 0;
+        }
+    }
+
+    _overviewFixActive() {
+        const cfg = this._getCfg?.();
+        return Boolean(this._enabled && cfg?.enabled);
+    }
+
+    _hookOverviewPreviews() {
+        if (!this._origAddWindowClone && typeof Workspace?.prototype?._addWindowClone === 'function') {
+            const orig = Workspace.prototype._addWindowClone;
+            const engine = this;
+            const wrap = function (metaWindow, ...rest) {
+                const preview = orig.call(this, metaWindow, ...rest);
+                if (preview && engine._overviewFixActive())
+                    engine._watchOverviewPreview(preview, this);
+                return preview;
+            };
+            this._origAddWindowClone = orig;
+            this._wrapAddWindowClone = wrap;
+            Workspace.prototype._addWindowClone = wrap;
+        }
+        if (!this._overviewPreviewIds.length && Main.overview?.connect) {
+            this._overviewPreviewIds.push(
+                Main.overview.connect('showing', () => this._sweepExistingOverviewPreviews()),
+                Main.overview.connect('hidden', () => this._restoreOverviewPreviews())
+            );
+        }
+        if (Main.overview?.visible)
+            this._sweepExistingOverviewPreviews();
+    }
+
+    _unwatchOverviewPreview(preview) {
+        const signals = this._overviewPreviewWatchers.get(preview);
+        if (!signals)
+            return;
+        this._overviewPreviewWatchers.delete(preview);
+        for (const [obj, id] of signals) {
+            try {
+                if (obj && id)
+                    obj.disconnect(id);
+            } catch {
+                // Object already disposed.
+            }
+        }
+    }
+
+    _watchOverviewPreview(preview, ws) {
+        if (!preview || this._overviewPreviewWatchers.has(preview))
+            return;
+        const wc = preview.window_container;
+        const layout = wc?.layout_manager;
+        const metaWin = preview.metaWindow;
+        const signals = [
+            [preview, preview.connect('destroy', () => {
+                this._unwatchOverviewPreview(preview);
+                this._dropPreviewFix(preview, false);
+            })],
+        ];
+        if (layout) {
+            signals.push([
+                layout,
+                layout.connect_after('notify::bounding-box', () => {
+                    if (!this._overviewFixActive())
+                        return;
+                    const rec = this._overviewPreviewFixes.get(preview);
+                    if (rec?.updating)
+                        return;
+                    this._fixOverviewPreview(preview, ws);
+                }),
+            ]);
+        }
+        if (metaWin) {
+            signals.push([
+                metaWin,
+                metaWin.connect('size-changed', () => {
+                    if (this._overviewFixActive())
+                        this._fixOverviewPreview(preview, ws);
+                }),
+            ]);
+        }
+        this._overviewPreviewWatchers.set(preview, signals);
+        this._fixOverviewPreview(preview, ws);
+    }
+
+    _sweepExistingOverviewPreviews() {
+        if (!this._overviewFixActive())
             return;
         const views = Main.overview?._overview?._controls?._workspacesDisplay?._workspacesViews ?? [];
         for (const view of views) {
-            for (const ws of view?._workspaces ?? []) {
+            const workspaces = view?._workspaces ?? view?._workspacesView?._workspaces ?? [];
+            for (const ws of workspaces) {
                 for (const preview of ws?._windows ?? [])
-                    this._clipPreview(preview);
-                const c = ws?._container;
-                if (c && !this._overviewContainers.has(c)) {
-                    const cid = c.connect('child-added', (_c, child) => this._clipPreview(child));
-                    const did = c.connect('destroy', () => this._overviewContainers.delete(c));
-                    this._overviewContainers.set(c, [cid, did]);
-                }
+                    this._watchOverviewPreview(preview, ws);
             }
         }
     }
 
-    _unclipOverviewWindows() {
-        for (const [c, ids] of this._overviewContainers.entries()) {
-            for (const id of ids) {
-                try {
-                    c.disconnect(id);
-                } catch {
-                    // Container already destroyed.
+    _dropPreviewFix(preview, restoreActors = true) {
+        const rec = this._overviewPreviewFixes.get(preview);
+        if (!rec)
+            return;
+        this._overviewPreviewFixes.delete(preview);
+        for (const [obj, id] of rec.signals) {
+            try {
+                if (obj && id)
+                    obj.disconnect(id);
+            } catch {
+                // Object already disposed.
+            }
+        }
+        rec.signals.length = 0;
+        if (restoreActors && !rec.previewDead && rec.origBox) {
+            try {
+                preview._cachedBoundingBox = {...rec.origBox};
+            } catch {
+                // Preview already disposed.
+            }
+        }
+        if (restoreActors && !rec.wcDead && rec.wc) {
+            try {
+                if (rec.origNatWidthSet)
+                    rec.wc.natural_width = rec.origNatWidth;
+                else
+                    rec.wc.natural_width_set = false;
+                if (rec.origNatHeightSet)
+                    rec.wc.natural_height = rec.origNatHeight;
+                else
+                    rec.wc.natural_height_set = false;
+                rec.wc.queue_relayout?.();
+            } catch {
+                // Container already disposed.
+            }
+        }
+        if (restoreActors && !rec.cloneDead && rec.clone) {
+            try {
+                rec.clone.set_pivot_point?.(rec.origPivotX, rec.origPivotY);
+                rec.clone.set_scale?.(rec.origScaleX, rec.origScaleY);
+                rec.clone.set_translation?.(rec.origTransX, rec.origTransY, rec.origTransZ);
+            } catch {
+                // Clone already disposed.
+            }
+        }
+        if (restoreActors && rec.wsLayout && !rec.previewDead) {
+            try {
+                rec.wsLayout._needsLayout = true;
+                rec.wsLayout.layout_changed();
+            } catch {
+                // Workspace layout already disposed.
+            }
+        }
+    }
+
+    _applyPreviewFix(preview, ws, fix) {
+        const wc = preview?.window_container;
+        const layout = wc?.layout_manager;
+        const clone = wc?.get_first_child?.();
+        if (!wc || !layout || !clone)
+            return;
+
+        let rec = this._overviewPreviewFixes.get(preview);
+        if (!rec) {
+            const origPivot = clone.get_pivot_point?.();
+            rec = {
+                preview,
+                wc,
+                clone,
+                layout,
+                wsLayout: ws?._container?.layout_manager ?? null,
+                origBox: preview._cachedBoundingBox ? {...preview._cachedBoundingBox} : null,
+                origNatWidth: wc.natural_width ?? -1,
+                origNatWidthSet: Boolean(wc.natural_width_set),
+                origNatHeight: wc.natural_height ?? -1,
+                origNatHeightSet: Boolean(wc.natural_height_set),
+                origPivotX: origPivot?.x ?? 0,
+                origPivotY: origPivot?.y ?? 0,
+                origScaleX: clone.scale_x ?? 1,
+                origScaleY: clone.scale_y ?? 1,
+                origTransX: clone.translation_x ?? 0,
+                origTransY: clone.translation_y ?? 0,
+                origTransZ: clone.translation_z ?? 0,
+                fix,
+                appliedKey: '',
+                previewDead: false,
+                wcDead: false,
+                cloneDead: false,
+                updating: false,
+                signals: [],
+            };
+            const onDestroy = flag => () => {
+                rec[flag] = true;
+                this._dropPreviewFix(preview, false);
+            };
+            rec.signals.push(
+                [preview, preview.connect('destroy', onDestroy('previewDead'))],
+                [wc, wc.connect('destroy', onDestroy('wcDead'))],
+                [clone, clone.connect('destroy', onDestroy('cloneDead'))],
+                [wc, wc.connect('notify::allocation', () => {
+                    if (rec.wcDead || rec.cloneDead || !rec.fix)
+                        return;
+                    const [w, h] = rec.wc.has_allocation?.() && rec.wc.allocation
+                        ? rec.wc.allocation.get_size()
+                        : [rec.wc.width ?? 0, rec.wc.height ?? 0];
+                    rec.clone.set_translation(
+                        rec.fix.offsetRatioX * w,
+                        rec.fix.offsetRatioY * h,
+                        0
+                    );
+                })]
+            );
+            this._overviewPreviewFixes.set(preview, rec);
+        }
+
+        const key = `${fix.boundingBox.x},${fix.boundingBox.y},${fix.boundingBox.width},${fix.boundingBox.height}` +
+            `|${fix.scaleX},${fix.scaleY}|${fix.offsetRatioX},${fix.offsetRatioY}`;
+        rec.fix = fix;
+        rec.updating = true;
+        try {
+            preview._cachedBoundingBox = {...fix.boundingBox};
+            wc.natural_width = fix.boundingBox.width;
+            wc.natural_height = fix.boundingBox.height;
+            clone.set_pivot_point(0, 0);
+            clone.set_scale(fix.scaleX, fix.scaleY);
+            const [wcW, wcH] = wc.has_allocation?.() && wc.allocation
+                ? wc.allocation.get_size()
+                : [wc.width ?? 0, wc.height ?? 0];
+            clone.set_translation(fix.offsetRatioX * wcW, fix.offsetRatioY * wcH, 0);
+            if (rec.appliedKey !== key) {
+                rec.appliedKey = key;
+                wc.queue_relayout?.();
+                preview.queue_relayout?.();
+                if (rec.wsLayout) {
+                    rec.wsLayout._needsLayout = true;
+                    rec.wsLayout.layout_changed();
                 }
             }
+        } finally {
+            rec.updating = false;
         }
-        this._overviewContainers.clear();
-        for (const [wc, rec] of this._overviewClipState.entries()) {
-            try {
-                wc.disconnect(rec.did);
-                wc.clip_to_allocation = rec.prev;
-            } catch {
-                // Actor already destroyed.
-            }
+    }
+
+    _fixOverviewPreview(preview, ws) {
+        const metaWin = preview?.metaWindow;
+        const wc = preview?.window_container;
+        const layout = wc?.layout_manager;
+        if (!metaWin || !wc || !layout)
+            return;
+        if ((layout.get_windows?.().length ?? 0) !== 1) {
+            this._dropPreviewFix(preview, true);
+            return;
         }
-        this._overviewClipState.clear();
+        const fix = computePreviewBufferFix(metaWin.get_frame_rect?.(), metaWin.get_buffer_rect?.());
+        if (!fix) {
+            this._dropPreviewFix(preview, true);
+            return;
+        }
+        this._applyPreviewFix(preview, ws, fix);
+    }
+
+    _restoreOverviewPreviews() {
+        for (const preview of [...this._overviewPreviewWatchers.keys()])
+            this._unwatchOverviewPreview(preview);
+        for (const preview of [...this._overviewPreviewFixes.keys()])
+            this._dropPreviewFix(preview, true);
     }
 
     _hookWindowManager() {
@@ -979,6 +1322,7 @@ export class MotionEngine {
 
     destroy() {
         this._enabled = false;
+        this._unhookStartupDesktop();
         for (const cancel of [...this._springAnims])
             cancel();
         this._springAnims.clear();
@@ -1032,8 +1376,14 @@ export class MotionEngine {
             this._qsGridId = 0;
         }
 
-        this._unclipOverviewWindows();
-        for (const id of this._overviewClipIds.splice(0)) {
+        this._restoreOverviewPreviews();
+        if (this._origAddWindowClone) {
+            if (Workspace.prototype._addWindowClone === this._wrapAddWindowClone)
+                Workspace.prototype._addWindowClone = this._origAddWindowClone;
+            this._origAddWindowClone = null;
+            this._wrapAddWindowClone = null;
+        }
+        for (const id of this._overviewPreviewIds.splice(0)) {
             try {
                 Main.overview?.disconnect(id);
             } catch {
