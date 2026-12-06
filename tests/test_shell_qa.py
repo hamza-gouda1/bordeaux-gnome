@@ -184,6 +184,33 @@ class ShellQARunnerTests(unittest.TestCase):
             self.assertIn("notification banner did not render", joined)
             self.assertIn("lock screen did not activate cleanly", joined)
 
+    def test_dock_number_overlay_and_search_alignment_guards(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            metrics = {
+                "dockNumberOverlay": {"count": 5, "maxWidth": 20, "maxHeight": 20, "overflowPx": 0},
+                "overviewSearchAlignment": {"deltaToClock": 0.5, "deltaToMonitor": 0.0},
+            }
+            (out / "metrics.json").write_text(json.dumps(metrics))
+            (out / "DONE").write_text("ok")
+            bad, _ = shell_qa.check("Bordeaux", out)
+            self.assertEqual(bad, [])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            metrics = {
+                "dockNumberOverlay": {"count": 5, "maxWidth": 110, "maxHeight": 20, "overflowPx": 30},
+                "overviewSearchAlignment": {"deltaToClock": 50.5, "deltaToMonitor": 50.5},
+            }
+            (out / "metrics.json").write_text(json.dumps(metrics))
+            (out / "DONE").write_text("ok")
+            bad, _ = shell_qa.check("Bordeaux", out)
+            joined = "\n".join(bad)
+            self.assertIn("dock number overlay oversized", joined)
+            self.assertIn("dock number overlay overflows dock slab", joined)
+            self.assertIn("overview search bar is 50.5px off the top clock notch", joined)
+            self.assertIn("overview search bar is 50.5px off the monitor center", joined)
+
         with patch.object(sys, "argv", ["shell_qa.py", "--dry-run", "--variant", "Bordeaux", "--scene", "desktop,quick-settings"]), \
                 patch.object(shell_qa, "run_variant") as run_variant, \
                 contextlib.redirect_stdout(io.StringIO()) as stdout:

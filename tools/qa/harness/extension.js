@@ -349,6 +349,31 @@ export default class QaHarness {
             await sleep(400);
             await this.moveTo(1500, 700);
             await sleep(400);
+            dock.dash._updateNumberOverlay?.();
+            dock.dash.toggleNumberOverlay?.(true);
+            await sleep(350);
+            await this.shot('dock-numbers', dock);
+            const dockBg = rect(dock._dash?._background ?? dock.dash?._background);
+            const numLabels = [...walk(dock)].filter(a =>
+                a.has_style_class_name?.('number-overlay') && a.is_mapped?.());
+            const numBoxes = numLabels.map(a => rect(a)).filter(Boolean);
+            const overflowPx = dockBg && numBoxes.length
+                ? Math.max(0, ...numBoxes.map(b => Math.max(
+                    dockBg.x - b.x,
+                    (b.x + b.w) - (dockBg.x + dockBg.w),
+                    dockBg.y - b.y,
+                    (b.y + b.h) - (dockBg.y + dockBg.h)
+                )))
+                : null;
+            this.metrics.dockNumberOverlay = {
+                count: numBoxes.length,
+                maxWidth: numBoxes.length ? Math.max(...numBoxes.map(b => b.w)) : 0,
+                maxHeight: numBoxes.length ? Math.max(...numBoxes.map(b => b.h)) : 0,
+                overflowPx,
+                boxes: numBoxes,
+            };
+            dock.dash.toggleNumberOverlay?.(false);
+            await sleep(200);
         });
 
         await this.scene('aura-cpu', async () => {
@@ -591,6 +616,23 @@ export default class QaHarness {
                 Main.overview.show();
                 await sleep(2200);
                 await this.shot('overview', Main.overview._overview);
+                const clockBox = rect(Main.panel.statusArea.dateMenu);
+                const searchBox = rect(Main.overview.searchEntry);
+                const monitorWidth = Main.layoutManager.primaryMonitor?.width ?? 0;
+                if (clockBox && searchBox && monitorWidth > 0) {
+                    const clockCenter = clockBox.x + clockBox.w / 2;
+                    const searchCenter = searchBox.x + searchBox.w / 2;
+                    const monitorCenter = monitorWidth / 2;
+                    this.metrics.overviewSearchAlignment = {
+                        clockBox,
+                        searchBox,
+                        clockCenter,
+                        searchCenter,
+                        monitorCenter,
+                        deltaToClock: Math.round((searchCenter - clockCenter) * 10) / 10,
+                        deltaToMonitor: Math.round((searchCenter - monitorCenter) * 10) / 10,
+                    };
+                }
                 await this.moveTo(960, 560, 8);
                 await sleep(1200);
                 await this.shot('overview-hover', Main.overview._overview);

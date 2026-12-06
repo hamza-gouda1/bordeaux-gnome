@@ -121,6 +121,16 @@ def layout_checks(name, css):
     wc = decls_for(css, ".window-close")
     if (px(wc.get("width")) or 0) < 28 or (px(wc.get("height")) or 0) < 28:
         bad.append(f"{name}: .window-close requires explicit width and height >= 28px")
+    dock_label = decls_for(css, "#dashtodockContainer StLabel")
+    if dock_label.get("min-width") not in ("0", "0px"):
+        bad.append(f"{name}: #dashtodockContainer StLabel must reset min-width to 0 (got {dock_label.get('min-width')!r})")
+    num = decls_for(css, "#dashtodockContainer .number-overlay")
+    for prop in ("min-width", "max-width", "width", "height"):
+        val = px(num.get(prop))
+        if val is None or not (16 <= val <= 24):
+            bad.append(f"{name}: #dashtodockContainer .number-overlay {prop} is {num.get(prop)!r} (want 16-24px)")
+    if "border" not in num:
+        bad.append(f"{name}: #dashtodockContainer .number-overlay lacks border")
     return bad
 
 

@@ -976,6 +976,30 @@ def check(variant, out):
             bad.append(f"{variant}: dock icons not centred on the slab (offsets {d['centreOffsets']})")
         if d["radius"] < 8:
             bad.append(f"{variant}: dock slab radius {d['radius']} is not rounded")
+    dnum = m.get("dockNumberOverlay")
+    if dnum:
+        if (dnum.get("count") or 0) < 2:
+            bad.append(f"{variant}: dock number overlay rendered only {dnum.get('count')} badges (< 2)")
+        if (dnum.get("maxWidth") or 0) > 28 or (dnum.get("maxHeight") or 0) > 28:
+            bad.append(
+                f"{variant}: dock number overlay oversized: maxWidth={dnum.get('maxWidth')}px, "
+                f"maxHeight={dnum.get('maxHeight')}px (> 28px)"
+            )
+        if (dnum.get("overflowPx") or 0) > 0:
+            bad.append(f"{variant}: dock number overlay overflows dock slab by {dnum.get('overflowPx')}px")
+        notes.append(
+            f"{variant}: dock number badges count={dnum.get('count')} "
+            f"max={dnum.get('maxWidth')}x{dnum.get('maxHeight')} overflow={dnum.get('overflowPx')}px"
+        )
+    align = m.get("overviewSearchAlignment")
+    if align:
+        dc = align.get("deltaToClock")
+        dm = align.get("deltaToMonitor")
+        if dc is not None and abs(dc) > 2:
+            bad.append(f"{variant}: overview search bar is {dc}px off the top clock notch")
+        if dm is not None and abs(dm) > 2:
+            bad.append(f"{variant}: overview search bar is {dm}px off the monitor center")
+        notes.append(f"{variant}: overview search alignment deltaToClock={dc}px deltaToMonitor={dm}px")
     for s in m.get("scenes", []):
         for c in s["labels"]["cut"]:
             if c.get("grid"):  # app names in the grid: the shell ellipsizes those itself

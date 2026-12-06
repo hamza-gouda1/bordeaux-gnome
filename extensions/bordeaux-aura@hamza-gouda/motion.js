@@ -22,6 +22,7 @@ import {
     clutterModeFor,
     computePreviewBufferFix,
     computeSeamSnap,
+    computeSymmetricOverviewHorizontal,
     enableUnredirect,
     hasOsdLevel,
     motionTimings,
@@ -99,6 +100,9 @@ export class MotionEngine {
         this._wrapStartupAnim = null;
         this._startupCompleteId = 0;
         this._startupRepairIdleId = 0;
+        this._controlsLayoutProto = null;
+        this._origControlsAllocate = null;
+        this._wrapControlsAllocate = null;
     }
 
     _runSpring(actor, {from, to, stiffness = 320, damping = 0.70, onStep, onComplete}) {
@@ -219,6 +223,7 @@ export class MotionEngine {
         this._hookWorkspaceSwitch();
         this._hookResizeSeamSnap();
         this._hookOverviewPreviews();
+        this._hookOverviewAlignment();
         this._patchBoxPointer();
         this._patchOsd();
         this._tryPatchQuickToggleMenu();
@@ -376,6 +381,46 @@ export class MotionEngine {
         }
         if (Main.overview?.visible)
             this._sweepExistingOverviewPreviews();
+    }
+
+    _hookOverviewAlignment() {
+        const layout = Main.overview?._overview?._controls?.layout_manager;
+        const proto = layout?.constructor?.prototype;
+        if (!this._origControlsAllocate && proto && typeof proto.vfunc_allocate === 'function') {
+            const orig = proto.vfunc_allocate;
+            const engine = this;
+            const wrap = function (container, box) {
+                if (engine._overviewFixActive() && box) {
+                    const monitor = (this._container
+                        ? Main.layoutManager.findMonitorForActor(this._container)
+                        : null) ?? Main.layoutManager.primaryMonitor;
+                    const sym = monitor
+                        ? computeSymmetricOverviewHorizontal(box.x1, box.x2, monitor.width)
+                        : null;
+                    if (sym) {
+                        box.x1 = sym.x1;
+                        box.x2 = sym.x2;
+                    }
+                }
+                return orig.call(this, container, box);
+            };
+            this._controlsLayoutProto = proto;
+            this._origControlsAllocate = orig;
+            this._wrapControlsAllocate = wrap;
+            proto.vfunc_allocate = wrap;
+            layout.layout_changed?.();
+        }
+    }
+
+    _unhookOverviewAlignment() {
+        if (this._controlsLayoutProto && this._origControlsAllocate) {
+            if (this._controlsLayoutProto.vfunc_allocate === this._wrapControlsAllocate)
+                this._controlsLayoutProto.vfunc_allocate = this._origControlsAllocate;
+        }
+        this._controlsLayoutProto = null;
+        this._origControlsAllocate = null;
+        this._wrapControlsAllocate = null;
+        Main.overview?._overview?._controls?.layout_manager?.layout_changed?.();
     }
 
     _unwatchOverviewPreview(preview) {
@@ -1377,6 +1422,7 @@ export class MotionEngine {
         }
 
         this._restoreOverviewPreviews();
+        this._unhookOverviewAlignment();
         if (this._origAddWindowClone) {
             if (Workspace.prototype._addWindowClone === this._wrapAddWindowClone)
                 Workspace.prototype._addWindowClone = this._origAddWindowClone;

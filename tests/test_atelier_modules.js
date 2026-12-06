@@ -9,6 +9,7 @@ import {
     MOTION_PROFILES,
     computePreviewBufferFix,
     computeSeamSnap,
+    computeSymmetricOverviewHorizontal,
     enableUnredirect,
     hasOsdLevel,
     motionTimings,
@@ -266,6 +267,11 @@ eq(lockStylesheetPaths('/themes', 'Merlot-Day', true),
        motionSrc.includes('shouldStartOnDesktop') &&
        !motionSrc.includes('Main.sessionMode.hasOverview = false'),
         'motion.js hooks desktop startup without clobbering Main.sessionMode.hasOverview');
+    ok(motionSrc.includes('_hookOverviewAlignment') &&
+       motionSrc.includes('_unhookOverviewAlignment') &&
+       motionSrc.includes('computeSymmetricOverviewHorizontal') &&
+       motionSrc.includes('vfunc_allocate'),
+        'motion.js hooks ControlsManagerLayout.vfunc_allocate for symmetric Overview centering');
     ok(notchSrc.includes('_syncSearchSlab') && notchSrc.includes('Main.overview?.searchEntry'),
         'liquidNotch.js attaches liquid slab to Main.overview.searchEntry');
 
@@ -341,6 +347,20 @@ eq(lockStylesheetPaths('/themes', 'Merlot-Day', true),
         {x: 0, y: 0, width: 0, height: 100},
         {x: 0, y: 0, width: 100, height: 100}
     ), null, 'zero width frame returns null');
+
+    // --- Symmetric Overview horizontal allocation helper
+    eq(computeSymmetricOverviewHorizontal(101, 1920, 1920), {x1: 101, x2: 1819, width: 1718},
+        'left dock inset is mirrored on the right edge');
+    eq(computeSymmetricOverviewHorizontal(0, 1819, 1920), {x1: 101, x2: 1819, width: 1718},
+        'right dock inset is mirrored on the left edge');
+    eq(computeSymmetricOverviewHorizontal(0, 1920, 1920), null,
+        'bottom or hidden dock needs no horizontal rebalance');
+    eq(computeSymmetricOverviewHorizontal(101, 1819, 1920), null,
+        'already symmetric box is left untouched');
+    eq(computeSymmetricOverviewHorizontal(200, 600, 600), null,
+        'narrow monitor skips mirroring when remaining width < minWidth');
+    eq(computeSymmetricOverviewHorizontal(NaN, 1920, 1920), null, 'NaN input returns null');
+    eq(computeSymmetricOverviewHorizontal(0, 100, 0), null, 'zero monitor width returns null');
 }
 
 print(`${passed} passed, ${failed} failed`);

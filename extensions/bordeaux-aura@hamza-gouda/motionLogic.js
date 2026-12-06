@@ -337,3 +337,28 @@ export function computePreviewBufferFix(frameRect, bufferRect) {
 export function shouldStartOnDesktop({justPerfectionStatus = null, dockDisableOverview = null} = {}) {
     return justPerfectionStatus === 0 || dockDisableOverview === true;
 }
+
+/**
+ * Symmetrize horizontal Overview allocation bounds around the monitor's center
+ * so a single-sided dock inset does not shift the search bar and content off the
+ * top clock axis.
+ */
+export function computeSymmetricOverviewHorizontal(x1, x2, monitorWidth, minWidth = 480) {
+    const lx = Number(x1);
+    const rx = Number(x2);
+    const mw = Number(monitorWidth);
+    const mwMin = Number(minWidth);
+    if (!Number.isFinite(lx) || !Number.isFinite(rx) || !Number.isFinite(mw) || !Number.isFinite(mwMin))
+        return null;
+    if (mw <= 0 || rx <= lx)
+        return null;
+    const leftInset = Math.max(0, lx);
+    const rightInset = Math.max(0, mw - rx);
+    if (Math.abs(leftInset - rightInset) < 1)
+        return null;
+    const inset = Math.max(leftInset, rightInset);
+    const width = mw - 2 * inset;
+    if (width < mwMin)
+        return null;
+    return {x1: inset, x2: mw - inset, width};
+}

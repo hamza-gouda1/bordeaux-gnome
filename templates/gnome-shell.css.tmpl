@@ -1245,13 +1245,27 @@ StScrollView.vfade {
     text-align: center !important;
 }
 
-#dashtodockContainer .number-overlay {
-    color: ${fg-0} !important;
+#dashtodockContainer .number-overlay,
+#dashtodockContainer.left .number-overlay,
+#dashtodockContainer.bottom .number-overlay,
+#dashtodockContainer.top .number-overlay,
+#dashtodockContainer.right .number-overlay {
     background-color: ${glass-strong} !important;
-    border: 1px solid ${border} !important;
-    border-radius: ${r-pill} !important;
+    color: ${fg-0} !important;
+    border: 1px solid ${gold} !important;
+    box-shadow: ${elev-1} !important;
+    border-radius: 6px !important;
     font-family: ${font-mono} !important;
     font-weight: ${fw-semibold} !important;
+    font-size: ${fs-caption} !important;
+    min-width: 20px !important;
+    max-width: 22px !important;
+    width: 20px !important;
+    min-height: 20px !important;
+    max-height: 22px !important;
+    height: 20px !important;
+    padding: 2px 0 0 0 !important;
+    margin: 2px !important;
     text-align: center !important;
 }
 
@@ -1331,10 +1345,16 @@ StScrollView.vfade {
 }
 
 .app-folder-dialog .overview-tile StLabel,
-.app-folder-dialog .app-well-app StLabel,
+.app-folder-dialog .app-well-app StLabel {
+    color: ${fg-0};
+    text-shadow: none;
+}
+
 #dashtodockContainer StLabel {
     color: ${fg-0};
     text-shadow: none;
+    min-width: 0;
+    max-width: 9999px;
 }
 
 #appDisplay .app-folder StLabel,
