@@ -1,38 +1,29 @@
 # Focus Keys
 
-A GNOME Shell 46–49 extension for app shortcuts that behave like the dock: press
-the shortcut and the app comes to the front if it is already open (on any
-workspace, unminimized if needed), or starts if it is not. Press it again while
-the app has the focus and it moves to the app's next window.
+A GNOME Shell 46–49 extension for app shortcuts that behave like the dock and an animated **Show Desktop** shortcut. Press an app shortcut and the app comes to the front if it is already open (on any workspace, unminimized if needed), or starts if it is not. Press it again while focused to cycle through the app's windows.
 
 ## Why
 
-A custom shortcut in Settings runs a command, typically `gtk-launch app` or a
-launcher script. On Wayland that command has no activation token, so when the
-app is already running GNOME will not let it take the focus and shows an
-"*App* is ready" notification instead. Focus Keys has the shell itself raise
-the window (the same call the dock and Alt+Tab use) and, when the app is not
-running, the shell starts it, so the new window gets the focus too.
+A custom shortcut in GNOME Settings runs a command such as `gtk-launch app`. On Wayland that command has no activation token, so when the app is already running GNOME refuses to raise it and shows an "*App* is ready" notification instead. Focus Keys has GNOME Shell itself activate the window (the same mechanism used by the dock and `Alt+Tab`) or launch the `.desktop` entry with a valid activation context.
 
-## Shortcuts
+## Session Mode
 
-One GSettings key, `bindings`, holds every shortcut as `ACCELERATOR=desktop-id`:
+Runs in `user` session mode only (not active on the lock screen) and makes no network requests.
 
-```
+## Shortcuts & Show Desktop
+
+### App Shortcuts (`bindings`)
+
+One GSettings key, `bindings`, holds each shortcut as `ACCELERATOR=desktop-id`:
+
+```text
 <Control>F9=spotify.desktop
-XF86Launch3=io.github.hamzagouda.TufControl.desktop
 <Shift><Super>XF86TouchpadOff=org.gnome.Calculator.desktop
 ```
 
-The accelerator uses the GTK syntax that Settings shows. The desktop id is the
-file name of the app's `.desktop` file (in `~/.local/share/applications`,
-`/usr/share/applications`, or the Flatpak and Snap export folders). The first
-entry for a key wins. `cycle-windows` (default on) controls the cycling.
+Accelerators use GTK syntax. The desktop id is the filename of the app's `.desktop` file (in `~/.local/share/applications`, `/usr/share/applications`, or Flatpak/Snap export directories). The first entry for a given accelerator wins, and `cycle-windows` (default `true`) controls cycling across an app's windows.
 
-Change them in the Extensions app (Focus Keys > Settings): add with **+**, pick
-the app, then press the shortcut. A key that something else already grabs
-cannot be pressed in that window; type its name instead (for example
-`XF86Launch1`). Or from a terminal:
+Configure bindings in **Extensions -> Focus Keys -> Settings** (click **+** to pick an app and capture a shortcut, or type accelerator names such as `XF86Launch1` if another binding already grabs a key).
 
 ```bash
 dir=~/.local/share/gnome-shell/extensions/focus-keys@hamza-gouda/schemas
@@ -40,28 +31,51 @@ GSETTINGS_SCHEMA_DIR=$dir gsettings set org.gnome.shell.extensions.focus-keys bi
   "['<Control>F9=spotify.desktop']"
 ```
 
-A key that a GNOME custom shortcut also uses is not bound (the shell gives each
-key to one owner): remove the custom shortcut first. `install.sh` does that
-check for its defaults and skips a key that is taken. A missing app shows a
-short on-screen message and a line in the journal.
+A key already grabbed by a GNOME custom shortcut is not bound by Focus Keys (the Shell assigns each accelerator to a single owner); remove the conflicting shortcut first.
 
-## Install
+### Show Desktop (`show-desktop-shortcut`)
 
-`install.sh` in the repository root installs and enables it and adds
-`<Control>F9=spotify.desktop` (skip all of it with `--no-shortcuts`). It starts
-after you log out and back in. `uninstall.sh` removes only the shortcuts it
-added and the extension.
+Off by default (`[]`). When bound, pressing the shortcut fades and minimizes visible windows on the active workspace and restores them on the next press, preserving hidden-window restore state across workspace switches and screen lock/unlock cycles. Native three-finger gestures remain untouched with GNOME. Grab conflicts are surfaced in Preferences via the read-only `show-desktop-grab-status` key.
 
-## How
+## Settings (`org.gnome.shell.extensions.focus-keys`)
 
-Each entry is grabbed with `global.display.grab_accelerator()`, the call the
-shell uses for gnome-settings-daemon's custom shortcuts, and allowed in the
-normal and overview modes. One `accelerator-activated` handler serves all of
-them, so any number of shortcuts fit in the single key. `disable()` ungrabs
-every key and disconnects every handler.
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `bindings` | `as` | `[]` | List of `ACCELERATOR=desktop-id` entries |
+| `show-desktop-shortcut` | `as` | `[]` | Accelerator(s) for animated Show Desktop / restore |
+| `show-desktop-grab-status` | `as` | `[]` | Read-only status of the last Show Desktop grab check |
+| `cycle-windows` | `b` | `true` | Cycle through the focused app's windows on repeat press |
 
-Tests: `gjs -m tests/test_focus_keys.js` (parsing, window choice, full
-enable/reload/disable lifecycle with fakes) and the `focus-keys` scene of
-`tools/shell_qa.py`, which presses real key combinations in a headless shell.
+## Manual Installation & Removal
 
-GPL-3.0-or-later. Hamza Gouda.
+### Install
+
+```bash
+dest=~/.local/share/gnome-shell/extensions/focus-keys@hamza-gouda
+mkdir -p "$dest" && cp -r extensions/focus-keys@hamza-gouda/. "$dest"
+glib-compile-schemas "$dest/schemas"
+gnome-extensions enable focus-keys@hamza-gouda
+```
+
+When installed from the repository root via `./install.sh`, `<Control>F9=spotify.desktop` is added by default (pass `--no-shortcuts` to skip Focus Keys). Log out and back in once on Wayland so GNOME Shell discovers the new extension.
+
+### Uninstall
+
+```bash
+gnome-extensions disable focus-keys@hamza-gouda
+rm -rf ~/.local/share/gnome-shell/extensions/focus-keys@hamza-gouda
+dconf reset -f /org/gnome/shell/extensions/focus-keys/
+```
+
+## How It Works & Tests
+
+Each entry is registered via `global.display.grab_accelerator()` in `NORMAL` and `OVERVIEW` modes and handled through a single `accelerator-activated` listener. `disable()` ungrabs every accelerator and disconnects every signal.
+
+```bash
+gjs -m tests/test_focus_keys.js
+gjs -m tests/test_show_desktop.js
+```
+
+Live headless accelerator injection is also covered by the `focus-keys` scene in `tools/shell_qa.py`.
+
+License: GPL-3.0-or-later. © 2026 Hamza Gouda.

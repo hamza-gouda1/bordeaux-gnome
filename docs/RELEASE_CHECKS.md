@@ -1,56 +1,22 @@
 # Release checks
 
-This is the record for v0.3.1 (Bordeaux Atelier v3). Run `tools/check.sh` and
-`tools/shell_qa.py --variant all` for current results.
+This is the record for `v0.4.0-dev` (Bordeaux Atelier v3 audit pass). Run `tools/check.sh` and `tools/shell_qa.py --variant all` for current results.
 
-Reviewed on 2026-12-04 for GNOME Shell 46 (46.0) on Ubuntu 24.04 (Wayland).
+Verified on 2026-12-06 on Ubuntu 24.04 (`Python 3.12.3`, `gjs 1.80.2`, `cargo 1.99.1`, `glib-compile-schemas 2.80.0`, `desktop-file-validate 0.27`, `appstreamcli 1.0.2`).
 
-- `tools/check.sh`: all 20 checks pass cleanly. CI runs the same checks, plus
-  the Studio refresh test on an offscreen display.
-- Generated outputs: all 36 theme, preset, terminal and follow files and all 37
-  cross-app files are current. Icon, boot, palette and Studio swatch drift is tested.
-- GTK stylesheets: every theme sheet and Studio's own load without errors in GTK's own
-  parser (`GTK 3.24` and `GTK 4.14.5`).
-- Declared contrast checks: 327/327 meet their text (4.5:1) or UI (3:1) threshold.
-  They include tinted surfaces and measured lock-screen references.
-- Extension & core logic: 403 GJS assertions pass across colour, modules, focus,
-  liquid logic, show-desktop and theme-following tests, alongside 18 Python tests,
-  6 Rust `bordeaux-core` tests and `cargo clippy -- -D warnings`. All extension
-  GSettings schemas validate with `--strict`.
-- Installer: install, variant switch, reinstall and uninstall pass in a temporary home.
-  Files added or modified in shared app folders survive an uninstall, and so do saved
-  Studio presets.
-- GDM: a failed build leaves the current theme in place (temporary paths, no root).
-- Shell QA (`tools/shell_qa.py --variant all`): every scene passes for `Bordeaux`,
-  `Oxblood-Noir` and `Merlot-Day`, including dock hover/menu, idle & hover-sweep CPU
-  (CPU ticks per 4 s, aura on vs off: idle 6–7 vs 6–7, hover sweep 65–81 vs 49–64),
-  Quick Settings submenus,
-  notifications & calendar, OSDs, overview, app grid & folders, Alt-Tab, workspace
-  switcher, run dialog, end-session, focus keys, show desktop, dark/light following,
-  and lock/unlock — with `bordeaux-aura` active (state `1`), `errors: []`, zero
-  extension critical warnings and uniform `11px` dock margins. The only critical
-  line in each log is GNOME Shell's own `unlockDialog` "incorrect pop" during
-  headless teardown, with no extension frame in its stack.
-- Quick Settings layout, measured in every variant at 1920x1200 and for Bordeaux
-  and Merlot-Day at 2560x1600: 17 px padding on all four sides, a 12 px gap below
-  the right island, the right edge flush with the island (0 px), no content
-  overflowing the liquid and 10 liquid cards.
+- `tools/check.sh`: all 30 checks pass cleanly. CI runs the same suite, workflow YAML validation, and the Studio refresh test on an offscreen Broadway display.
+- Generated outputs: 39 theme/preset/terminal/follow files (`tools/build.py --check`), 52 cross-app files (`tools/make_apps.py --check`), boot assets (`tools/make_boot.py --check`), `docs/palette.svg` (`tools/make_palette.py --check`), 5 icon themes & 5 cursor themes (`tools/make_icons.py --check`), 21 sound clips & `index.theme` (`tools/make_sounds.py --check`), and 16 wallpapers & 2 dynamic XML templates (`tools/make_wallpapers.py --check`) are all verified current.
+- Declared contrast checks: **375/375** pairs meet their text (`4.5:1`) or UI (`3.0:1`) threshold, including tinted, disabled, and measured lock-screen references (`tools/check_contrast.py`).
+- Extension & core logic: **435** GJS assertions pass (`test_atelier_modules.js` 104, `test_aura_colour.js` 115, `test_focus_keys.js` 61, `test_liquid_logic.js` 60, `test_show_desktop.js` 15, `test_theme_follow.js` 80), alongside **24** Python unit tests (`unittest discover -s tests`), `test_shell_css.py`, `test_follow_json.py`, `test_shell_qa.py`, **8** Rust `bordeaux-core` tests, `cargo fmt --check`, and `cargo clippy -- -D warnings`.
+- Packaging & metadata: `desktop-file-validate`, `appstreamcli validate --no-net`, `glib-compile-schemas --strict --dry-run`, `shellcheck`, and deterministic `tools/release_archive.py --check` all pass cleanly.
+- Installer & boot: install, variant switch, reinstall, Flatpak/browser asset staging, and uninstall pass in a temporary home (`tests/test_install.sh`, `tests/test_boot.sh`). Files added or modified in shared app folders survive an uninstall, as do saved Studio presets.
 
-## Not covered
+## Pending / Not Covered in Static Pass
 
-- GNOME Shell 47, 48 and 49 are declared in `metadata.json` but were not booted
-  live in this pass.
-- TUF Control scenes (`profile-osd`, `gesture-drag`) in `tools/shell_qa.py` were
-  skipped because the sibling `tuf-control-quick@hamza-gouda` source directory was not
-  present; sibling `sync_tuf_palette.py` sync in Asusius should be run separately.
-- Multi-extension Hippocrene live rendering was not booted alongside `bordeaux-aura`
-  inside the headless QA run (center-notch yield `.hippocrene-joined` logic is
-  verified by unit tests in `tests/test_liquid_logic.js`).
-- Boot checks cover dry runs, isolated backup and restore, and an unprivileged GDM
-  build; real-hardware GRUB/Plymouth/GDM frames and high-refresh VRR monitors were not
-  tested in this run.
-- Overview and lock-screen contrast is measured on the shipped wallpapers. Check any
-  other wallpaper by eye.
+- **Phase 4 live headless Shell QA & screenshot refresh:** Re-running `tools/shell_qa.py --variant all` across updated Shell surfaces (and refreshing `screenshots/` timestamps/counts while pruning legacy v2 captures) is pending the final Phase 4 QA run.
+- **GNOME Shell 47, 48, and 49 live sessions:** Declared in `metadata.json` with defensive API guards (`_messageView`, optional `_proxy`, `Gtk.ShortcutLabel` fallback), but live headless QA targets GNOME Shell 46.
+- **TUF Control sibling scenes:** `profile-osd` and `gesture-drag` in `tools/shell_qa.py` require a sibling `tuf-control-quick@hamza-gouda` checkout; sibling `tools/sync_tuf_palette.py` sync in Asusius should be run separately.
+- **Real hardware boot/GDM & high-refresh VRR monitors:** Boot checks cover dry runs, isolated backup/restore, and unprivileged GDM resource checks rather than physical GRUB/Plymouth frames.
 
 To repeat the visual checks:
 

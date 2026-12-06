@@ -1,83 +1,86 @@
 # Bordeaux Aura
 
-A small GNOME Shell 46–49 extension that puts a faint glow, in each app's own
-colour, behind the icons of Ubuntu Dock (or Dash to Dock). The icons
-themselves are never recoloured or restyled.
+GNOME Shell 46–49 companion extension for **Bordeaux GNOME** providing direct-stage GLSL liquid top-bar notches and floating slabs, radial SDF icon halos, analytical spring motion, tabular slider readouts, automatic light/dark variant following, and lock-screen theming.
 
-## How it works
+## Components
 
-- **Colour.** The app's icon is loaded at about 32 px. Pixels that are
-  almost transparent, almost white or almost black are skipped. The rest are
-  weighted the Unity way (`0.1·255·α + 0.9·α·saturation`), and the strongest
-  band of a hue histogram wins, so two-tone icons don't average into mud.
-  This runs in a low-priority idle, two icons per tick. Results are cached
-  per icon theme and app id, and the cache is cleared when the icon theme
-  changes. Symbolic-only icons fall back to a neutral, accent-tinted glow.
-- **Clamps (OKLCH).** L is 0.62–0.74 on dark and 0.66–0.76 on light. C is
-  capped at 0.12 / 0.11. The hue is then pulled 15% toward the accent in
-  OKLab. Alpha runs from 0.10 to 0.34 on dark (0.14 to 0.46 on light) as the
-  icon's chroma rises, and is capped at 0.55. Grey icons stay at the minimum.
-- **States.** Focused ×1.3, hover ×1.6 (the `hover-boost` key), pressed
-  ×0.8, pinned-but-not-running ×0.7. The glow's style is painted once at
-  its strongest state. States only ease the actor's opacity over 200 ms, so
-  the shadow is never re-rendered and nothing runs per frame.
-- **Actors.** One `St.Widget` disc (0.55× the icon size, with a blurred
-  halo) per dock item, at index 0 of the dock's `DashItemContainer`, below
-  the app icon. It is not put inside the icon's `_iconContainer`, because the
-  dock indexes those children and restyles them in backlit mode.
-- **Dock hook.** It reads `dockManager`, exported by the dock's
-  `extension.js`, and listens to `extension-state-changed`, the manager's
-  `toggled` (fired when docks are rebuilt), each dash box's `child-added`,
-  and `icon-size-changed`. If the dock is missing or disabled, it waits.
+- **Direct-stage GLSL liquid optics (`liquidNotch.js`, `liquidShaders.js`, `liquidLogic.js`).** Renders specular liquid glass behind `#panelLeft`, `#panelCenter`, and `#panelRight`, pours into Quick Settings and Calendar via an analytical spring metaball, styles floating slabs (Quick Settings, Calendar, Dock, OSDs, Alt-Tab, Notification Banners, Workspace Switcher, Screenshot UI), and emits interactive shockwaves. Yields `#panelCenter` automatically when Hippocrene joins the top bar. Timelines stop once springs settle so idle overhead stays at `0 fps` unless `liquid-ambient` is enabled. A bundled `stylesheet.css` keeps `.bordeaux-liquid-*` transparency rules coherent even when `User Themes` is off.
+- **Icon aura (`auraShader.js`, `colour.js`, `extension.js`).** Samples each app icon at 32 px in OKLCH (`L` clamped to `0.62–0.74` on dark / `0.66–0.76` on light, `C` capped at `0.12` / `0.11`, hue pulled 15% toward `accent`), rendering radial SDF halos via `AuraGlowEffect` (or CSS fallback) behind Ubuntu Dock / Dash to Dock, lazy App Grid icons and folders, and Alt-Tab items. Icons themselves are never recoloured.
+- **Motion engine & tiling seam snap (`motion.js`, `motionLogic.js`).** Seven motion profiles (`liquid`, `silk`, `spring`, `cinema`, `atelier`, `velvet`, `crisp`), synchronous non-Overview window mapping, and `fix-tiled-resize-gap` to close 1–12 px seams between side-by-side tiled windows after `grab-op-end`.
+- **Atelier chrome & readouts (`chrome.js`, `chromeLogic.js`).** Cairo specular top-edge bevel fallback when liquid surfaces are disabled, plus tabular `Geist Mono` percentage readouts on Quick Settings sliders and OSDs.
+- **Light/dark following (`follow.js`, `followApply.js`, `variants/*.json`).** Switches Shell/GTK themes, terminal profiles, wallpaper, and accent when `org.gnome.desktop.interface color-scheme` changes. Keys holding custom user values outside Bordeaux's presets are never overwritten.
+- **Dynamic lock screen (`lockscreen.js`, `lockscreenLogic.js`).** Loads the active variant's lock stylesheet in `unlock-dialog` mode, with an optional serif clock (`ceremonial-display`).
 
-## Settings
+## Session Modes & Privacy
 
-| Key | Default | |
-|---|---|---|
-| `enabled` | `true` | |
-| `intensity` | `38` | 0–100; 38 gives the design-spec alphas |
-| `hover-boost` | `1.6` | |
-| `only-on-hover` | `false` | |
-| `blur-radius` | `22` | halo blur at 48 px icons |
-| `accent` | `'#9E2A47'` | Bordeaux; Oxblood Noir `#A82A3E`, Merlot Day `#7A1C34` |
-| `theme-mode` | `'auto'` | `auto` uses dark clamps only for `prefer-dark` (Dark Style on) |
-| `follow-color-scheme` | `false` | switch the whole desktop between the light and dark variant with Dark Style (install.sh turns it on) |
-| `dark-variant` | `'Bordeaux'` | or `'Oxblood-Noir'` |
-| `light-variant` | `'Merlot-Day'` | |
+- **`user`:** Runs dock/grid/switcher aura, liquid notches/slabs, motion curves, live readouts, and theme following.
+- **`unlock-dialog`:** Used strictly by `lockscreen.js` to apply the active Bordeaux variant's lock-screen stylesheet (and optional ceremonial clock styling) while the screen is locked. No user notifications, clipboard data, or window lists are read or retained in `unlock-dialog` mode, and no network requests are ever made.
 
-## Install
+## Settings (`org.gnome.shell.extensions.bordeaux-aura`)
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enabled` | `b` | `true` | Master toggle for aura, motion, highlights, and readouts |
+| `intensity` | `i` | `38` | Aura opacity (`0–100`; `38` matches the design spec) |
+| `hover-boost` | `d` | `1.6` | Opacity multiplier on pointer hover (`1.0–3.0`) |
+| `only-on-hover` | `b` | `false` | Hide icon aura until hovered |
+| `blur-radius` | `i` | `22` | Halo blur radius in px at 48 px icon size (`0–48`) |
+| `accent` | `s` | `'#9E2A47'` | Target tint `#RRGGBB` (`#9E2A47`, `#A82A3E`, `#7A1C34`) |
+| `theme-mode` | `enum` | `'auto'` | Clamps polarity: `'auto'`, `'dark'`, `'light'` |
+| `follow-color-scheme` | `b` | `false` | Sync desktop variant with Dark Style (`install.sh` enables this) |
+| `dark-variant` | `s` | `'Bordeaux'` | Dark variant (`'Bordeaux'` or `'Oxblood-Noir'`) |
+| `light-variant` | `s` | `'Merlot-Day'` | Light variant (`'Merlot-Day'`) |
+| `thick-animations` | `b` | `true` | Enable weighted Atelier motion curves across the Shell |
+| `animation-profile` | `enum` | `'silk'` | `'liquid'`, `'silk'`, `'spring'`, `'cinema'`, `'atelier'`, `'velvet'`, `'crisp'` |
+| `fix-tiled-resize-gap` | `b` | `true` | Snap 1–12 px gaps between adjacent tiled windows after resize |
+| `specular-bevels` | `b` | `true` | Cairo top-edge catchlights when liquid surfaces are off |
+| `live-readouts` | `b` | `true` | Tabular `Geist Mono` percentages on sliders and OSDs |
+| `app-grid-aura` | `b` | `true` | Extend icon aura to Overview App Grid icons and folders |
+| `alt-tab-aura` | `b` | `true` | Extend icon aura to Alt-Tab / window switcher popups |
+| `lock-screen-theme` | `b` | `true` | Apply active variant stylesheet in `unlock-dialog` mode |
+| `ceremonial-display` | `b` | `false` | Use Georgia / system serif for the lock-screen clock |
+| `liquid-surfaces` | `b` | `true` | Direct-stage GLSL SDF liquid Shell surfaces |
+| `liquid-notches` | `b` | `true` | Liquid top-bar islands and pours |
+| `liquid-pour` | `b` | `true` | Metaball notch-to-popup pour animation |
+| `liquid-ripples` | `b` | `true` | Interactive specular shockwave ripples |
+| `liquid-ambient` | `b` | `false` | Gentle idle shimmer at rest (`false` enforces `0 fps` idle) |
+| `liquid-intensity` | `i` | `70` | Marbled depth and rim glow intensity (`0–100`) |
+| `shader-aura` | `b` | `true` | Render icon halos via `AuraGlowEffect` shader instead of CSS |
+
+## Manual Installation & Removal
+
+### Install
 
 ```bash
 dest=~/.local/share/gnome-shell/extensions/bordeaux-aura@hamza-gouda
 mkdir -p "$dest" && cp -r extensions/bordeaux-aura@hamza-gouda/. "$dest"
 glib-compile-schemas "$dest/schemas"
-# Wayland: log out and back in so the Shell discovers the new extension.
+# On Wayland, log out and back in so GNOME Shell discovers the new extension:
 gnome-extensions enable bordeaux-aura@hamza-gouda
-# Optional, per variant:
-gsettings --schemadir "$dest/schemas" set \
-  org.gnome.shell.extensions.bordeaux-aura accent '#A82A3E'
 ```
 
-`gschemas.compiled` is a build product and is not committed.
+`schemas/gschemas.compiled` is a build product and is not committed to git.
+
+### Uninstall
+
+```bash
+gnome-extensions disable bordeaux-aura@hamza-gouda
+rm -rf ~/.local/share/gnome-shell/extensions/bordeaux-aura@hamza-gouda
+dconf reset -f /org/gnome/shell/extensions/bordeaux-aura/
+```
+
+If installed via the repository `./install.sh`, use `./uninstall.sh` to restore your prior settings and backups cleanly.
 
 ## Tests
 
 ```bash
 gjs -m tests/test_aura_colour.js
+gjs -m tests/test_atelier_modules.js
+gjs -m tests/test_liquid_logic.js
+gjs -m tests/test_theme_follow.js
+python3 tests/test_follow_json.py
 ```
 
-These cover the pure colour maths in `colour.js`. A nested session is the
-way to see it live: `dbus-run-session -- gnome-shell --nested --wayland`.
+For full headless Shell verification, run `python3 tools/shell_qa.py --variant all`.
 
 License: GPL-3.0-or-later. © 2026 Hamza Gouda.
-
-## Light/dark following
-
-`follow.js` (pure: variant choice, the list of writes, GTK stylesheet swaps, a
-debounced watcher) and `followApply.js` (GSettings, looking schemas up in every
-extension's `schemas/` too, and files). The per-variant data is
-`variants/<Variant>.json`, generated by `tools/build.py` from the presets. A
-key is only changed while it holds a value Bordeaux itself uses, so a theme,
-wallpaper or Terminal profile you picked yourself is left alone. Tests:
-`gjs -m tests/test_theme_follow.js`, `python3 tests/test_follow_json.py`, and
-the `color-scheme` scene of `tools/shell_qa.py`.
