@@ -154,6 +154,40 @@ export function clamp(x, lo, hi) {
     return x < lo ? lo : x > hi ? hi : x;
 }
 
+/** Clamps an anchor rect inside panel margins when relayout reads preferred height. */
+export function normalizeNotchRect(rect, {
+    panelY = 0,
+    panelHeight = 0,
+    marginTop = 0,
+    marginBottom = 0,
+    scale = 1,
+} = {}) {
+    if (!rect || !Number.isFinite(rect.x) || !Number.isFinite(rect.y) ||
+        !Number.isFinite(rect.width) || !Number.isFinite(rect.height) ||
+        !(rect.width > 1) || !(rect.height > 1))
+        return null;
+    const py = Number.isFinite(panelY) ? panelY : 0;
+    const ph = Number.isFinite(panelHeight) ? panelHeight : 0;
+    const mt = Number.isFinite(marginTop) ? Math.max(0, marginTop) : 0;
+    const mb = Number.isFinite(marginBottom) ? Math.max(0, marginBottom) : 0;
+    const sf = Number.isFinite(scale) && scale > 0 ? scale : 1;
+    let {y, height} = rect;
+    if (ph > 0) {
+        const innerHeight = ph - mt - mb;
+        if ((mt > 0 || mb > 0) && innerHeight > 1) {
+            if (height > innerHeight + 0.5 || y < py + mt - 0.5) {
+                y = py + mt;
+                height = innerHeight;
+            }
+        } else if (height >= ph - 1 && ph > 44 * sf) {
+            const inset = Math.round((ph - 40 * sf) * 0.5);
+            y += inset;
+            height -= 2 * inset;
+        }
+    }
+    return {x: rect.x, y, width: rect.width, height};
+}
+
 export function approach(rate, dt) {
     if (!Number.isFinite(rate) || !Number.isFinite(dt) || !(rate > 0) || !(dt > 0))
         return 0;

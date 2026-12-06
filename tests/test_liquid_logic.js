@@ -27,6 +27,7 @@ import {
     computeBufferBounds,
     computePourSeed,
     foldTime,
+    normalizeNotchRect,
     parseLiquidPalette,
     pourTimingsForProfile,
     selectMonitorForRect,
@@ -238,6 +239,36 @@ ok(!shouldYieldCenterNotch(null), 'handles null safely');
     const zeroSeed = computePourSeed({x: 0, y: 0, width: 0, height: 0}, null);
     eq([zeroSeed.width, zeroSeed.height], [54, 54], 'zero-sized notchRect returns safe fallback seed');
     eq([clamp(-5, 0, 1), clamp(5, 0, 1)], [0, 1], 'clamp bounds out-of-range inputs');
+}
+
+// --- notch preferred-size flash clamping
+{
+    const clamped = normalizeNotchRect(
+        {x: 878, y: 8, width: 165, height: 53},
+        {panelY: 0, panelHeight: 56, marginTop: 8, marginBottom: 8, scale: 1},
+    );
+    eq([clamped.y, clamped.height], [8, 40], 'clamps 53px preferred-size flash inside 56px panel margins');
+
+    const scaled = normalizeNotchRect(
+        {x: 1756, y: 0, width: 330, height: 106},
+        {panelY: 0, panelHeight: 112, marginTop: 16, marginBottom: 16, scale: 2},
+    );
+    eq([scaled.y, scaled.height], [16, 80], 'clamps 2x scale notch flash to inner panel height');
+
+    const fallback = normalizeNotchRect(
+        {x: 800, y: 0, width: 200, height: 56},
+        {panelY: 0, panelHeight: 56, marginTop: 0, marginBottom: 0, scale: 1},
+    );
+    eq([fallback.y, fallback.height], [8, 40], 'preserves full-height fallback inset when margins are zero');
+
+    const sec = normalizeNotchRect(
+        {x: 2000, y: 200, width: 165, height: 53},
+        {panelY: 200, panelHeight: 56, marginTop: 8, marginBottom: 8, scale: 1},
+    );
+    eq([sec.y, sec.height], [208, 40], 'honours non-zero monitor panelY');
+    ok(normalizeNotchRect(null) === null &&
+        normalizeNotchRect({x: 0, y: 0, width: 1, height: 40}) === null,
+    'ignores null or degenerate notch rects');
 }
 
 print(`${passed} passed, ${failed} failed`);

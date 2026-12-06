@@ -30,6 +30,7 @@ import {
     computeBufferBounds,
     computePourSeed,
     foldTime,
+    normalizeNotchRect,
     parseLiquidPalette,
     pourTimingsForProfile,
     selectMonitorForRect,
@@ -1389,12 +1390,16 @@ export class LiquidManager {
             this._syncOsdSlabs(cfg, pal);
             this._syncDockSlabs(cfg, pal);
         }
+        for (const rec of this._notches.values())
+            rec.lastRect = null;
         this._queueSync();
     }
 
     _onThemeChanged() {
         if (!this._enabled)
             return;
+        for (const rec of this._notches.values())
+            rec.lastRect = null;
         for (const rec of this._slabs.values()) {
             rec.effect._cachedRadius = -1;
             rec.effect._dirty = true;
@@ -1633,9 +1638,17 @@ export class LiquidManager {
             activeMenu: null,
             openRetries: 0,
             closeLaterId: 0,
+            lastRect: null,
         };
 
-        rec.ids.push(anchor.connect('notify::allocation', () => this._queueSync()));
+        rec.ids.push(anchor.connect('notify::allocation', () => {
+            if (anchor.mapped && anchor.has_allocation()) {
+                const measured = measureStageRect(anchor);
+                if (measured)
+                    rec.lastRect = measured;
+            }
+            this._queueSync();
+        }));
         rec.ids.push(anchor.connect('notify::visible', () => this._queueSync()));
         rec.ids.push(anchor.connect('child-added', () => {
             if (anchor.get_first_child() !== holder)
@@ -1962,6 +1975,7 @@ export class LiquidManager {
         if (!rec)
             return;
         this._notches.delete(align);
+        rec.lastRect = null;
         this._cancelCloseLater(rec);
         for (const id of rec.ids)
             safeDisconnect(rec.anchor, id);
@@ -2471,6 +2485,8 @@ export class LiquidManager {
         }
         const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
         const panelH = Main.panel?.height || 56 * sf;
+        const panelPosY = Main.panel?.get_transformed_position?.()[1];
+        const panelY = Number.isFinite(panelPosY) ? panelPosY : 0;
 
         for (const rec of this._notches.values()) {
             if (rec.align === 'center' && this._hippocreneJoined) {
@@ -2479,7 +2495,17 @@ export class LiquidManager {
                     rec.anchor.remove_style_class_name('bordeaux-liquid-notch');
                 continue;
             }
-            const rect = measureStageRect(rec.anchor);
+            let rect = null;
+            if (rec.anchor?.mapped) {
+                if (rec.anchor.has_allocation()) {
+                    rect = measureStageRect(rec.anchor);
+                    if (rect)
+                        rec.lastRect = {...rect};
+                } else {
+                    rect = rec.lastRect ? {...rec.lastRect} : null;
+                    this._queueSync();
+                }
+            }
             const hasChildren = (rec.anchor.get_children?.() ?? []).some(
                 c => c !== rec.holder && c.visible);
             if (!rect || !hasChildren || rect.width <= 4) {
@@ -2489,12 +2515,16 @@ export class LiquidManager {
                 continue;
             }
 
-            // If anchor stretches full panel height, inset vertically to the 40px island.
-            if (rect.height >= panelH - 1 && panelH > 44 * sf) {
-                const inset = Math.round((panelH - 40 * sf) * 0.5);
-                rect.y += inset;
-                rect.height -= 2 * inset;
-            }
+            const themeNode = rec.anchor.get_stage() ? rec.anchor.get_theme_node() : null;
+            rect = normalizeNotchRect(rect, {
+                panelY,
+                panelHeight: panelH,
+                marginTop: themeNode?.get_margin(St.Side.TOP) ?? 0,
+                marginBottom: themeNode?.get_margin(St.Side.BOTTOM) ?? 0,
+                scale: sf,
+            });
+            if (!rect)
+                continue;
 
             rec.holder.visible = true;
             if (!rec.anchor.has_style_class_name?.('bordeaux-liquid-notch'))
