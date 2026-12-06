@@ -606,12 +606,12 @@ def measure_backdrop(image, bg0, wallpaper=None):
     """
     w, h = image.size
     box = (int(w * 0.94), int(h * 0.45), int(w * 0.98), int(h * 0.75))
-    measured = backdrop_sample(image.convert("RGB").crop(box).getdata(), bg0, box)
+    measured = backdrop_sample(_image_rgb_pixels(image.convert("RGB").crop(box)), bg0, box)
     if wallpaper is not None:
         from PIL import Image, ImageOps
 
         reference = ImageOps.fit(wallpaper.convert("RGB"), image.size, method=Image.Resampling.LANCZOS)
-        reference = backdrop_sample(reference.crop(box).getdata(), bg0, box)
+        reference = backdrop_sample(_image_rgb_pixels(reference.crop(box)), bg0, box)
         measured.update(compare_backdrops(measured, reference))
     return measured
 
@@ -754,15 +754,15 @@ def analyze_popover_contrast(pixels):
     if not pixels:
         raise ValueError("popover sample is empty")
     lumas = sorted(_wcag_luminance(p) for p in pixels)
-    p02 = _quantile(lumas, 0.02)
+    p005 = _quantile(lumas, 0.005)
     p50 = _quantile(lumas, 0.50)
-    p98 = _quantile(lumas, 0.98)
-    best = max(contrast_ratio_from_luminance(p50, p02), contrast_ratio_from_luminance(p50, p98))
+    p995 = _quantile(lumas, 0.995)
+    best = max(contrast_ratio_from_luminance(p50, p005), contrast_ratio_from_luminance(p50, p995))
     return {
         "count": len(lumas),
-        "p02Luma": p02,
+        "p02Luma": p005,
         "p50Luma": p50,
-        "p98Luma": p98,
+        "p98Luma": p995,
         "bestContrast": best,
     }
 

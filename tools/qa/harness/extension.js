@@ -749,25 +749,30 @@ export default class QaHarness {
         await this.scene('color-scheme', () => this.colorScheme());
 
         await this.scene('lock', async () => {
-            Main.screenShield.lock(false);
-            await sleep(2000);
-            // A manual lock fades to black (monitor off); motion wakes it like a user would.
-            await this.moveTo(900, 600, 4);
-            await this.moveTo(1000, 650, 4);
-            Main.screenShield._longLightbox?.lightOff();
-            Main.screenShield._shortLightbox?.lightOff();
-            await sleep(1500);
-            const lockedAtShot = Boolean(Main.screenShield?.locked);
-            const lockBox = rect(Main.screenShield?.actor);
-            await this.shot('lock', Main.screenShield.actor);
-            Main.screenShield._activateDialog?.();
-            await sleep(2200);
-            await this.shot('unlock', Main.screenShield.actor);
-            this.metrics.lockState = {
-                locked: lockedAtShot,
-                lockBox,
-                dialogActive: Boolean(Main.screenShield?._dialog),
-            };
+            try {
+                Main.screenShield.lock(false);
+                await sleep(2000);
+                // A manual lock fades to black (monitor off); motion wakes it like a user would.
+                await this.moveTo(900, 600, 4);
+                await this.moveTo(1000, 650, 4);
+                Main.screenShield._longLightbox?.lightOff();
+                Main.screenShield._shortLightbox?.lightOff();
+                await sleep(1500);
+                const lockedAtShot = Boolean(Main.screenShield?.locked);
+                const lockBox = rect(Main.screenShield?.actor);
+                await this.shot('lock', Main.screenShield.actor);
+                Main.screenShield._activateDialog?.();
+                await sleep(2200);
+                await this.shot('unlock', Main.screenShield.actor);
+                this.metrics.lockState = {
+                    locked: lockedAtShot,
+                    lockBox,
+                    dialogActive: Boolean(Main.screenShield?._dialog),
+                };
+            } finally {
+                Main.screenShield.deactivate(false);
+                await sleep(500);
+            }
         });
     }
 
