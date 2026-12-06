@@ -13,12 +13,12 @@ if (screen_w >= 2560 || screen_h >= 1440) {
     scale = 2;
 }
 
-# Center logo
+# Center logo (2x native 1040x400 asset: downscale cleanly at 1x, crisp native at 2x)
 logo.raw = Image("logo.png");
-logo.w = logo.raw.GetWidth() * scale / 1;
-logo.h = logo.raw.GetHeight() * scale / 1;
-if (scale > 1) {
-    logo.image = logo.raw.Scale(logo.w, logo.h);
+if (scale == 1) {
+    logo.image = logo.raw.Scale(logo.raw.GetWidth() / 2, logo.raw.GetHeight() / 2);
+} else if (scale > 2) {
+    logo.image = logo.raw.Scale(logo.raw.GetWidth() * scale / 2, logo.raw.GetHeight() * scale / 2);
 } else {
     logo.image = logo.raw;
 }
@@ -104,7 +104,7 @@ fun display_password_callback(prompt, bullets) {
     if (!prompt || prompt == "") {
         prompt = "Unlock encrypted disk";
     }
-    p_img = Image.Text(prompt, 0.933, 0.906, 0.894);
+    p_img = Image.Text(prompt, 0.953, 0.925, 0.933);
     prompt_sprite.SetImage(p_img);
     prompt_sprite.SetPosition(screen_w / 2 - p_img.GetWidth() / 2, bar_y - 8 * scale, 12);
     prompt_sprite.SetOpacity(1);
@@ -138,7 +138,7 @@ fun display_question_callback(prompt, entry) {
     if (entry && entry != "") {
         text = prompt + "  " + entry;
     }
-    q_img = Image.Text(text, 0.933, 0.906, 0.894);
+    q_img = Image.Text(text, 0.953, 0.925, 0.933);
     prompt_sprite.SetImage(q_img);
     prompt_sprite.SetPosition(screen_w / 2 - q_img.GetWidth() / 2, bar_y - 8 * scale, 12);
     prompt_sprite.SetOpacity(1);
@@ -149,9 +149,9 @@ fun message_callback(text) {
         message_sprite.SetOpacity(0);
         return;
     }
-    m_img = Image.Text(text, 0.765, 0.722, 0.710);
+    m_img = Image.Text(text, 0.812, 0.765, 0.776);
     message_sprite.SetImage(m_img);
-    message_sprite.SetPosition(screen_w / 2 - m_img.GetWidth() / 2, bar_y + 44 * scale, 12);
+    message_sprite.SetPosition(screen_w / 2 - m_img.GetWidth() / 2, bar_y + 62 * scale, 12);
     message_sprite.SetOpacity(1);
 }
 

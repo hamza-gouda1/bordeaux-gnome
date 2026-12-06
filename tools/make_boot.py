@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Generate Plymouth splash and GRUB boot assets from v2 design tokens."""
 
+import argparse
 import pathlib
 import re
 import subprocess
@@ -100,8 +101,11 @@ def build_plymouth_logo(pal):
         gdraw.line([(cx - r, dy), (cx + r, dy)], fill=col)
     img.paste(grad, (0, 0), mask)
 
-    # Inner specular hairline & champagne facet geometry
-    draw.polygon(chamfer_poly(cx, cy, r - 10, cut - 4), outline=hex_rgba(pal["fg-0"], 34), width=2)
+    # Inner specular hairline & champagne facet geometry (alpha-composited, never raw overwrite)
+    hairline = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    ImageDraw.Draw(hairline).polygon(chamfer_poly(cx, cy, r - 10, cut - 4), outline=hex_rgba(pal["fg-0"], 34), width=2)
+    img = Image.alpha_composite(img, hairline)
+    draw = ImageDraw.Draw(img)
     # Sculpted geometric atelier 'B' inside badge
     spine_x = cx - 22
     draw.line([(spine_x, cy - 34), (spine_x, cy + 34)], fill=on_accent, width=7)
@@ -126,17 +130,17 @@ def build_plymouth_logo(pal):
 
     # Tracked uppercase BORDEAUX wordmark
     word = "BORDEAUX"
-    font = find_font(42)
+    font = find_font(48)
     tracking = 22
     advances = [draw.textlength(ch, font=font) for ch in word]
     total_w = sum(advances) + tracking * (len(word) - 1)
     tx = (w - total_w) / 2.0
-    ty = 256
+    ty = 252
     for ch, adv in zip(word, advances):
         draw.text((tx, ty), ch, font=font, fill=fg0)
         tx += adv + tracking
 
-    return img.resize((520, 200), Image.Resampling.LANCZOS)
+    return img
 
 
 def build_rounded_bar(w, h, fill_left, fill_right, border=None):
@@ -155,9 +159,11 @@ def build_rounded_bar(w, h, fill_left, fill_right, border=None):
     img.paste(grad, (0, 0), mask)
 
     if border is not None:
-        ImageDraw.Draw(img).rounded_rectangle(
+        rim = Image.new("RGBA", (sw, sh), (0, 0, 0, 0))
+        ImageDraw.Draw(rim).rounded_rectangle(
             [0, 0, sw - 1, sh - 1], radius=r, outline=border, width=scale
         )
+        img = Image.alpha_composite(img, rim)
     return img.resize((w, h), Image.Resampling.LANCZOS)
 
 
@@ -192,8 +198,14 @@ def build_grub_select(pal):
         outline=hex_rgba(pal["gold"]),
         width=scale,
     )
-    # Top specular lip inside selection card
-    d.line([(rad, 2 * scale), (total_w * scale - rad, 2 * scale)], fill=hex_rgba(pal["fg-0"], 28), width=scale)
+    # Top specular lip inside selection card (alpha-composited so interior opacity stays solid)
+    lip = Image.new("RGBA", (total_w * scale, h * scale), (0, 0, 0, 0))
+    ImageDraw.Draw(lip).line(
+        [(rad, 2 * scale), (total_w * scale - rad, 2 * scale)],
+        fill=hex_rgba(pal["fg-0"], 28),
+        width=scale,
+    )
+    canvas = Image.alpha_composite(canvas, lip)
     full = canvas.resize((total_w, h), Image.Resampling.LANCZOS)
     return (
         full.crop((0, 0, sw, h)),
@@ -263,19 +275,103 @@ def render_plymouth_background(pal):
     )
 
 
+def fmt_plymouth_rgb(color):
+    r, g, b, _ = tokenlib.parse_color(color)
+    return f"{r / 255:.3f}, {g / 255:.3f}, {b / 255:.3f}"
+
+
 def update_plymouth_script(text, pal):
     out, n = re.subn(
         r"Window\.SetBackgroundTopColor\(.*\);\nWindow\.SetBackgroundBottomColor\(.*\);",
         render_plymouth_background(pal), text)
     if n != 1:
         raise SystemExit("bordeaux.script: expected one background colour block")
+    fg0 = fmt_plymouth_rgb(pal["fg-0"])
+    fg1 = fmt_plymouth_rgb(pal["fg-1"])
+    out, n_prompt = re.subn(
+        r"(p_img|q_img) = Image\.Text\((prompt|text), [0-9., ]+\)",
+        rf"\1 = Image.Text(\2, {fg0})",
+        out,
+    )
+    out, n_msg = re.subn(
+        r"m_img = Image\.Text\(text, [0-9., ]+\)",
+        f"m_img = Image.Text(text, {fg1})",
+        out,
+    )
+    if n_prompt != 2 or n_msg != 1:
+        raise SystemExit("bordeaux.script: expected two prompt and one message Image.Text call")
     return out
 
 
+def check_assets(pal):
+    problems = []
+    grub_theme = GRUB_DIR / "theme.txt"
+    if not grub_theme.is_file() or grub_theme.read_text(encoding="utf-8") != render_grub_theme(pal):
+        problems.append("stale GRUB theme: boot/grub/bordeaux/theme.txt")
+
+    script_path = PLY_DIR / "bordeaux.script"
+    if not script_path.is_file():
+        problems.append("missing Plymouth script: boot/plymouth/bordeaux/bordeaux.script")
+    else:
+        script = script_path.read_text(encoding="utf-8")
+        if script != update_plymouth_script(script, pal):
+            problems.append("stale Plymouth script: boot/plymouth/bordeaux/bordeaux.script")
+
+    expected_pngs = [
+        PLY_DIR / "logo.png",
+        PLY_DIR / "progress_track.png",
+        PLY_DIR / "progress_bar.png",
+        PLY_DIR / "bullet.png",
+        GRUB_DIR / "select_w.png",
+        GRUB_DIR / "select_c.png",
+        GRUB_DIR / "select_e.png",
+        GRUB_DIR / "progress_bar_w.png",
+        GRUB_DIR / "progress_bar_c.png",
+        GRUB_DIR / "progress_bar_e.png",
+        GRUB_DIR / "progress_highlight_w.png",
+        GRUB_DIR / "progress_highlight_c.png",
+        GRUB_DIR / "progress_highlight_e.png",
+    ]
+    for p in expected_pngs:
+        if not p.is_file() or p.stat().st_size == 0:
+            problems.append(f"missing or empty boot asset: {p.relative_to(ROOT)}")
+
+    sel_c = GRUB_DIR / "select_c.png"
+    if sel_c.is_file():
+        with Image.open(sel_c) as im:
+            px = im.convert("RGBA").getpixel((16, 2))
+            if px[3] < 220:
+                problems.append(f"boot/grub/bordeaux/select_c.png has translucent hole at (16,2): alpha={px[3]}")
+
+    logo = PLY_DIR / "logo.png"
+    if logo.is_file():
+        with Image.open(logo) as im:
+            rgba_im = im.convert("RGBA")
+            if rgba_im.size != (1040, 400):
+                problems.append(f"boot/plymouth/bordeaux/logo.png expected 1040x400, got {rgba_im.size}")
+            else:
+                px = rgba_im.getpixel((520, 68))
+                if px[3] < 240:
+                    problems.append(f"boot/plymouth/bordeaux/logo.png has translucent hole at (520,68): alpha={px[3]}")
+    return problems
+
+
 def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--check", action="store_true", help="fail if boot assets or scripts are stale")
+    args = ap.parse_args()
+
     with (ROOT / "tokens" / "tokens.toml").open("rb") as fh:
         data = tomllib.load(fh)
     pal = tokenlib.variant_tokens(data, "Bordeaux")
+
+    if args.check:
+        problems = check_assets(pal)
+        if problems:
+            print("stale or invalid boot assets (run tools/make_boot.py):", *problems, sep="\n  ", file=sys.stderr)
+            sys.exit(1)
+        print("boot assets up to date")
+        return
 
     PLY_DIR.mkdir(parents=True, exist_ok=True)
     GRUB_DIR.mkdir(parents=True, exist_ok=True)
