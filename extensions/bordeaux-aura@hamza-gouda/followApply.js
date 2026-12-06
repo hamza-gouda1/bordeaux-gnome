@@ -17,11 +17,17 @@ const EXT_DIRS = () => [
     ...GLib.get_system_data_dirs().map(d => GLib.build_filenamev([d, 'gnome-shell', 'extensions'])),
 ];
 
-function readText(path) {
+function readText(path, log = null) {
+    if (!GLib.file_test(path, GLib.FileTest.EXISTS))
+        return null;
     try {
         const [ok, bytes] = GLib.file_get_contents(path);
         return ok ? new TextDecoder().decode(bytes) : null;
-    } catch {
+    } catch (e) {
+        if (log)
+            log(`${path}: ${e.message}`);
+        else
+            console.debug(`[bordeaux-aura] ${path}: ${e.message}`);
         return null;
     }
 }
@@ -60,6 +66,12 @@ function validateDoc(doc) {
         throw new Error('wallpaper: unsafe characters');
     if (doc.terminalProfiles !== undefined && !texts(doc.terminalProfiles))
         throw new Error('terminalProfiles: expected a string list');
+    for (const key of ['accent', 'accentHi']) {
+        if (doc[key] !== undefined && doc[key] !== null) {
+            if (!text(doc[key]) || !/^#[0-9a-fA-F]{6}$/.test(doc[key].trim()))
+                throw new Error(`${key}: expected #RRGGBB hex string`);
+        }
+    }
     if (doc.liquid !== undefined) {
         if (!object(doc.liquid))
             throw new Error('liquid: expected an object');
@@ -128,25 +140,31 @@ export class SettingsWriter {
     _lookup(schemaId) {
         if (!this._source) {
             let src = Gio.SettingsSchemaSource.get_default();
-            for (const base of this._extDirs) {
+            for (const base of [...this._extDirs].reverse()) {
+                if (!GLib.file_test(base, GLib.FileTest.IS_DIR))
+                    continue;
                 let en;
                 try {
                     en = Gio.File.new_for_path(base).enumerate_children('standard::name',
                         Gio.FileQueryInfoFlags.NONE, null);
-                } catch {
+                } catch (e) {
+                    this._log(`${base}: ${e.message}`);
                     continue;
                 }
-                for (let info; (info = en.next_file(null));) {
-                    const dir = `${base}/${info.get_name()}/schemas`;
-                    if (!GLib.file_test(`${dir}/gschemas.compiled`, GLib.FileTest.EXISTS))
-                        continue;
-                    try {
-                        src = Gio.SettingsSchemaSource.new_from_directory(dir, src, false);
-                    } catch {
-                        // unreadable: skip that extension
+                try {
+                    for (let info; (info = en.next_file(null));) {
+                        const dir = `${base}/${info.get_name()}/schemas`;
+                        if (!GLib.file_test(`${dir}/gschemas.compiled`, GLib.FileTest.EXISTS))
+                            continue;
+                        try {
+                            src = Gio.SettingsSchemaSource.new_from_directory(dir, src, false);
+                        } catch (e) {
+                            this._log(`${dir}: ${e.message}`);
+                        }
                     }
+                } finally {
+                    en.close(null);
                 }
-                en.close(null);
             }
             this._source = src;
         }
@@ -216,7 +234,7 @@ export function detectGtkTheme(scheme) {
         if (THEME_DIRS().some(d => GLib.file_test(`${d}/${name}`, GLib.FileTest.IS_DIR)))
             return name;
     }
-    return candidates[0];
+    return scheme === 'dark' ? 'Adwaita-dark' : 'Adwaita';
 }
 
 export function applyVariant(name, {docs, writer, dataDir = GLib.get_user_data_dir(),
@@ -230,7 +248,7 @@ export function applyVariant(name, {docs, writer, dataDir = GLib.get_user_data_d
     const res = {ops: [], files: []};
     for (const op of buildOps(doc, docs, {bgDir, gtkTheme, gtkChoices}))
         res.ops.push([op.schema, op.key, writer.apply(op)]);
-    for (const f of gtkCssOps(doc, docs, {configDir, themesDir: `${dataDir}/themes`}, readText)) {
+    for (const f of gtkCssOps(doc, docs, {configDir, themesDir: `${dataDir}/themes`}, p => readText(p, log))) {
         try {
             if (GLib.file_test(f.path, GLib.FileTest.IS_SYMLINK)) {
                 log(`${f.path}: refusing to overwrite symlink`);

@@ -36,6 +36,7 @@ export class SurfaceAura {
         this._gridIcons = new Map();
         this._overviewShowId = 0;
         this._uiGroupId = 0;
+        this._scaleId = 0;
         this._switchers = new Map();
         this._switcherItems = new Map();
     }
@@ -44,7 +45,22 @@ export class SurfaceAura {
         if (this._enabled)
             return;
         this._enabled = true;
+        const tc = St.ThemeContext.get_for_stage(global.stage);
+        this._scaleId = tc?.connect('notify::scale-factor', () => this._onScaleChanged()) ?? 0;
         this.refresh();
+    }
+
+    _onScaleChanged() {
+        if (!this._enabled)
+            return;
+        for (const rec of this._gridIcons.values()) {
+            if (!rec.dead && rec.colour !== undefined)
+                this._styleGridIcon(rec);
+        }
+        for (const rec of this._switcherItems.values()) {
+            if (!rec.dead && rec.colour !== undefined)
+                this._updateSwitcherState(rec);
+        }
     }
 
     refresh() {
@@ -114,7 +130,8 @@ export class SurfaceAura {
             return;
         if (child.view?._grid)
             this._hookGrid(child.view._grid);
-        if (!child.app || !child._iconContainer || this._gridIcons.has(child))
+        const isFolder = Boolean(!child.app && child.view && child._iconContainer);
+        if ((!child.app && !isFolder) || !child._iconContainer || this._gridIcons.has(child))
             return;
 
         const glow = new St.Widget({
@@ -130,6 +147,7 @@ export class SurfaceAura {
 
         const rec = {
             appIcon: child,
+            isFolder,
             glow,
             auraEffect: null,
             ids: [],
@@ -147,10 +165,12 @@ export class SurfaceAura {
                 // Signal unavailable.
             }
         }
-        try {
-            rec.appIds.push(child.app.connect('notify::state', upd));
-        } catch {
-            // App mock or unavailable.
+        if (child.app) {
+            try {
+                rec.appIds.push(child.app.connect('notify::state', upd));
+            } catch {
+                // App mock or unavailable.
+            }
         }
         rec.ids.push(child.connect('destroy', () => {
             rec.dead = true;
@@ -212,6 +232,12 @@ export class SurfaceAura {
     }
 
     _requestGridColour(rec) {
+        if (rec.isFolder || !rec.appIcon?.app) {
+            rec.colour = null;
+            this._styleGridIcon(rec);
+            this._updateGridState(rec, false);
+            return;
+        }
         this._cache.request(rec.appIcon.app, colour => {
             if (rec.dead || !this._enabled)
                 return;
@@ -223,8 +249,10 @@ export class SurfaceAura {
 
     _styleGridIcon(rec) {
         const cfg = this._getCfg();
+        const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
         const size = rec.appIcon.icon?.iconSize || REF_GRID_ICON;
-        const k = size / 48;
+        const pxSize = size * sf;
+        const k = pxSize / 48;
         const aura = Colour.auraColour(rec.colour, cfg.accent, cfg.mode);
         rec.base = aura.alpha;
         rec.peak = Colour.stateAlpha(aura.alpha, {
@@ -235,7 +263,7 @@ export class SurfaceAura {
             focused: true,
         });
         if (cfg.shaderAura) {
-            const d = Math.max(12, Math.round(size * 0.85));
+            const d = Math.max(12, Math.round(pxSize * 0.85));
             rec.glow.set_style(null);
             rec.glow.set_size(d, d);
             if (!rec.auraEffect) {
@@ -247,8 +275,8 @@ export class SurfaceAura {
                 g: aura.g,
                 b: aura.b,
                 alpha: rec.peak,
-                spread: Math.min(1, (cfg.blur ?? 22) / 48),
-                halo: Math.round(size * 0.30),
+                spread: Math.min(1, ((cfg.blur ?? 22) * 1.15) / 48),
+                halo: Math.round(pxSize * 0.34),
             });
             return;
         }
@@ -258,7 +286,7 @@ export class SurfaceAura {
                 rec.glow.remove_effect(rec.auraEffect);
             rec.auraEffect = null;
         }
-        const d = Math.max(8, Math.round(size * 0.56));
+        const d = Math.max(8, Math.round(pxSize * 0.56));
         const rgba = `rgba(${aura.r},${aura.g},${aura.b},${rec.peak.toFixed(3)})`;
         rec.glow.set_size(d, d);
         rec.glow.set_style(
@@ -460,8 +488,10 @@ export class SurfaceAura {
             focused: selected,
             running: true,
         });
+        const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
         const rgba = `rgba(${aura.r},${aura.g},${aura.b},${alpha.toFixed(3)})`;
         if (rec.mode === 'app') {
+            const pxSize = (rec.inner._size || 64) * sf;
             if (cfg.shaderAura) {
                 rec.inner._iconBin.set_style(null);
                 if (!rec.auraEffect) {
@@ -474,7 +504,7 @@ export class SurfaceAura {
                     b: aura.b,
                     alpha: alpha <= 0.01 ? 0 : alpha,
                     spread: Math.min(1, ((cfg.blur ?? 22) * (selected ? 1.25 : 0.9)) / 48),
-                    halo: Math.round((rec.inner._size || 64) * 0.28),
+                    halo: Math.round(pxSize * 0.28),
                 });
                 return;
             }
@@ -487,14 +517,14 @@ export class SurfaceAura {
             if (alpha <= 0.01) {
                 rec.inner._iconBin.set_style(null);
             } else {
-                const blurPx = Math.round(cfg.blur * (selected ? 1.3 : 0.9));
+                const blurPx = Math.round(cfg.blur * sf * (selected ? 1.3 : 0.9));
                 rec.inner._iconBin.set_style(
                     `background-color: ${rgba}; border-radius: 999px;` +
-                    ` box-shadow: 0 0 ${blurPx}px ${selected ? 10 : 5}px ${rgba};`);
+                    ` box-shadow: 0 0 ${blurPx}px ${Math.round((selected ? 10 : 5) * sf)}px ${rgba};`);
             }
             return;
         }
-        const size = rec.inner._size || 64;
+        const size = (rec.inner._size || 64) * sf;
         if (cfg.shaderAura) {
             const d = Math.max(12, Math.round(size * 0.85));
             rec.glow.set_style(null);
@@ -524,7 +554,7 @@ export class SurfaceAura {
         rec.glow.set_size(d, d);
         rec.glow.set_style(
             `background-color: ${rgba}; border-radius: ${Math.ceil(d / 2)}px;` +
-            ` box-shadow: 0 0 ${Math.round(cfg.blur * 1.2)}px 10px ${rgba};`);
+            ` box-shadow: 0 0 ${Math.round(cfg.blur * sf * 1.2)}px ${Math.round(10 * sf)}px ${rgba};`);
         rec.glow.opacity = selected ? 255 : 140;
     }
 
@@ -541,6 +571,8 @@ export class SurfaceAura {
 
     destroy() {
         this._enabled = false;
+        safeDisconnect(St.ThemeContext.get_for_stage(global.stage), this._scaleId);
+        this._scaleId = 0;
         this._clearAppGrid();
         this._clearAltTab();
     }

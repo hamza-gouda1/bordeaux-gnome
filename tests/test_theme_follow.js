@@ -96,7 +96,7 @@ eq(quotedOps.find(o => o.key === 'picture-uri-dark').value,
     "'file:///bg%20dir/with%20spaces/Bordeaux.jpg'", 'wallpaper URI encodes spaces');
 
 // The generated lockscreen op must preserve a custom pipeline across every variant.
-const pipelineChoices = ["'pipeline_bordeaux_lockscreen'", "'pipeline_bordeaux_lockscreen_light'"];
+const pipelineChoices = ["'pipeline_bordeaux_lockscreen'", "'pipeline_bordeaux_lockscreen_light'", "'pipeline_bordeaux_slab'"];
 for (const d of docs) {
     const lockscreen = F.buildOps(d, docs).find(o =>
         o.schema === 'org.gnome.shell.extensions.blur-my-shell.lockscreen' && o.key === 'pipeline');

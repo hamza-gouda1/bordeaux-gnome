@@ -3,6 +3,7 @@
 // Pure unit tests for Atelier motion profiles, chrome formatters, and lockscreen stylesheet paths.
 // Run: gjs -m tests/test_atelier_modules.js
 
+import GLib from 'gi://GLib';
 import System from 'system';
 import {
     MOTION_PROFILES,
@@ -21,6 +22,14 @@ import {
     snapVolumeToStep,
 } from '../extensions/bordeaux-aura@hamza-gouda/chromeLogic.js';
 import {lockStylesheetPaths} from '../extensions/bordeaux-aura@hamza-gouda/lockscreenLogic.js';
+import {buildOps} from '../extensions/bordeaux-aura@hamza-gouda/follow.js';
+import {SettingsWriter} from '../extensions/bordeaux-aura@hamza-gouda/followApply.js';
+import {
+    AURA_FRAGMENT,
+    CARD_LIQUID_FRAGMENT,
+    LIQUID_DECLARATIONS,
+    LIQUID_FRAGMENT,
+} from '../extensions/bordeaux-aura@hamza-gouda/liquidShaders.js';
 
 let passed = 0, failed = 0;
 function ok(cond, msg) {
@@ -184,6 +193,57 @@ eq(lockStylesheetPaths('/themes', 'Bordeaux', false),
 eq(lockStylesheetPaths('/themes', 'Merlot-Day', true),
     ['/themes/Merlot-Day/gnome-shell/lockscreen.css', '/themes/Merlot-Day/gnome-shell/lock-ceremonial.css'],
     'ceremonial adds display font sheet');
+
+// --- theme follower top-level accent fallback & missing-schema resilience
+{
+    const docTopAccent = {
+        variant: 'Custom',
+        scheme: 'dark',
+        shellTheme: 'Bordeaux',
+        gtkTheme: 'Yaru-dark',
+        accent: '#A82A3E',
+        keys: [],
+    };
+    const ops = buildOps(docTopAccent, [docTopAccent]);
+    const accentOp = ops.find(o => o.schema === 'org.gnome.shell.extensions.bordeaux-aura' && o.key === 'accent');
+    ok(accentOp && accentOp.value === "'#A82A3E'", 'buildOps synthesizes accent op from top-level doc.accent');
+
+    const writer = new SettingsWriter({extDirs: ['/nonexistent-bordeaux-ext-dir']});
+    for (const missingSchema of [
+        'org.gnome.shell.extensions.blur-my-shell',
+        'org.gnome.shell.extensions.dash-to-dock',
+        'org.gnome.shell.extensions.user-theme',
+    ]) {
+        eq(writer.apply({schema: missingSchema, key: 'enabled', value: 'true'}), 'skip',
+            `missing optional schema ${missingSchema} skips without throwing`);
+    }
+    writer.destroy();
+}
+
+// --- shader zero-size & GLSL ES safety guards + extension lifecycle & prefs markup checks
+{
+    ok(LIQUID_DECLARATIONS.includes('max(rect.zw * 0.5, vec2(1e-4))'), 'rounded_box guards zero-size rects');
+    ok(LIQUID_FRAGMENT.includes('max(vec2(u_size_x, u_size_y), vec2(1.0))'), 'LIQUID_FRAGMENT guards zero u_size');
+    ok(CARD_LIQUID_FRAGMENT.includes('max(vec2(u_size_x, u_size_y), vec2(1.0))'), 'CARD_LIQUID_FRAGMENT guards zero u_size');
+    ok(AURA_FRAGMENT.includes('max(vec2(u_size_x, u_size_y), vec2(1.0))'), 'AURA_FRAGMENT guards zero u_size');
+    ok(!/\bpow\s*\([^;]*,\s*2\.2\)/.test(LIQUID_FRAGMENT) || LIQUID_FRAGMENT.includes('max(dot('),
+        'GLSL pow calls guard non-positive bases');
+
+    const root = GLib.path_get_dirname(GLib.path_get_dirname(GLib.filename_from_uri(import.meta.url)[0]));
+    const readSrc = rel => new TextDecoder().decode(GLib.file_get_contents(`${root}/${rel}`)[1]);
+    const extSrc = readSrc('extensions/bordeaux-aura@hamza-gouda/extension.js');
+    const notchSrc = readSrc('extensions/bordeaux-aura@hamza-gouda/liquidNotch.js');
+    const prefsSrc = readSrc('extensions/bordeaux-aura@hamza-gouda/prefs.js');
+
+    ok(extSrc.includes('_panelWatchIds') && extSrc.includes('_unwatchPanel()'),
+        'extension.js tracks and cleans up panel watchers');
+    ok(extSrc.includes('releaseAuraPipeline()') && notchSrc.includes('releaseLiquidPipelines()'),
+        'Cogl pipelines are released on disable');
+    ok(notchSrc.includes('_actorGone') && notchSrc.includes('_destroyed'),
+        'NotchLiquidSurface separates actor destruction from destroy() cleanup');
+    ok(!prefsSrc.includes("title: 'Motion & feel'") && prefsSrc.includes("title: 'Motion &amp; feel'"),
+        'prefs.js escapes Pango ampersand in PreferencesGroup title');
+}
 
 print(`${passed} passed, ${failed} failed`);
 System.exit(failed ? 1 : 0);

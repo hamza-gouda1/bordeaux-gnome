@@ -9,10 +9,10 @@ export const CARD_WAVE_COUNT = 2;
 const WAVE_LIFE = 1.9;
 const MAX_STEP = 0.1;
 
-export const DARK_TEXT_LUMINANCE_CAP = 0.118;
+export const DARK_TEXT_LUMINANCE_CAP = 0.075;
 export const LIGHT_TEXT_LUMINANCE_FLOOR = 0.78;
-export const CARD_DARK_LUMINANCE_CAP = 0.145;
-export const CARD_ACCENT_LUMINANCE_CAP = 0.195;
+export const CARD_DARK_LUMINANCE_CAP = 0.085;
+export const CARD_ACCENT_LUMINANCE_CAP = 0.155;
 export const CARD_LIGHT_LUMINANCE_FLOOR = 0.72;
 export const TEXT_INSET = 6;
 export const MARGIN_CLOSED = 14;
@@ -55,8 +55,8 @@ const _PALETTES = {
     'Oxblood-Noir': {
         isLight: false,
         base: '#100E11',
-        deep: '#661B2A',
-        vein: '#A82A3E',
+        deep: '#2A191F',
+        vein: '#7A2030',
         key: '#F4E5D2',
         rim: '#CEAA78',
         accent: '#A82A3E',
@@ -106,6 +106,20 @@ function _clonePalette(pal) {
     };
 }
 
+function _keyAccent(doc) {
+    if (!Array.isArray(doc?.keys))
+        return null;
+    const entry = doc.keys.find(k =>
+        k && k.schema === 'org.gnome.shell.extensions.bordeaux-aura' && k.key === 'accent');
+    if (typeof entry?.value !== 'string')
+        return null;
+    return entry.value.trim().replace(/^['"]|['"]$/g, '');
+}
+
+function _parseChannelOrUnit(val) {
+    return Array.isArray(val) ? val.slice(0, 3) : parseHexUnit(val);
+}
+
 export function parseLiquidPalette(docOrName) {
     if (typeof docOrName === 'string')
         return _clonePalette(DEFAULT_LIQUID_PALETTES[docOrName] ?? DEFAULT_LIQUID_PALETTES.Bordeaux);
@@ -121,15 +135,18 @@ export function parseLiquidPalette(docOrName) {
     const fb = DEFAULT_LIQUID_PALETTES[fallbackName];
     const src = docOrName.liquid && typeof docOrName.liquid === 'object' ? docOrName.liquid : docOrName;
 
+    const accentRaw = src.accent ?? docOrName.accent ?? _keyAccent(docOrName);
+    const accentHiRaw = src.accentHi ?? docOrName.accentHi;
+
     return {
         isLight,
-        base: (Array.isArray(src.base) ? src.base.slice(0, 3) : parseHexUnit(src.base)) ?? fb.base.slice(),
-        deep: (Array.isArray(src.deep) ? src.deep.slice(0, 3) : parseHexUnit(src.deep)) ?? fb.deep.slice(),
-        vein: (Array.isArray(src.vein) ? src.vein.slice(0, 3) : parseHexUnit(src.vein)) ?? fb.vein.slice(),
-        key: (Array.isArray(src.key) ? src.key.slice(0, 3) : parseHexUnit(src.key)) ?? fb.key.slice(),
-        rim: (Array.isArray(src.rim) ? src.rim.slice(0, 3) : parseHexUnit(src.rim)) ?? fb.rim.slice(),
-        accent: (Array.isArray(src.accent) ? src.accent.slice(0, 3) : parseHexUnit(src.accent)) ?? fb.accent.slice(),
-        accentHi: (Array.isArray(src.accentHi) ? src.accentHi.slice(0, 3) : parseHexUnit(src.accentHi)) ?? fb.accentHi.slice(),
+        base: _parseChannelOrUnit(src.base) ?? fb.base.slice(),
+        deep: _parseChannelOrUnit(src.deep) ?? fb.deep.slice(),
+        vein: _parseChannelOrUnit(src.vein) ?? fb.vein.slice(),
+        key: _parseChannelOrUnit(src.key) ?? fb.key.slice(),
+        rim: _parseChannelOrUnit(src.rim) ?? fb.rim.slice(),
+        accent: _parseChannelOrUnit(accentRaw) ?? fb.accent.slice(),
+        accentHi: _parseChannelOrUnit(accentHiRaw) ?? fb.accentHi.slice(),
     };
 }
 
@@ -276,10 +293,12 @@ export class Waves {
         if (!Number.isFinite(dt) || !(dt > 0))
             return;
         for (let at = 0; at < this.data.length; at += 4) {
-            if (this.data[at + 3] === 0)
+            const power = this.data[at + 3];
+            if (power === 0)
                 continue;
-            this.data[at + 2] += dt;
-            if (this.data[at + 2] >= WAVE_LIFE)
+            const age = this.data[at + 2] + dt;
+            this.data[at + 2] = age;
+            if (age >= WAVE_LIFE || Math.exp(-age * 2.8) * power < 0.015)
                 this.data[at + 3] = 0;
         }
     }
@@ -316,7 +335,7 @@ export class FramePacer {
     tick(nowUs) {
         if (!Number.isFinite(nowUs))
             return 0;
-        if (this._last === null) {
+        if (this._last === null || nowUs < this._last) {
             this._last = nowUs;
             this._due = nowUs + this._interval;
             return 1 / 60;
@@ -380,10 +399,12 @@ export function pourTimingsForProfile(profile = 'liquid') {
  * `source`, clamped horizontally inside `bodyRect` so menus never spawn a
  * seed outside their slab.
  */
-export function computePourSeed(notchRect, bodyRect, {align = 'center', source = null, dropSize = 54, dropGap = 8} = {}) {
+export function computePourSeed(notchRect, bodyRect, {align = 'center', source = null, dropSize = 54, dropGap = 8, scale = 1} = {}) {
     if (!notchRect || !(notchRect.width > 0) || !(notchRect.height > 0))
         return {x: 0, y: 0, width: dropSize, height: dropSize};
 
+    const sf = Number.isFinite(scale) && scale > 0 ? scale : 1;
+    const pad = 12 * sf;
     const hasSource = Boolean(source && Number.isFinite(source.x) && source.width > 0);
     const notchCenter = notchRect.x + notchRect.width * 0.5;
     let cx = hasSource ? source.x + source.width * 0.5 : notchCenter;
@@ -395,13 +416,13 @@ export function computePourSeed(notchRect, bodyRect, {align = 'center', source =
             if (overlapR > overlapL)
                 cx = (overlapL + overlapR) * 0.5;
             else if (align === 'right')
-                cx = Math.min(notchCenter, bodyRect.x + bodyRect.width - 12);
+                cx = Math.min(notchCenter, bodyRect.x + bodyRect.width - pad);
             else if (align === 'left')
-                cx = Math.max(notchCenter, bodyRect.x + 12);
+                cx = Math.max(notchCenter, bodyRect.x + pad);
         }
 
-        const minX = bodyRect.x + 12;
-        const maxX = Math.max(minX, bodyRect.x + bodyRect.width - dropSize - 12);
+        const minX = bodyRect.x + pad;
+        const maxX = Math.max(minX, bodyRect.x + bodyRect.width - dropSize - pad);
         return {
             x: clamp(cx - dropSize * 0.5, minX, maxX),
             y: notchRect.y + notchRect.height + dropGap,
@@ -416,6 +437,50 @@ export function computePourSeed(notchRect, bodyRect, {align = 'center', source =
         width: dropSize,
         height: dropSize,
     };
+}
+
+/** True if `rect` overlaps any monitor in `monitors` (or when `monitors` is empty). */
+export function anyMonitorIntersects(rect, monitors) {
+    if (!rect || !(rect.width > 0) || !(rect.height > 0))
+        return false;
+    if (!monitors || !monitors.length)
+        return true;
+    const rx2 = rect.x + rect.width;
+    const ry2 = rect.y + rect.height;
+    for (const m of monitors) {
+        if (!m || !(m.width > 0) || !(m.height > 0))
+            continue;
+        if (rx2 > m.x && rect.x < m.x + m.width && ry2 > m.y && rect.y < m.y + m.height)
+            return true;
+    }
+    return false;
+}
+
+/** Pick the monitor whose bounds contain `rect`'s center (or overlap most), with `fallback`. */
+export function selectMonitorForRect(rect, monitors, fallback = null) {
+    if (!rect || !monitors || !monitors.length)
+        return fallback;
+    const cx = rect.x + rect.width * 0.5;
+    const cy = rect.y + rect.height * 0.5;
+    for (const m of monitors) {
+        if (!m || !(m.width > 0) || !(m.height > 0))
+            continue;
+        if (cx >= m.x && cx < m.x + m.width && cy >= m.y && cy < m.y + m.height)
+            return {x: m.x, y: m.y, width: m.width, height: m.height};
+    }
+    let best = null;
+    let bestArea = 0;
+    for (const m of monitors) {
+        if (!m || !(m.width > 0) || !(m.height > 0))
+            continue;
+        const iw = Math.max(0, Math.min(rect.x + rect.width, m.x + m.width) - Math.max(rect.x, m.x));
+        const ih = Math.max(0, Math.min(rect.y + rect.height, m.y + m.height) - Math.max(rect.y, m.y));
+        if (iw * ih > bestArea) {
+            bestArea = iw * ih;
+            best = {x: m.x, y: m.y, width: m.width, height: m.height};
+        }
+    }
+    return best ?? fallback;
 }
 
 export function unionRects(a, b) {

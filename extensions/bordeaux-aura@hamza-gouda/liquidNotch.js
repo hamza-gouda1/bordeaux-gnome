@@ -24,6 +24,7 @@ import {
     SpringRect,
     WAVE_COUNT,
     Waves,
+    anyMonitorIntersects,
     approach,
     clamp,
     computeBufferBounds,
@@ -31,6 +32,7 @@ import {
     foldTime,
     parseLiquidPalette,
     pourTimingsForProfile,
+    selectMonitorForRect,
     shouldYieldCenterNotch,
     unionRects,
 } from './liquidLogic.js';
@@ -52,7 +54,7 @@ const CARD_WAVE_UNIFORM_NAMES = Array.from({length: CARD_WAVE_COUNT}, (_, i) =>
     [`u_w${i}x`, `u_w${i}y`, `u_w${i}z`, `u_w${i}w`]).flat();
 
 const UNIFORM_NAMES = [
-    'u_size_x', 'u_size_y', 'u_reach', 'u_time', 'u_motion', 'u_gain',
+    'u_size_x', 'u_size_y', 'u_reach', 'u_scale', 'u_time', 'u_motion', 'u_gain',
     'u_opacity', 'u_intensity', 'u_is_light', 'u_has_body', 'u_has_waves',
     'u_notch_radius', 'u_body_radius',
     'u_clamp_l', 'u_clamp_r', 'u_clamp_t', 'u_clamp_b',
@@ -119,6 +121,14 @@ function ensureCardLiquidPipeline() {
     const built = _buildLiquidPipeline(CARD_LIQUID_DECLARATIONS, CARD_LIQUID_FRAGMENT, CARD_UNIFORM_NAMES);
     _cardBasePipeline = built.base;
     _cardUniformLocs = built.locs;
+}
+
+export function releaseLiquidPipelines() {
+    _basePipeline = null;
+    _dummyTex = null;
+    _uniformLocs = null;
+    _cardBasePipeline = null;
+    _cardUniformLocs = null;
 }
 
 function safeDisconnect(obj, id) {
@@ -313,8 +323,13 @@ class BordeauxSlabLiquidEffect extends Clutter.Effect {
     }
 
     _wake() {
-        if (this._dead || !St.Settings.get().enable_animations)
+        if (this._dead)
             return;
+        const actor = this.get_actor();
+        if (!actor?.mapped || !St.Settings.get().enable_animations) {
+            this._timeline?.stop();
+            return;
+        }
         this._ensureTimeline();
         if (this._timeline && !this._timeline.is_playing()) {
             this._pacer.reset();
@@ -324,8 +339,20 @@ class BordeauxSlabLiquidEffect extends Clutter.Effect {
     }
 
     _onFrame() {
-        if (this._dead)
+        const actor = this.get_actor();
+        if (this._dead || !actor?.mapped) {
+            this._timeline?.stop();
             return;
+        }
+        if (!St.Settings.get().enable_animations) {
+            this._waves.clear();
+            this._gainGoal = 0.25;
+            this._gain = 0.25;
+            this._dirty = true;
+            this.queue_repaint();
+            this._timeline?.stop();
+            return;
+        }
         const dt = this._pacer.tick(GLib.get_monotonic_time());
         if (dt === 0)
             return;
@@ -359,7 +386,8 @@ class BordeauxSlabLiquidEffect extends Clutter.Effect {
         if (!actor)
             return false;
         const alloc = actor.get_allocation_box();
-        const m = this._margin;
+        const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
+        const m = Math.round(this._margin * sf);
         const box = new Clutter.ActorBox();
         box.set_origin(-m, -m);
         box.set_size(alloc.get_width() + 2 * m, alloc.get_height() + 2 * m);
@@ -388,14 +416,14 @@ class BordeauxSlabLiquidEffect extends Clutter.Effect {
             return;
         }
 
-        const m = this._margin;
-        const mon = primaryMonitorBounds();
-        if (mon) {
+        const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
+        const m = Math.round(this._margin * sf);
+        const monitors = Main.layoutManager?.monitors;
+        if (monitors?.length) {
             const [ax, ay] = actor.get_transformed_position();
             const [aw, ah] = actor.get_transformed_size();
             if (Number.isFinite(ax) && Number.isFinite(ay) &&
-                (ax + aw + m <= mon.x || ax - m >= mon.x + mon.width ||
-                 ay + ah + m <= mon.y || ay - m >= mon.y + mon.height)) {
+                !anyMonitorIntersects({x: ax - m, y: ay - m, width: aw + 2 * m, height: ah + 2 * m}, monitors)) {
                 node.add_child(new Clutter.ActorNode(actor, -1));
                 return;
             }
@@ -406,7 +434,6 @@ class BordeauxSlabLiquidEffect extends Clutter.Effect {
         if (geomDirty) {
             const bw = width + 2 * m;
             const bh = height + 2 * m;
-            const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
             if (width !== this._lastW || height !== this._lastH || this._cachedRadius < 0) {
                 const themeRadius = actor.get_theme_node?.()?.get_border_radius?.(St.Corner.TOPLEFT);
                 this._cachedRadius = Number.isFinite(themeRadius) && themeRadius > 0
@@ -416,7 +443,8 @@ class BordeauxSlabLiquidEffect extends Clutter.Effect {
 
             this.setScalar('u_size_x', bw);
             this.setScalar('u_size_y', bh);
-            this.setScalar('u_reach', Math.max(4, m - 2));
+            this.setScalar('u_reach', Math.max(4, m - 2 * sf));
+            this.setScalar('u_scale', sf);
             this.setScalar('u_time', foldTime(this._time, TIME_LIMIT));
             this.setScalar('u_motion', 0);
             this.setScalar('u_gain', this._gain);
@@ -611,6 +639,15 @@ class BordeauxCardLiquidEffect extends Clutter.Effect {
             this._timeline?.stop();
             return;
         }
+        if (!St.Settings.get().enable_animations) {
+            this._hover = this._hoverGoal;
+            this._checked = this._checkedGoal;
+            this._waves.clear();
+            this._dirty = true;
+            this.queue_repaint();
+            this._timeline?.stop();
+            return;
+        }
         const dt = this._pacer.tick(GLib.get_monotonic_time());
         if (dt === 0)
             return;
@@ -665,14 +702,15 @@ class BordeauxCardLiquidEffect extends Clutter.Effect {
             return;
         }
 
-        const [sx, sy] = actor.get_transformed_position();
-        const seedX = Number.isFinite(sx) ? sx : 0;
-        const seedY = Number.isFinite(sy) ? sy : 0;
-        const seedMoved = Number.isNaN(this._lastSeedX) ||
-            Math.abs(seedX - this._lastSeedX) > 1 ||
-            Math.abs(seedY - this._lastSeedY) > 1;
+        if (Number.isNaN(this._lastSeedX) || width !== this._lastW || height !== this._lastH) {
+            const [sx, sy] = actor.get_transformed_position();
+            this._lastSeedX = Number.isFinite(sx) ? sx : alloc.x1;
+            this._lastSeedY = Number.isFinite(sy) ? sy : alloc.y1;
+        }
+        const seedX = this._lastSeedX;
+        const seedY = this._lastSeedY;
         const wavesActive = this._waves.active;
-        const geomDirty = this._dirty || seedMoved || width !== this._lastW || height !== this._lastH || wavesActive;
+        const geomDirty = this._dirty || width !== this._lastW || height !== this._lastH || wavesActive;
 
         if (geomDirty) {
             const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
@@ -708,8 +746,6 @@ class BordeauxCardLiquidEffect extends Clutter.Effect {
             }
             this._lastW = width;
             this._lastH = height;
-            this._lastSeedX = seedX;
-            this._lastSeedY = seedY;
             this._dirty = false;
         }
         if (geomDirty || opacity !== this._lastOpacity) {
@@ -761,7 +797,8 @@ class NotchLiquidSurface {
         this._highlight = 0;
         this._highlightGoal = 0;
         this._timerId = 0;
-        this._gone = false;
+        this._actorGone = false;
+        this._destroyed = false;
 
         this.actor = new St.Widget({
             name: `bordeaux-liquid-notch-${align}`,
@@ -780,13 +817,17 @@ class NotchLiquidSurface {
         this._frameId = this._timeline.connect('new-frame', () => this._onFrame());
         this._mappedId = this.actor.connect('notify::mapped', () => this._wake());
         this._destroyId = this.actor.connect('destroy', () => {
-            this._gone = true;
+            this._actorGone = true;
             this._rest();
         });
         St.Settings.get().connectObject('notify::enable-animations', () => this._wake(), this);
         this._resetBody();
         this._resize();
         this._draw();
+    }
+
+    get _gone() {
+        return this._destroyed || this._actorGone;
     }
 
     get isOpen() {
@@ -880,14 +921,13 @@ class NotchLiquidSurface {
     snapShut() {
         if (this._gone)
             return;
-        const wasOpen = this.isOpen;
-        if (!wasOpen && this._since >= this._timings().pourSeconds &&
-            this._body.settled && !this._waves.active)
-            return;
         this._card = null;
         this._source = null;
+        this._highlight = this._highlightGoal;
+        this._gain = clamp(0.18 + this._highlight * 0.45, 0, 1);
+        this._snapPalette();
         this._jump();
-        this._wake();
+        this._rest();
         this._onStateChange?.();
     }
 
@@ -949,25 +989,32 @@ class NotchLiquidSurface {
     }
 
     destroy() {
-        if (this._gone)
+        if (this._destroyed)
             return;
-        this._gone = true;
+        this._destroyed = true;
         St.Settings.get().disconnectObject(this);
         this._rest();
         if (this._timeline) {
-            this._timeline.disconnect(this._frameId);
+            safeDisconnect(this._timeline, this._frameId);
             this._timeline.actor = null;
             this._timeline = null;
         }
-        safeDisconnect(this.actor, this._mappedId);
-        safeDisconnect(this.actor, this._destroyId);
+        this._frameId = 0;
+        if (!this._actorGone && this.actor) {
+            safeDisconnect(this.actor, this._mappedId);
+            safeDisconnect(this.actor, this._destroyId);
+        }
+        this._mappedId = 0;
+        this._destroyId = 0;
         if (this._effect) {
-            if (this._effect.get_actor?.() === this.actor)
+            if (!this._actorGone && this._effect.get_actor?.() === this.actor)
                 this.actor?.remove_effect(this._effect);
             this._effect.release();
             this._effect = null;
         }
-        this.actor?.destroy();
+        if (!this._actorGone)
+            this.actor?.destroy();
+        this._actorGone = true;
         this.actor = null;
         this._parent = null;
     }
@@ -989,19 +1036,21 @@ class NotchLiquidSurface {
 
     _aim() {
         const tm = this._timings();
+        const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
         if (this._card && this._since < tm.dropSeconds) {
             const seed = computePourSeed(this._notch, this._card, {
                 align: this._align,
                 source: this._source,
-                dropSize: 54,
-                dropGap: 8,
+                dropSize: Math.round(54 * sf),
+                dropGap: Math.round(12 * sf),
+                scale: sf,
             });
             this._body.aim(seed.x, seed.y, seed.width, seed.height);
         } else if (this._card) {
             this._body.aim(this._card.x, this._card.y, this._card.width, this._card.height);
         } else {
             const n = this._notch;
-            const size = Math.max(4, Math.min(20, n.height - 4, n.width));
+            const size = Math.max(4, Math.min(20 * sf, n.height - 4, n.width));
             this._body.aim(n.x + (n.width - size) * 0.5, n.y + (n.height - size) * 0.5, size, size);
         }
     }
@@ -1021,17 +1070,19 @@ class NotchLiquidSurface {
         if (this._gone || !this.actor)
             return;
         const tm = this._timings();
+        const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
         const open = this._card !== null || this._since < tm.pourSeconds || !this._body.settled;
-        const margin = open ? MARGIN_OPEN : {x: MARGIN_CLOSED_X, y: MARGIN_CLOSED_Y};
+        const margin = open
+            ? Math.round(MARGIN_OPEN * sf)
+            : {x: Math.round(MARGIN_CLOSED_X * sf), y: Math.round(MARGIN_CLOSED_Y * sf)};
         if (this._card)
             this._reachRect = {...this._card};
         else if (!open)
             this._reachRect = null;
 
-        const mon = primaryMonitorBounds();
+        const mon = selectMonitorForRect(this._notch, Main.layoutManager?.monitors, primaryMonitorBounds());
         let boundsClamp = mon;
         if (!open && mon) {
-            const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
             const panelH = Main.panel?.height || 56 * sf;
             const panelY = Main.panel?.get_transformed_position?.()[1];
             const py = Number.isFinite(panelY) ? panelY : mon.y;
@@ -1232,6 +1283,7 @@ class NotchLiquidSurface {
         fx.setScalar('u_size_x', b.width);
         fx.setScalar('u_size_y', b.height);
         fx.setScalar('u_reach', b.reach);
+        fx.setScalar('u_scale', sf);
         fx.setScalar('u_time', foldTime(this._time, TIME_LIMIT));
         fx.setScalar('u_motion', this._motion);
         fx.setScalar('u_gain', this._gain);
@@ -1288,8 +1340,10 @@ export class LiquidManager {
         this._bannerId = 0;
         this._monitorsId = 0;
         this._scaleId = 0;
+        this._themeChangedId = 0;
         this._centerClassId = 0;
         this._hippocreneJoined = false;
+        this._isLight = false;
         this._menuHosts = new Map();
         this._fallbackBoxes = new Set();
         this._fallbackMenus = new Set();
@@ -1301,6 +1355,8 @@ export class LiquidManager {
         this._pendingMenus = new Set();
         this._mmOrigAdd = null;
         this._mmOrigRemove = null;
+        this._mmWrapAdd = null;
+        this._mmWrapRemove = null;
         this._shotWrapper = null;
         this._shotOrigOpen = null;
     }
@@ -1309,11 +1365,70 @@ export class LiquidManager {
         if (this._enabled)
             return;
         this._enabled = true;
-        this._monitorsId = Main.layoutManager?.connect('monitors-changed', () => this._queueSync()) ?? 0;
+        this._monitorsId = Main.layoutManager?.connect('monitors-changed', () => this._onMonitorsChanged()) ?? 0;
         const tc = St.ThemeContext.get_for_stage(global.stage);
-        this._scaleId = tc?.connect('notify::scale-factor', () => this._queueSync()) ?? 0;
+        this._scaleId = tc?.connect('notify::scale-factor', () => this._onThemeChanged()) ?? 0;
+        this._themeChangedId = tc?.connect('changed', () => this._onThemeChanged()) ?? 0;
         this._hookScreenshotUI();
         this.refresh();
+    }
+
+    _onMonitorsChanged() {
+        if (!this._enabled)
+            return;
+        const liveOsds = new Set(Main.osdWindowManager?._osdWindows ?? []);
+        for (const [osd, rec] of [...this._osdMap.entries()]) {
+            if (!liveOsds.has(osd) || osd._hbox !== rec.actor) {
+                this._osdMap.delete(osd);
+                this._detachSlab(rec.actor);
+            }
+        }
+        const cfg = this._getCfg?.() ?? {};
+        if (cfg.enabled && cfg.liquidSurfaces) {
+            const pal = this._getPalette?.() ?? 'Bordeaux';
+            this._syncOsdSlabs(cfg, pal);
+            this._syncDockSlabs(cfg, pal);
+        }
+        this._queueSync();
+    }
+
+    _onThemeChanged() {
+        if (!this._enabled)
+            return;
+        for (const rec of this._slabs.values()) {
+            rec.effect._cachedRadius = -1;
+            rec.effect._dirty = true;
+            rec.effect.queue_repaint();
+        }
+        for (const rec of this._cards.values()) {
+            rec.effect._cachedRadius = -1;
+            rec.effect._dirty = true;
+            rec.effect.queue_repaint();
+        }
+        this._queueSync();
+    }
+
+    syncPanelChildren() {
+        if (!this._enabled)
+            return;
+        const cfg = this._getCfg?.() ?? {};
+        const pal = this._getPalette?.() ?? 'Bordeaux';
+        if (cfg.enabled && cfg.liquidSurfaces) {
+            if (cfg.liquidNotches)
+                this._hookPanelMenuManager();
+            this._syncQuickSettingsCards(cfg, pal);
+            this._syncDateMenuCards(cfg, pal);
+            this._queueSync();
+        }
+    }
+
+    _syncLightClass(actor, isLight) {
+        if (!actor)
+            return;
+        if (isLight)
+            actor.add_style_class_name?.('bordeaux-liquid-light');
+        else
+            actor.remove_style_class_name?.('bordeaux-liquid-light');
     }
 
     /*
@@ -1362,6 +1477,7 @@ export class LiquidManager {
             return;
         const cfg = this._getCfg?.() ?? {};
         const pal = this._getPalette?.() ?? 'Bordeaux';
+        this._isLight = Boolean(parseLiquidPalette(pal).isLight);
         const wantSurfaces = Boolean(cfg.enabled && cfg.liquidSurfaces);
         const wantNotches = Boolean(wantSurfaces && cfg.liquidNotches);
 
@@ -1382,12 +1498,19 @@ export class LiquidManager {
         if (!this._enabled)
             return;
         const pal = this._getPalette?.() ?? 'Bordeaux';
-        for (const rec of this._notches.values())
+        this._isLight = Boolean(parseLiquidPalette(pal).isLight);
+        for (const rec of this._notches.values()) {
             rec.surface.setPalette(pal, instant);
-        for (const rec of this._slabs.values())
+            this._syncLightClass(rec.anchor, this._isLight);
+        }
+        for (const rec of this._slabs.values()) {
             rec.effect.setPalette(pal);
-        for (const rec of this._cards.values())
+            this._syncLightClass(rec.actor, this._isLight);
+        }
+        for (const rec of this._cards.values()) {
             rec.effect.setPalette(pal);
+            this._syncLightClass(rec.actor, this._isLight);
+        }
     }
 
     syncDocks(dashes) {
@@ -1443,7 +1566,9 @@ export class LiquidManager {
                 }
             });
             this._overviewHideId = Main.overview.connect('hiding', () => {
-                this._notches.get('left')?.surface.setHighlight(0.0);
+                const left = this._notches.get('left');
+                if (left && !left.activeMenu?.isOpen)
+                    left.surface.setHighlight(0.0);
             });
         }
         if (!this._wsId && global.workspace_manager) {
@@ -1507,6 +1632,7 @@ export class LiquidManager {
             ids: [],
             activeMenu: null,
             openRetries: 0,
+            closeLaterId: 0,
         };
 
         rec.ids.push(anchor.connect('notify::allocation', () => this._queueSync()));
@@ -1540,10 +1666,6 @@ export class LiquidManager {
     _alignForMenu(menu) {
         if (!menu?.box || this._isHippocreneMenu(menu))
             return null;
-        if (menu === Main.panel?.statusArea?.quickSettings?.menu)
-            return 'right';
-        if (menu === Main.panel?.statusArea?.dateMenu?.menu)
-            return 'center';
         const left = Main.panel?._leftBox;
         const center = Main.panel?._centerBox;
         const right = Main.panel?._rightBox;
@@ -1555,6 +1677,10 @@ export class LiquidManager {
             if (a === right)
                 return 'right';
         }
+        if (menu === Main.panel?.statusArea?.quickSettings?.menu)
+            return 'right';
+        if (menu === Main.panel?.statusArea?.dateMenu?.menu)
+            return 'center';
         return null;
     }
 
@@ -1564,7 +1690,7 @@ export class LiquidManager {
             const mgr = this;
             this._mmOrigAdd = mm.addMenu;
             this._mmOrigRemove = mm.removeMenu;
-            mm.addMenu = function (menu, position) {
+            this._mmWrapAdd = function (menu, position) {
                 mgr._mmOrigAdd.call(this, menu, position);
                 if (mgr._enabled && menu) {
                     if (!mgr._registerPanelMenu(menu) && !mgr._isHippocreneMenu(menu)) {
@@ -1573,11 +1699,13 @@ export class LiquidManager {
                     }
                 }
             };
-            mm.removeMenu = function (menu) {
+            this._mmWrapRemove = function (menu) {
                 mgr._pendingMenus.delete(menu);
                 mgr._unregisterPanelMenu(menu);
                 return mgr._mmOrigRemove.call(this, menu);
             };
+            mm.addMenu = this._mmWrapAdd;
+            mm.removeMenu = this._mmWrapRemove;
         }
 
         const qs = Main.panel?.statusArea?.quickSettings;
@@ -1592,11 +1720,15 @@ export class LiquidManager {
     _unhookPanelMenuManager() {
         const mm = Main.panel?.menuManager;
         if (mm && this._mmOrigAdd) {
-            mm.addMenu = this._mmOrigAdd;
-            mm.removeMenu = this._mmOrigRemove;
+            if (mm.addMenu === this._mmWrapAdd)
+                mm.addMenu = this._mmOrigAdd;
+            if (mm.removeMenu === this._mmWrapRemove)
+                mm.removeMenu = this._mmOrigRemove;
         }
         this._mmOrigAdd = null;
         this._mmOrigRemove = null;
+        this._mmWrapAdd = null;
+        this._mmWrapRemove = null;
         this._pendingMenus.clear();
         for (const menu of [...this._panelMenus.keys()])
             this._unregisterPanelMenu(menu);
@@ -1679,6 +1811,17 @@ export class LiquidManager {
         return true;
     }
 
+    _cancelCloseLater(rec) {
+        if (!rec?.closeLaterId)
+            return;
+        try {
+            global.compositor.get_laters().remove(rec.closeLaterId);
+        } catch {
+            // Later already fired.
+        }
+        rec.closeLaterId = 0;
+    }
+
     _unregisterPanelMenu(menu) {
         const entry = this._panelMenus.get(menu);
         if (!entry)
@@ -1690,8 +1833,10 @@ export class LiquidManager {
         }
         const rec = this._notches.get(entry.align);
         if (rec && rec.activeMenu === menu) {
+            this._cancelCloseLater(rec);
             rec.activeMenu = null;
             rec.surface.close();
+            rec.surface.setHighlight(entry.align === 'left' && Main.overview?.visible ? 1.0 : 0.0);
         }
         this._detachMenuHost(menu);
         if (!entry.dead.has(menu.box) && this._fallbackBoxes.has(menu.box))
@@ -1710,14 +1855,18 @@ export class LiquidManager {
         const yielded = align === 'center' && this._hippocreneJoined;
 
         if (isOpen) {
+            this._attachMenuHost(menu);
+            menu.box.add_style_class_name?.('bordeaux-liquid-host');
             if (yielded) {
                 const cfg = this._getCfg?.() ?? {};
                 menu.box.add_style_class_name?.('bordeaux-liquid-slab');
                 this._attachSlab(menu.box, cfg, this._getPalette?.() ?? 'Bordeaux', 22);
                 this._fallbackBoxes.add(menu.box);
             } else if (rec) {
+                this._cancelCloseLater(rec);
                 rec.activeMenu = menu;
                 rec.openRetries = 0;
+                rec.surface.setHighlight(1.0);
                 if (this._getCfg?.()?.liquidRipples) {
                     const r = measureStageRect(menu.sourceActor) ?? measureStageRect(rec.anchor);
                     if (r)
@@ -1732,7 +1881,16 @@ export class LiquidManager {
             }
         } else if (rec && rec.activeMenu === menu) {
             rec.activeMenu = null;
-            rec.surface.close();
+            this._cancelCloseLater(rec);
+            rec.closeLaterId = global.compositor.get_laters().add(
+                Meta.LaterType.BEFORE_REDRAW, () => {
+                    rec.closeLaterId = 0;
+                    if (!rec.activeMenu) {
+                        rec.surface.close();
+                        rec.surface.setHighlight(align === 'left' && Main.overview?.visible ? 1.0 : 0.0);
+                    }
+                    return GLib.SOURCE_REMOVE;
+                });
         }
     }
 
@@ -1804,11 +1962,13 @@ export class LiquidManager {
         if (!rec)
             return;
         this._notches.delete(align);
+        this._cancelCloseLater(rec);
         for (const id of rec.ids)
             safeDisconnect(rec.anchor, id);
         if (!(align === 'center' && this._hippocreneJoined) &&
             rec.anchor?.has_style_class_name?.('bordeaux-liquid-notch'))
             rec.anchor.remove_style_class_name('bordeaux-liquid-notch');
+        rec.anchor?.remove_style_class_name?.('bordeaux-liquid-light');
         rec.surface.destroy();
         rec.holder?.destroy();
         this._syncPanelRedirect();
@@ -1839,11 +1999,18 @@ export class LiquidManager {
         const dmMenu = center?.activeMenu ?? Main.panel?.statusArea?.dateMenu?.menu;
         if (center) {
             if (joined) {
+                this._cancelCloseLater(center);
+                center.activeMenu = null;
+                center.surface.setHighlight(0);
+                center.surface.snapShut();
                 center.holder.visible = false;
                 if (center.anchor?.has_style_class_name?.('bordeaux-liquid-notch'))
                     center.anchor.remove_style_class_name('bordeaux-liquid-notch');
+                center.anchor?.remove_style_class_name?.('bordeaux-liquid-light');
                 if (dmMenu?.isOpen && dmMenu.box) {
                     const cfg = this._getCfg?.() ?? {};
+                    this._attachMenuHost(dmMenu);
+                    dmMenu.box.add_style_class_name?.('bordeaux-liquid-host');
                     dmMenu.box.add_style_class_name?.('bordeaux-liquid-slab');
                     this._attachSlab(dmMenu.box, cfg, this._getPalette?.() ?? 'Bordeaux', 22);
                     this._fallbackBoxes.add(dmMenu.box);
@@ -1854,6 +2021,14 @@ export class LiquidManager {
                     this._fallbackBoxes.delete(dmMenu.box);
                 }
                 center.holder.visible = true;
+                if (dmMenu?.isOpen && this._panelMenus.has(dmMenu)) {
+                    this._attachMenuHost(dmMenu);
+                    dmMenu.box?.add_style_class_name?.('bordeaux-liquid-host');
+                    center.activeMenu = dmMenu;
+                    center.openRetries = 0;
+                    center.surface.setHighlight(1.0);
+                    this._queueSync();
+                }
             }
         }
         this._syncPanelRedirect();
@@ -1866,14 +2041,14 @@ export class LiquidManager {
         this._panelRedirectOrig = Main.panel.offscreen_redirect;
         this._panelDirectActive = false;
         this._panelRedirectId = Main.panel.connect('notify::offscreen-redirect', () => {
-            if (this._panelDirectActive && !this._hippocreneJoined &&
+            if (this._panelDirectActive &&
                 Main.panel.offscreen_redirect !== Clutter.OffscreenRedirect.AUTOMATIC_FOR_OPACITY)
                 Main.panel.offscreen_redirect = Clutter.OffscreenRedirect.AUTOMATIC_FOR_OPACITY;
         });
     }
 
     _syncPanelRedirect() {
-        if (!Main.panel || !this._panelRedirectSaved || this._hippocreneJoined)
+        if (!Main.panel || !this._panelRedirectSaved)
             return;
         const wantDirect = Boolean(this._enabled && [...this._notches.values()].some(r => r.surface.isActivePour));
         this._panelDirectActive = wantDirect;
@@ -1890,7 +2065,7 @@ export class LiquidManager {
         this._panelDirectActive = false;
         safeDisconnect(Main.panel, this._panelRedirectId);
         this._panelRedirectId = 0;
-        if (Main.panel && !this._hippocreneJoined)
+        if (Main.panel)
             Main.panel.offscreen_redirect = this._panelRedirectOrig;
         this._panelRedirectSaved = false;
         this._panelRedirectOrig = null;
@@ -1949,6 +2124,14 @@ export class LiquidManager {
         }
     }
 
+    _isMenuHostBox(actor) {
+        for (const saved of this._menuHosts.values()) {
+            if (saved.box === actor)
+                return true;
+        }
+        return false;
+    }
+
     _attachSlab(actor, cfg, pal, radius = 22) {
         if (!actor || this._slabs.has(actor))
             return null;
@@ -1961,6 +2144,7 @@ export class LiquidManager {
             radius,
         });
         actor.add_style_class_name?.('bordeaux-liquid-host');
+        this._syncLightClass(actor, this._isLight);
         actor.add_effect(effect);
         const destroyId = actor.connect('destroy', () => this._detachSlab(actor));
         const rec = {actor, effect, destroyId};
@@ -1978,8 +2162,10 @@ export class LiquidManager {
         try {
             if (rec.effect.get_actor?.() === actor)
                 actor.remove_effect(rec.effect);
-            actor.remove_style_class_name?.('bordeaux-liquid-host');
+            if (!this._isMenuHostBox(actor))
+                actor.remove_style_class_name?.('bordeaux-liquid-host');
             actor.remove_style_class_name?.('bordeaux-liquid-slab');
+            actor.remove_style_class_name?.('bordeaux-liquid-light');
         } catch {
             // Actor already disposed.
         }
@@ -2001,16 +2187,17 @@ export class LiquidManager {
     }
 
     _syncSwitcherSlabs(cfg, pal) {
-        if (!this._uiGroupId && Main.uiGroup) {
-            this._uiGroupId = Main.uiGroup.connect('child-added', (_g, child) => {
-                if (child?.has_style_class_name?.('switcher-popup'))
-                    this._hookSwitcherPopup(child);
-            });
-        }
-        for (const child of Main.uiGroup?.get_children?.() ?? []) {
-            if (child?.has_style_class_name?.('switcher-popup'))
+        const inspectPopup = child => {
+            if (child?.has_style_class_name?.('switcher-popup') ||
+                child?.has_style_class_name?.('workspace-switcher-container') ||
+                child?.has_style_class_name?.('workspace-switcher'))
                 this._hookSwitcherPopup(child);
+        };
+        if (!this._uiGroupId && Main.uiGroup) {
+            this._uiGroupId = Main.uiGroup.connect('child-added', (_g, child) => inspectPopup(child));
         }
+        for (const child of Main.uiGroup?.get_children?.() ?? [])
+            inspectPopup(child);
     }
 
     _hookSwitcherPopup(popup) {
@@ -2019,10 +2206,12 @@ export class LiquidManager {
         const cfg = this._getCfg?.() ?? {};
         const pal = this._getPalette?.() ?? 'Bordeaux';
         const inspect = c => {
-            if (c?.has_style_class_name?.('switcher-list'))
+            if (c?.has_style_class_name?.('switcher-list') ||
+                c?.has_style_class_name?.('workspace-switcher'))
                 this._attachSlab(c, cfg, pal, 22);
             for (const sub of c?.get_children?.() ?? []) {
-                if (sub?.has_style_class_name?.('switcher-list'))
+                if (sub?.has_style_class_name?.('switcher-list') ||
+                    sub?.has_style_class_name?.('workspace-switcher'))
                     this._attachSlab(sub, cfg, pal, 22);
             }
         };
@@ -2046,7 +2235,7 @@ export class LiquidManager {
         const hookBanner = child => {
             if (!child?.has_style_class_name?.('notification-banner'))
                 return;
-            this._attachSlab(child, cfg, pal, 18);
+            this._attachSlab(child, cfg, pal, 22);
             if (cfg.liquidRipples && !this._hippocreneJoined) {
                 const center = this._notches.get('center');
                 const r = center ? measureStageRect(center.anchor) : null;
@@ -2101,6 +2290,7 @@ export class LiquidManager {
             checked: initialChecked,
         });
         actor.add_style_class_name?.('bordeaux-liquid-card');
+        this._syncLightClass(actor, this._isLight);
         actor.add_effect(effect);
 
         const sigs = [];
@@ -2141,6 +2331,7 @@ export class LiquidManager {
             if (rec.effect.get_actor?.() === actor)
                 actor.remove_effect(rec.effect);
             actor.remove_style_class_name?.('bordeaux-liquid-card');
+            actor.remove_style_class_name?.('bordeaux-liquid-light');
         } catch {
             // Actor already disposed.
         }
@@ -2203,6 +2394,15 @@ export class LiquidManager {
                 if (section?._list)
                     this._hookCardContainer(section._list, inspectMessageItem);
             });
+        } else {
+            const msgView = dm._messageList?._messageView ?? dm._messageList?._scrollView?.child;
+            if (msgView) {
+                this._hookCardContainer(msgView, item => {
+                    inspectMessageItem(item);
+                    if (item?._list)
+                        this._hookCardContainer(item._list, inspectMessageItem);
+                });
+            }
         }
         for (const item of [dm._eventsItem, dm._clocksItem, dm._weatherItem]) {
             if (item)
@@ -2292,6 +2492,7 @@ export class LiquidManager {
             rec.holder.visible = true;
             if (!rec.anchor.has_style_class_name?.('bordeaux-liquid-notch'))
                 rec.anchor.add_style_class_name?.('bordeaux-liquid-notch');
+            this._syncLightClass(rec.anchor, this._isLight);
             const [hx, hy] = rec.holder.get_transformed_position();
             if (Number.isFinite(hx) && Number.isFinite(hy))
                 rec.surface.setOrigin(hx, hy);
@@ -2299,6 +2500,7 @@ export class LiquidManager {
 
             const menu = rec.activeMenu;
             if (menu?.isOpen) {
+                rec.surface.setHighlight(1.0);
                 const bodyRect = menu.box?.mapped ? measureStageRect(menu.box) : null;
                 if (bodyRect) {
                     rec.openRetries = 0;
@@ -2310,6 +2512,7 @@ export class LiquidManager {
                 }
             } else if (!menu && rec.surface.isOpen) {
                 rec.surface.close();
+                rec.surface.setHighlight(rec.align === 'left' && Main.overview?.visible ? 1.0 : 0.0);
             }
         }
     }
@@ -2324,13 +2527,17 @@ export class LiquidManager {
             }
             this._laterId = 0;
         }
+        const tc = St.ThemeContext.get_for_stage(global.stage);
         safeDisconnect(Main.layoutManager, this._monitorsId);
         this._monitorsId = 0;
-        safeDisconnect(St.ThemeContext.get_for_stage(global.stage), this._scaleId);
+        safeDisconnect(tc, this._scaleId);
         this._scaleId = 0;
+        safeDisconnect(tc, this._themeChangedId);
+        this._themeChangedId = 0;
         this._unhookScreenshotUI();
         this._clearNotches();
         this._clearSlabs();
         this._docks.clear();
+        releaseLiquidPipelines();
     }
 }

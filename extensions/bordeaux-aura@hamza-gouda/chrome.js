@@ -58,6 +58,7 @@ export class AtelierChrome {
         this._osds = new Map();
         this._gridId = 0;
         this._monitorsId = 0;
+        this._scaleId = 0;
     }
 
     _isLight() {
@@ -73,7 +74,22 @@ export class AtelierChrome {
             this._clearOsds();
             this.refresh();
         }) ?? 0;
+        const tc = St.ThemeContext.get_for_stage(global.stage);
+        this._scaleId = tc?.connect('notify::scale-factor', () => this._onScaleChanged()) ?? 0;
         this.refresh();
+    }
+
+    _onScaleChanged() {
+        if (!this._enabled)
+            return;
+        const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
+        for (const rec of this._bevels.values()) {
+            if (rec.dead)
+                continue;
+            rec.area.height = Math.ceil((rec.radius + BEVEL_EXTRA) * sf);
+            rec.at = slabInset(rec.slab, rec.target);
+            rec.area.queue_repaint();
+        }
     }
 
     refresh() {
@@ -130,7 +146,7 @@ export class AtelierChrome {
             source: target,
             coordinate: Clutter.BindCoordinate.WIDTH,
         }));
-        const rec = {area, parent, target, slab, radius, dead: false, ids: [], at: null, slabId: 0, slabDestroyId: 0, bindings: []};
+        const rec = {area, parent, target, slab, radius, dead: false, ids: [], at: null, slabId: 0, slabDestroyId: 0, targetDestroyId: 0, bindings: []};
         rec.bindings = BEVEL_BOUND.map(prop =>
             target.bind_property(prop, area, prop, GObject.BindingFlags.SYNC_CREATE));
         // Measure when the layout changes, never while painting (see slabInset).
@@ -142,12 +158,19 @@ export class AtelierChrome {
             area.queue_repaint();
         };
         rec.slabId = slab.connect('notify::allocation', measure);
-        // A menu can dispose its slab before this overlay. Disconnecting from a
-        // disposed actor logs a critical warning that try/catch cannot catch,
-        // so forget its handlers as soon as it goes.
+        // A menu can dispose its slab or target before this overlay. Disconnecting
+        // from a disposed actor logs a critical warning, so forget its handlers
+        // and remove the orphaned bevel area as soon as it goes.
         rec.slabDestroyId = slab.connect('destroy', () => {
             rec.slabId = 0;
             rec.slabDestroyId = 0;
+            rec.slab = null;
+            this._removeBevel(key);
+        });
+        rec.targetDestroyId = target.connect('destroy', () => {
+            rec.targetDestroyId = 0;
+            rec.target = null;
+            this._removeBevel(key);
         });
         measure();
         rec.ids.push(area.connect('repaint', a => this._paintBevel(a, rec)));
@@ -197,8 +220,10 @@ export class AtelierChrome {
             binding.unbind();
         safeDisconnect(rec.slab, rec.slabId);
         safeDisconnect(rec.slab, rec.slabDestroyId);
+        safeDisconnect(rec.target, rec.targetDestroyId);
         rec.slabId = 0;
         rec.slabDestroyId = 0;
+        rec.targetDestroyId = 0;
     }
 
     _removeBevel(key) {
@@ -396,6 +421,8 @@ export class AtelierChrome {
         this._enabled = false;
         safeDisconnect(Main.layoutManager, this._monitorsId);
         this._monitorsId = 0;
+        safeDisconnect(St.ThemeContext.get_for_stage(global.stage), this._scaleId);
+        this._scaleId = 0;
         this._clearBevels();
         this._clearReadouts();
     }

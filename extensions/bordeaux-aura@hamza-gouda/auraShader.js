@@ -38,6 +38,12 @@ function ensureAuraPipeline() {
     _basePipeline = base;
 }
 
+export function releaseAuraPipeline() {
+    _basePipeline = null;
+    _dummyTex = null;
+    _uniformLocs = null;
+}
+
 export const AuraGlowEffect = GObject.registerClass(
 class BordeauxAuraGlowEffect extends Clutter.Effect {
     _init({paintActor = false} = {}) {
@@ -58,12 +64,18 @@ class BordeauxAuraGlowEffect extends Clutter.Effect {
     }
 
     setParams({r, g, b, alpha, spread = 0.5, halo = 0}) {
-        this._r = clamp(r / 255, 0, 1);
-        this._g = clamp(g / 255, 0, 1);
-        this._b = clamp(b / 255, 0, 1);
-        this._alpha = clamp(alpha, 0, 1);
-        this._spread = clamp(spread, 0, 1);
-        this._halo = Math.max(0, halo);
+        const sr = Number.isFinite(r) ? r : 158;
+        const sg = Number.isFinite(g) ? g : 42;
+        const sb = Number.isFinite(b) ? b : 71;
+        const sa = Number.isFinite(alpha) ? alpha : 0;
+        const ss = Number.isFinite(spread) ? spread : 0.5;
+        const sh = Number.isFinite(halo) ? halo : 0;
+        this._r = clamp(sr / 255, 0, 1);
+        this._g = clamp(sg / 255, 0, 1);
+        this._b = clamp(sb / 255, 0, 1);
+        this._alpha = clamp(sa, 0, 1);
+        this._spread = clamp(ss, 0, 1);
+        this._halo = Math.max(0, sh);
         this._setScalar('u_r', this._r);
         this._setScalar('u_g', this._g);
         this._setScalar('u_b', this._b);

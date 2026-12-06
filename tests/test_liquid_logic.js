@@ -12,6 +12,7 @@ import {
     CARD_WAVE_COUNT,
     DARK_TEXT_LUMINANCE_CAP,
     DEFAULT_LIQUID_PALETTES,
+    FramePacer,
     HALO_REACH,
     LIGHT_TEXT_LUMINANCE_FLOOR,
     MARGIN_CLOSED_X,
@@ -21,11 +22,14 @@ import {
     SpringRect,
     SpringValue,
     Waves,
+    anyMonitorIntersects,
+    clamp,
     computeBufferBounds,
     computePourSeed,
     foldTime,
     parseLiquidPalette,
     pourTimingsForProfile,
+    selectMonitorForRect,
     shouldYieldCenterNotch,
     unionRects,
 } from '../extensions/bordeaux-aura@hamza-gouda/liquidLogic.js';
@@ -180,6 +184,60 @@ ok(!shouldYieldCenterNotch(null), 'handles null safely');
     ok(pourTimingsForProfile('liquid').dropSeconds <= 0.06, 'liquid profile drops briskly');
     ok(pourTimingsForProfile('liquid').pourSeconds < pourTimingsForProfile('velvet').pourSeconds,
         'liquid profile pours snappier than velvet');
+
+    const topAccentDoc = parseLiquidPalette({
+        variant: 'Bordeaux',
+        scheme: 'dark',
+        accent: '#112233',
+        accentHi: '#445566',
+        liquid: {base: '#140F12', deep: '#5E1D31', vein: '#9E2A47', key: '#F2DEC2', rim: '#D2B88E'},
+    });
+    approx(topAccentDoc.accent[0], 0x11 / 255, 1e-6, 'parseLiquidPalette reads top-level doc.accent');
+    approx(topAccentDoc.accentHi[2], 0x66 / 255, 1e-6, 'parseLiquidPalette reads top-level doc.accentHi');
+
+    const keysAccentDoc = parseLiquidPalette({
+        variant: 'Bordeaux',
+        scheme: 'dark',
+        keys: [{schema: 'org.gnome.shell.extensions.bordeaux-aura', key: 'accent', value: "'#7A1C34'"}],
+        liquid: {base: '#140F12', deep: '#5E1D31', vein: '#9E2A47', key: '#F2DEC2', rim: '#D2B88E'},
+    });
+    approx(keysAccentDoc.accent[0], 0x7A / 255, 1e-6, 'parseLiquidPalette falls back to doc.keys accent');
+}
+
+// --- FramePacer & backward clock skew recovery
+{
+    const p = new FramePacer(60);
+    approx(p.tick(1000000), 1 / 60, 1e-6, 'first FramePacer tick yields 1/60s');
+    ok(p.tick(1005000) === 0, 'too-early FramePacer tick skips frame');
+    approx(p.tick(1020000), 0.02, 1e-6, 'normal elapsed FramePacer tick advances dt');
+    approx(p.tick(500000), 1 / 60, 1e-6, 'backward monotonic clock skew resets cleanly');
+    ok(p.tick(NaN) === 0, 'non-finite timestamp returns 0');
+}
+
+// --- multi-monitor culling, negative coords, and HiDPI pour seed clamping
+{
+    const monitors = [
+        {x: -1920, y: 0, width: 1920, height: 1080},
+        {x: 0, y: 0, width: 2560, height: 1600},
+    ];
+    ok(anyMonitorIntersects({x: -400, y: 200, width: 300, height: 80}, monitors),
+        'intersects secondary monitor at negative x');
+    ok(!anyMonitorIntersects({x: 2600, y: 200, width: 300, height: 80}, monitors),
+        'culls rect completely outside all monitors');
+    ok(!anyMonitorIntersects({x: 0, y: 0, width: 0, height: 0}, monitors),
+        'zero-sized actor rect does not intersect');
+    const secMon = selectMonitorForRect({x: -1000, y: 10, width: 120, height: 40}, monitors);
+    eq(secMon, monitors[0], 'selectMonitorForRect picks secondary monitor');
+
+    const scaledSeed = computePourSeed(
+        {x: 100, y: 16, width: 200, height: 80},
+        {x: 80, y: 112, width: 600, height: 700},
+        {align: 'left', dropSize: 108, dropGap: 24, scale: 2},
+    );
+    ok(scaledSeed.x >= 80 + 24 && scaledSeed.y === 120, 'scaled pour seed respects 2x pad and gap');
+    const zeroSeed = computePourSeed({x: 0, y: 0, width: 0, height: 0}, null);
+    eq([zeroSeed.width, zeroSeed.height], [54, 54], 'zero-sized notchRect returns safe fallback seed');
+    eq([clamp(-5, 0, 1), clamp(5, 0, 1)], [0, 1], 'clamp bounds out-of-range inputs');
 }
 
 print(`${passed} passed, ${failed} failed`);

@@ -49,6 +49,26 @@ export function buildOps(doc, docs, ctx = {}) {
             op.ifOneOf = [...k.ifOneOf];
         ops.push(op);
     }
+    const hasAccentOp = ops.some(
+        o => o.schema === 'org.gnome.shell.extensions.bordeaux-aura' && o.key === 'accent');
+    if (!hasAccentOp && typeof doc.accent === 'string' && doc.accent.trim()) {
+        const allAccents = new Set(["'#8E2A44'", "'#A3283A'", q(doc.accent.trim())]);
+        for (const d of all) {
+            if (typeof d.accent === 'string' && d.accent.trim())
+                allAccents.add(q(d.accent.trim()));
+            const kAcc = d.keys?.find(
+                k => k.schema === 'org.gnome.shell.extensions.bordeaux-aura' && k.key === 'accent');
+            if (kAcc?.value)
+                allAccents.add(kAcc.value);
+        }
+        ops.push({
+            schema: 'org.gnome.shell.extensions.bordeaux-aura',
+            key: 'accent',
+            value: q(doc.accent.trim()),
+            merge: false,
+            ifOneOf: [...allAccents].sort(),
+        });
+    }
     if (doc.terminalProfile) {
         ops.push({schema: 'org.gnome.Terminal.ProfilesList', key: 'default', value: q(doc.terminalProfile),
             ifOneOf: (doc.terminalProfiles ?? [doc.terminalProfile]).map(q), requireInList: doc.terminalProfile});

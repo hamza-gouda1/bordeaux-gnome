@@ -1,0 +1,296 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Copyright (C) Hamza Gouda */
+/* Extension-level liquid surface & fallback styling for Bordeaux Aura. */
+
+/* ---- Top-bar liquid notches: strip CSS capsule fills & replace flat red oval ---- */
+
+#panelLeft.bordeaux-liquid-notch,
+#panelCenter.bordeaux-liquid-notch,
+#panelRight.bordeaux-liquid-notch,
+#panel #panelLeft.bordeaux-liquid-notch,
+#panel #panelCenter.bordeaux-liquid-notch,
+#panel #panelRight.bordeaux-liquid-notch {
+    background: none !important;
+    background-color: transparent !important;
+    background-gradient-direction: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+
+#panel .bordeaux-liquid-notch .panel-button,
+#panel:overview .bordeaux-liquid-notch .panel-button {
+    border-radius: 9999px !important;
+    box-shadow: none !important;
+}
+
+#panel .bordeaux-liquid-notch .panel-button:checked,
+#panel .bordeaux-liquid-notch .panel-button:active,
+#panel .bordeaux-liquid-notch .panel-button:overview,
+#panel .bordeaux-liquid-notch .panel-button:checked:hover,
+#panel .bordeaux-liquid-notch .panel-button:active:hover,
+#panel:overview .bordeaux-liquid-notch .panel-button:checked,
+#panel:overview .bordeaux-liquid-notch .panel-button:active,
+#panel:overview .bordeaux-liquid-notch .panel-button:overview,
+#panel .bordeaux-liquid-notch .panel-button.clock-display:checked,
+#panel .bordeaux-liquid-notch .panel-button.clock-display:active,
+#panel .bordeaux-liquid-notch .panel-button.clock-display:checked:hover,
+#panel .bordeaux-liquid-notch .panel-button.clock-display:active:hover {
+    background-color: rgba(255, 255, 255, 0.11) !important;
+    color: #F3ECEE !important;
+    border-radius: 9999px !important;
+    box-shadow: inset 0 0 0 1px rgba(210, 184, 142, 0.42) !important;
+}
+
+#panel .bordeaux-liquid-notch .panel-button:focus,
+#panel .bordeaux-liquid-notch .panel-button:focus:hover,
+#panel:overview .bordeaux-liquid-notch .panel-button:focus {
+    background-color: rgba(255, 255, 255, 0.06) !important;
+    color: #F3ECEE !important;
+    border-radius: 9999px !important;
+    box-shadow: inset 0 0 0 2px #D2B88E !important;
+}
+
+#panel .bordeaux-liquid-notch .panel-button.clock-display:checked .clock,
+#panel .bordeaux-liquid-notch .panel-button.clock-display:active .clock,
+#panel .bordeaux-liquid-notch .panel-button.clock-display:checked:hover .clock,
+#panel .bordeaux-liquid-notch .panel-button.clock-display:active:hover .clock,
+#panel .bordeaux-liquid-notch .panel-button.clock-display:focus .clock {
+    color: #F3ECEE !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+}
+
+#panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button:checked,
+#panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button:active,
+#panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button:overview,
+#panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button:checked:hover,
+#panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button:active:hover,
+#panel:overview .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button:checked,
+#panel:overview .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button:active,
+#panel:overview .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button:overview,
+#panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button.clock-display:checked,
+#panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button.clock-display:active,
+#panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button.clock-display:checked:hover,
+#panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button.clock-display:active:hover {
+    background-color: rgba(122, 28, 52, 0.09) !important;
+    color: #2B1A1E !important;
+    border-radius: 9999px !important;
+    box-shadow: inset 0 0 0 1px rgba(122, 28, 52, 0.32) !important;
+}
+
+#panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button:focus,
+#panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button:focus:hover,
+#panel:overview .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button:focus {
+    background-color: rgba(122, 28, 52, 0.06) !important;
+    color: #2B1A1E !important;
+    border-radius: 9999px !important;
+    box-shadow: inset 0 0 0 2px #7A1C34 !important;
+}
+
+#panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button.clock-display:checked .clock,
+#panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button.clock-display:active .clock,
+#panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button.clock-display:checked:hover .clock,
+#panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button.clock-display:active:hover .clock,
+#panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button.clock-display:focus .clock {
+    color: #2B1A1E !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+}
+
+#panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button#panelActivities .workspace-dot {
+    background-color: #2B1A1E !important;
+}
+
+/* ---- Liquid slab & menu hosts (safe even when user-theme is off) ---- */
+
+.bordeaux-liquid-host,
+.bordeaux-liquid-slab,
+.popup-menu-content.bordeaux-liquid-host,
+.quick-settings.bordeaux-liquid-host,
+.osd-window.bordeaux-liquid-host,
+.switcher-list.bordeaux-liquid-host,
+.workspace-switcher.bordeaux-liquid-host,
+.notification-banner.bordeaux-liquid-host,
+#dashtodockContainer #dash .dash-background.bordeaux-liquid-host,
+#dashtodockContainer.left #dash .dash-background.bordeaux-liquid-host,
+#dashtodockContainer.right #dash .dash-background.bordeaux-liquid-host,
+#dashtodockContainer.bottom #dash .dash-background.bordeaux-liquid-host,
+#dashtodockContainer.top #dash .dash-background.bordeaux-liquid-host {
+    background: none !important;
+    background-color: transparent !important;
+    background-gradient-direction: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+
+.bordeaux-liquid-menu {
+    -arrow-background-color: transparent !important;
+    -arrow-border-color: transparent !important;
+    -arrow-border-width: 0 !important;
+    -arrow-base: 0 !important;
+}
+
+/* ---- Inner liquid cards: prevent foreign theme fill, preserve split-arrow & focus ---- */
+
+.bordeaux-liquid-card,
+.quick-toggle.bordeaux-liquid-card,
+.quick-toggle.bordeaux-liquid-card:hover,
+.quick-toggle.bordeaux-liquid-card:active,
+.quick-toggle.bordeaux-liquid-card:checked,
+.quick-toggle.bordeaux-liquid-card:hover:checked,
+.quick-toggle.bordeaux-liquid-card:active:checked,
+.quick-toggle.bordeaux-liquid-card:active:hover:checked,
+.quick-toggle.bordeaux-liquid-card:insensitive,
+.quick-toggle.bordeaux-liquid-card:insensitive:checked,
+.quick-menu-toggle.bordeaux-liquid-card,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:hover:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:active:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:active:hover:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:insensitive,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:insensitive:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:hover:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:active:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:active:hover:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:insensitive,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:insensitive:checked,
+.quick-settings-system-item.bordeaux-liquid-card,
+.quick-slider.bordeaux-liquid-card,
+.quick-toggle-menu.bordeaux-liquid-card,
+.quick-toggle-menu.bordeaux-liquid-card:hover,
+.message.bordeaux-liquid-card,
+.message.bordeaux-liquid-card:hover,
+.message.bordeaux-liquid-card:active,
+.message.bordeaux-liquid-card:insensitive,
+.events-button.bordeaux-liquid-card,
+.events-button.bordeaux-liquid-card:hover,
+.events-button.bordeaux-liquid-card:active,
+.events-button.bordeaux-liquid-card:insensitive,
+.world-clocks-button.bordeaux-liquid-card,
+.world-clocks-button.bordeaux-liquid-card:hover,
+.world-clocks-button.bordeaux-liquid-card:active,
+.world-clocks-button.bordeaux-liquid-card:insensitive,
+.weather-button.bordeaux-liquid-card,
+.weather-button.bordeaux-liquid-card:hover,
+.weather-button.bordeaux-liquid-card:active,
+.weather-button.bordeaux-liquid-card:insensitive {
+    background: none !important;
+    background-color: transparent !important;
+    background-gradient-direction: none !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow {
+    background-color: rgba(255, 255, 255, 0.05) !important;
+    border-color: transparent !important;
+    box-shadow: none !important;
+}
+
+.quick-menu-toggle.bordeaux-liquid-card.bordeaux-liquid-light .quick-toggle-arrow {
+    background-color: rgba(43, 26, 30, 0.05) !important;
+}
+
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:checked {
+    background-color: rgba(242, 222, 194, 0.12) !important;
+}
+
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:hover,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:hover {
+    background-color: rgba(255, 255, 255, 0.10) !important;
+    border-color: transparent !important;
+}
+
+.quick-menu-toggle.bordeaux-liquid-card.bordeaux-liquid-light .quick-toggle:hover,
+.quick-menu-toggle.bordeaux-liquid-card.bordeaux-liquid-light .quick-toggle-arrow:hover {
+    background-color: rgba(43, 26, 30, 0.08) !important;
+}
+
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:active,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:active {
+    background-color: rgba(255, 255, 255, 0.16) !important;
+    border-color: transparent !important;
+}
+
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:checked:hover,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:active:checked {
+    background-color: rgba(242, 222, 194, 0.18) !important;
+}
+
+/* ---- Keyboard focus rings inside liquid hosts & cards ---- */
+
+.quick-toggle.bordeaux-liquid-card:focus,
+.quick-toggle.bordeaux-liquid-card:focus:hover,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:focus,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:focus:hover,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:focus,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:focus:hover,
+.quick-toggle-menu.bordeaux-liquid-card:focus,
+.message.bordeaux-liquid-card:focus,
+.message.bordeaux-liquid-card:focus:hover,
+.events-button.bordeaux-liquid-card:focus,
+.events-button.bordeaux-liquid-card:focus:hover,
+.world-clocks-button.bordeaux-liquid-card:focus,
+.world-clocks-button.bordeaux-liquid-card:focus:hover,
+.weather-button.bordeaux-liquid-card:focus,
+.weather-button.bordeaux-liquid-card:focus:hover,
+.bordeaux-liquid-host .quick-settings-system-item .power-item:focus,
+.bordeaux-liquid-host .quick-settings-system-item .icon-button:focus,
+.bordeaux-liquid-host .quick-slider .icon-button:focus,
+.bordeaux-liquid-host .quick-slider .slider-bin:focus,
+.bordeaux-liquid-host .message .message-header .message-expand-button:focus,
+.bordeaux-liquid-host .message .message-header .message-close-button:focus,
+.bordeaux-liquid-host .message-list-controls .button:focus,
+.bordeaux-liquid-host .dnd-button:focus {
+    box-shadow: inset 0 0 0 2px #D2B88E !important;
+}
+
+.bordeaux-liquid-light .quick-toggle.bordeaux-liquid-card:focus,
+.bordeaux-liquid-light .quick-toggle.bordeaux-liquid-card:focus:hover,
+.bordeaux-liquid-light .quick-menu-toggle.bordeaux-liquid-card .quick-toggle:focus,
+.bordeaux-liquid-light .quick-menu-toggle.bordeaux-liquid-card .quick-toggle:focus:hover,
+.bordeaux-liquid-light .quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:focus,
+.bordeaux-liquid-light .quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:focus:hover,
+.quick-toggle.bordeaux-liquid-card.bordeaux-liquid-light:focus,
+.quick-toggle.bordeaux-liquid-card.bordeaux-liquid-light:focus:hover,
+.quick-menu-toggle.bordeaux-liquid-card.bordeaux-liquid-light .quick-toggle:focus,
+.quick-menu-toggle.bordeaux-liquid-card.bordeaux-liquid-light .quick-toggle:focus:hover,
+.quick-menu-toggle.bordeaux-liquid-card.bordeaux-liquid-light .quick-toggle-arrow:focus,
+.quick-menu-toggle.bordeaux-liquid-card.bordeaux-liquid-light .quick-toggle-arrow:focus:hover,
+.message.bordeaux-liquid-card.bordeaux-liquid-light:focus,
+.events-button.bordeaux-liquid-card.bordeaux-liquid-light:focus,
+.world-clocks-button.bordeaux-liquid-card.bordeaux-liquid-light:focus,
+.weather-button.bordeaux-liquid-card.bordeaux-liquid-light:focus,
+.bordeaux-liquid-host.bordeaux-liquid-light .quick-settings-system-item .power-item:focus,
+.bordeaux-liquid-host.bordeaux-liquid-light .quick-settings-system-item .icon-button:focus,
+.bordeaux-liquid-host.bordeaux-liquid-light .quick-slider .icon-button:focus,
+.bordeaux-liquid-host.bordeaux-liquid-light .quick-slider .slider-bin:focus,
+.bordeaux-liquid-host.bordeaux-liquid-light .message .message-header .message-expand-button:focus,
+.bordeaux-liquid-host.bordeaux-liquid-light .message .message-header .message-close-button:focus,
+.bordeaux-liquid-host.bordeaux-liquid-light .message-list-controls .button:focus,
+.bordeaux-liquid-host.bordeaux-liquid-light .dnd-button:focus {
+    box-shadow: inset 0 0 0 2px #7A1C34 !important;
+}
+
+.quick-toggle.bordeaux-liquid-card:focus:checked,
+.quick-toggle.bordeaux-liquid-card:focus:hover:checked,
+.quick-toggle.bordeaux-liquid-card:active:focus:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:focus:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:focus:hover:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:active:focus:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:focus:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:focus:hover:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:active:focus:checked {
+    box-shadow: inset 0 0 0 2px #F2DEC2 !important;
+}
+
+/* ---- Live Geist Mono slider & OSD readouts ---- */
+
+.bordeaux-slider-value,
+.bordeaux-osd-value {
+    font-feature-settings: "tnum";
+    min-width: 3.1em;
+    text-align: right;
+}

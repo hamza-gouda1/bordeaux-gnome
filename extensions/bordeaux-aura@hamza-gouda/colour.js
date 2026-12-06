@@ -19,7 +19,7 @@ const NEUTRAL_SHARE = 0.15;
 
 export const MODES = {
     dark: {lMin: 0.62, lMax: 0.74, cMax: 0.12, aMin: 0.10, aMax: 0.34},
-    light: {lMin: 0.66, lMax: 0.76, cMax: 0.11, aMin: 0.14, aMax: 0.46},
+    light: {lMin: 0.80, lMax: 0.88, cMax: 0.15, aMin: 0.14, aMax: 0.46},
 };
 
 export const ALPHA_CAP = 0.55;

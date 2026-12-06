@@ -43,6 +43,7 @@ export default class BordeauxAuraPreferences extends ExtensionPreferences {
         const enabled = new Adw.SwitchRow({
             title: 'Enable Bordeaux Aura',
             subtitle: 'Master switch for the glow, motion, highlights and readouts',
+            use_markup: false,
         });
         settings.bind('enabled', enabled, 'active', Gio.SettingsBindFlags.DEFAULT);
         look.add(enabled);
@@ -50,6 +51,7 @@ export default class BordeauxAuraPreferences extends ExtensionPreferences {
         const intensityRow = new Adw.ActionRow({
             title: 'Intensity',
             subtitle: '38 matches the theme design',
+            use_markup: false,
         });
         const scale = new Gtk.Scale({
             adjustment: new Gtk.Adjustment({lower: 0, upper: 100, step_increment: 1, page_increment: 10}),
@@ -58,9 +60,12 @@ export default class BordeauxAuraPreferences extends ExtensionPreferences {
             value_pos: Gtk.PositionType.LEFT,
             hexpand: true,
             valign: Gtk.Align.CENTER,
-            width_request: 220,
+            width_request: 150,
+            tooltip_text: 'Adjust dock, grid, and switcher icon aura opacity (38 matches theme spec)',
         });
         scale.update_property([Gtk.AccessibleProperty.LABEL], ['Aura intensity']);
+        scale.update_property([Gtk.AccessibleProperty.DESCRIPTION],
+            ['Controls the overall opacity of per-app icon halos; 38 matches the theme design']);
         scale.add_mark(38, Gtk.PositionType.BOTTOM, null);
         settings.bind('intensity', scale.adjustment, 'value', Gio.SettingsBindFlags.DEFAULT);
         intensityRow.add_suffix(scale);
@@ -69,12 +74,14 @@ export default class BordeauxAuraPreferences extends ExtensionPreferences {
         const hoverOnly = new Adw.SwitchRow({
             title: 'Only on hover',
             subtitle: 'Hide the aura until the pointer is over an icon',
+            use_markup: false,
         });
         settings.bind('only-on-hover', hoverOnly, 'active', Gio.SettingsBindFlags.DEFAULT);
         look.add(hoverOnly);
 
         const boost = new Adw.SpinRow({
             title: 'Hover boost',
+            use_markup: false,
             digits: 1,
             adjustment: new Gtk.Adjustment({lower: 1, upper: 3, step_increment: 0.1, page_increment: 0.5}),
         });
@@ -84,6 +91,7 @@ export default class BordeauxAuraPreferences extends ExtensionPreferences {
         const blur = new Adw.SpinRow({
             title: 'Halo blur',
             subtitle: 'Pixels, at 48 px icons',
+            use_markup: false,
             adjustment: new Gtk.Adjustment({lower: 0, upper: 48, step_increment: 1, page_increment: 4}),
         });
         settings.bind('blur-radius', blur, 'value', Gio.SettingsBindFlags.DEFAULT);
@@ -95,15 +103,20 @@ export default class BordeauxAuraPreferences extends ExtensionPreferences {
         const accentRow = new Adw.ActionRow({
             title: 'Accent',
             subtitle: 'Each glow is pulled 15% toward this hue',
+            use_markup: false,
         });
         const presets = new Gtk.DropDown({
             model: Gtk.StringList.new([...ACCENTS.map(a => a[0]), 'Custom']),
             valign: Gtk.Align.CENTER,
+            tooltip_text: 'Select a Bordeaux variant accent or choose Custom',
         });
+        presets.update_property([Gtk.AccessibleProperty.LABEL], ['Accent preset']);
         const button = new Gtk.ColorDialogButton({
             dialog: new Gtk.ColorDialog({with_alpha: false}),
             valign: Gtk.Align.CENTER,
+            tooltip_text: 'Pick a custom aura tint colour',
         });
+        button.update_property([Gtk.AccessibleProperty.LABEL], ['Custom accent colour']);
         accentRow.add_suffix(presets);
         accentRow.add_suffix(button);
         colourGroup.add(accentRow);
@@ -134,6 +147,7 @@ export default class BordeauxAuraPreferences extends ExtensionPreferences {
         const mode = new Adw.ComboRow({
             title: 'Theme brightness',
             subtitle: 'Auto follows the system style',
+            use_markup: false,
             model: Gtk.StringList.new(['Auto', 'Dark', 'Light']),
         });
         const syncMode = () => {
@@ -156,12 +170,14 @@ export default class BordeauxAuraPreferences extends ExtensionPreferences {
         const follow = new Adw.SwitchRow({
             title: 'Follow Dark Style',
             subtitle: 'Shell and GTK theme, blur, accent, dark wallpaper, Terminal profile',
+            use_markup: false,
         });
         settings.bind('follow-color-scheme', follow, 'active', Gio.SettingsBindFlags.DEFAULT);
         followGroup.add(follow);
         const DARKS = ['Bordeaux', 'Oxblood-Noir'];
         const dark = new Adw.ComboRow({
             title: 'Dark variant',
+            use_markup: false,
             model: Gtk.StringList.new(['Bordeaux', 'Oxblood Noir']),
         });
         const syncDark = () => dark.set_selected(Math.max(0, DARKS.indexOf(settings.get_string('dark-variant'))));
@@ -175,18 +191,20 @@ export default class BordeauxAuraPreferences extends ExtensionPreferences {
         followGroup.add(dark);
 
         const motionGroup = new Adw.PreferencesGroup({
-            title: 'Motion & feel',
+            title: 'Motion &amp; feel',
             description: 'Thick, weighted deceleration across windows, workspaces, Quick Settings, popups, and OSD.',
         });
         page.add(motionGroup);
         const thickAnimations = new Adw.SwitchRow({
             title: 'Thick Atelier motion',
             subtitle: 'Use weighted exponential curves across the Shell',
+            use_markup: false,
         });
         settings.bind('thick-animations', thickAnimations, 'active', Gio.SettingsBindFlags.DEFAULT);
         motionGroup.add(thickAnimations);
         const motionProfile = new Adw.ComboRow({
             title: 'Motion profile',
+            use_markup: false,
             model: Gtk.StringList.new([
                 'Liquid v3 (Analytical Springs — Recommended)',
                 'Silk (Fluid)',
@@ -212,6 +230,7 @@ export default class BordeauxAuraPreferences extends ExtensionPreferences {
         const fixGap = new Adw.SwitchRow({
             title: 'Snap tiled resize seams',
             subtitle: 'Eliminate tiny gaps between adjacent tiled windows after resizing',
+            use_markup: false,
         });
         settings.bind('fix-tiled-resize-gap', fixGap, 'active', Gio.SettingsBindFlags.DEFAULT);
         motionGroup.add(fixGap);
@@ -222,7 +241,7 @@ export default class BordeauxAuraPreferences extends ExtensionPreferences {
         });
         page.add(surfacesGroup);
         const addBoolRow = (group, key, title, subtitle) => {
-            const row = new Adw.SwitchRow({title, subtitle});
+            const row = new Adw.SwitchRow({title, subtitle, use_markup: false});
             settings.bind(key, row, 'active', Gio.SettingsBindFlags.DEFAULT);
             group.add(row);
             return row;
@@ -254,6 +273,7 @@ export default class BordeauxAuraPreferences extends ExtensionPreferences {
         const liquidIntensityRow = new Adw.ActionRow({
             title: 'Liquid optical depth',
             subtitle: 'Marbled wine / porcelain depth and rim light intensity',
+            use_markup: false,
         });
         const liquidScale = new Gtk.Scale({
             adjustment: new Gtk.Adjustment({lower: 0, upper: 100, step_increment: 5, page_increment: 10}),
@@ -262,9 +282,12 @@ export default class BordeauxAuraPreferences extends ExtensionPreferences {
             value_pos: Gtk.PositionType.LEFT,
             hexpand: true,
             valign: Gtk.Align.CENTER,
-            width_request: 220,
+            width_request: 150,
+            tooltip_text: 'Controls marbled depth and rim glow intensity on liquid surfaces',
         });
         liquidScale.update_property([Gtk.AccessibleProperty.LABEL], ['Liquid optical depth']);
+        liquidScale.update_property([Gtk.AccessibleProperty.DESCRIPTION],
+            ['Controls marbled wine or frosted porcelain depth and rim light intensity']);
         liquidScale.add_mark(70, Gtk.PositionType.BOTTOM, null);
         settings.bind('liquid-intensity', liquidScale.adjustment, 'value', Gio.SettingsBindFlags.DEFAULT);
         liquidIntensityRow.add_suffix(liquidScale);
@@ -282,7 +305,7 @@ export default class BordeauxAuraPreferences extends ExtensionPreferences {
         const ceremonial = addBoolRow(lockGroup, 'ceremonial-display',
             'Ceremonial display clock serif', 'Use Georgia, or your system serif, for the lock clock only');
 
-        for (const target of [intensityRow, hoverOnly, boost, blur, colourGroup, motionGroup, surfacesGroup, liquidGroup])
+        for (const target of [intensityRow, hoverOnly, boost, blur, accentRow, motionGroup, surfacesGroup, liquidGroup])
             enabled.bind_property('active', target, 'sensitive', GObject.BindingFlags.SYNC_CREATE);
         for (const target of [liquidNotches, liquidPour, liquidRipples, liquidAmbient, liquidIntensityRow])
             liquidSurfaces.bind_property('active', target, 'sensitive', GObject.BindingFlags.SYNC_CREATE);
