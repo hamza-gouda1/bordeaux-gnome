@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.4.0] - 2026-12-06
+
+### Added
+- Bespoke Files, SSD drive, and architectural Trash icons alongside expanded cross-app palettes, HiDPI cursors, sound cues, and wallpapers.
+- Flatpak, Nix Flake, Arch, RPM, and Debian packaging manifests plus hardened CI and deterministic release archive checks.
+- Headless QA guards covering active panel pill geometry and popover contrast (`0.5%` quantile sampling), pixel sanity, dock `Super + number` shortcut badges, Overview horizontal alignment with the clock notch, and gesture-recreation preview watching.
+
+### Changed
+- Liquid search entry slab in Overview and restored `.window-picker` spacing, refined top-bar active pills, expanded contrast checks (`375/375` passing), and polished GTK/Shell states.
+- Bumped `bordeaux-aura` extension metadata to version `6` (`0.4.0`), `focus-keys` to version `4` (`0.4.0`), and the `studio` crates and distribution manifests to `0.4.0`.
+
+### Fixed
+- Hardened `bordeaux-aura` and `focus-keys` runtime and animation lifecycles, GLSL shader edge guards, and Studio Pango markup.
+- Fixed RGBA alpha compositing and HiDPI scaling on GRUB/Plymouth boot splash assets.
+- Fixed Overview Electron/Wayland `buffer_rect` preview scaling (including App Grid <-> Window Picker gesture rebuilds via `Workspace.prototype._addWindowClone`) and desktop login startup so sessions land cleanly on the desktop.
+- Fixed stretched dock `Super + number` shortcut badges (`min-width` override on `#dashtodockContainer StLabel` / `.number-overlay`) and horizontally centered the Overview search bar and content axis under the top clock notch.
+
 ## [0.3.1] - 2026-12-04
 
 ### Added

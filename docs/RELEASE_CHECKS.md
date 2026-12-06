@@ -1,6 +1,6 @@
 # Release checks
 
-This is the record for `v0.4.0-dev` (Bordeaux Atelier v3 audit pass). Run `tools/check.sh` and `tools/shell_qa.py --variant all` for current results.
+This is the record for `v0.4.0` (Bordeaux Atelier v3 audit pass). Run `tools/check.sh` and `tools/shell_qa.py --variant all` for current results.
 
 Verified on 2026-12-06 on Ubuntu 24.04 (`Python 3.12.3`, `gjs 1.80.2`, `cargo 1.99.1`, `glib-compile-schemas 2.80.0`, `desktop-file-validate 0.27`, `appstreamcli 1.0.2`).
 

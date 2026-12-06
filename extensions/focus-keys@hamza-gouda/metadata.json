@@ -11,5 +11,5 @@
   "settings-schema": "org.gnome.shell.extensions.focus-keys",
   "url": "https://github.com/hamza-gouda1/bordeaux-gnome",
   "version": 4,
-  "version-name": "0.4.0-dev"
+  "version-name": "0.4.0"
 }

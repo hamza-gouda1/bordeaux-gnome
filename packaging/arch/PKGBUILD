@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 pkgname=bordeaux-gnome
-pkgver=0.3.1
+pkgver=0.4.0
 pkgrel=1
 pkgdesc='Burgundy design system for GNOME with GLSL liquid optics, GTK4/Libadwaita Studio, icons, cursors, sounds, and wallpapers'
 arch=('x86_64' 'aarch64')

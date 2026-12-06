@@ -5,7 +5,7 @@
 ![Rust](https://img.shields.io/badge/Studio%20%26%20CLI-Rust%20%2F%20GTK4%20%2F%20Libadwaita-C9AE86)
 ![License](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)
 
-A complete burgundy design system for the GNOME desktop (`v0.4.0-dev` **Bordeaux Atelier v3**), pairing wine-obsidian dark and frosted-porcelain light desktop themes with **direct-stage zero-FBO GLSL liquid top-bar notches, metaball pours and slabs**, a native **Rust GTK 4 + Libadwaita 1.5 Control Center (`bordeaux-studio`)**, a native Rust CLI (`bordeaux-ctl`), **4× supersampled PyCairo vector cursors**, **architectural icon themes with monoline symbolics**, an **acoustic soundscape**, **24-hour dynamic wallpapers**, **15 cross-app palettes**, and a **0 fps-idle GNOME Shell motion & surface companion**.
+A complete burgundy design system for the GNOME desktop (`v0.4.0` **Bordeaux Atelier v3**), pairing wine-obsidian dark and frosted-porcelain light desktop themes with **direct-stage zero-FBO GLSL liquid top-bar notches, metaball pours and slabs**, a native **Rust GTK 4 + Libadwaita 1.5 Control Center (`bordeaux-studio`)**, a native Rust CLI (`bordeaux-ctl`), **4× supersampled PyCairo vector cursors**, **architectural icon themes with monoline symbolics**, an **acoustic soundscape**, **24-hour dynamic wallpapers**, **15 cross-app palettes**, and a **0 fps-idle GNOME Shell motion & surface companion**.
 
 Every declared contrast pair across all three variants meets its WCAG 2.1 threshold (`4.5:1` for text, `3.0:1` for UI components): **375/375** pairs pass in `tools/check_contrast.py`, including tinted, disabled, and lock-screen surfaces.
 
@@ -29,7 +29,7 @@ Every declared contrast pair across all three variants meets its WCAG 2.1 thresh
 | **Oxblood Noir** | dark | `#A82A3E` | deeper obsidian-carbon neutrals, sharper oxblood highlight |
 | **Merlot Day** | light | `#7A1C34` | warm ivory paper whites and frosted-porcelain light liquid, deep merlot accents |
 
-## What's in Atelier v3 (`v0.4.0-dev`)
+## What's in Atelier v3 (`v0.4.0`)
 
 ### 1. Direct-Stage GLSL Liquid Notches, Pours & Radial Shader Aura (`bordeaux-aura`)
 Built with direct Compositor `Clutter.Effect` + `Cogl.PipelineNode` shaders (zero offscreen FBOs) and exact analytical damped springs:
@@ -118,7 +118,7 @@ sudo ./install-boot.sh --with-gdm
 
 ## Upgrading & Migration Notes
 
-- **Rebuilding Rust Binaries (`v0.2` / `v0.3` -> `v0.4.0-dev`):** Pass `--build-studio` when re-running `./install.sh` so `~/.local/bin/bordeaux-studio` and `~/.local/bin/bordeaux-ctl` match the checked-out repository version (otherwise `install.sh` warns and installs the up-to-date `bin/bordeaux-ctl` script instead of stale binaries).
+- **Rebuilding Rust Binaries (`v0.2` / `v0.3` -> `v0.4.0`):** Pass `--build-studio` when re-running `./install.sh` so `~/.local/bin/bordeaux-studio` and `~/.local/bin/bordeaux-ctl` match the checked-out repository version (otherwise `install.sh` warns and installs the up-to-date `bin/bordeaux-ctl` script instead of stale binaries).
 - **Saved `v0.2` Presets:** Existing TOML presets without `v0.3`/`v0.4` liquid keys preserve non-liquid behavior rather than enabling GLSL liquid surfaces implicitly.
 - **Retired Extension Keys:** Upgrading removes retired `blur-my-shell` lockscreen pipeline and `rounded-window-corners` border-color values when applying presets.
 - **Security Policy:** See [`SECURITY.md`](SECURITY.md) for vulnerability reporting and privilege boundaries.
