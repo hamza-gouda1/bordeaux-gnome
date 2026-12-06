@@ -131,16 +131,31 @@ button.suggested-action:active {
 
 /* Restrained destructive action: hairline ring, solid fill on hover. The ring is a
    shadow, not a border, so the button keeps its size between states. */
-button.destructive-action:not(.flat):not(:hover):not(:active),
-splitbutton.destructive-action {
+button.destructive-action:not(.flat):not(:hover):not(:active):not(:disabled),
+splitbutton.destructive-action:not(:hover):not(:active):not(:disabled) {
     background-color: rgba(255, 69, 58, 0.12);
     color: #FF857D;
     box-shadow: inset 0 0 0 1px rgba(255, 69, 58, 0.45);
 }
 
-button.destructive-action:not(.flat):hover {
+button.destructive-action:not(.flat):hover,
+splitbutton.destructive-action:hover {
     background-color: #FF453A;
     color: #140E10;
+}
+
+button.destructive-action:not(.flat):active,
+splitbutton.destructive-action:active {
+    background-color: #FF453A;
+    background-image: image(rgba(0, 0, 0, 0.52));
+    color: #140E10;
+}
+
+button.destructive-action:not(.flat):disabled,
+splitbutton.destructive-action:disabled {
+    background-color: #1F1D21;
+    color: #FF857D;
+    box-shadow: inset 0 0 0 1px #39343C;
 }
 
 /* Machined borderless capsule switches */
@@ -151,9 +166,36 @@ switch {
     box-shadow: none;
 }
 
+switch:hover {
+    background-color: alpha(currentColor, 0.22);
+}
+
+switch:active {
+    background-color: alpha(currentColor, 0.28);
+}
+
+switch:disabled {
+    background-color: alpha(currentColor, 0.08);
+}
+
 switch:checked {
     background-color: #A82A3E;
     background-image: linear-gradient(to bottom, #BF364C, #A82A3E);
+}
+
+switch:checked:hover {
+    background-color: #BF364C;
+    background-image: linear-gradient(to bottom, #BF364C, #BF364C);
+}
+
+switch:checked:active {
+    background-color: #8C2032;
+    background-image: none;
+}
+
+switch:checked:disabled {
+    background-color: #3D2029;
+    background-image: none;
 }
 
 switch > slider {
@@ -165,6 +207,11 @@ switch > slider {
 switch:checked > slider {
     background-color: #FFFFFF;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+switch:disabled > slider {
+    background-color: #252328;
+    box-shadow: 0 0 0 1px #39343C;
 }
 
 /* Recessed slider tracks */
@@ -185,6 +232,30 @@ scale slider {
     border: 1px solid #867E87;
     border-radius: 9999px;
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+scale slider:hover {
+    background-color: #F0EEED;
+    border-color: #C8C5C4;
+}
+
+scale slider:active {
+    background-color: #F2A0AC;
+    border-color: #BF364C;
+}
+
+scale:disabled trough {
+    background-color: #1F1D21;
+}
+
+scale:disabled highlight {
+    background-color: #867E87;
+}
+
+scale:disabled slider {
+    background-color: #252328;
+    border-color: #39343C;
+    box-shadow: none;
 }
 
 /* Popovers & Tooltips: sculptural border + soft dual depth shadow */
@@ -254,16 +325,14 @@ window.maximized {
     border-radius: 0;
 }
 
-/* Gold marks place: hairline focus ring with soft bloom, keyboard only */
+/* Gold marks place: hairline focus ring, keyboard only */
 button:focus-visible,
 entry:focus-within,
 row:focus-visible,
 switch:focus-visible,
 checkbutton:focus-visible,
-radiobutton:focus-visible,
 scale:focus-visible,
 tab:focus-visible {
-    outline: 1px solid #CEAA78;
-    outline-offset: 2px;
-    box-shadow: 0 0 0 5px rgba(206, 170, 120, 0.14);
+    outline: 2px solid #CEAA78;
+    outline-offset: -2px;
 }

@@ -155,6 +155,8 @@ lock-dim = "#4C1926"
 lock-success = "#1FA855"
 lock-warning = "#E5B46E"
 lock-danger = "#FF453A"
+gdm-clock-shadow = "0 2px 12px rgba(0, 0, 0, 0.55)"
+gdm-date-shadow = "0 1px 6px rgba(0, 0, 0, 0.55)"
 # app-grid folders and the search pill: translucent glass, the wallpaper shows through
 folder-fill = "rgba(176, 84, 108, 0.34)"
 folder-fill-hover = "rgba(176, 84, 108, 0.46)"
@@ -242,8 +244,8 @@ glass-strong = "rgba(25, 23, 27, 0.96)"
 sheen = "rgba(240, 238, 237, 0.03)"
 # direct-stage liquid shader optics
 liquid-base = "#100E11"
-liquid-deep = "#661B2A"
-liquid-vein = "#A82A3E"
+liquid-deep = "#2A191F"
+liquid-vein = "#7A2030"
 liquid-key = "#F4E5D2"
 liquid-rim = "#CEAA78"
 # Overview labels sit on the wallpaper. overview-dim is a contrast-check reference
@@ -260,6 +262,8 @@ lock-dim = "#3D141A"
 lock-success = "#1FA855"
 lock-warning = "#E5B46E"
 lock-danger = "#FF453A"
+gdm-clock-shadow = "0 2px 12px rgba(0, 0, 0, 0.55)"
+gdm-date-shadow = "0 1px 6px rgba(0, 0, 0, 0.55)"
 # app-grid folders and the search pill: translucent glass, the wallpaper shows through
 folder-fill = "rgba(206, 190, 188, 0.30)"
 folder-fill-hover = "rgba(206, 190, 188, 0.40)"
@@ -364,13 +368,15 @@ lock-dim = "#726D68"
 lock-success = "#A6EBC5"
 lock-warning = "#FFDB9C"
 lock-danger = "#FFD0CB"
+gdm-clock-shadow = "none"
+gdm-date-shadow = "none"
 # app-grid folders and the search pill: translucent glass, the wallpaper shows through
-folder-fill = "rgba(252, 249, 244, 0.48)"
-folder-fill-hover = "rgba(252, 249, 244, 0.60)"
-folder-dialog-fill = "rgba(252, 249, 244, 0.66)"
+folder-fill = "rgba(252, 249, 244, 0.56)"
+folder-fill-hover = "rgba(252, 249, 244, 0.66)"
+folder-dialog-fill = "rgba(252, 249, 244, 0.68)"
 folder-edge = "rgba(255, 255, 255, 0.75)"
 folder-fg = "#2B1A1E"
-folder-text-shadow = "none"
+folder-text-shadow = "0 1px 2px rgba(255, 255, 255, 0.75)"
 lip = "rgba(60, 30, 35, 0.16)"
 shadow = "#3C1E23"
 shadow-a1 = "10"
@@ -864,3 +870,73 @@ min = 3.0
 fg = "lock-danger"
 bg = "lock-dim"
 min = 3.0
+[[contrast.pair]]
+fg = "fg-0"                 # top-bar active/checked translucent glass pill
+bg = "accent"
+bg-alpha = 24
+over = "bg-0"
+min = 4.5
+[[contrast.pair]]
+fg = "fg-0"                 # liquid notch active/checked translucent glass pill
+bg = "accent"
+bg-alpha = 18
+over = "bg-0"
+min = 4.5
+[[contrast.pair]]
+fg = "fg-2"
+bg = "glass"
+over = "bg-0"
+min = 4.5
+[[contrast.pair]]
+fg = "fg-1"
+bg = "sel"
+min = 4.5
+[[contrast.pair]]
+fg = "fg-2"
+bg = "sel"
+min = 4.5
+[[contrast.pair]]
+fg = "accent-text"
+bg = "bg-0"
+min = 4.5
+[[contrast.pair]]
+fg = "accent-text"
+bg = "bg-3"
+min = 4.5
+[[contrast.pair]]
+fg = "accent-text"
+bg = "sidebar"
+min = 4.5
+[[contrast.pair]]
+fg = "gold-text"
+bg = "bg-0"
+min = 4.5
+[[contrast.pair]]
+fg = "gold-text"
+bg = "bg-2"
+min = 4.5
+[[contrast.pair]]
+fg = "gold-text"
+bg = "sidebar"
+min = 4.5
+[[contrast.pair]]
+fg = "gold-text"
+bg = "matte"
+min = 4.5
+[[contrast.pair]]
+fg = "focus"
+bg = "tile"
+min = 3.0
+[[contrast.pair]]
+fg = "border-strong"
+bg = "matte"
+min = 3.0
+[[contrast.pair]]
+fg = "border-strong"
+bg = "tile"
+min = 3.0
+[[contrast.pair]]
+fg = "fg-0"                 # lock-screen clock hint pill
+bg = "glass-strong"
+over = "lock-dim"
+min = 4.5

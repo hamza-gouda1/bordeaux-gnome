@@ -60,7 +60,18 @@ headerbar button.titlebutton:not(.appmenu) {
     min-width: 26px;
     min-height: 26px;
     border-radius: ${r-pill};
+    background-color: transparent;
+    border-color: transparent;
+    box-shadow: none;
     color: ${fg-0};
+}
+
+headerbar button.titlebutton:not(.appmenu):hover {
+    background-color: ${hover};
+}
+
+headerbar button.titlebutton:not(.appmenu):active {
+    background-color: ${press};
 }
 
 headerbar button.titlebutton.close:hover {
@@ -92,13 +103,23 @@ button:active {
 
 button:disabled {
     background-color: ${matte};
-    color: ${fg-2@55};
+    color: ${fg-2};
     box-shadow: none;
+}
+
+.linked:not(.vertical) > button:not(:first-child),
+.linked:not(.vertical) > entry:not(:first-child) {
+    border-left-width: 0;
+}
+
+.linked.vertical > button:not(:first-child),
+.linked.vertical > entry:not(:first-child) {
+    border-top-width: 0;
 }
 
 button.flat,
 headerbar button.flat,
-headerbar button.image-button:not(.suggested-action):not(.destructive-action) {
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(:checked) {
     background-color: transparent;
     border-color: transparent;
     box-shadow: none;
@@ -106,20 +127,20 @@ headerbar button.image-button:not(.suggested-action):not(.destructive-action) {
 
 button.flat:hover,
 headerbar button.flat:hover,
-headerbar button.image-button:not(.suggested-action):not(.destructive-action):hover {
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(:checked):hover {
     background-color: ${hover};
     border-color: transparent;
 }
 
 button.flat:active,
 headerbar button.flat:active,
-headerbar button.image-button:not(.suggested-action):not(.destructive-action):active {
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(:checked):active {
     background-color: ${press};
 }
 
 button.flat:disabled,
 headerbar button.flat:disabled,
-headerbar button.image-button:not(.suggested-action):not(.destructive-action):disabled {
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(:checked):disabled {
     background-color: transparent;
 }
 
@@ -149,10 +170,10 @@ button.suggested-action:active {
 }
 
 button.suggested-action:disabled {
-    background-color: ${accent@40};
+    background-color: ${sel};
     background-image: none;
-    border-color: transparent;
-    color: ${on-accent@55};
+    border-color: ${border};
+    color: ${accent-text};
 }
 
 button.destructive-action {
@@ -167,13 +188,14 @@ button.destructive-action:active {
 }
 
 button.destructive-action:disabled {
-    background-color: ${danger@40};
-    border-color: transparent;
-    color: ${fg-0@55};
+    background-color: ${matte};
+    border-color: ${border};
+    color: ${danger-text};
 }
 
 button:checked:disabled {
-    color: ${accent-text@55};
+    background-color: ${sel};
+    color: ${accent-text};
     border-color: ${border};
 }
 
@@ -186,7 +208,7 @@ entry {
 
 entry:disabled {
     background-color: ${matte};
-    color: ${fg-2@55};
+    color: ${fg-2};
     box-shadow: none;
 }
 
@@ -197,9 +219,13 @@ selection {
 
 /* Override Yaru GTK3 hardcoded orange (#E95420) on switches, checks, radios, scales, tabs */
 switch {
-    background-color: ${bg-3};
-    border: none;
+    background-color: ${track};
+    border: 1px solid ${border-strong};
     border-radius: ${r-pill};
+}
+
+switch:hover {
+    background-color: ${bg-3};
 }
 
 switch:checked {
@@ -209,11 +235,12 @@ switch:checked {
 
 switch:disabled {
     background-color: ${matte};
+    border-color: ${border};
 }
 
 switch:checked:disabled {
-    background-color: ${accent@40};
-    border-color: transparent;
+    background-color: ${sel};
+    border-color: ${border};
 }
 
 switch slider {
@@ -227,8 +254,8 @@ switch:checked slider {
 }
 
 switch:disabled slider {
-    background-color: ${knob@70};
-    border-color: transparent;
+    background-color: ${bg-2};
+    border-color: ${border};
 }
 
 checkbutton check:checked,
@@ -241,9 +268,9 @@ radiobutton radio:checked {
 
 checkbutton check:checked:disabled,
 radiobutton radio:checked:disabled {
-    background-color: ${accent@40};
-    border-color: transparent;
-    color: ${on-accent@55};
+    background-color: ${sel};
+    border-color: ${border};
+    color: ${accent-text};
 }
 
 scale trough {
@@ -272,7 +299,8 @@ menu,
 }
 
 menuitem:hover,
-.menu > menuitem:hover {
+.menu > menuitem:hover,
+modelbutton:hover {
     background-color: ${sel};
     color: ${fg-0};
 }
@@ -314,6 +342,6 @@ checkbutton:focus,
 radiobutton:focus,
 scale:focus,
 combobox:focus {
-    outline: 1px solid ${focus};
-    outline-offset: 2px;
+    outline: 2px solid ${focus};
+    outline-offset: -2px;
 }

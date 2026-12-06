@@ -299,7 +299,7 @@ def main():
                 > tl.luminance(tl.parse_color(toks["bg-1"]))
                 > tl.luminance(tl.parse_color(toks["bg-0"]))
             ), f"{name}: dark sidebar luminance must sit above bg-1 and bg-0"
-        for svg in ("toggle-off.svg", "toggle-on.svg", "calendar-today.svg"):
+        for svg in ("toggle-off.svg", "toggle-on.svg", "calendar-today.svg", "checkbox-checked.svg"):
             p = ROOT / "themes" / name / "gnome-shell" / svg
             assert p.is_file() and p.stat().st_size > 0, f"{name}: missing or empty {svg}"
     for sheet in sorted((ROOT / "themes").glob("*/gnome-shell/gnome-shell.css")):

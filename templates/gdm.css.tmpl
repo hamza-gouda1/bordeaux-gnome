@@ -30,6 +30,16 @@
     color: ${fg-1};
 }
 
+.login-dialog-message-warning,
+.caps-lock-warning-label,
+StEntry StIcon.capslock-warning {
+    color: ${warning};
+}
+
+.login-dialog-message-error {
+    color: ${danger-text};
+}
+
 .login-dialog .user-widget .user-widget-label {
     color: ${fg-0};
     font-size: ${fs-title};
@@ -60,6 +70,14 @@
     background-color: ${bg-2};
     color: ${fg-0};
     border-color: ${focus};
+    box-shadow: inset 0 0 0 2px ${focus} !important;
+}
+
+.login-dialog-prompt-entry:insensitive,
+.login-dialog .login-dialog-prompt-entry:insensitive {
+    background-color: ${matte};
+    color: ${fg-2};
+    border-color: ${border};
 }
 
 .login-dialog-button.cancel-button,
@@ -80,6 +98,40 @@
     border-color: ${border-strong};
 }
 
+.login-dialog-button.cancel-button:active,
+.login-dialog-button.switch-user-button:active,
+.login-dialog-button.login-dialog-auth-menu-button:active,
+.login-dialog-button.login-dialog-session-list-button:active {
+    background-color: ${bg-4};
+}
+
+.login-dialog-button.cancel-button:focus,
+.login-dialog-button.switch-user-button:focus,
+.login-dialog-button.login-dialog-auth-menu-button:focus,
+.login-dialog-button.login-dialog-session-list-button:focus,
+.login-dialog-not-listed-button:focus {
+    box-shadow: inset 0 0 0 2px ${focus} !important;
+}
+
+.login-dialog-button.cancel-button:insensitive,
+.login-dialog-button.switch-user-button:insensitive,
+.login-dialog-button.login-dialog-auth-menu-button:insensitive,
+.login-dialog-button.login-dialog-session-list-button:insensitive {
+    background-color: ${matte};
+    color: ${fg-2};
+}
+
+.login-dialog-auth-list-item {
+    color: ${fg-1};
+    border-radius: ${r-md};
+}
+
+.login-dialog-auth-list-item:focus,
+.login-dialog-auth-list-item:selected {
+    background-color: ${accent};
+    color: ${on-accent};
+}
+
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item {
     background-color: ${matte};
     color: ${fg-0};
@@ -98,10 +150,40 @@
     background-color: ${sel};
     color: ${fg-0};
     border-color: ${focus};
+    box-shadow: inset 0 0 0 2px ${focus} !important;
 }
 
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item .login-dialog-timed-login-indicator {
     background-color: ${gold};
+}
+
+.login-dialog .popup-menu-content {
+    background-gradient-direction: vertical;
+    background-gradient-start: ${slab-top};
+    background-gradient-end: ${glass-strong};
+    color: ${fg-0};
+    border: 1px solid ${border};
+    border-radius: ${r-slab};
+    box-shadow: none;
+}
+
+.login-dialog .popup-menu-item {
+    color: ${fg-0};
+    border-radius: ${r-md};
+}
+
+.login-dialog .popup-menu-item:hover,
+.login-dialog .popup-menu-item:selected,
+.login-dialog .popup-menu-item:focus {
+    background-color: ${accent};
+    color: ${on-accent};
+}
+
+.login-dialog .slider {
+    -barlevel-height: 5px;
+    -barlevel-background-color: ${track};
+    -barlevel-active-background-color: ${slider-fill};
+    color: ${knob};
 }
 
 .unlock-dialog-clock .unlock-dialog-clock-time {
@@ -110,7 +192,7 @@
     font-weight: 200;
     font-feature-settings: "tnum";
     color: ${fg-0};
-    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
+    text-shadow: ${gdm-clock-shadow};
 }
 
 .unlock-dialog-clock .unlock-dialog-clock-date {
@@ -118,5 +200,5 @@
     font-size: ${fs-body-lg};
     font-weight: ${fw-medium};
     color: ${gold-text};
-    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+    text-shadow: ${gdm-date-shadow};
 }

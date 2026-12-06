@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) Hamza Gouda
 """Draw docs/palette.svg from tokens/tokens.toml."""
+import argparse
 import pathlib
 import sys
 
@@ -68,6 +69,18 @@ def render():
 
 
 if __name__ == "__main__":
-    (ROOT / "docs").mkdir(exist_ok=True)
-    (ROOT / "docs" / "palette.svg").write_text(render(), encoding="utf-8")
-    print("wrote docs/palette.svg")
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--check", action="store_true", help="fail if docs/palette.svg is stale")
+    args = ap.parse_args()
+
+    out_path = ROOT / "docs" / "palette.svg"
+    rendered = render()
+    if args.check:
+        if not out_path.is_file() or out_path.read_text(encoding="utf-8") != rendered:
+            print("stale palette (run tools/make_palette.py): docs/palette.svg", file=sys.stderr)
+            sys.exit(1)
+        print("docs/palette.svg up to date")
+    else:
+        (ROOT / "docs").mkdir(exist_ok=True)
+        out_path.write_text(rendered, encoding="utf-8")
+        print("wrote docs/palette.svg")

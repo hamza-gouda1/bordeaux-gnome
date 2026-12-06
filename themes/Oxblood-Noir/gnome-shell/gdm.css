@@ -31,6 +31,16 @@
     color: #C8C5C4;
 }
 
+.login-dialog-message-warning,
+.caps-lock-warning-label,
+StEntry StIcon.capslock-warning {
+    color: #E5B46E;
+}
+
+.login-dialog-message-error {
+    color: #FF857D;
+}
+
 .login-dialog .user-widget .user-widget-label {
     color: #F0EEED;
     font-size: 15px;
@@ -61,6 +71,14 @@
     background-color: #252328;
     color: #F0EEED;
     border-color: #CEAA78;
+    box-shadow: inset 0 0 0 2px #CEAA78 !important;
+}
+
+.login-dialog-prompt-entry:insensitive,
+.login-dialog .login-dialog-prompt-entry:insensitive {
+    background-color: #1F1D21;
+    color: #AEAAB0;
+    border-color: #39343C;
 }
 
 .login-dialog-button.cancel-button,
@@ -81,6 +99,40 @@
     border-color: #867E87;
 }
 
+.login-dialog-button.cancel-button:active,
+.login-dialog-button.switch-user-button:active,
+.login-dialog-button.login-dialog-auth-menu-button:active,
+.login-dialog-button.login-dialog-session-list-button:active {
+    background-color: #3C383F;
+}
+
+.login-dialog-button.cancel-button:focus,
+.login-dialog-button.switch-user-button:focus,
+.login-dialog-button.login-dialog-auth-menu-button:focus,
+.login-dialog-button.login-dialog-session-list-button:focus,
+.login-dialog-not-listed-button:focus {
+    box-shadow: inset 0 0 0 2px #CEAA78 !important;
+}
+
+.login-dialog-button.cancel-button:insensitive,
+.login-dialog-button.switch-user-button:insensitive,
+.login-dialog-button.login-dialog-auth-menu-button:insensitive,
+.login-dialog-button.login-dialog-session-list-button:insensitive {
+    background-color: #1F1D21;
+    color: #AEAAB0;
+}
+
+.login-dialog-auth-list-item {
+    color: #C8C5C4;
+    border-radius: 12px;
+}
+
+.login-dialog-auth-list-item:focus,
+.login-dialog-auth-list-item:selected {
+    background-color: #A82A3E;
+    color: #FFFFFF;
+}
+
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item {
     background-color: #1F1D21;
     color: #F0EEED;
@@ -99,10 +151,40 @@
     background-color: #3D2029;
     color: #F0EEED;
     border-color: #CEAA78;
+    box-shadow: inset 0 0 0 2px #CEAA78 !important;
 }
 
 .login-dialog-user-list-view .login-dialog-user-list .login-dialog-user-list-item .login-dialog-timed-login-indicator {
     background-color: #CEAA78;
+}
+
+.login-dialog .popup-menu-content {
+    background-gradient-direction: vertical;
+    background-gradient-start: rgba(32, 30, 34, 0.961);
+    background-gradient-end: rgba(25, 23, 27, 0.96);
+    color: #F0EEED;
+    border: 1px solid #39343C;
+    border-radius: 22px;
+    box-shadow: none;
+}
+
+.login-dialog .popup-menu-item {
+    color: #F0EEED;
+    border-radius: 12px;
+}
+
+.login-dialog .popup-menu-item:hover,
+.login-dialog .popup-menu-item:selected,
+.login-dialog .popup-menu-item:focus {
+    background-color: #A82A3E;
+    color: #FFFFFF;
+}
+
+.login-dialog .slider {
+    -barlevel-height: 5px;
+    -barlevel-background-color: #131315;
+    -barlevel-active-background-color: #D9485C;
+    color: #F0EEED;
 }
 
 .unlock-dialog-clock .unlock-dialog-clock-time {

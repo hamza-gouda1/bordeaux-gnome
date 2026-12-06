@@ -49,7 +49,10 @@ def render(text, toks, where):
         c = tl.parse_color(value)
         if c is None:
             raise SystemExit(f"{where}: ${{{name}@{alpha}}} is not a colour token")
-        return tl.rgba(c, float(alpha) / 100)
+        alpha_pct = float(alpha)
+        if not 0.0 <= alpha_pct <= 100.0:
+            raise SystemExit(f"{where}: ${{{name}@{alpha}}} alpha must be between 0 and 100")
+        return tl.rgba(c, alpha_pct / 100)
 
     out = REF.sub(sub, text)
     if "${" in out:
@@ -280,10 +283,18 @@ def render_shell_svgs(toks):
         f'  <circle cx="16" cy="27" r="1.75" fill="{gold}"/>\n'
         '</svg>\n'
     )
+    checkbox_checked = (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18">\n'
+        f'  <rect x="0.5" y="0.5" width="17" height="17" rx="4" fill="{accent}" stroke="{accent_hi}" stroke-width="1"/>\n'
+        f'  <path d="M4.5 9.2 L7.6 12.2 L13.5 5.8" fill="none" stroke="{on_accent}" '
+        'stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>\n'
+        '</svg>\n'
+    )
     return {
         "gnome-shell/toggle-off.svg": toggle_off,
         "gnome-shell/toggle-on.svg": toggle_on,
         "gnome-shell/calendar-today.svg": cal_dot,
+        "gnome-shell/checkbox-checked.svg": checkbox_checked,
     }
 
 
@@ -298,10 +309,11 @@ PRESERVE_USER_KEYS = {
 # moves to the current value instead of keeping a retired one as a "user choice".
 RETIRED_VALUES = {
     ("org.gnome.shell.extensions.bordeaux-aura", "accent"): {"'#8E2A44'", "'#A3283A'"},
+    ("org.gnome.shell.extensions.blur-my-shell.lockscreen", "pipeline"): {"'pipeline_bordeaux_slab'"},
 }
 
 
-def render_follow_json(presets, schemes, liquids):
+def render_follow_json(presets, schemes, liquids, accents):
     """Per-variant JSON for the aura extension's light/dark following.
 
     Only the preset keys whose value differs between the variants go in (the
@@ -339,6 +351,8 @@ def render_follow_json(presets, schemes, liquids):
             "variant": variant, "scheme": schemes[variant], "shellTheme": variant,
             "gtkTheme": GTK_THEME[schemes[variant]], "terminalProfile": TERMINAL_UUIDS[variant],
             "terminalProfiles": sorted(TERMINAL_UUIDS.values()), "wallpaper": f"{variant}.jpg",
+            "accent": accents[variant]["accent"],
+            "accentHi": accents[variant]["accentHi"],
             "liquid": liquids[variant],
             "keys": entries,
         }
@@ -349,7 +363,7 @@ def render_follow_json(presets, schemes, liquids):
 def render_all():
     data = tl.load()
     files = {}
-    presets, schemes, liquids = {}, {}, {}
+    presets, schemes, liquids, accents = {}, {}, {}, {}
     for variant in data["variant"]:
         toks = tl.variant_tokens(data, variant)
         for tmpl, out in OUTPUTS.items():
@@ -365,12 +379,16 @@ def render_all():
             files[pathlib.Path("themes") / variant / rel_svg] = svg
         files[pathlib.Path("presets") / f"{variant}.preset"] = presets[variant] = render_preset(toks)
         schemes[variant] = toks["scheme"]
+        accents[variant] = {
+            "accent": hexc(tl.parse_color(toks["accent"])).upper(),
+            "accentHi": hexc(tl.parse_color(toks["accent-hi"])).upper(),
+        }
         liquids[variant] = {
             role: hexc(tl.parse_color(toks[f"liquid-{role}"])).upper()
             for role in ("base", "deep", "vein", "key", "rim")
         }
         files[pathlib.Path("terminal") / f"{variant}.dconf"] = render_terminal(toks, TERMINAL_UUIDS[variant])
-    files.update(render_follow_json(presets, schemes, liquids))
+    files.update(render_follow_json(presets, schemes, liquids, accents))
     return files
 
 

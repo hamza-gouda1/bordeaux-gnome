@@ -61,7 +61,18 @@ headerbar button.titlebutton:not(.appmenu) {
     min-width: 26px;
     min-height: 26px;
     border-radius: 9999px;
+    background-color: transparent;
+    border-color: transparent;
+    box-shadow: none;
     color: #F3ECEE;
+}
+
+headerbar button.titlebutton:not(.appmenu):hover {
+    background-color: rgba(243, 236, 238, 0.05);
+}
+
+headerbar button.titlebutton:not(.appmenu):active {
+    background-color: rgba(243, 236, 238, 0.09);
 }
 
 headerbar button.titlebutton.close:hover {
@@ -93,13 +104,23 @@ button:active {
 
 button:disabled {
     background-color: #241D20;
-    color: rgba(181, 168, 172, 0.55);
+    color: #B5A8AC;
     box-shadow: none;
+}
+
+.linked:not(.vertical) > button:not(:first-child),
+.linked:not(.vertical) > entry:not(:first-child) {
+    border-left-width: 0;
+}
+
+.linked.vertical > button:not(:first-child),
+.linked.vertical > entry:not(:first-child) {
+    border-top-width: 0;
 }
 
 button.flat,
 headerbar button.flat,
-headerbar button.image-button:not(.suggested-action):not(.destructive-action) {
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(:checked) {
     background-color: transparent;
     border-color: transparent;
     box-shadow: none;
@@ -107,20 +128,20 @@ headerbar button.image-button:not(.suggested-action):not(.destructive-action) {
 
 button.flat:hover,
 headerbar button.flat:hover,
-headerbar button.image-button:not(.suggested-action):not(.destructive-action):hover {
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(:checked):hover {
     background-color: rgba(243, 236, 238, 0.05);
     border-color: transparent;
 }
 
 button.flat:active,
 headerbar button.flat:active,
-headerbar button.image-button:not(.suggested-action):not(.destructive-action):active {
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(:checked):active {
     background-color: rgba(243, 236, 238, 0.09);
 }
 
 button.flat:disabled,
 headerbar button.flat:disabled,
-headerbar button.image-button:not(.suggested-action):not(.destructive-action):disabled {
+headerbar button.image-button:not(.suggested-action):not(.destructive-action):not(:checked):disabled {
     background-color: transparent;
 }
 
@@ -150,10 +171,10 @@ button.suggested-action:active {
 }
 
 button.suggested-action:disabled {
-    background-color: rgba(158, 42, 71, 0.4);
+    background-color: #472330;
     background-image: none;
-    border-color: transparent;
-    color: rgba(255, 245, 246, 0.55);
+    border-color: #42353B;
+    color: #F2A8BA;
 }
 
 button.destructive-action {
@@ -168,13 +189,14 @@ button.destructive-action:active {
 }
 
 button.destructive-action:disabled {
-    background-color: rgba(255, 69, 58, 0.4);
-    border-color: transparent;
-    color: rgba(243, 236, 238, 0.55);
+    background-color: #241D20;
+    border-color: #42353B;
+    color: #FF857D;
 }
 
 button:checked:disabled {
-    color: rgba(242, 168, 186, 0.55);
+    background-color: #472330;
+    color: #F2A8BA;
     border-color: #42353B;
 }
 
@@ -187,7 +209,7 @@ entry {
 
 entry:disabled {
     background-color: #241D20;
-    color: rgba(181, 168, 172, 0.55);
+    color: #B5A8AC;
     box-shadow: none;
 }
 
@@ -198,9 +220,13 @@ selection {
 
 /* Override Yaru GTK3 hardcoded orange (#E95420) on switches, checks, radios, scales, tabs */
 switch {
-    background-color: #362C31;
-    border: none;
+    background-color: #141012;
+    border: 1px solid #8E7E85;
     border-radius: 9999px;
+}
+
+switch:hover {
+    background-color: #362C31;
 }
 
 switch:checked {
@@ -210,11 +236,12 @@ switch:checked {
 
 switch:disabled {
     background-color: #241D20;
+    border-color: #42353B;
 }
 
 switch:checked:disabled {
-    background-color: rgba(158, 42, 71, 0.4);
-    border-color: transparent;
+    background-color: #472330;
+    border-color: #42353B;
 }
 
 switch slider {
@@ -228,8 +255,8 @@ switch:checked slider {
 }
 
 switch:disabled slider {
-    background-color: rgba(243, 236, 238, 0.7);
-    border-color: transparent;
+    background-color: #2B2327;
+    border-color: #42353B;
 }
 
 checkbutton check:checked,
@@ -242,9 +269,9 @@ radiobutton radio:checked {
 
 checkbutton check:checked:disabled,
 radiobutton radio:checked:disabled {
-    background-color: rgba(158, 42, 71, 0.4);
-    border-color: transparent;
-    color: rgba(255, 245, 246, 0.55);
+    background-color: #472330;
+    border-color: #42353B;
+    color: #F2A8BA;
 }
 
 scale trough {
@@ -273,7 +300,8 @@ menu,
 }
 
 menuitem:hover,
-.menu > menuitem:hover {
+.menu > menuitem:hover,
+modelbutton:hover {
     background-color: #472330;
     color: #F3ECEE;
 }
@@ -315,6 +343,6 @@ checkbutton:focus,
 radiobutton:focus,
 scale:focus,
 combobox:focus {
-    outline: 1px solid #D2B88E;
-    outline-offset: 2px;
+    outline: 2px solid #D2B88E;
+    outline-offset: -2px;
 }

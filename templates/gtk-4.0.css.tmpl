@@ -80,7 +80,7 @@ toolbarview > .top-bar headerbar {
 /* Sculpted window controls: preserve Libadwaita geometry and paint inner icon disk */
 windowcontrols > button > image {
     border-radius: ${r-pill};
-    transition: background-color 150ms cubic-bezier(.2, 0, 0, 1), color 150ms cubic-bezier(.2, 0, 0, 1);
+    transition: background-color ${dur-fast} ${ease-std}, color ${dur-fast} ${ease-std};
 }
 
 windowcontrols > button.close:hover > image {
@@ -104,7 +104,7 @@ windowcontrols > button.close:active > image {
    .circular buttons and round the inner corners of linked and split buttons. */
 button {
     font-weight: ${fw-medium};
-    transition: background-color 150ms cubic-bezier(.2, 0, 0, 1), border-color 150ms cubic-bezier(.2, 0, 0, 1), box-shadow 150ms cubic-bezier(.2, 0, 0, 1);
+    transition: background-color ${dur-fast} ${ease-std}, border-color ${dur-fast} ${ease-std}, box-shadow ${dur-fast} ${ease-std};
 }
 
 /* Tri-coat primary action. A split button paints its own node, not its two halves. */
@@ -130,16 +130,31 @@ button.suggested-action:active {
 
 /* Restrained destructive action: hairline ring, solid fill on hover. The ring is a
    shadow, not a border, so the button keeps its size between states. */
-button.destructive-action:not(.flat):not(:hover):not(:active),
-splitbutton.destructive-action {
+button.destructive-action:not(.flat):not(:hover):not(:active):not(:disabled),
+splitbutton.destructive-action:not(:hover):not(:active):not(:disabled) {
     background-color: ${danger@12};
     color: ${danger-text};
     box-shadow: inset 0 0 0 1px ${danger@45};
 }
 
-button.destructive-action:not(.flat):hover {
+button.destructive-action:not(.flat):hover,
+splitbutton.destructive-action:hover {
     background-color: ${danger};
     color: ${on-status};
+}
+
+button.destructive-action:not(.flat):active,
+splitbutton.destructive-action:active {
+    background-color: ${danger};
+    background-image: image(${recess-shadow});
+    color: ${on-status};
+}
+
+button.destructive-action:not(.flat):disabled,
+splitbutton.destructive-action:disabled {
+    background-color: ${matte};
+    color: ${danger-text};
+    box-shadow: inset 0 0 0 1px ${border};
 }
 
 /* Machined borderless capsule switches */
@@ -150,9 +165,36 @@ switch {
     box-shadow: none;
 }
 
+switch:hover {
+    background-color: alpha(currentColor, 0.22);
+}
+
+switch:active {
+    background-color: alpha(currentColor, 0.28);
+}
+
+switch:disabled {
+    background-color: alpha(currentColor, 0.08);
+}
+
 switch:checked {
     background-color: ${accent};
     background-image: linear-gradient(to bottom, ${accent-hi}, ${accent});
+}
+
+switch:checked:hover {
+    background-color: ${accent-hi};
+    background-image: linear-gradient(to bottom, ${accent-hi}, ${accent-hi});
+}
+
+switch:checked:active {
+    background-color: ${accent-press};
+    background-image: none;
+}
+
+switch:checked:disabled {
+    background-color: ${sel};
+    background-image: none;
 }
 
 switch > slider {
@@ -164,6 +206,11 @@ switch > slider {
 switch:checked > slider {
     background-color: ${on-accent};
     box-shadow: 0 1px 3px ${shadow@35};
+}
+
+switch:disabled > slider {
+    background-color: ${bg-2};
+    box-shadow: 0 0 0 1px ${border};
 }
 
 /* Recessed slider tracks */
@@ -184,6 +231,30 @@ scale slider {
     border: 1px solid ${border-strong};
     border-radius: ${r-pill};
     box-shadow: 0 1px 3px ${shadow@35};
+}
+
+scale slider:hover {
+    background-color: ${fg-0};
+    border-color: ${fg-1};
+}
+
+scale slider:active {
+    background-color: ${accent-text};
+    border-color: ${accent-hi};
+}
+
+scale:disabled trough {
+    background-color: ${matte};
+}
+
+scale:disabled highlight {
+    background-color: ${border-strong};
+}
+
+scale:disabled slider {
+    background-color: ${bg-2};
+    border-color: ${border};
+    box-shadow: none;
 }
 
 /* Popovers & Tooltips: sculptural border + soft dual depth shadow */
@@ -214,7 +285,7 @@ scrollbar slider {
     min-height: 5px;
     border-radius: ${r-pill};
     background-color: ${fg-2@75};
-    transition: background-color 150ms cubic-bezier(.2, 0, 0, 1);
+    transition: background-color ${dur-fast} ${ease-std};
 }
 
 scrollbar slider:hover {
@@ -253,16 +324,14 @@ window.maximized {
     border-radius: 0;
 }
 
-/* Gold marks place: hairline focus ring with soft bloom, keyboard only */
+/* Gold marks place: hairline focus ring, keyboard only */
 button:focus-visible,
 entry:focus-within,
 row:focus-visible,
 switch:focus-visible,
 checkbutton:focus-visible,
-radiobutton:focus-visible,
 scale:focus-visible,
 tab:focus-visible {
-    outline: 1px solid ${focus};
-    outline-offset: 2px;
-    box-shadow: 0 0 0 5px ${ring-glow};
+    outline: 2px solid ${focus};
+    outline-offset: -2px;
 }

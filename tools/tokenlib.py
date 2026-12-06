@@ -42,6 +42,8 @@ def parse_color(text):
 
 def over(top, bottom):
     """Composite `top` over `bottom` (bottom assumed opaque)."""
+    if bottom[3] < 1.0 - 1e-9:
+        raise ValueError(f"bottom color must be opaque, got alpha {bottom[3]}")
     a = top[3]
     return tuple(top[i] * a + bottom[i] * (1 - a) for i in range(3)) + (1.0,)
 

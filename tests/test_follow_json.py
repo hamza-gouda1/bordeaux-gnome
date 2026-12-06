@@ -45,7 +45,11 @@ for v in presets:
     lockscreen = next((e for e in doc["keys"]
                        if e["schema"] == "org.gnome.shell.extensions.blur-my-shell.lockscreen"
                        and e["key"] == "pipeline"), None)
-    if lockscreen is None or lockscreen.get("ifOneOf") != ["'pipeline_bordeaux_lockscreen'", "'pipeline_bordeaux_lockscreen_light'"]:
+    if lockscreen is None or lockscreen.get("ifOneOf") != [
+        "'pipeline_bordeaux_lockscreen'",
+        "'pipeline_bordeaux_lockscreen_light'",
+        "'pipeline_bordeaux_slab'",
+    ]:
         bad.append(f"{v}: lockscreen pipeline must preserve a custom user choice")
     accent = next(e for e in doc["keys"] if e["key"] == "accent")
     if not {"'#8E2A44'", "'#A3283A'", accent["value"]} <= set(accent["ifOneOf"]):

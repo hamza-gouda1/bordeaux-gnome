@@ -10,6 +10,8 @@
   "9b0d3a10-0b0e-4d11-9a01-000000000003"
  ],
  "wallpaper": "Bordeaux.jpg",
+ "accent": "#9E2A47",
+ "accentHi": "#B63656",
  "liquid": {
   "base": "#140F12",
   "deep": "#5E1D31",
@@ -61,7 +63,8 @@
    "merge": false,
    "ifOneOf": [
     "'pipeline_bordeaux_lockscreen'",
-    "'pipeline_bordeaux_lockscreen_light'"
+    "'pipeline_bordeaux_lockscreen_light'",
+    "'pipeline_bordeaux_slab'"
    ]
   },
   {

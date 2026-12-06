@@ -64,15 +64,25 @@ StIcon {
     border-radius: 20px;
     box-shadow: 0 1px 2px rgba(60, 30, 35, 0.1);
     margin: 8px 0;
-    padding: 0 3px;
+    padding: 0 4px;
 }
 
 #panelLeft {
     margin-left: 16px;
 }
 
+#panelLeft:rtl {
+    margin-left: 0;
+    margin-right: 16px;
+}
+
 #panelRight {
     margin-right: 16px;
+}
+
+#panelRight:rtl {
+    margin-right: 0;
+    margin-left: 16px;
 }
 
 #panel .panel-button,
@@ -86,8 +96,8 @@ StIcon {
     background-color: transparent;
     border: none !important;
     box-shadow: none !important;
-    padding: 0 8px;
-    margin: 3px 1px;
+    padding: 0 10px;
+    margin: 4px 2px;
     border-radius: 9999px !important;
     transition-duration: 150ms;
 }
@@ -127,16 +137,48 @@ StIcon {
     box-shadow: none !important;
 }
 
+#panel .panel-button:focus,
+#panel .panel-button:focus:hover,
+#panel:overview .panel-button:focus,
+#panel:overview .panel-button:focus:hover {
+    background-color: rgba(43, 26, 30, 0.045) !important;
+    color: #2B1A1E !important;
+    border-radius: 9999px !important;
+    box-shadow: inset 0 0 0 2px #8C6B33 !important;
+}
+
 #panel .panel-button:active,
 #panel .panel-button:overview,
-#panel .panel-button:focus,
 #panel .panel-button:checked,
+#panel .panel-button:active:hover,
+#panel .panel-button:checked:hover,
+#panel .panel-button:overview:hover,
 #panel:overview .panel-button:active,
 #panel:overview .panel-button:checked,
-#panel:overview .panel-button:focus {
-    background-color: #7A1C34 !important;
-    color: #FFF7F2 !important;
+#panel:overview .panel-button:active:hover,
+#panel:overview .panel-button:checked:hover {
+    background-color: rgba(122, 28, 52, 0.24) !important;
+    color: #2B1A1E !important;
     border-radius: 9999px !important;
+    box-shadow: inset 0 0 0 1px rgba(122, 28, 52, 0.6) !important;
+}
+
+#panel .panel-button:active:focus,
+#panel .panel-button:checked:focus,
+#panel .panel-button:overview:focus,
+#panel .panel-button:checked:focus:hover,
+#panel:overview .panel-button:active:focus,
+#panel:overview .panel-button:checked:focus {
+    background-color: rgba(122, 28, 52, 0.24) !important;
+    color: #2B1A1E !important;
+    border-radius: 9999px !important;
+    box-shadow: inset 0 0 0 2px #8C6B33 !important;
+}
+
+#panel .panel-button:insensitive,
+#panel:overview .panel-button:insensitive {
+    background-color: transparent !important;
+    color: #6B575B !important;
     box-shadow: none !important;
 }
 
@@ -177,24 +219,41 @@ StIcon {
     box-shadow: none !important;
 }
 
+#panel .panel-button.clock-display:focus,
+#panel .panel-button.clock-display:focus:hover {
+    background-color: rgba(43, 26, 30, 0.045) !important;
+    color: #2B1A1E !important;
+    box-shadow: inset 0 0 0 2px #8C6B33 !important;
+}
+
 #panel .panel-button.clock-display:checked,
 #panel .panel-button.clock-display:active,
 #panel .panel-button.clock-display:checked:hover,
 #panel .panel-button.clock-display:active:hover {
-    background-color: #7A1C34 !important;
-    color: #FFF7F2 !important;
+    background-color: rgba(122, 28, 52, 0.24) !important;
+    color: #2B1A1E !important;
+    box-shadow: inset 0 0 0 1px rgba(122, 28, 52, 0.6) !important;
+}
+
+#panel .panel-button.clock-display:checked:focus,
+#panel .panel-button.clock-display:active:focus {
+    background-color: rgba(122, 28, 52, 0.24) !important;
+    color: #2B1A1E !important;
+    box-shadow: inset 0 0 0 2px #8C6B33 !important;
 }
 
 #panel .panel-button.clock-display:checked .clock,
 #panel .panel-button.clock-display:active .clock,
+#panel .panel-button.clock-display:focus .clock,
 #panel .panel-button.clock-display:checked:hover .clock,
-#panel .panel-button.clock-display:active:hover .clock {
-    color: #FFF7F2 !important;
+#panel .panel-button.clock-display:active:hover .clock,
+#panel .panel-button.clock-display:focus:hover .clock {
+    background-color: transparent !important;
+    color: #2B1A1E !important;
     box-shadow: none !important;
 }
 
-/* Workspace indicator: round 6px dots. In overview/active/checked the pill fills
-   with #7A1C34, so dots switch to #FFF7F2 (fixes 1.61:1 Merlot-Day contrast). */
+/* Workspace indicator: round 6px dots; keep foreground ink on translucent active glass. */
 #panel .panel-button#panelActivities .workspace-dot {
     background-color: #2B1A1E;
     border-radius: 9999px;
@@ -207,28 +266,42 @@ StIcon {
 #panel .panel-button#panelActivities:active .workspace-dot,
 #panel .panel-button#panelActivities:checked .workspace-dot,
 #panel .panel-button#panelActivities:focus .workspace-dot {
-    background-color: #FFF7F2;
+    background-color: #2B1A1E;
 }
 
 /* Recording / Screen-Sharing / Privacy Indicators (eliminate Yaru orange/crimson) */
 #panel .panel-button.screen-recording-indicator,
+#panel .panel-button.screen-recording-indicator:hover,
+#panel .panel-button.screen-recording-indicator:active,
+#panel .panel-button.screen-recording-indicator:checked,
+#panel .panel-button.screencast-indicator,
+#panel .panel-button.screencast-indicator:hover,
+#panel .panel-button.screencast-indicator:active,
+#panel .panel-button.screencast-indicator:checked,
 #panel:overview .panel-button.screen-recording-indicator,
 #panel.unlock-screen .panel-button.screen-recording-indicator,
 #panel.login-screen .panel-button.screen-recording-indicator {
     background-color: #A3232E !important;
     color: #FFFFFF !important;
+    box-shadow: none !important;
 }
 
 #panel .panel-button.screen-sharing-indicator,
+#panel .panel-button.screen-sharing-indicator:hover,
+#panel .panel-button.screen-sharing-indicator:active,
+#panel .panel-button.screen-sharing-indicator:checked,
 #panel:overview .panel-button.screen-sharing-indicator,
 #panel.unlock-screen .panel-button.screen-sharing-indicator,
 #panel.login-screen .panel-button.screen-sharing-indicator {
     background-color: #7A4A0A !important;
     color: #FFFFFF !important;
+    box-shadow: none !important;
 }
 
 #panel .panel-button.screen-recording-indicator StLabel,
 #panel .panel-button.screen-recording-indicator StIcon,
+#panel .panel-button.screencast-indicator StLabel,
+#panel .panel-button.screencast-indicator StIcon,
 #panel .panel-button.screen-sharing-indicator StLabel,
 #panel .panel-button.screen-sharing-indicator StIcon {
     color: #FFFFFF !important;
@@ -297,9 +370,23 @@ StIcon {
 }
 
 .quick-toggle:focus,
-.quick-menu-toggle .quick-toggle:focus {
+.quick-toggle:focus:hover,
+.quick-toggle:active:focus,
+.quick-menu-toggle .quick-toggle:focus,
+.quick-menu-toggle .quick-toggle:focus:hover,
+.quick-menu-toggle .quick-toggle:active:focus {
+    background-color: #E6DDCF !important;
     border-color: #8C6B33;
     box-shadow: inset 0 0 0 2px #8C6B33 !important;
+}
+
+.quick-toggle:insensitive,
+.quick-menu-toggle .quick-toggle:insensitive,
+.quick-menu-toggle .quick-toggle-arrow:insensitive {
+    background-color: #F3EEE6 !important;
+    color: #6B575B !important;
+    border-color: #D6CAB9 !important;
+    box-shadow: none !important;
 }
 
 /* Active / Checked Toggle State: tri-coat Rosso Competizione depth (covers all
@@ -335,9 +422,11 @@ StIcon {
 .quick-toggle:insensitive:checked,
 .quick-menu-toggle .quick-toggle:insensitive:checked,
 .quick-menu-toggle .quick-toggle-arrow:insensitive:checked {
-    background-color: rgba(122, 28, 52, 0.75) !important;
-    color: rgba(255, 247, 242, 0.75) !important;
-    border-color: #7A1C34 !important;
+    background-color: #EAD9D6 !important;
+    background-gradient-direction: none !important;
+    color: #7A1C34 !important;
+    border-color: #D6CAB9 !important;
+    box-shadow: none !important;
 }
 
 .quick-toggle:focus:checked,
@@ -400,6 +489,14 @@ StIcon {
 
 .quick-menu-toggle .quick-toggle-arrow:active {
     background-color: #DCD1C1 !important;
+}
+
+.quick-menu-toggle .quick-toggle-arrow:focus,
+.quick-menu-toggle .quick-toggle-arrow:focus:hover,
+.quick-menu-toggle .quick-toggle-arrow:active:focus {
+    background-color: #E6DDCF !important;
+    border-color: #8C6B33;
+    box-shadow: inset 0 0 0 2px #8C6B33 !important;
 }
 
 .quick-menu-toggle .quick-toggle-arrow:checked:ltr,
@@ -493,7 +590,8 @@ StIcon {
 }
 
 /* Popover Menu Items */
-.popup-menu-item {
+.popup-menu-item,
+.popup-sub-menu .popup-menu-item {
     color: #2B1A1E;
     font-family: "Geist", sans-serif;
     border-radius: 12px !important;
@@ -504,9 +602,35 @@ StIcon {
 
 .popup-menu-item:hover,
 .popup-menu-item:selected,
-.popup-menu-item:focus {
+.popup-menu-item:focus,
+.popup-sub-menu .popup-menu-item:hover,
+.popup-sub-menu .popup-menu-item:selected,
+.popup-sub-menu .popup-menu-item:focus {
     background-color: #7A1C34;
     color: #FFF7F2;
+}
+
+.popup-menu-item:active,
+.popup-sub-menu .popup-menu-item:active {
+    background-color: #64162A;
+    color: #FFF7F2;
+}
+
+.popup-menu-content .search-entry {
+    background-color: #FDFBF7 !important;
+    color: #2B1A1E;
+    border: 1px solid #8D7E71 !important;
+    border-radius: 8px !important;
+    box-shadow: inset 0 1px 2px rgba(60, 30, 35, 0.11) !important;
+}
+
+.popup-menu-content .search-entry:focus {
+    border-color: #8C6B33 !important;
+    box-shadow: inset 0 0 0 2px #8C6B33 !important;
+}
+
+StScrollView.vfade {
+    -st-vfade-offset: 24px;
 }
 
 .popup-menu-ornament,
@@ -532,9 +656,21 @@ StIcon {
     color: #2B1A1E;
 }
 
-.datemenu-today-button:hover {
+.datemenu-today-button:hover,
+.datemenu-today-button:focus:hover {
     background-color: rgba(43, 26, 30, 0.045) !important;
     border-radius: 12px !important;
+}
+
+.datemenu-today-button:active,
+.datemenu-today-button:active:focus {
+    background-color: rgba(43, 26, 30, 0.08) !important;
+    border-radius: 12px !important;
+}
+
+.datemenu-today-button:insensitive {
+    background-color: transparent !important;
+    color: #2B1A1E !important;
 }
 
 /* No letter-spacing on labels the shell sizes to their text: St measures them
@@ -578,7 +714,6 @@ StIcon {
     font-family: "Geist Mono", monospace !important;
     font-size: 10.5px !important;
     font-weight: 500 !important;
-    letter-spacing: 1.5px;
     color: #6B575B !important;
 }
 
@@ -586,6 +721,7 @@ StIcon {
     background-color: transparent !important;
     font-family: "Geist Mono", monospace !important;
     font-size: 10.5px !important;
+    font-feature-settings: "tnum";
     color: #6B575B !important;
 }
 
@@ -595,15 +731,30 @@ StIcon {
     font-family: "Geist Mono", monospace !important;
     font-size: 13px !important;
     font-weight: 500 !important;
+    font-feature-settings: "tnum";
     border-radius: 9999px !important;
 }
 
-.calendar .calendar-day:hover {
+.calendar .calendar-day:hover,
+.calendar .calendar-day:focus:hover {
     background-color: rgba(43, 26, 30, 0.045) !important;
     color: #2B1A1E !important;
 }
 
-.calendar .calendar-day:selected {
+.calendar .calendar-day:active,
+.calendar .calendar-day:active:focus {
+    background-color: rgba(43, 26, 30, 0.08) !important;
+    color: #2B1A1E !important;
+}
+
+.calendar .calendar-day:insensitive {
+    background-color: transparent !important;
+    color: #6B575B !important;
+}
+
+.calendar .calendar-day:selected,
+.calendar .calendar-day:selected:hover,
+.calendar .calendar-day:selected:focus {
     background-color: #EAD9D6 !important;
     color: #2B1A1E !important;
     border: 1px solid #936E38 !important;
@@ -624,7 +775,8 @@ StIcon {
     background-size: contain;
 }
 
-.calendar .calendar-day.calendar-today {
+.calendar .calendar-day.calendar-today,
+.calendar .calendar-day.calendar-today:selected {
     background-color: #7A1C34 !important;
     background-gradient-direction: vertical !important;
     background-gradient-start: #8E2A44 !important;
@@ -636,6 +788,22 @@ StIcon {
 
 .calendar .calendar-day.calendar-today:hover {
     background-color: #8E2A44 !important;
+    color: #FFF7F2 !important;
+}
+
+.calendar .calendar-day.calendar-today:active,
+.calendar .calendar-day.calendar-today:active:hover {
+    background-color: #64162A !important;
+    background-gradient-start: #7A1C34 !important;
+    background-gradient-end: #64162A !important;
+    color: #FFF7F2 !important;
+}
+
+.calendar .calendar-day.calendar-today:insensitive {
+    background-color: #EAD9D6 !important;
+    background-gradient-direction: none !important;
+    color: #7A1C34 !important;
+    border-color: #D6CAB9 !important;
 }
 
 .calendar .calendar-day.calendar-today.calendar-day-with-events {
@@ -654,14 +822,34 @@ StIcon {
 }
 
 .events-button:hover,
+.events-button:focus:hover,
 .world-clocks-button:hover,
-.weather-button:hover {
+.world-clocks-button:focus:hover,
+.weather-button:hover,
+.weather-button:focus:hover {
     background-color: #ECE4D8 !important;
     border-color: #8D7E71 !important;
 }
 
+.events-button:active,
+.events-button:active:focus,
+.world-clocks-button:active,
+.world-clocks-button:active:focus,
+.weather-button:active,
+.weather-button:active:focus {
+    background-color: #E6DDCF !important;
+    border-color: #8D7E71 !important;
+}
+
+.events-button:insensitive,
+.world-clocks-button:insensitive,
+.weather-button:insensitive {
+    background-color: #F3EEE6 !important;
+    color: #5A454A !important;
+    border-color: #D6CAB9 !important;
+}
+
 .events-button .events-box .events-title,
-.events-button .events-box .events-list .event-box .event-time,
 .events-button .events-box .events-list .event-placeholder,
 .world-clocks-button .world-clocks-header,
 .world-clocks-button .world-clocks-grid .world-clocks-timezone,
@@ -670,12 +858,23 @@ StIcon {
     color: #6B575B !important;
 }
 
+.events-button .events-box .events-list .event-box .event-time {
+    color: #6B575B !important;
+    font-family: "Geist Mono", monospace;
+    font-feature-settings: "tnum";
+}
+
 .world-clocks-button .world-clocks-header.no-world-clocks,
-.events-button .events-box .events-list .event-box .event-summary,
+.events-button .events-box .events-list .event-box .event-summary {
+    color: #2B1A1E !important;
+    font-family: "Geist", sans-serif;
+}
+
 .world-clocks-button .world-clocks-grid .world-clocks-time,
 .weather-button .weather-box .weather-grid .weather-forecast-temp {
     color: #2B1A1E !important;
     font-family: "Geist Mono", monospace;
+    font-feature-settings: "tnum";
 }
 
 /* Toggle Switch (Do Not Disturb): per-variant SVGs replace Yaru orange */
@@ -690,6 +889,10 @@ StIcon {
     background-image: url("toggle-on.svg") !important;
 }
 
+.toggle-switch:insensitive {
+    opacity: 0.45;
+}
+
 /* Message List, Notifications & Media Player */
 .message-list {
     border: none !important;
@@ -700,7 +903,10 @@ StIcon {
     spacing: 8px;
 }
 
-.message-list-placeholder {
+.message-list-placeholder,
+.bt-menu-placeholder.popup-menu-item {
+    font-family: "Geist", sans-serif;
+    font-size: 13px;
     color: #6B575B;
 }
 
@@ -713,9 +919,21 @@ StIcon {
     margin: 4px 0 !important;
 }
 
-.message:hover {
+.message:hover,
+.message:focus:hover {
     background-color: #ECE4D8 !important;
     border-color: #8D7E71 !important;
+}
+
+.message:active,
+.message:active:focus {
+    background-color: #E6DDCF !important;
+    border-color: #8D7E71 !important;
+}
+
+.message:insensitive {
+    background-color: #F3EEE6 !important;
+    border-color: #D6CAB9 !important;
 }
 
 .message .message-header {
@@ -747,6 +965,18 @@ StIcon {
     border-color: #8D7E71;
 }
 
+.message .message-header .message-expand-button:active,
+.message .message-header .message-close-button:active {
+    background-color: #DCD1C1 !important;
+    color: #2B1A1E !important;
+}
+
+.message .message-header .message-expand-button:insensitive,
+.message .message-header .message-close-button:insensitive {
+    background-color: #F3EEE6 !important;
+    color: #6B575B !important;
+}
+
 .message .message-box .message-content .message-title {
     font-family: "Geist", sans-serif !important;
     font-size: 15px !important;
@@ -774,12 +1004,20 @@ StIcon {
     padding: 8px;
 }
 
-.message-media-control:hover {
+.message-media-control:hover,
+.message-media-control:focus:hover {
     background-color: rgba(43, 26, 30, 0.045);
     color: #2B1A1E;
 }
 
-.message-media-control:active {
+.message-media-control:focus {
+    background-color: rgba(43, 26, 30, 0.045);
+    color: #2B1A1E;
+    box-shadow: inset 0 0 0 2px #8C6B33 !important;
+}
+
+.message-media-control:active,
+.message-media-control:active:focus {
     background-color: rgba(43, 26, 30, 0.08);
     color: #7A1C34;
 }
@@ -793,6 +1031,11 @@ StIcon {
     font-family: "Geist", sans-serif !important;
     font-size: 13px !important;
     font-weight: 500 !important;
+}
+
+.message-list-controls .dnd-button {
+    border: 2px solid transparent;
+    border-radius: 9999px;
 }
 
 .message-list-controls .button {
@@ -810,6 +1053,17 @@ StIcon {
     background-color: #7A1C34 !important;
     color: #FFF7F2 !important;
     border-color: #8E2A44 !important;
+}
+
+.message-list-controls .button:active {
+    background-color: #64162A !important;
+    color: #FFF7F2 !important;
+}
+
+.message-list-controls .button:insensitive {
+    background-color: #F3EEE6 !important;
+    color: #6B575B !important;
+    border-color: #D6CAB9 !important;
 }
 
 /* ==============================================================================
@@ -935,25 +1189,37 @@ StIcon {
     color: #2B1A1E !important;
 }
 
-#dashtodockContainer .dash-separator {
+#dashtodockContainer.left .dash-separator,
+#dashtodockContainer.right .dash-separator {
     background-color: #D6CAB9 !important;
     height: 1px !important;
     margin: 4px 6px !important;
 }
 
+#dashtodockContainer.top .dash-separator,
+#dashtodockContainer.bottom .dash-separator {
+    background-color: #D6CAB9 !important;
+    width: 1px !important;
+    margin: 6px 4px !important;
+}
+
 /* Running app dots: DEFAULT indicator style (set by preset) draws 4px dots,
    fg-2 for running apps and champagne gold for the focused one. */
 #dashtodockContainer .app-grid-running-dot,
-#dashtodockContainer .app-well-app-running-dot {
+#dashtodockContainer .app-well-app-running-dot,
+.overview-tile .app-grid-running-dot,
+.grid-search-result .app-grid-running-dot {
     background-color: #6B575B !important;
     width: 4px !important;
     height: 4px !important;
+    border-radius: 9999px !important;
     margin: 0 2px !important;
     border-width: 0 !important;
 }
 
 #dashtodockContainer .app-well-app.focused .app-grid-running-dot,
-#dashtodockContainer .app-well-app.focused .app-well-app-running-dot {
+#dashtodockContainer .app-well-app.focused .app-well-app-running-dot,
+.overview-tile.focused .app-grid-running-dot {
     background-color: #936E38 !important;
 }
 
@@ -1075,7 +1341,7 @@ StIcon {
 #appDisplay .app-folder StLabel,
 .app-folder StLabel {
     color: #2B1A1E;
-    text-shadow: none;
+    text-shadow: 0 1px 2px rgba(255, 255, 255, 0.75);
 }
 
 /* Hover & Active States */
@@ -1101,7 +1367,7 @@ StIcon {
 
 /* Folders: light glass, all four corners round. */
 .app-folder {
-    background-color: rgba(252, 249, 244, 0.48) !important;
+    background-color: rgba(252, 249, 244, 0.56) !important;
     border: 1px solid rgba(255, 255, 255, 0.75) !important;
     box-shadow: none !important;
     border-radius: 26px !important;
@@ -1110,7 +1376,7 @@ StIcon {
 }
 
 .app-folder:hover {
-    background-color: rgba(252, 249, 244, 0.60) !important;
+    background-color: rgba(252, 249, 244, 0.66) !important;
     border-color: rgba(255, 255, 255, 0.75) !important;
     box-shadow: none !important;
 }
@@ -1118,7 +1384,7 @@ StIcon {
 /* App Folder Dialog */
 .app-folder-dialog {
     color: #2B1A1E;
-    background-color: rgba(252, 249, 244, 0.66) !important;
+    background-color: rgba(252, 249, 244, 0.68) !important;
     border: 1px solid rgba(255, 255, 255, 0.75) !important;
     border-radius: 28px !important;
     box-shadow: none !important;
@@ -1186,7 +1452,7 @@ StIcon {
 
 /* Search Entry */
 .search-entry {
-    background-color: rgba(252, 249, 244, 0.48) !important;
+    background-color: rgba(252, 249, 244, 0.56) !important;
     color: #2B1A1E;
     font-family: "Geist", sans-serif;
     border: 1px solid rgba(255, 255, 255, 0.75) !important;
@@ -1345,6 +1611,7 @@ StIcon {
 /* Window cycling marks the selected window with a wider gold outline. */
 .cycler-highlight {
     border: 5px solid #936E38;
+    border-radius: 14px;
 }
 
 .resize-popup {
@@ -1374,8 +1641,9 @@ StIcon {
 }
 
 .ws-switcher-indicator:active {
-    background-color: #936E38;
-    padding: 3px;
+    background-color: #2B1A1E;
+    border: 2px solid #936E38;
+    padding: 4px 8px;
     margin: 12px 4px;
 }
 
@@ -1402,6 +1670,11 @@ StIcon {
 .quick-settings {
     margin-right: 8px;
     padding: 16px;
+}
+
+.quick-settings:rtl {
+    margin-right: 0;
+    margin-left: 8px;
 }
 
 .candidate-popup-content {
@@ -1434,22 +1707,29 @@ StIcon {
     border-radius: 12px;
 }
 
-.popup-menu-item:checked {
+.popup-menu-item:checked,
+.popup-sub-menu .popup-menu-item:checked {
     background-color: #EAD9D6;
     color: #7A1C34;
+    border-radius: 12px !important;
 }
 
 .popup-menu-item:checked:hover,
-.popup-menu-item:checked:focus {
+.popup-menu-item:checked:focus,
+.popup-sub-menu .popup-menu-item:checked:hover,
+.popup-sub-menu .popup-menu-item:checked:focus {
     background-color: #7A1C34;
     color: #FFF7F2;
 }
 
-.popup-menu-item:insensitive {
+.popup-menu-item:insensitive,
+.popup-sub-menu .popup-menu-item:insensitive {
+    background-color: transparent;
     color: #6B575B;
 }
 
-.popup-separator-menu-item .popup-separator-menu-item-separator {
+.popup-separator-menu-item .popup-separator-menu-item-separator,
+.popup-sub-menu .popup-separator-menu-item .popup-separator-menu-item-separator {
     background-color: #D6CAB9;
     height: 1px;
 }
@@ -1466,7 +1746,6 @@ StIcon {
     color: #6B575B;
     font-family: "Geist Mono", monospace;
     font-size: 10.5px;
-    letter-spacing: 1.5px;
 }
 
 /* ---- Notification banners (also .message above): eyebrow, title, split footer ---- */
@@ -1500,21 +1779,48 @@ StIcon {
     margin: 0;
     border-radius: 0;
     border: none;
+}
+
+.notification-button:ltr {
     border-left: 1px solid #D6CAB9;
+}
+
+.notification-button:rtl {
+    border-right: 1px solid #D6CAB9;
 }
 
 .notification-button:first-child {
     color: #7A1C34;
     border-left: none;
+    border-right: none;
+}
+
+.notification-banner .notification-button:first-child:ltr,
+.notification-banner .notification-button:last-child:rtl {
     border-radius: 0 0 0 22px;
 }
 
-.notification-button:last-child {
+.notification-banner .notification-button:last-child:ltr,
+.notification-banner .notification-button:first-child:rtl {
     border-radius: 0 0 22px 0;
 }
 
-.notification-button:first-child:last-child {
+.notification-banner .notification-button:first-child:last-child {
     border-radius: 0 0 22px 22px;
+}
+
+.message .notification-button:first-child:ltr,
+.message .notification-button:last-child:rtl {
+    border-radius: 0 0 0 12px;
+}
+
+.message .notification-button:last-child:ltr,
+.message .notification-button:first-child:rtl {
+    border-radius: 0 0 12px 0;
+}
+
+.message .notification-button:first-child:last-child {
+    border-radius: 0 0 12px 12px;
 }
 
 .notification-button:hover,
@@ -1524,12 +1830,17 @@ StIcon {
     color: #2B1A1E;
 }
 
-.notification-button:first-child:hover {
+.notification-button:first-child:hover,
+.notification-button:first-child:focus:hover {
     color: #7A1C34;
 }
 
 .notification-button:active {
     background-color: rgba(43, 26, 30, 0.08);
+}
+
+.notification-button:insensitive {
+    color: #6B575B;
 }
 
 /* ---- Modal and end-session dialogs ---- */
@@ -1563,7 +1874,6 @@ StEntry StIcon.capslock-warning,
 .dialog-list .dialog-list-title {
     font-family: "Geist Mono", monospace;
     font-size: 10.5px;
-    letter-spacing: 1.5px;
     color: #6B575B;
 }
 
@@ -1585,16 +1895,32 @@ StEntry StIcon.capslock-warning,
     margin: 0;
     border-radius: 0;
     border-top: 1px solid #D6CAB9;
+}
+
+.modal-dialog .modal-dialog-linked-button:ltr {
     border-left: 1px solid #D6CAB9;
+}
+
+.modal-dialog .modal-dialog-linked-button:rtl {
+    border-right: 1px solid #D6CAB9;
 }
 
 .modal-dialog .modal-dialog-linked-button:first-child {
     border-left: none;
+    border-right: none;
+}
+
+.modal-dialog .modal-dialog-linked-button:first-child:ltr,
+.modal-dialog .modal-dialog-linked-button:last-child:rtl {
     border-radius: 0 0 0 22px;
 }
 
 .modal-dialog .modal-dialog-linked-button:last-child {
     color: #7A1C34;
+}
+
+.modal-dialog .modal-dialog-linked-button:last-child:ltr,
+.modal-dialog .modal-dialog-linked-button:first-child:rtl {
     border-radius: 0 0 22px 0;
 }
 
@@ -1613,16 +1939,22 @@ StEntry StIcon.capslock-warning,
     color: #2B1A1E;
 }
 
-.modal-dialog .modal-dialog-linked-button:last-child:hover {
+.modal-dialog .modal-dialog-linked-button:last-child:hover,
+.modal-dialog .modal-dialog-linked-button:last-child:focus:hover {
     color: #7A1C34;
 }
 
-.modal-dialog .modal-dialog-linked-button.destructive-action:hover {
+.modal-dialog .modal-dialog-linked-button.destructive-action:hover,
+.modal-dialog .modal-dialog-linked-button.destructive-action:focus:hover {
     color: #A3232E;
 }
 
 .modal-dialog .modal-dialog-linked-button:active {
     background-color: rgba(43, 26, 30, 0.08);
+}
+
+.modal-dialog .modal-dialog-linked-button:insensitive {
+    color: #6B575B;
 }
 
 .run-dialog .run-dialog-entry,
@@ -1632,10 +1964,16 @@ StEntry StIcon.capslock-warning,
     border: 1px solid #8D7E71;
     border-radius: 8px;
     box-shadow: inset 0 1px 2px rgba(60, 30, 35, 0.11);
+    padding: 8px 12px;
 }
 
+.run-dialog .run-dialog-error-label,
 .prompt-dialog-error-label {
     color: #A3232E;
+}
+
+StEntry StLabel.hint-text {
+    color: #6B575B;
 }
 
 .prompt-dialog-info-label,
@@ -1721,7 +2059,7 @@ StScrollBar StButton#hhandle:active {
     background-color: #2B1A1E;
 }
 
-/* ---- Check boxes: crisp >= 3.0:1 resting border ---- */
+/* ---- Check boxes: crisp >= 3.0:1 resting border + vector checkmark ---- */
 .check-box StBin {
     background-image: none;
     background-color: #FDFBF7;
@@ -1739,18 +2077,23 @@ StScrollBar StButton#hhandle:active {
 .check-box:focus StBin {
     background-image: none;
     border-color: #8C6B33;
+    box-shadow: inset 0 0 0 1px #8C6B33;
 }
 
-.check-box:checked StBin,
-.check-box:focus:checked StBin {
-    background-image: none;
-    background-color: #FFF7F2;
+.check-box:checked StBin {
+    background-image: url("checkbox-checked.svg");
+    background-size: contain;
+    background-color: #7A1C34;
     border-color: #8E2A44;
-    box-shadow: inset 0 0 0 4px #7A1C34;
+    box-shadow: none;
 }
 
 .check-box:focus:checked StBin {
+    background-image: url("checkbox-checked.svg");
+    background-size: contain;
+    background-color: #7A1C34;
     border-color: #8C6B33;
+    box-shadow: inset 0 0 0 2px #8C6B33 !important;
 }
 
 /* ---- Screenshot UI (complete coverage, zero Yaru orange leaks) ---- */
@@ -1778,21 +2121,43 @@ StScrollBar StButton#hhandle:active {
     border-color: #8D7E71;
 }
 
+.screenshot-ui-type-button:active,
+.screenshot-ui-show-pointer-button:active {
+    background-color: #DCD1C1;
+}
+
+.screenshot-ui-type-button:insensitive,
+.screenshot-ui-show-pointer-button:insensitive {
+    background-color: #F3EEE6;
+    color: #6B575B;
+    border-color: #D6CAB9;
+}
+
 .screenshot-ui-type-button:checked,
-.screenshot-ui-show-pointer-button:checked {
+.screenshot-ui-type-button:checked:hover,
+.screenshot-ui-show-pointer-button:checked,
+.screenshot-ui-show-pointer-button:checked:hover {
     background-color: #7A1C34;
     color: #FFF7F2;
     border-color: #8E2A44;
 }
 
+.screenshot-ui-type-button:checked:active,
+.screenshot-ui-show-pointer-button:checked:active {
+    background-color: #64162A;
+    color: #FFF7F2;
+}
+
 .screenshot-ui-shot-cast-container {
     background-color: #ECE4D8;
     border: 1px solid #D6CAB9;
+    border-radius: 9999px;
 }
 
 .screenshot-ui-shot-cast-button {
     color: #5A454A;
     background-color: transparent;
+    border-radius: 9999px;
 }
 
 .screenshot-ui-shot-cast-button:hover {
@@ -1800,13 +2165,18 @@ StScrollBar StButton#hhandle:active {
     color: #2B1A1E;
 }
 
-.screenshot-ui-shot-cast-button:checked {
+.screenshot-ui-shot-cast-button:checked,
+.screenshot-ui-shot-cast-button:checked:hover {
     background-color: #7A1C34;
     color: #FFF7F2;
 }
 
 .screenshot-ui-capture-button {
     border: 4px solid #2B1A1E;
+}
+
+.screenshot-ui-capture-button:focus {
+    border-color: #8C6B33;
 }
 
 .screenshot-ui-capture-button .screenshot-ui-capture-button-circle {
@@ -1842,6 +2212,10 @@ StScrollBar StButton#hhandle:active {
 
 .screenshot-ui-window-selector-window:hover .screenshot-ui-window-selector-window-border {
     border-color: #7A1C34;
+}
+
+.screenshot-ui-area-selector-rect {
+    border-color: #936E38;
 }
 
 /* ---- Quick Settings bento: matte recessed cards inside the 2-column slab ---- */
@@ -1926,7 +2300,7 @@ StScrollBar StButton#hhandle:active {
     background-color: #F3EEE6 !important;
     border: 1px solid #D6CAB9 !important;
     border-radius: 16px;
-    margin: 12px 24px 0 16px;
+    margin: 8px 16px;
 }
 
 .quick-toggle-menu:hover {
@@ -2030,8 +2404,9 @@ StScrollBar StButton#hhandle:active {
     font-family: "Geist Mono", monospace;
     font-size: 11px;
     font-weight: 500;
+    font-feature-settings: "tnum";
     color: #5A454A;
-    min-width: 34px;
+    min-width: 3.1em;
     text-align: right;
 }
 
@@ -2084,13 +2459,13 @@ StScrollBar StButton#hhandle:active {
 .unlock-dialog-clock .unlock-dialog-clock-hint {
     margin-top: 24px;
     padding: 4px 16px;
-    background-color: rgba(250, 247, 242, 0.72);
+    background-color: rgba(250, 247, 242, 0.96);
     border: 1px solid #D6CAB9;
     border-radius: 9999px;
     font-family: "Geist Mono", monospace;
     font-size: 10.5px;
     font-weight: 500;
-    color: #6B575B;
+    color: #2B1A1E;
 }
 
 .login-dialog .user-widget .user-widget-label,
@@ -2223,6 +2598,37 @@ StScrollBar StButton#hhandle:active {
 /* ==============================================================================
  * 7. ACCENT-BLUE / YARU-ORANGE LEAKS - stock/Yaru selector overrides
  * ============================================================================== */
+.button,
+.icon-button {
+    background-color: #ECE4D8;
+    color: #2B1A1E;
+    border: 1px solid #D6CAB9;
+}
+
+.button:hover,
+.button:focus:hover,
+.icon-button:hover,
+.icon-button:focus:hover {
+    background-color: #E6DDCF;
+    border-color: #8D7E71;
+    color: #2B1A1E;
+}
+
+.button:active,
+.button:active:focus,
+.icon-button:active,
+.icon-button:active:focus {
+    background-color: #DCD1C1;
+    color: #2B1A1E;
+}
+
+.button:insensitive,
+.icon-button:insensitive {
+    background-color: #F3EEE6;
+    color: #6B575B;
+    border-color: #D6CAB9;
+}
+
 .icon-button:focus,
 .login-dialog-button.cancel-button:focus,
 .login-dialog-button.switch-user-button:focus,
@@ -2333,7 +2739,7 @@ StEntry:focus {
 .modal-dialog .modal-dialog-linked-button:focus,
 .notification-button:focus {
     background-color: rgba(43, 26, 30, 0.045);
-    box-shadow: inset 0 0 0 1px #8C6B33 !important;
+    box-shadow: inset 0 0 0 2px #8C6B33 !important;
 }
 .lg-dialog StEntry:focus {
     box-shadow: inset 0 0 0 2px #8C6B33 !important;
@@ -2347,10 +2753,17 @@ StEntry:focus {
     background-color: #ECE4D8;
     box-shadow: inset 0 0 0 2px #8C6B33 !important;
 }
+.screenshot-ui-show-pointer-button:checked:focus,
+.screenshot-ui-type-button:checked:focus {
+    background-color: #7A1C34;
+    color: #FFF7F2;
+    border-color: #8E2A44;
+    box-shadow: inset 0 0 0 2px #FFF2DC !important;
+}
 .login-dialog-prompt-entry:focus,
 .app-folder-dialog .folder-name-container .folder-name-entry:focus,
 .search-entry:focus {
-    border-color: #8C6B33;
+    border-color: #8C6B33 !important;
     box-shadow: inset 0 0 0 2px #8C6B33 !important;
 }
 .login-dialog-button.cancel-button:focus,
@@ -2389,6 +2802,7 @@ StEntry:focus {
 }
 .message-list-controls .dnd-button:focus {
     border-color: #8C6B33;
+    box-shadow: inset 0 0 0 2px #8C6B33 !important;
 }
 .url-highlighter {
     link-color: #6F5218;
@@ -2415,8 +2829,13 @@ StEntry:focus {
 }
 .screenshot-ui-window-selector-window:checked .screenshot-ui-window-selector-check {
     background-color: #7A1C34;
+    color: #FFF7F2;
 }
-.quick-slider .slider-bin:focus {
+.quick-slider .slider-bin:hover {
+    background-color: rgba(43, 26, 30, 0.045);
+}
+.quick-slider .slider-bin:focus,
+.quick-slider .slider-bin:focus:hover {
     background-color: transparent;
     border: 1px solid #8C6B33;
     box-shadow: inset 0 0 0 2px #8C6B33 !important;
@@ -2465,6 +2884,7 @@ StEntry:focus {
 }
 .workspace-thumbnail-indicator {
     border: 3px solid #936E38;
+    border-radius: 10px;
 }
 .ripple-pointer-location {
     background-color: rgba(147, 110, 56, 0.3);
@@ -2484,7 +2904,7 @@ StEntry:focus {
 .tile-preview {
     background-color: rgba(122, 28, 52, 0.4);
     border: 2px solid #7A1C34;
-    border-radius: 12px;
+    border-radius: 14px;
 }
 .keyboard-key:focus {
     box-shadow: inset 0 0 0 2px #8C6B33 !important;
@@ -2558,6 +2978,56 @@ StEntry:focus {
     box-shadow: none !important;
 }
 
+#panel .bordeaux-liquid-notch .panel-button:active,
+#panel .bordeaux-liquid-notch .panel-button:overview,
+#panel .bordeaux-liquid-notch .panel-button:checked,
+#panel .bordeaux-liquid-notch .panel-button:active:hover,
+#panel .bordeaux-liquid-notch .panel-button:checked:hover,
+#panel .bordeaux-liquid-notch .panel-button:overview:hover,
+#panel .bordeaux-liquid-notch .panel-button.clock-display:checked,
+#panel .bordeaux-liquid-notch .panel-button.clock-display:active,
+#panel .bordeaux-liquid-notch .panel-button.clock-display:checked:hover,
+#panel .bordeaux-liquid-notch .panel-button.clock-display:active:hover {
+    background-color: rgba(122, 28, 52, 0.18) !important;
+    color: #2B1A1E !important;
+    box-shadow: inset 0 0 0 1px rgba(122, 28, 52, 0.5) !important;
+}
+
+#panel .bordeaux-liquid-notch .panel-button:focus,
+#panel .bordeaux-liquid-notch .panel-button:focus:hover,
+#panel .bordeaux-liquid-notch .panel-button:active:focus,
+#panel .bordeaux-liquid-notch .panel-button:checked:focus,
+#panel .bordeaux-liquid-notch .panel-button:overview:focus,
+#panel .bordeaux-liquid-notch .panel-button.clock-display:focus,
+#panel .bordeaux-liquid-notch .panel-button.clock-display:focus:hover,
+#panel .bordeaux-liquid-notch .panel-button.clock-display:checked:focus,
+#panel .bordeaux-liquid-notch .panel-button.clock-display:active:focus {
+    color: #2B1A1E !important;
+    box-shadow: inset 0 0 0 2px #8C6B33 !important;
+}
+
+#panel .bordeaux-liquid-notch .panel-button.screen-recording-indicator,
+#panel .bordeaux-liquid-notch .panel-button.screen-recording-indicator:hover,
+#panel .bordeaux-liquid-notch .panel-button.screen-recording-indicator:active,
+#panel .bordeaux-liquid-notch .panel-button.screen-recording-indicator:checked,
+#panel .bordeaux-liquid-notch .panel-button.screencast-indicator,
+#panel .bordeaux-liquid-notch .panel-button.screencast-indicator:hover,
+#panel .bordeaux-liquid-notch .panel-button.screencast-indicator:active,
+#panel .bordeaux-liquid-notch .panel-button.screencast-indicator:checked {
+    background-color: #A3232E !important;
+    color: #FFFFFF !important;
+    box-shadow: none !important;
+}
+
+#panel .bordeaux-liquid-notch .panel-button.screen-sharing-indicator,
+#panel .bordeaux-liquid-notch .panel-button.screen-sharing-indicator:hover,
+#panel .bordeaux-liquid-notch .panel-button.screen-sharing-indicator:active,
+#panel .bordeaux-liquid-notch .panel-button.screen-sharing-indicator:checked {
+    background-color: #7A4A0A !important;
+    color: #FFFFFF !important;
+    box-shadow: none !important;
+}
+
 .bordeaux-liquid-host,
 .popup-menu-content.bordeaux-liquid-host,
 .quick-settings.bordeaux-liquid-host,
@@ -2587,24 +3057,20 @@ StEntry:focus {
 .bordeaux-liquid-card,
 .quick-toggle.bordeaux-liquid-card,
 .quick-toggle.bordeaux-liquid-card:hover,
-.quick-toggle.bordeaux-liquid-card:active,
 .quick-toggle.bordeaux-liquid-card:checked,
 .quick-toggle.bordeaux-liquid-card:hover:checked,
-.quick-toggle.bordeaux-liquid-card:active:checked,
-.quick-toggle.bordeaux-liquid-card:active:hover:checked,
+.quick-toggle.bordeaux-liquid-card:insensitive,
 .quick-toggle.bordeaux-liquid-card:insensitive:checked,
 .quick-menu-toggle.bordeaux-liquid-card,
 .quick-menu-toggle.bordeaux-liquid-card .quick-toggle,
 .quick-menu-toggle.bordeaux-liquid-card .quick-toggle:checked,
 .quick-menu-toggle.bordeaux-liquid-card .quick-toggle:hover:checked,
-.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:active:checked,
-.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:active:hover:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:insensitive,
 .quick-menu-toggle.bordeaux-liquid-card .quick-toggle:insensitive:checked,
 .quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow,
 .quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:checked,
 .quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:hover:checked,
-.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:active:checked,
-.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:active:hover:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:insensitive,
 .quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:insensitive:checked,
 .quick-settings-system-item.bordeaux-liquid-card,
 .quick-slider.bordeaux-liquid-card,
@@ -2612,12 +3078,20 @@ StEntry:focus {
 .quick-toggle-menu.bordeaux-liquid-card:hover,
 .message.bordeaux-liquid-card,
 .message.bordeaux-liquid-card:hover,
+.message.bordeaux-liquid-card:active,
+.message.bordeaux-liquid-card:insensitive,
 .events-button.bordeaux-liquid-card,
 .events-button.bordeaux-liquid-card:hover,
+.events-button.bordeaux-liquid-card:active,
+.events-button.bordeaux-liquid-card:insensitive,
 .world-clocks-button.bordeaux-liquid-card,
 .world-clocks-button.bordeaux-liquid-card:hover,
+.world-clocks-button.bordeaux-liquid-card:active,
+.world-clocks-button.bordeaux-liquid-card:insensitive,
 .weather-button.bordeaux-liquid-card,
-.weather-button.bordeaux-liquid-card:hover {
+.weather-button.bordeaux-liquid-card:hover,
+.weather-button.bordeaux-liquid-card:active,
+.weather-button.bordeaux-liquid-card:insensitive {
     background: none !important;
     background-color: transparent !important;
     background-gradient-direction: none !important;
@@ -2625,16 +3099,52 @@ StEntry:focus {
     box-shadow: none !important;
 }
 
-.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:hover,
+.quick-toggle.bordeaux-liquid-card:active,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:active,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:active {
+    background-color: rgba(43, 26, 30, 0.08) !important;
+    border-color: transparent !important;
+}
+
+.quick-toggle.bordeaux-liquid-card:active:checked,
+.quick-toggle.bordeaux-liquid-card:active:hover:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:active:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:active:hover:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:active:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:active:hover:checked {
+    background-color: rgba(122, 28, 52, 0.24) !important;
+    border-color: transparent !important;
+}
+
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:hover {
+    background-color: rgba(43, 26, 30, 0.045) !important;
+    border-color: transparent !important;
+}
+
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow {
+    background-color: rgba(255, 255, 255, 0.52) !important;
+}
+
 .quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:hover {
     background-color: rgba(43, 26, 30, 0.045) !important;
     border-color: transparent !important;
 }
 
-.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:active,
-.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:active {
-    background-color: rgba(43, 26, 30, 0.08) !important;
-    border-color: transparent !important;
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:hover:checked {
+    background-color: rgba(255, 247, 242, 0.1) !important;
+}
+
+.quick-toggle.bordeaux-liquid-card:insensitive,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:insensitive,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:insensitive {
+    color: #6B575B !important;
+}
+
+.quick-toggle.bordeaux-liquid-card:insensitive:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:insensitive:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:insensitive:checked {
+    color: #7A1C34 !important;
 }
 
 .quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:ltr {
@@ -2653,27 +3163,6 @@ StEntry:focus {
 .quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:checked:rtl,
 .quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:hover:checked:rtl {
     border-right-color: rgba(255, 228, 222, 0.28) !important;
-}
-
-.quick-toggle.bordeaux-liquid-card:focus,
-.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:focus,
-.quick-toggle-menu.bordeaux-liquid-card:focus,
-.message.bordeaux-liquid-card:focus,
-.events-button.bordeaux-liquid-card:focus,
-.world-clocks-button.bordeaux-liquid-card:focus,
-.weather-button.bordeaux-liquid-card:focus {
-    box-shadow: inset 0 0 0 2px #8C6B33 !important;
-}
-
-.quick-toggle.bordeaux-liquid-card:focus:checked,
-.quick-toggle.bordeaux-liquid-card:focus:hover:checked,
-.quick-toggle.bordeaux-liquid-card:active:focus:checked,
-.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:focus:checked,
-.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:focus:hover:checked,
-.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:focus:checked,
-.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:focus:hover:checked,
-.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:active:focus:checked {
-    box-shadow: inset 0 0 0 2px #FFF2DC !important;
 }
 
 .quick-settings.bordeaux-liquid-host .quick-toggle .quick-toggle-icon {
@@ -2712,6 +3201,68 @@ StEntry:focus {
     border-color: #8E2A44 !important;
 }
 
-.quick-toggle-menu.bordeaux-liquid-card .popup-menu-item:hover {
+/* Liquid keyboard :focus rings placed after .bordeaux-liquid-host fills so focus stays visible. */
+.quick-toggle.bordeaux-liquid-card:focus,
+.quick-toggle.bordeaux-liquid-card:focus:hover,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:focus,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:focus:hover,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:focus,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:focus:hover,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:active:focus,
+.quick-toggle-menu.bordeaux-liquid-card:focus,
+.message.bordeaux-liquid-card:focus,
+.message.bordeaux-liquid-card:focus:hover,
+.events-button.bordeaux-liquid-card:focus,
+.events-button.bordeaux-liquid-card:focus:hover,
+.world-clocks-button.bordeaux-liquid-card:focus,
+.world-clocks-button.bordeaux-liquid-card:focus:hover,
+.weather-button.bordeaux-liquid-card:focus,
+.weather-button.bordeaux-liquid-card:focus:hover,
+.quick-settings.bordeaux-liquid-host .quick-settings-system-item .power-item:focus,
+.quick-settings.bordeaux-liquid-host .quick-settings-system-item .icon-button:focus,
+.quick-settings.bordeaux-liquid-host .quick-slider .icon-button:focus,
+.bordeaux-liquid-host .message .message-header .message-expand-button:focus,
+.bordeaux-liquid-host .message .message-header .message-close-button:focus,
+.bordeaux-liquid-host .message-list-controls .button:focus,
+.bordeaux-liquid-host .message-list-controls .dnd-button:focus,
+.bordeaux-liquid-host .message-media-control:focus,
+.quick-toggle-menu.bordeaux-liquid-card .header .icon:focus {
+    box-shadow: inset 0 0 0 2px #8C6B33 !important;
+}
+
+.quick-toggle.bordeaux-liquid-card:focus:checked,
+.quick-toggle.bordeaux-liquid-card:focus:hover:checked,
+.quick-toggle.bordeaux-liquid-card:active:focus:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:focus:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:focus:hover:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:focus:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:focus:hover:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:active:focus:checked {
+    box-shadow: inset 0 0 0 2px #FFF2DC !important;
+}
+
+.quick-toggle-menu.bordeaux-liquid-card .popup-menu-item:hover,
+.quick-toggle-menu.bordeaux-liquid-card .popup-menu-item:focus,
+.quick-toggle-menu.bordeaux-liquid-card .popup-menu-item:selected {
     background-color: rgba(43, 26, 30, 0.045) !important;
+    color: #2B1A1E !important;
+    box-shadow: inset 0 0 0 1px rgba(141, 126, 113, 0.55) !important;
+}
+
+.quick-toggle-menu.bordeaux-liquid-card .popup-menu-item:active {
+    background-color: rgba(43, 26, 30, 0.08) !important;
+    color: #2B1A1E !important;
+}
+
+.quick-toggle-menu.bordeaux-liquid-card .popup-menu-item:checked,
+.quick-toggle-menu.bordeaux-liquid-card .popup-menu-item:checked:hover,
+.quick-toggle-menu.bordeaux-liquid-card .popup-menu-item:checked:focus {
+    background-color: rgba(122, 28, 52, 0.24) !important;
+    color: #2B1A1E !important;
+    box-shadow: inset 0 0 0 1px rgba(122, 28, 52, 0.6) !important;
+}
+
+.quick-toggle-menu.bordeaux-liquid-card .popup-menu-item:insensitive {
+    background-color: transparent !important;
+    color: #6B575B !important;
 }

@@ -47,19 +47,20 @@ stage {
 .unlock-dialog-clock .unlock-dialog-clock-hint {
     margin-top: ${sp-5};
     padding: ${sp-1} ${sp-4};
-    background-color: ${glass};
+    background-color: ${glass-strong};
     border: 1px solid ${border};
     border-radius: ${r-pill};
     font-family: ${font-mono};
     font-size: ${fs-eyebrow};
     font-weight: ${fw-medium};
-    color: ${fg-2};
+    color: ${fg-0};
 }
 
 .unlock-dialog .user-widget .user-widget-label {
     color: ${lock-fg};
     font-size: ${fs-title};
     font-weight: ${fw-semibold};
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
 }
 
 .unlock-dialog .user-widget .user-icon {
@@ -73,8 +74,14 @@ stage {
     color: ${fg-0};
 }
 
-.unlock-dialog .login-dialog-message-warning {
+.unlock-dialog .login-dialog-message-warning,
+.unlock-dialog .caps-lock-warning-label,
+.unlock-dialog StEntry StIcon.capslock-warning {
     color: ${lock-warning};
+}
+
+.unlock-dialog .login-dialog-message-error {
+    color: ${lock-danger};
 }
 
 .login-dialog-message {
@@ -93,6 +100,8 @@ stage {
     padding: ${sp-2} ${sp-3};
     font-family: ${font-sans};
     font-size: ${fs-body-lg};
+    selection-background-color: ${accent};
+    selected-color: ${on-accent};
 }
 
 .unlock-dialog .login-dialog-prompt-entry:hover {
@@ -104,6 +113,13 @@ stage {
     background-color: ${bg-2};
     color: ${fg-0};
     border-color: ${focus};
+    box-shadow: inset 0 0 0 2px ${focus} !important;
+}
+
+.unlock-dialog .login-dialog-prompt-entry:insensitive {
+    background-color: ${matte};
+    color: ${fg-2};
+    border-color: ${border};
 }
 
 .login-dialog-button.cancel-button,
@@ -128,6 +144,74 @@ stage {
     border-color: ${border-strong};
 }
 
+.login-dialog-button.cancel-button:active,
+.login-dialog-button.switch-user-button:active,
+.login-dialog-button.login-dialog-auth-menu-button:active,
+.login-dialog-button.login-dialog-session-list-button:active,
+.unlock-dialog .button:active,
+.unlock-dialog .icon-button:active {
+    background-color: ${bg-4};
+}
+
+.login-dialog-button.cancel-button:focus,
+.login-dialog-button.switch-user-button:focus,
+.login-dialog-button.login-dialog-auth-menu-button:focus,
+.login-dialog-button.login-dialog-session-list-button:focus,
+.unlock-dialog .button:focus,
+.unlock-dialog .icon-button:focus {
+    box-shadow: inset 0 0 0 2px ${focus} !important;
+}
+
+.unlock-dialog .button:insensitive,
+.unlock-dialog .icon-button:insensitive {
+    background-color: ${matte};
+    color: ${fg-2};
+}
+
+.unlock-dialog-notifications-container .notification,
+.unlock-dialog-notifications-container .unlock-dialog-notification-source {
+    background-color: ${glass-strong};
+    color: ${fg-0};
+    border: 1px solid ${border};
+    border-radius: ${r-md};
+}
+
+.unlock-dialog-notification-count-text {
+    color: ${on-accent};
+    background-color: ${accent};
+    border-radius: ${r-pill};
+    font-family: ${font-mono};
+}
+
+.unlock-dialog .popup-menu-content {
+    background-gradient-direction: vertical;
+    background-gradient-start: ${slab-top};
+    background-gradient-end: ${glass-strong};
+    color: ${fg-0};
+    border: 1px solid ${border};
+    border-radius: ${r-slab};
+    box-shadow: none;
+}
+
+.unlock-dialog .popup-menu-item {
+    color: ${fg-0};
+    border-radius: ${r-md};
+}
+
+.unlock-dialog .popup-menu-item:hover,
+.unlock-dialog .popup-menu-item:selected,
+.unlock-dialog .popup-menu-item:focus {
+    background-color: ${accent};
+    color: ${on-accent};
+}
+
+.unlock-dialog .slider {
+    -barlevel-height: 5px;
+    -barlevel-background-color: ${track};
+    -barlevel-active-background-color: ${slider-fill};
+    color: ${knob};
+}
+
 #panel.unlock-screen {
     background-color: transparent;
     border: none;
@@ -136,6 +220,22 @@ stage {
 
 #panel.unlock-screen .panel-button {
     color: ${lock-fg};
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+}
+
+#panel.unlock-screen .panel-button:hover,
+#panel.unlock-screen .panel-button:active,
+#panel.unlock-screen .panel-button:checked {
+    background-color: ${accent@24} !important;
+    color: ${lock-fg} !important;
+    border-radius: ${r-pill} !important;
+    box-shadow: inset 0 0 0 1px ${accent@60} !important;
+}
+
+#panel.unlock-screen .panel-button:focus {
+    color: ${lock-fg} !important;
+    border-radius: ${r-pill} !important;
+    box-shadow: inset 0 0 0 2px ${focus} !important;
 }
 
 #panel.unlock-screen .panel-button .system-status-icon,

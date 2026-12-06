@@ -51,6 +51,18 @@ def pair_scope(pair):
     return " [shipped wallpaper reference]" if {"overview-dim", "lock-dim"} & {pair["bg"], pair.get("over")} else ""
 
 
+def pair_identity(pair):
+    """Canonical key for duplicate detection, normalizing implicit over='bg-0'."""
+    return (
+        pair["fg"],
+        pair.get("fg-alpha"),
+        pair["bg"],
+        pair.get("bg-alpha"),
+        pair.get("over", "bg-0"),
+        pair["min"],
+    )
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--pair", nargs=2, metavar=("FG", "BG"), help="check one hex pair")
@@ -68,7 +80,7 @@ def main():
 
     data = tl.load()
     pairs = data["contrast"]["pair"]
-    identities = [tuple(sorted(pair.items())) for pair in pairs]
+    identities = [pair_identity(pair) for pair in pairs]
     if len(set(identities)) != len(identities):
         sys.exit("contrast table contains duplicate pairs")
     failed = checked = 0

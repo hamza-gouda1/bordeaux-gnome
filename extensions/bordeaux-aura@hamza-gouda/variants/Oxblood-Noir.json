@@ -10,10 +10,12 @@
   "9b0d3a10-0b0e-4d11-9a01-000000000003"
  ],
  "wallpaper": "Oxblood-Noir.jpg",
+ "accent": "#A82A3E",
+ "accentHi": "#BF364C",
  "liquid": {
   "base": "#100E11",
-  "deep": "#661B2A",
-  "vein": "#A82A3E",
+  "deep": "#2A191F",
+  "vein": "#7A2030",
   "key": "#F4E5D2",
   "rim": "#CEAA78"
  },
@@ -61,7 +63,8 @@
    "merge": false,
    "ifOneOf": [
     "'pipeline_bordeaux_lockscreen'",
-    "'pipeline_bordeaux_lockscreen_light'"
+    "'pipeline_bordeaux_lockscreen_light'",
+    "'pipeline_bordeaux_slab'"
    ]
   },
   {
