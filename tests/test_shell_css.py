@@ -115,6 +115,12 @@ def layout_checks(name, css):
             bad.append(f"{name}: {sel} has letter-spacing (St ellipsizes its last letter)")
     if "color" not in decls_for(css, "#dashtodockContainer .dash-item-container .show-apps .overview-icon"):
         bad.append(f"{name}: the dock show-apps glyph has no theme colour")
+    wp = decls_for(css, ".window-picker")
+    if (px(wp.get("spacing")) or 0) < 12:
+        bad.append(f"{name}: .window-picker spacing {wp.get('spacing')!r} must be >= 12px to separate previews")
+    wc = decls_for(css, ".window-close")
+    if (px(wc.get("width")) or 0) < 28 or (px(wc.get("height")) or 0) < 28:
+        bad.append(f"{name}: .window-close requires explicit width and height >= 28px")
     return bad
 
 

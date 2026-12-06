@@ -1436,6 +1436,13 @@ StScrollView.vfade {
     border: 1px solid #39343C;
     border-radius: 9999px;
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.34);
+    width: 32px;
+    height: 32px;
+    padding: 3px;
+}
+
+.window-close StIcon {
+    icon-size: 24px;
 }
 
 .window-close:hover {
@@ -1452,15 +1459,17 @@ StScrollView.vfade {
 
 /* Search Entry */
 .search-entry {
-    background-color: rgba(206, 190, 188, 0.30) !important;
+    background-gradient-direction: vertical;
+    background-gradient-start: rgba(32, 30, 34, 0.961);
+    background-gradient-end: rgba(21, 19, 23, 0.80);
     color: #F0EEED;
     font-family: "Geist", sans-serif;
-    border: 1px solid rgba(240, 238, 237, 0.22) !important;
+    border: 1px solid #867E87 !important;
     border-radius: 9999px !important;
     padding: 8px 18px;
     font-size: 14px;
     font-weight: 500;
-    box-shadow: none !important;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.34) !important;
 }
 
 .search-entry StLabel.hint-text,
@@ -2952,6 +2961,19 @@ StEntry:focus {
 /* ==============================================================================
  * 8. OVERVIEW WORKSPACE
  * ============================================================================== */
+.controls-manager,
+.secondary-monitor-workspaces {
+    spacing: 12px;
+}
+
+.overview-controls {
+    padding-bottom: 32px;
+}
+
+.window-picker {
+    spacing: 18px;
+}
+
 .workspace-background {
     border-radius: 16px;
     box-shadow: none;
@@ -3035,6 +3057,7 @@ StEntry:focus {
 .switcher-list.bordeaux-liquid-host,
 .workspace-switcher.bordeaux-liquid-host,
 .notification-banner.bordeaux-liquid-host,
+.search-entry.bordeaux-liquid-host,
 #dashtodockContainer #dash .dash-background.bordeaux-liquid-host,
 #dashtodockContainer.left #dash .dash-background.bordeaux-liquid-host,
 #dashtodockContainer.right #dash .dash-background.bordeaux-liquid-host,
@@ -3045,6 +3068,11 @@ StEntry:focus {
     background-gradient-direction: none !important;
     border-color: transparent !important;
     box-shadow: none !important;
+}
+
+.search-entry.bordeaux-liquid-host:focus {
+    border-color: #CEAA78 !important;
+    box-shadow: inset 0 0 0 2px #CEAA78 !important;
 }
 
 .bordeaux-liquid-menu {

@@ -2087,6 +2087,7 @@ export class LiquidManager {
         this._syncOsdSlabs(cfg, pal);
         this._syncSwitcherSlabs(cfg, pal);
         this._syncBannerSlabs(cfg, pal);
+        this._syncSearchSlab(cfg, pal);
         this._syncQuickSettingsCards(cfg, pal);
         this._syncDateMenuCards(cfg, pal);
 
@@ -2174,6 +2175,12 @@ export class LiquidManager {
     _syncDockSlabs(cfg, pal) {
         for (const bg of this._docks)
             this._attachSlab(bg, cfg, pal, 30);
+    }
+
+    _syncSearchSlab(cfg, pal) {
+        const entry = Main.overview?.searchEntry;
+        if (entry)
+            this._attachSlab(entry, cfg, pal, 999);
     }
 
     _syncOsdSlabs(cfg, pal) {

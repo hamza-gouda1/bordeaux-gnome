@@ -243,6 +243,12 @@ eq(lockStylesheetPaths('/themes', 'Merlot-Day', true),
         'NotchLiquidSurface separates actor destruction from destroy() cleanup');
     ok(!prefsSrc.includes("title: 'Motion & feel'") && prefsSrc.includes("title: 'Motion &amp; feel'"),
         'prefs.js escapes Pango ampersand in PreferencesGroup title');
+
+    const motionSrc = readSrc('extensions/bordeaux-aura@hamza-gouda/motion.js');
+    ok(motionSrc.includes('set_pivot_point?.(0, 0)') && motionSrc.includes('_unclipOverviewWindows'),
+        'motion.js resets pivot points after ease and restores Overview clip_to_allocation on disable');
+    ok(notchSrc.includes('_syncSearchSlab') && notchSrc.includes('Main.overview?.searchEntry'),
+        'liquidNotch.js attaches liquid slab to Main.overview.searchEntry');
 }
 
 print(`${passed} passed, ${failed} failed`);

@@ -59,6 +59,9 @@ export class MotionEngine {
         this._tilingSettings = null;
         this._overviewWaiters = [];
         this._overviewIdles = new Set();
+        this._overviewClipIds = [];
+        this._overviewClipState = new Map();
+        this._overviewContainers = new Map();
         this._trackedActors = new Map();
         this._springAnims = new Set();
         this._origBpOpen = null;
@@ -199,9 +202,71 @@ export class MotionEngine {
         this._hookWindowManager();
         this._hookWorkspaceSwitch();
         this._hookResizeSeamSnap();
+        this._hookOverviewClip();
         this._patchBoxPointer();
         this._patchOsd();
         this._tryPatchQuickToggleMenu();
+    }
+
+    _hookOverviewClip() {
+        if (this._overviewClipIds.length || !Main.overview?.connect)
+            return;
+        this._overviewClipIds.push(
+            Main.overview.connect('showing', () => this._clipOverviewWindows()),
+            Main.overview.connect('hidden', () => this._unclipOverviewWindows())
+        );
+        if (Main.overview.visible)
+            this._clipOverviewWindows();
+    }
+
+    _clipPreview(preview) {
+        const wc = preview?.window_container;
+        if (!wc || this._overviewClipState.has(wc))
+            return;
+        const prev = Boolean(wc.clip_to_allocation);
+        const did = wc.connect('destroy', () => this._overviewClipState.delete(wc));
+        this._overviewClipState.set(wc, {prev, did});
+        wc.clip_to_allocation = true;
+    }
+
+    _clipOverviewWindows() {
+        if (!this._active())
+            return;
+        const views = Main.overview?._overview?._controls?._workspacesDisplay?._workspacesViews ?? [];
+        for (const view of views) {
+            for (const ws of view?._workspaces ?? []) {
+                for (const preview of ws?._windows ?? [])
+                    this._clipPreview(preview);
+                const c = ws?._container;
+                if (c && !this._overviewContainers.has(c)) {
+                    const cid = c.connect('child-added', (_c, child) => this._clipPreview(child));
+                    const did = c.connect('destroy', () => this._overviewContainers.delete(c));
+                    this._overviewContainers.set(c, [cid, did]);
+                }
+            }
+        }
+    }
+
+    _unclipOverviewWindows() {
+        for (const [c, ids] of this._overviewContainers.entries()) {
+            for (const id of ids) {
+                try {
+                    c.disconnect(id);
+                } catch {
+                    // Container already destroyed.
+                }
+            }
+        }
+        this._overviewContainers.clear();
+        for (const [wc, rec] of this._overviewClipState.entries()) {
+            try {
+                wc.disconnect(rec.did);
+                wc.clip_to_allocation = rec.prev;
+            } catch {
+                // Actor already destroyed.
+            }
+        }
+        this._overviewClipState.clear();
     }
 
     _hookWindowManager() {
@@ -294,8 +359,12 @@ export class MotionEngine {
             onStopped: () => {
                 const dead = this._isActorDead(actor);
                 this._untrackActor(actor);
-                if (!dead)
+                if (!dead) {
+                    actor.set_pivot_point?.(0, 0);
+                    actor.set_scale?.(1, 1);
+                    actor.set_translation?.(0, 0, 0);
                     wm._mapWindowDone(global.window_manager, actor);
+                }
             },
         });
     }
@@ -398,8 +467,12 @@ export class MotionEngine {
             onStopped: () => {
                 const dead = this._isActorDead(actor);
                 this._untrackActor(actor);
-                if (!dead)
+                if (!dead) {
+                    actor.set_pivot_point?.(0, 0);
+                    actor.set_scale?.(1, 1);
+                    actor.set_translation?.(0, 0, 0);
                     wm._unminimizeWindowDone(global.window_manager, actor);
+                }
             },
         });
     }
@@ -428,8 +501,12 @@ export class MotionEngine {
             onStopped: () => {
                 const dead = this._isActorDead(actor);
                 this._untrackActor(actor);
-                if (!dead)
+                if (!dead) {
+                    actor.set_pivot_point?.(0, 0);
+                    actor.set_scale?.(1, 1);
+                    actor.set_translation?.(0, 0, 0);
                     wm._sizeChangeWindowDone(global.window_manager, actor);
+                }
             },
         });
     }
@@ -955,12 +1032,24 @@ export class MotionEngine {
             this._qsGridId = 0;
         }
 
+        this._unclipOverviewWindows();
+        for (const id of this._overviewClipIds.splice(0)) {
+            try {
+                Main.overview?.disconnect(id);
+            } catch {
+                // Overview already gone.
+            }
+        }
         for (const [actor, rec] of [...this._trackedActors.entries()]) {
             try {
                 if (rec.destroyId && !rec.dead)
                     actor.disconnect?.(rec.destroyId);
-                if (!rec.dead)
+                if (!rec.dead) {
                     actor.remove_all_transitions();
+                    actor.set_pivot_point?.(0, 0);
+                    actor.set_scale?.(1, 1);
+                    actor.set_translation?.(0, 0, 0);
+                }
             } catch {
                 // Actor already destroyed.
             }
