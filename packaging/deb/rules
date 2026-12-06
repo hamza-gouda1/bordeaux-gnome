@@ -1,0 +1,52 @@
+#!/usr/bin/make -f
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+export DH_VERBOSE = 1
+PKGDIR = debian/bordeaux-gnome
+
+%:
+	dh $@
+
+override_dh_auto_build:
+	cargo build --release --locked --manifest-path studio/Cargo.toml
+	glib-compile-schemas --strict extensions/bordeaux-aura@hamza-gouda/schemas
+	glib-compile-schemas --strict extensions/focus-keys@hamza-gouda/schemas
+
+override_dh_auto_test:
+	desktop-file-validate studio/data/io.github.hamzagouda.BordeauxStudio.desktop
+	appstreamcli validate --no-net studio/data/io.github.hamzagouda.BordeauxStudio.metainfo.xml
+
+override_dh_auto_install:
+	install -Dm0755 studio/target/release/bordeaux-studio $(PKGDIR)/usr/bin/bordeaux-studio
+	install -Dm0755 studio/target/release/bordeaux-ctl $(PKGDIR)/usr/bin/bordeaux-ctl
+	install -Dm0644 studio/data/io.github.hamzagouda.BordeauxStudio.desktop \
+		$(PKGDIR)/usr/share/applications/io.github.hamzagouda.BordeauxStudio.desktop
+	install -Dm0644 studio/data/io.github.hamzagouda.BordeauxStudio.metainfo.xml \
+		$(PKGDIR)/usr/share/metainfo/io.github.hamzagouda.BordeauxStudio.metainfo.xml
+	install -Dm0644 studio/data/io.github.hamzagouda.BordeauxStudio.svg \
+		$(PKGDIR)/usr/share/icons/hicolor/scalable/apps/io.github.hamzagouda.BordeauxStudio.svg
+	install -d $(PKGDIR)/usr/share/themes $(PKGDIR)/usr/share/icons \
+		$(PKGDIR)/usr/share/sounds/bordeaux \
+		$(PKGDIR)/usr/share/backgrounds/bordeaux-gnome \
+		$(PKGDIR)/usr/share/gnome-background-properties \
+		$(PKGDIR)/usr/share/bordeaux-gnome
+	cp -a themes/. $(PKGDIR)/usr/share/themes/
+	cp -a icons/. $(PKGDIR)/usr/share/icons/
+	cp -a sounds/bordeaux/. $(PKGDIR)/usr/share/sounds/bordeaux/
+	install -m0644 wallpapers/*.jpg wallpapers/dynamic/*.jpg \
+		$(PKGDIR)/usr/share/backgrounds/bordeaux-gnome/
+	cp -a wallpapers/collections $(PKGDIR)/usr/share/backgrounds/bordeaux-gnome/
+	python3 -c "import pathlib; from xml.sax.saxutils import escape; bg='/usr/share/backgrounds/bordeaux-gnome'; pathlib.Path('$(PKGDIR)/usr/share/backgrounds/bordeaux-gnome/bordeaux-24h.xml').write_text(pathlib.Path('wallpapers/dynamic/bordeaux-24h.xml.tmpl').read_text().replace('\$${BG_DIR}', escape(bg))); pathlib.Path('$(PKGDIR)/usr/share/gnome-background-properties/bordeaux-24h.xml').write_text(pathlib.Path('wallpapers/dynamic/bordeaux-24h-properties.xml.tmpl').read_text().replace('\$${BG_DIR}', escape(bg)))"
+	for ext in bordeaux-aura@hamza-gouda focus-keys@hamza-gouda; do \
+		install -d "$(PKGDIR)/usr/share/gnome-shell/extensions/$$ext"; \
+		cp -a "extensions/$$ext/." "$(PKGDIR)/usr/share/gnome-shell/extensions/$$ext/"; \
+		rm -rf "$(PKGDIR)/usr/share/gnome-shell/extensions/$$ext/.gitignore" \
+			"$(PKGDIR)/usr/share/gnome-shell/extensions/$$ext/variants/.mimosa"; \
+	done
+	cp -a tokens themes apps presets wallpapers $(PKGDIR)/usr/share/bordeaux-gnome/
+	find $(PKGDIR) -type d -exec chmod 0755 {} +
+	find $(PKGDIR) -type f ! -perm -111 -exec chmod 0644 {} +
+
+override_dh_auto_clean:
+	rm -rf studio/target
+	rm -f extensions/*/schemas/gschemas.compiled

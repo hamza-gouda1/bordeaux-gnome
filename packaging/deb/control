@@ -1,0 +1,36 @@
+Source: bordeaux-gnome
+Section: x11
+Priority: optional
+Maintainer: Hamza Gouda <hraafat357@gmail.com>
+Build-Depends:
+ debhelper-compat (= 13),
+ appstream,
+ cargo,
+ desktop-file-utils,
+ libadwaita-1-dev,
+ libglib2.0-bin,
+ libgtk-4-dev,
+ python3,
+ rustc
+Standards-Version: 4.7.0
+Homepage: https://github.com/hamza-gouda1/bordeaux-gnome
+Rules-Requires-Root: no
+
+Package: bordeaux-gnome
+Architecture: any
+Depends:
+ ${misc:Depends},
+ ${shlibs:Depends},
+ gnome-shell,
+ libglib2.0-bin,
+ python3,
+ python3-gi
+Recommends:
+ gnome-shell-extensions,
+ pipewire-bin
+Description: Burgundy design system for GNOME with GLSL liquid optics and Atelier Studio
+ Bordeaux GNOME pairs wine-obsidian dark and frosted-porcelain light themes with
+ direct-stage GLSL liquid top-bar notches and slabs, a native Rust GTK 4 and
+ Libadwaita control center (bordeaux-studio) and CLI (bordeaux-ctl), vector
+ cursors, architectural icon themes, an acoustic soundscape, 24-hour dynamic
+ wallpapers, and cross-app palettes.

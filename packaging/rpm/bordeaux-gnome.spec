@@ -1,0 +1,118 @@
+Name:           bordeaux-gnome
+Version:        0.3.1
+Release:        1%{?dist}
+Summary:        Burgundy design system for GNOME with GLSL liquid optics and Atelier Studio
+
+License:        GPL-3.0-or-later
+URL:            https://github.com/hamza-gouda1/bordeaux-gnome
+Source0:        %{url}/archive/refs/tags/v%{version}.tar.gz#/%{name}-%{version}.tar.gz
+
+BuildRequires:  cargo
+BuildRequires:  desktop-file-utils
+BuildRequires:  glib2-devel
+BuildRequires:  gtk4-devel
+BuildRequires:  libappstream-glib
+BuildRequires:  libadwaita-devel
+BuildRequires:  python3
+BuildRequires:  rust
+
+Requires:       gnome-shell
+Requires:       gtk4
+Requires:       libadwaita
+Requires:       python3-gobject
+
+%description
+Bordeaux GNOME pairs wine-obsidian dark and frosted-porcelain light themes with
+direct-stage GLSL liquid top-bar notches and slabs, a native Rust GTK 4 and
+Libadwaita control center (bordeaux-studio) and CLI (bordeaux-ctl), vector
+cursors, architectural icon themes, an acoustic soundscape, 24-hour dynamic
+wallpapers, and cross-app palettes.
+
+%prep
+%autosetup -n %{name}-%{version}
+
+%build
+cargo build --release --locked --manifest-path studio/Cargo.toml
+for ext in bordeaux-aura@hamza-gouda focus-keys@hamza-gouda; do
+  glib-compile-schemas --strict "extensions/${ext}/schemas"
+done
+
+%install
+install -Dm0755 studio/target/release/bordeaux-studio %{buildroot}%{_bindir}/bordeaux-studio
+install -Dm0755 studio/target/release/bordeaux-ctl %{buildroot}%{_bindir}/bordeaux-ctl
+
+install -Dm0644 studio/data/io.github.hamzagouda.BordeauxStudio.desktop \
+  %{buildroot}%{_datadir}/applications/io.github.hamzagouda.BordeauxStudio.desktop
+install -Dm0644 studio/data/io.github.hamzagouda.BordeauxStudio.metainfo.xml \
+  %{buildroot}%{_datadir}/metainfo/io.github.hamzagouda.BordeauxStudio.metainfo.xml
+install -Dm0644 studio/data/io.github.hamzagouda.BordeauxStudio.svg \
+  %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/io.github.hamzagouda.BordeauxStudio.svg
+
+install -d %{buildroot}%{_datadir}/themes
+cp -a themes/* %{buildroot}%{_datadir}/themes/
+
+install -d %{buildroot}%{_datadir}/icons
+cp -a icons/* %{buildroot}%{_datadir}/icons/
+
+install -d %{buildroot}%{_datadir}/sounds/bordeaux
+cp -a sounds/bordeaux/* %{buildroot}%{_datadir}/sounds/bordeaux/
+
+install -d %{buildroot}%{_datadir}/backgrounds/bordeaux-gnome \
+  %{buildroot}%{_datadir}/gnome-background-properties
+install -m0644 wallpapers/*.jpg wallpapers/dynamic/*.jpg \
+  %{buildroot}%{_datadir}/backgrounds/bordeaux-gnome/
+cp -a wallpapers/collections %{buildroot}%{_datadir}/backgrounds/bordeaux-gnome/
+python3 - wallpapers/dynamic/bordeaux-24h.xml.tmpl \
+  %{buildroot}%{_datadir}/backgrounds/bordeaux-gnome/bordeaux-24h.xml \
+  %{_datadir}/backgrounds/bordeaux-gnome <<'PY'
+import pathlib, sys
+from xml.sax.saxutils import escape
+text = pathlib.Path(sys.argv[1]).read_text(encoding='utf-8')
+pathlib.Path(sys.argv[2]).write_text(text.replace('${BG_DIR}', escape(sys.argv[3])), encoding='utf-8')
+PY
+python3 - wallpapers/dynamic/bordeaux-24h-properties.xml.tmpl \
+  %{buildroot}%{_datadir}/gnome-background-properties/bordeaux-24h.xml \
+  %{_datadir}/backgrounds/bordeaux-gnome <<'PY'
+import pathlib, sys
+from xml.sax.saxutils import escape
+text = pathlib.Path(sys.argv[1]).read_text(encoding='utf-8')
+pathlib.Path(sys.argv[2]).write_text(text.replace('${BG_DIR}', escape(sys.argv[3])), encoding='utf-8')
+PY
+
+for ext in bordeaux-aura@hamza-gouda focus-keys@hamza-gouda; do
+  install -d %{buildroot}%{_datadir}/gnome-shell/extensions/${ext}
+  cp -a extensions/${ext}/* %{buildroot}%{_datadir}/gnome-shell/extensions/${ext}/
+done
+
+install -d %{buildroot}%{_datadir}/bordeaux-gnome
+cp -a tokens themes apps presets wallpapers %{buildroot}%{_datadir}/bordeaux-gnome/
+
+find %{buildroot} -type d -exec chmod 0755 {} +
+find %{buildroot} -type f ! -perm -111 -exec chmod 0644 {} +
+
+%check
+desktop-file-validate %{buildroot}%{_datadir}/applications/io.github.hamzagouda.BordeauxStudio.desktop
+appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/io.github.hamzagouda.BordeauxStudio.metainfo.xml || true
+
+%files
+%license LICENSE
+%doc README.md SECURITY.md
+%{_bindir}/bordeaux-studio
+%{_bindir}/bordeaux-ctl
+%{_datadir}/applications/io.github.hamzagouda.BordeauxStudio.desktop
+%{_datadir}/metainfo/io.github.hamzagouda.BordeauxStudio.metainfo.xml
+%{_datadir}/icons/hicolor/scalable/apps/io.github.hamzagouda.BordeauxStudio.svg
+%{_datadir}/themes/Bordeaux
+%{_datadir}/themes/Oxblood-Noir
+%{_datadir}/themes/Merlot-Day
+%{_datadir}/icons/Bordeaux-*
+%{_datadir}/sounds/bordeaux
+%{_datadir}/backgrounds/bordeaux-gnome
+%{_datadir}/gnome-background-properties/bordeaux-24h.xml
+%{_datadir}/gnome-shell/extensions/bordeaux-aura@hamza-gouda
+%{_datadir}/gnome-shell/extensions/focus-keys@hamza-gouda
+%{_datadir}/bordeaux-gnome
+
+%changelog
+* Sun Dec 06 2026 Hamza Gouda <hraafat357@gmail.com> - 0.3.1-1
+- Atelier v3 release packaging with Studio, CLI, liquid extensions, and cross-app palettes

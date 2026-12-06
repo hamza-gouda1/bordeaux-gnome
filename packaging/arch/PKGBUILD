@@ -1,0 +1,109 @@
+# Maintainer: Hamza Gouda <hraafat357@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+pkgname=bordeaux-gnome
+pkgver=0.3.1
+pkgrel=1
+pkgdesc='Burgundy design system for GNOME with GLSL liquid optics, GTK4/Libadwaita Studio, icons, cursors, sounds, and wallpapers'
+arch=('x86_64' 'aarch64')
+url='https://github.com/hamza-gouda1/bordeaux-gnome'
+license=('GPL-3.0-or-later')
+depends=(
+  'glib2'
+  'gnome-shell'
+  'gtk4'
+  'libadwaita'
+  'python'
+  'python-gobject'
+)
+makedepends=(
+  'cargo'
+  'glib2'
+  'python'
+)
+optdepends=(
+  'gnome-shell-extension-user-theme: enable Bordeaux Shell themes via User Themes'
+  'gnome-shell-extension-dash-to-dock: dock integration for Bordeaux Aura'
+  'flatpak: apply read-only GTK and icon theme overrides to Flatpak apps'
+  'pipewire: acoustic soundscape preview via pw-play'
+)
+source=("${pkgname}-${pkgver}.tar.gz::${url}/archive/refs/tags/v${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+build() {
+  cd "${pkgname}-${pkgver}"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR=studio/target
+  cargo build --release --locked --manifest-path studio/Cargo.toml
+
+  for ext in bordeaux-aura@hamza-gouda focus-keys@hamza-gouda; do
+    glib-compile-schemas --strict "extensions/${ext}/schemas"
+  done
+}
+
+check() {
+  cd "${pkgname}-${pkgver}"
+  python3 tools/build.py --check
+  python3 tools/make_apps.py --check
+  python3 tools/check_contrast.py
+  cargo test --workspace --locked --manifest-path studio/Cargo.toml
+}
+
+package() {
+  cd "${pkgname}-${pkgver}"
+
+  install -Dm0755 studio/target/release/bordeaux-studio "${pkgdir}/usr/bin/bordeaux-studio"
+  install -Dm0755 studio/target/release/bordeaux-ctl "${pkgdir}/usr/bin/bordeaux-ctl"
+
+  install -Dm0644 studio/data/io.github.hamzagouda.BordeauxStudio.desktop \
+    "${pkgdir}/usr/share/applications/io.github.hamzagouda.BordeauxStudio.desktop"
+  install -Dm0644 studio/data/io.github.hamzagouda.BordeauxStudio.metainfo.xml \
+    "${pkgdir}/usr/share/metainfo/io.github.hamzagouda.BordeauxStudio.metainfo.xml"
+  install -Dm0644 studio/data/io.github.hamzagouda.BordeauxStudio.svg \
+    "${pkgdir}/usr/share/icons/hicolor/scalable/apps/io.github.hamzagouda.BordeauxStudio.svg"
+
+  install -d "${pkgdir}/usr/share/themes"
+  cp -a themes/. "${pkgdir}/usr/share/themes/"
+
+  install -d "${pkgdir}/usr/share/icons"
+  cp -a icons/. "${pkgdir}/usr/share/icons/"
+
+  install -d "${pkgdir}/usr/share/sounds/bordeaux"
+  cp -a sounds/bordeaux/. "${pkgdir}/usr/share/sounds/bordeaux/"
+
+  install -d "${pkgdir}/usr/share/backgrounds/bordeaux-gnome" \
+    "${pkgdir}/usr/share/gnome-background-properties"
+  install -m0644 wallpapers/*.jpg wallpapers/dynamic/*.jpg \
+    "${pkgdir}/usr/share/backgrounds/bordeaux-gnome/"
+  cp -a wallpapers/collections "${pkgdir}/usr/share/backgrounds/bordeaux-gnome/"
+  python3 - wallpapers/dynamic/bordeaux-24h.xml.tmpl \
+    "${pkgdir}/usr/share/backgrounds/bordeaux-gnome/bordeaux-24h.xml" \
+    /usr/share/backgrounds/bordeaux-gnome <<'PY'
+import pathlib, sys
+from xml.sax.saxutils import escape
+text = pathlib.Path(sys.argv[1]).read_text(encoding='utf-8')
+pathlib.Path(sys.argv[2]).write_text(text.replace('${BG_DIR}', escape(sys.argv[3])), encoding='utf-8')
+PY
+  python3 - wallpapers/dynamic/bordeaux-24h-properties.xml.tmpl \
+    "${pkgdir}/usr/share/gnome-background-properties/bordeaux-24h.xml" \
+    /usr/share/backgrounds/bordeaux-gnome <<'PY'
+import pathlib, sys
+from xml.sax.saxutils import escape
+text = pathlib.Path(sys.argv[1]).read_text(encoding='utf-8')
+pathlib.Path(sys.argv[2]).write_text(text.replace('${BG_DIR}', escape(sys.argv[3])), encoding='utf-8')
+PY
+
+  for ext in bordeaux-aura@hamza-gouda focus-keys@hamza-gouda; do
+    install -d "${pkgdir}/usr/share/gnome-shell/extensions/${ext}"
+    cp -a "extensions/${ext}/." "${pkgdir}/usr/share/gnome-shell/extensions/${ext}/"
+    rm -rf "${pkgdir}/usr/share/gnome-shell/extensions/${ext}/.gitignore" \
+      "${pkgdir}/usr/share/gnome-shell/extensions/${ext}/variants/.mimosa"
+  done
+
+  install -d "${pkgdir}/usr/share/bordeaux-gnome"
+  cp -a tokens themes apps presets wallpapers "${pkgdir}/usr/share/bordeaux-gnome/"
+  install -Dm0644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+
+  find "${pkgdir}" -type d -exec chmod 0755 {} +
+  find "${pkgdir}" -type f ! -perm -111 -exec chmod 0644 {} +
+}
