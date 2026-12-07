@@ -14,6 +14,6 @@
   ],
   "settings-schema": "org.gnome.shell.extensions.bordeaux-aura",
   "url": "https://github.com/hamza-gouda1/bordeaux-gnome",
-  "version": 8,
-  "version-name": "0.4.2"
+  "version": 9,
+  "version-name": "0.4.3"
 }

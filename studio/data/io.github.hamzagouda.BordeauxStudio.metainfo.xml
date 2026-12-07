@@ -28,6 +28,11 @@
   </provides>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.4.3" date="2026-12-07">
+      <description>
+        <p>Eliminated five one-frame liquid notch motion glitches in bordeaux-aura (settled body reset wait, rate refresh before early return in _wake, reopen mid-close droplet skip, clamp velocity zeroing, per-axis y damping at 0.99, and firmer close/settle spring phases) and added headless GNOME Shell 46 frame-trace smoothness assertions.</p>
+      </description>
+    </release>
     <release version="0.4.2" date="2026-12-07">
       <description>
         <p>Fixed Overview window preview sizing for Wayland Electron surfaces with child subsurfaces or lagging maximize geometry by measuring ClutterClone, window actor, subsurface, and workarea bounds and forcing WorkspaceLayout relayout on bounding-box drift.</p>

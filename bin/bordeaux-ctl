@@ -48,7 +48,7 @@ cli_version() {
     if [ -n "$r" ] && [ -f "$r/studio/Cargo.toml" ]; then
         ver=$(sed -n 's/^version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$r/studio/Cargo.toml" | head -n 1 || true)
     fi
-    printf 'bordeaux-ctl %s\n' "${ver:-0.4.2}"
+    printf 'bordeaux-ctl %s\n' "${ver:-0.4.3}"
 }
 
 file_uri() {

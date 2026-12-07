@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-07
+
+### Added
+- **Headless frame-trace QA (`tools/qa/harness/trace.js`, `tools/qa/trace_metrics.py`, `tools/shell_qa.py`, `tests/test_trace_metrics.py`)**: Recorded per-frame `NotchLiquidSurface` shader/actor/spring traces across `qs-open`, `qs-close`, `qs-open-while-closing`, `qs-close-while-opening`, `cal-open`, and `cal-close`, enforcing zero actor/`u_size` mismatches, zero stale 30 fps motion frames, zero premature close resets, zero notch vertical relayout jumps, `2.0–6.5%` open overshoot (`<= 0.5 px` top-edge overshoot), `<= 3.0 px` close rebound, and mid-close reopen continuity without droplet yank.
+
+### Changed
+- **Per-axis damping & phase tuning (`bordeaux-aura` `liquidLogic.js`, `liquidNotch.js`)**: Extended `SpringRect.step()` to accept per-axis `[x, y, w, h]` damping ratios with `0.99` on top edge `y`, separated open, close (`1.45×` stiffness, `0.88`–`0.89` damping), and settle (`2.5×` stiffness, `0.92`–`0.93` damping) phases in `pourTimingsForProfile()` / `springPhaseParams()`, and pulled `FramePacer.setRate()` due deadlines forward on rate increases.
+- Bumped `bordeaux-aura` extension metadata to version `9` (`0.4.3`), `focus-keys` to version `7` (`0.4.3`), and the `studio` crates and distribution manifests to `0.4.3`.
+
+### Fixed
+- **Liquid notch motion continuity (`bordeaux-aura` `liquidNotch.js`)**: Waited for `_body.settled` before resetting `_body`, lowering `CLOSED_FPS`, or hiding `u_has_body`; updated `_pacer.setRate()` before the early return in `_wake()` so active timelines never run at a stale 30 fps rate; skipped the droplet phase (`shouldSkipDrop`) on mid-close reopen when the body exceeds drop size; and zeroed negative velocities whenever clamping minimum body dimensions (`SpringRect.clampSize(8)`).
+
 ## [0.4.2] - 2026-12-07
 
 ### Changed
