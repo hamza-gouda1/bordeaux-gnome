@@ -1,6 +1,6 @@
 # Release checks
 
-This is the current verification record on `main` (post-`v0.4.0` engineering & polish pass). Run `bash tools/check.sh` and `python3 tools/shell_qa.py --variant all` for live results.
+This is the current verification record for `v0.4.1` (post-`v0.4.0` engineering & polish release). Run `bash tools/check.sh` and `python3 tools/shell_qa.py --variant all` for live results.
 
 Verified on 2026-12-07 on Ubuntu 24.04 (`Python 3.12.3`, `gjs 1.80.2`, `cargo 1.99.1`, `glib-compile-schemas 2.80.0`, `desktop-file-validate 0.27`, `appstreamcli 1.0.2`).
 

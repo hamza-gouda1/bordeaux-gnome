@@ -1,3 +1,9 @@
+bordeaux-gnome (0.4.1-1) unstable; urgency=medium
+
+  * Harden GLSL shaders, GNOME 48-49 guards, boot/GDM rollback, WCAG contrast (`378/378`), Studio LTO and 15-app parity, multi-distro packaging, and repository media/documentation.
+
+ -- Hamza Gouda <hraafat357@gmail.com>  Mon, 07 Dec 2026 02:35:00 +0200
+
 bordeaux-gnome (0.4.0-1) unstable; urgency=medium
 
   * Atelier v3 0.4.0 release with hardened lifecycles, packaging manifests, centered Overview layout, and Electron/Wayland preview fixes.

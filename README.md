@@ -23,7 +23,7 @@
   <a href="#troubleshooting--compatibility">Compatibility</a>
 </p>
 
-A complete burgundy design system for the GNOME desktop (**Bordeaux Atelier v3**, `v0.4.0`), pairing wine-obsidian dark and frosted-porcelain light desktop themes with **direct-stage zero-FBO GLSL liquid top-bar notches, metaball pours and slabs**, a native **Rust GTK 4 + Libadwaita 1.5 Control Center (`bordeaux-studio`)**, a native Rust CLI (`bordeaux-ctl`), **4× supersampled PyCairo vector cursors**, **architectural icon themes with monoline symbolics**, an **acoustic soundscape**, **24-hour dynamic wallpapers**, **15 cross-app palettes**, and a **0 fps-idle GNOME Shell motion & surface companion**.
+A complete burgundy design system for the GNOME desktop (**Bordeaux Atelier v3**, `v0.4.1`), pairing wine-obsidian dark and frosted-porcelain light desktop themes with **direct-stage zero-FBO GLSL liquid top-bar notches, metaball pours and slabs**, a native **Rust GTK 4 + Libadwaita 1.5 Control Center (`bordeaux-studio`)**, a native Rust CLI (`bordeaux-ctl`), **4× supersampled PyCairo vector cursors**, **architectural icon themes with monoline symbolics**, an **acoustic soundscape**, **24-hour dynamic wallpapers**, **15 cross-app palettes**, and a **0 fps-idle GNOME Shell motion & surface companion**.
 
 Every declared contrast pair across all three variants meets its WCAG 2.1 threshold (`4.5:1` for text, `3.0:1` for UI components): **378/378** pairs pass in [`tools/check_contrast.py`](tools/check_contrast.py), including tinted, disabled, and lock-screen surfaces.
 
@@ -152,7 +152,7 @@ Download from [Releases](https://github.com/hamza-gouda1/bordeaux-gnome/releases
 
 ```bash
 sha256sum -c SHA256SUMS
-tar -xzf bordeaux-gnome-0.4.0.tar.gz && cd bordeaux-gnome-0.4.0
+tar -xzf bordeaux-gnome-0.4.1.tar.gz && cd bordeaux-gnome-0.4.1
 ```
 
 ## Packaging & Distribution
@@ -196,7 +196,7 @@ sudo ./install-boot.sh --remove
 
 ## Documentation & Verification
 
-- [`CHANGELOG.md`](CHANGELOG.md) — Release history and unreleased fixes since `v0.4.0`.
+- [`CHANGELOG.md`](CHANGELOG.md) — Release history from `v0.2.0` through `v0.4.1`.
 - [`docs/RELEASE_CHECKS.md`](docs/RELEASE_CHECKS.md) — Detailed test, contrast, binary size, and headless QA verification record.
 - [`docs/BRAND_PALETTE.md`](docs/BRAND_PALETTE.md) — Shared palette synchronization contract (`tokens/tokens.toml` & `sync_tuf_palette.py`).
 - [`extensions/bordeaux-aura@hamza-gouda/README.md`](extensions/bordeaux-aura@hamza-gouda/README.md) & [`extensions/focus-keys@hamza-gouda/README.md`](extensions/focus-keys@hamza-gouda/README.md) — Extension architecture, GSettings keys, and session-mode privacy boundaries.

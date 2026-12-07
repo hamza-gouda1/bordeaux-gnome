@@ -1,5 +1,5 @@
 Name:           bordeaux-gnome
-Version:        0.4.0
+Version:        0.4.1
 Release:        1%{?dist}
 Summary:        Burgundy design system for GNOME with GLSL liquid optics and Atelier Studio
 
@@ -117,6 +117,9 @@ appstreamcli validate --no-net %{buildroot}%{_datadir}/metainfo/io.github.hamzag
 %{_datadir}/bordeaux-gnome
 
 %changelog
+* Mon Dec 07 2026 Hamza Gouda <hraafat357@gmail.com> - 0.4.1-1
+- Harden GLSL shaders, GNOME 48-49 guards, boot/GDM rollback, WCAG 378/378 contrast, Studio LTO/15-app parity, and packaging manifests
+
 * Sun Dec 06 2026 Hamza Gouda <hraafat357@gmail.com> - 0.4.0-1
 - Atelier v3 0.4.0 release with hardened lifecycles, centered Overview layout, and Electron/Wayland preview fixes
 

@@ -2,15 +2,18 @@
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-07
+
 ### Added
 - Adaptive dark/light README brand hero (`docs/hero-dark.svg`, `docs/hero-light.svg`), Open Graph social preview (`docs/social-preview.png`), Mermaid architecture overview, Release/CodeQL badges, and expanded distro/troubleshooting guides.
 - Mock-root `BORDEAUX_BOOT_ROOT` isolation and end-to-end CLI rollback tests (`tests/test_boot.sh`), plus packaging manifest verification in `tools/check.sh`.
 - SLSA build provenance attestation (`actions/attest-build-provenance`) and manual tag checkout support (`workflow_dispatch`) in `.github/workflows/release.yml`, alongside `.gitattributes` line-ending normalization.
 
 ### Changed
-- Reduced repository asset footprint by ~6.47 MiB (`HEAD` blobs from `29.87 MiB` to `23.40 MiB`) via 256-color quantization of GRUB PNG splashes, removing redundant `docs/v2-previews/*.png` static captures (preserving `.html` previews), and excluding `docs/v2-previews/` from release archives.
+- Reduced repository asset footprint by ~6.47 MiB (`HEAD` blobs reduced from `29.87 MiB` to `23.40 MiB` prior to brand visuals) via 256-color quantization of GRUB PNG splashes, removing redundant `docs/v2-previews/*.png` static captures (preserving `.html` previews), and excluding `docs/v2-previews/` from release archives.
 - Shrunk release binaries with fat LTO and trimmed CLI features (`bordeaux-studio` ~777 KiB, `bordeaux-ctl` ~846 KiB), added `XDG_DATA_DIRS` asset/schema discovery for NixOS, expanded `bordeaux-core` cross-app alignment to all 15 targets, and updated CI workflow actions to Node 24 pinned SHAs with explicit timeouts while managing dependencies manually.
 - Raised unchecked Quick Toggle subtitle and scrollbar thumb alpha tokens so **378/378** WCAG 2.1 contrast pairs pass (`tools/check_contrast.py`), and added non-liquid GNOME Shell icon-button focus rings.
+- Bumped `bordeaux-aura` extension metadata to version `7` (`0.4.1`), `focus-keys` to version `5` (`0.4.1`), and the `studio` crates and distribution manifests to `0.4.1`.
 
 ### Fixed
 - **Extensions (`bordeaux-aura` / `focus-keys`)**: Replaced reversed GLSL `smoothstep(hi, lo, x)` calls with `1.0 - smoothstep(lo, hi, x)`, guarded gradient normalizations against zero-length saddles, normalized notch overflow geometry and `SpringValue` tolerances, bounded `BEFORE_REDRAW` allocation retries, scaled ripple radii for HiDPI, preserved manual variant choices across lock-screen cycles, added GNOME 48/49 `NotificationMessageGroup` and `Main.brightnessManager` guards, disabled Pango markup on conflict toasts, and included post-tag notch height & GTK detection fixes (`d22b003`, `cd82b9d`).
@@ -209,7 +212,8 @@ Dock and performance pass:
 - `tools/check_contrast.py`: WCAG check of every color pair, read from the
   CSS; runs in CI with shellcheck and an install/uninstall test.
 
-[Unreleased]: https://github.com/hamza-gouda1/bordeaux-gnome/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/hamza-gouda1/bordeaux-gnome/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/hamza-gouda1/bordeaux-gnome/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/hamza-gouda1/bordeaux-gnome/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/hamza-gouda1/bordeaux-gnome/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/hamza-gouda1/bordeaux-gnome/releases/tag/v0.2.0

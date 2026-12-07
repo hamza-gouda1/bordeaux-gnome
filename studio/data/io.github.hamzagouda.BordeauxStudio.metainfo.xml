@@ -28,6 +28,11 @@
   </provides>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.4.1" date="2026-12-07">
+      <description>
+        <p>Hardened GLSL smoothstep bounds and GNOME 48-49 Shell compatibility, raised WCAG coverage to 378/378 pairs, enabled fat LTO and full 15-app parity in Studio and CLI, added isolated boot/GDM rollback guards, aligned multi-distro packaging, and reduced repository media weight.</p>
+      </description>
+    </release>
     <release version="0.4.0" date="2026-12-06">
       <description>
         <p>Hardened lifecycle and shader edge guards, expanded cross-app palettes and packaging manifests, liquid Overview search slab, centered Overview alignment, compact dock shortcut badges, and Electron/Wayland preview and startup fixes.</p>
