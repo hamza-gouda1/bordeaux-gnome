@@ -1,5 +1,23 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- Adaptive dark/light README brand hero (`docs/hero-dark.svg`, `docs/hero-light.svg`), Open Graph social preview (`docs/social-preview.png`), Mermaid architecture overview, Release/CodeQL badges, and expanded distro/troubleshooting guides.
+- Mock-root `BORDEAUX_BOOT_ROOT` isolation and end-to-end CLI rollback tests (`tests/test_boot.sh`), plus packaging manifest verification in `tools/check.sh`.
+- SLSA build provenance attestation (`actions/attest-build-provenance`) and manual tag checkout support (`workflow_dispatch`) in `.github/workflows/release.yml`, alongside `.gitattributes` line-ending normalization.
+
+### Changed
+- Reduced repository asset footprint by ~6.47 MiB (`HEAD` blobs from `29.87 MiB` to `23.40 MiB`) via 256-color quantization of GRUB PNG splashes, removing redundant `docs/v2-previews/*.png` static captures (preserving `.html` previews), and excluding `docs/v2-previews/` from release archives.
+- Shrunk release binaries with fat LTO and trimmed CLI features (`bordeaux-studio` ~777 KiB, `bordeaux-ctl` ~846 KiB), added `XDG_DATA_DIRS` asset/schema discovery for NixOS, expanded `bordeaux-core` cross-app alignment to all 15 targets, and updated CI workflow actions to Node 24 pinned SHAs with explicit timeouts while managing dependencies manually.
+- Raised unchecked Quick Toggle subtitle and scrollbar thumb alpha tokens so **378/378** WCAG 2.1 contrast pairs pass (`tools/check_contrast.py`), and added non-liquid GNOME Shell icon-button focus rings.
+
+### Fixed
+- **Extensions (`bordeaux-aura` / `focus-keys`)**: Replaced reversed GLSL `smoothstep(hi, lo, x)` calls with `1.0 - smoothstep(lo, hi, x)`, guarded gradient normalizations against zero-length saddles, normalized notch overflow geometry and `SpringValue` tolerances, bounded `BEFORE_REDRAW` allocation retries, scaled ripple radii for HiDPI, preserved manual variant choices across lock-screen cycles, added GNOME 48/49 `NotificationMessageGroup` and `Main.brightnessManager` guards, disabled Pango markup on conflict toasts, and included post-tag notch height & GTK detection fixes (`d22b003`, `cd82b9d`).
+- **Studio & CLI (`studio/`)**: Enforced atomic file writes, symlink/control-char guards on presets, legacy `v0.2` non-liquid preset defaults, empty-query guards, structured JSON errors under `--json`, wallpaper slug parity for `Oxblood-Noir` / `Merlot-Day` drape assets, accessibility labels, and GTK 4.10+ `DrawingArea` rendering.
+- **Installers & Boot (`install.sh`, `uninstall.sh`, `install-boot.sh`, `bin/bordeaux-ctl`)**: Fixed `--remove` skipping `gdm-direct` backups, gated GDM `update-alternatives` on Fedora `gdm-theme.gresource`, extracted `gdm-direct` updates from preserved originals with upgrade-skew guards, added automatic Plymouth rollback on initramfs failure, keyed Firefox backups by profile ID, checked `glib-compile-schemas` preflight, synced `accent` on shell CLI switches, and hardened deterministic sound builds (`tools/make_sounds.py`).
+- **Packaging (`flake.nix`, `packaging/*`)**: Fixed Makefile shell escaping in `packaging/deb/rules`, aligned full `/usr/share/bordeaux-gnome/` runtime staging across Deb/RPM/Arch/Nix, switched RPM AppStream checks to `appstreamcli`, pinned real source SHA-256 in Arch `PKGBUILD`, wrapped `BORDEAUX_REPO` and fixed Home Manager GTK/extension config in `flake.nix`, and stopped forcing `GTK_THEME` in `packaging/flatpak/apply-overrides.sh --enable`.
+
 ## [0.4.0] - 2026-12-06
 
 ### Added
@@ -190,3 +208,8 @@ Dock and performance pass:
   `install.sh --wallpaper` sets them. No sound theme ships.
 - `tools/check_contrast.py`: WCAG check of every color pair, read from the
   CSS; runs in CI with shellcheck and an install/uninstall test.
+
+[Unreleased]: https://github.com/hamza-gouda1/bordeaux-gnome/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/hamza-gouda1/bordeaux-gnome/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/hamza-gouda1/bordeaux-gnome/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/hamza-gouda1/bordeaux-gnome/releases/tag/v0.2.0

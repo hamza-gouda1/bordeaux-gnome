@@ -1,5 +1,12 @@
 # Security Policy
 
+## Supported Versions
+
+| Version | Supported |
+|---|---|
+| `0.4.x` / `main` | Yes |
+| `< 0.4.0` | No (upgrade to `0.4.x`) |
+
 ## Reporting a Vulnerability
 
 Please report security issues privately using GitHub's **Report a vulnerability** button on the repository **Security** tab, or email **Hamza Gouda** at `<hraafat357@gmail.com>`. Do not open public issues for exploitable bugs.
@@ -15,7 +22,7 @@ Please report security issues privately using GitHub's **Report a vulnerability*
 ### Privileged Boot & GDM Installation (`install-boot.sh`, `pkexec`)
 
 - `install-boot.sh` is the only component that modifies system directories (`/boot/grub*`, `/etc/default/grub*`, `/usr/share/plymouth`, `/usr/share/gnome-shell`, `/var/lib/bordeaux-gnome/boot-backup`) and requires root (`sudo` or `pkexec`).
-- When executing as root (`uid == 0`), `install-boot.sh` pins `PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`, unsets `PYTHONPATH`, `PYTHONHOME`, and `PYTHONSTARTUP`, invokes `python3 -I`, stages temporary GDM gresource builds inside a private `mktemp -d` directory, installs assets with `0644` modes, and snapshots originals into root-only `/var/lib/bordeaux-gnome/boot-backup` (`0700`) with rollback on failure.
+- When executing as root (`uid == 0`), `install-boot.sh` pins `PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`, unsets `PYTHONPATH`, `PYTHONHOME`, and `PYTHONSTARTUP`, invokes `python3 -I`, stages temporary GDM gresource builds inside a private `mktemp -d` directory, installs assets with `0644` modes, and snapshots originals into root-only `/var/lib/bordeaux-gnome/boot-backup` (`0700`) with automatic rollback on failure.
 - When **Bordeaux Atelier Studio** triggers boot installation via `pkexec`, system-owned `/usr/local/share/bordeaux-gnome` or `/usr/share/bordeaux-gnome` paths are preferred when present, and Polkit prompts for explicit administrator authentication.
 
 ### GNOME Shell Extensions (`bordeaux-aura`, `focus-keys`)
@@ -26,8 +33,8 @@ Please report security issues privately using GitHub's **Report a vulnerability*
 
 ### Flatpak & Snap Permissions
 
-- Flatpak theming (`install.sh --flatpak`, Studio Ecosystem toggle, or `packaging/flatpak/apply-overrides.sh`) grants **read-only** (`:ro`) user overrides exclusively for `xdg-config/gtk-3.0`, `xdg-config/gtk-4.0`, `xdg-data/themes`, and `xdg-data/icons`, alongside `GTK_THEME`. Broad overrides such as `--filesystem=home` or `--filesystem=host` are never requested.
-- Firefox profile styling (`--apps`) installs only `chrome/userChrome.css` and enables `toolkit.legacyUserProfileCustomizations.stylesheets` in `user.js` inside existing user/Flatpak/Snap Firefox profiles, backed up for `uninstall.sh`.
+- Flatpak theming (`install.sh --flatpak`, Studio Ecosystem toggle, or `packaging/flatpak/apply-overrides.sh`) grants **read-only** (`:ro`) user overrides exclusively for `xdg-config/gtk-3.0`, `xdg-config/gtk-4.0`, `xdg-data/themes`, and `xdg-data/icons`. `install.sh --flatpak` also sets `GTK_THEME` to the detected base GTK theme unless already customized, whereas `packaging/flatpak/apply-overrides.sh --enable` leaves `GTK_THEME` unset by default (accepting an optional theme argument) so Libadwaita GTK 4 apps preserve native Dark Style syncing via `xdg-config/gtk-4.0:ro`. Broad overrides such as `--filesystem=home` or `--filesystem=host` are never requested.
+- Firefox profile styling (`--apps`) installs only `chrome/userChrome.css` and enables `toolkit.legacyUserProfileCustomizations.stylesheets` in `user.js` inside existing user/Flatpak/Snap Firefox profiles, backed up per profile ID for `uninstall.sh`.
 
 ### Hardware Companion Scope (`tools/sync_tuf_palette.py`)
 

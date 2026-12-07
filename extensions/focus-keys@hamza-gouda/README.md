@@ -35,7 +35,7 @@ A key already grabbed by a GNOME custom shortcut is not bound by Focus Keys (the
 
 ### Show Desktop (`show-desktop-shortcut`)
 
-Off by default (`[]`). When bound, pressing the shortcut fades and minimizes visible windows on the active workspace and restores them on the next press, preserving hidden-window restore state across workspace switches and screen lock/unlock cycles. Native three-finger gestures remain untouched with GNOME. Grab conflicts are surfaced in Preferences via the read-only `show-desktop-grab-status` key.
+Off by default (`[]`). When bound, pressing the shortcut fades and minimizes visible windows on the active workspace and restores them on the next press, preserving hidden-window restore state across workspace switches and screen lock/unlock cycles. Native three-finger gestures remain untouched with GNOME. Grab conflicts are surfaced in Preferences as plain-text notices via the read-only `show-desktop-grab-status` key.
 
 ## Settings (`org.gnome.shell.extensions.focus-keys`)
 
