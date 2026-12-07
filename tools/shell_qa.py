@@ -53,7 +53,7 @@ VARIANTS = {
     "Oxblood-Noir": ("prefer-dark", "Yaru-dark", "Bordeaux-Folders"),
     "Merlot-Day": ("prefer-light", "Yaru", "Bordeaux-Folders-Light"),
 }
-SCENES = ["desktop", "dock", "aura-cpu", "quick-settings", "notifications", "osd", "overview",
+SCENES = ["desktop", "dock", "aura-cpu", "quick-settings", "liquid-motion", "notifications", "osd", "overview",
           "alt-tab", "workspace-switcher", "run-dialog", "end-session", "profile-osd", "focus-keys", "show-desktop", "gesture-drag", "color-scheme", "lock"]
 TUF_SCENES = {"profile-osd", "gesture-drag"}
 FAVOURITES = ["org.gnome.Nautilus.desktop", "org.gnome.Terminal.desktop", "org.gnome.TextEditor.desktop",
@@ -1076,6 +1076,15 @@ def check(variant, out):
     log = (out / "shell.log").read_text(errors="replace") if (out / "shell.log").is_file() else ""
     for line in scan_shell_log(log):
         bad.append(f"{variant}: shell.log: {line}")
+    trace_file = out / "trace.json"
+    if trace_file.is_file():
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("trace_metrics", QA / "trace_metrics.py")
+        tm = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(tm)
+        t_bad, t_notes = tm.check_trace(json.loads(trace_file.read_text(encoding="utf-8")))
+        bad.extend(f"{variant}: trace: {item}" for item in t_bad)
+        notes.extend(f"{variant}: trace: {note}" for note in t_notes)
     return bad, notes
 
 

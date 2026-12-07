@@ -22,6 +22,8 @@ import {WindowPreview} from 'resource:///org/gnome/shell/ui/windowPreview.js';
 import * as AltTab from 'resource:///org/gnome/shell/ui/altTab.js';
 import * as WorkspaceSwitcherPopup from 'resource:///org/gnome/shell/ui/workspaceSwitcherPopup.js';
 
+import {FrameTracer, allocSize, driverOf, pacerFpsOf, r2, r3, stageRect} from './trace.js';
+
 Gio._promisify(Shell.Screenshot.prototype, 'screenshot');
 
 const OUT = GLib.getenv('BXQA_OUT');
@@ -531,6 +533,8 @@ export default class QaHarness {
                 await sleep(600);
             }
         });
+
+        await this.scene('liquid-motion', () => this.liquidMotion());
 
         await this.scene('notifications', async () => {
             const notes = [
@@ -1316,6 +1320,152 @@ export default class QaHarness {
             });
         }
         return {height: p.height, clockPx: fontPx(clock), clockBox: rect(clock), boxes, labels: labels(p)};
+    }
+
+    async liquidMotion() {
+        const aura = Main.extensionManager.lookup(AURA_UUID)?.stateObj;
+        const liquidMgr = aura?._liquid;
+        const rightRec = liquidMgr?._notches?.get('right');
+        const centerRec = liquidMgr?._notches?.get('center');
+        const qs = Main.panel.statusArea.quickSettings;
+        const dm = Main.panel.statusArea.dateMenu;
+        if (!rightRec?.surface || !centerRec?.surface || !qs?.menu || !dm?.menu)
+            throw new Error('bordeaux-aura liquid notch surfaces unavailable for liquid-motion trace');
+
+        let activeAlign = 'right';
+        let rightProbe = null;
+        let centerProbe = null;
+        const sampleSurface = () => {
+            const isRight = activeAlign === 'right';
+            const rec = isRight ? rightRec : centerRec;
+            const probe = isRight ? rightProbe : centerProbe;
+            const menu = isRight ? qs.menu : dm.menu;
+            const surface = rec.surface;
+            const u = probe?.uniforms ?? {};
+            const liquidActor = stageRect(surface?.actor);
+            const drawnNotch = liquidActor && Number.isFinite(u.u_notch_w) ? {
+                x: r2(liquidActor.x + u.u_notch_x),
+                y: r2(liquidActor.y + u.u_notch_y),
+                w: r2(u.u_notch_w),
+                h: r2(u.u_notch_h),
+                r: r2(u.u_notch_radius ?? (u.u_notch_h * 0.5)),
+            } : null;
+            const drawnBody = liquidActor && Number.isFinite(u.u_body_w) ? {
+                x: r2(liquidActor.x + u.u_body_x),
+                y: r2(liquidActor.y + u.u_body_y),
+                w: r2(u.u_body_w),
+                h: r2(u.u_body_h),
+                r: r2(u.u_body_radius ?? Math.min(22, Math.min(u.u_body_w, u.u_body_h) * 0.5)),
+            } : null;
+            const body = surface?._body;
+            return {
+                bx: {
+                    align: activeAlign,
+                    holderVis: Boolean(rec.holder?.visible),
+                    anchor: stageRect(rec.anchor),
+                    liquidActor,
+                    liquidAlloc: allocSize(surface?.actor),
+                    uSize: Number.isFinite(u.u_size_x) ? [r2(u.u_size_x), r2(u.u_size_y)] : null,
+                    drawnNotch,
+                    drawnBody,
+                    hasBody: Number.isFinite(u.u_has_body) ? u.u_has_body >= 0.5 : null,
+                    springBody: body ? {
+                        x: r2(body.pos[0]),
+                        y: r2(body.pos[1]),
+                        w: r2(body.pos[2]),
+                        h: r2(body.pos[3]),
+                    } : null,
+                    springVel: body ? [r2(body.vel[0]), r2(body.vel[1]), r2(body.vel[2]), r2(body.vel[3])] : null,
+                    springTarget: body ? [r2(body.target[0]), r2(body.target[1]), r2(body.target[2]), r2(body.target[3])] : null,
+                    motion: r3(u.u_motion ?? surface?._motion ?? 0),
+                    since: r3(surface?._since),
+                    isOpen: Boolean(surface?.isOpen),
+                    settled: Boolean(body?.settled),
+                    driver: driverOf(surface),
+                    pacerFps: pacerFpsOf(surface),
+                    drawCount: probe?.draws ?? 0,
+                    resizeCount: probe?.resizes ?? 0,
+                    paintCount: probe?.paints ?? 0,
+                },
+                menu: {
+                    isOpen: Boolean(menu.isOpen),
+                    mapped: Boolean(menu.box?.mapped),
+                    hasAlloc: Boolean(menu.box?.has_allocation?.()),
+                    rect: stageRect(menu.box),
+                },
+            };
+        };
+
+        const tracer = new FrameTracer({actor: Main.panel, sample: sampleSurface});
+        rightProbe = tracer.probeLiquid('right', rightRec.surface);
+        centerProbe = tracer.probeLiquid('center', centerRec.surface);
+
+        try {
+            qs.menu.close(false);
+            dm.menu.close(false);
+            await sleep(900);
+            rightRec.surface.refreshMetrics?.();
+            centerRec.surface.refreshMetrics?.();
+
+            activeAlign = 'right';
+            tracer.begin('qs-open');
+            tracer.mark('open');
+            qs.menu.open(true);
+            await sleep(1100);
+            tracer.end();
+
+            tracer.begin('qs-close');
+            tracer.mark('close');
+            qs.menu.close(true);
+            await sleep(1100);
+            tracer.end();
+
+            qs.menu.open(true);
+            await sleep(1000);
+            tracer.begin('qs-open-while-closing');
+            tracer.mark('close');
+            qs.menu.close(true);
+            await sleep(110);
+            tracer.mark('reopen');
+            qs.menu.open(true);
+            await sleep(1100);
+            tracer.end();
+
+            qs.menu.close(false);
+            await sleep(1000);
+            tracer.begin('qs-close-while-opening');
+            tracer.mark('open');
+            qs.menu.open(true);
+            await sleep(110);
+            tracer.mark('reclose');
+            qs.menu.close(true);
+            await sleep(1100);
+            tracer.end();
+
+            activeAlign = 'center';
+            tracer.begin('cal-open');
+            tracer.mark('open');
+            dm.menu.open(true);
+            await sleep(1100);
+            tracer.end();
+
+            tracer.begin('cal-close');
+            tracer.mark('close');
+            dm.menu.close(true);
+            await sleep(1100);
+            tracer.end();
+
+            tracer.save(`${OUT}/trace.json`);
+            this.metrics.liquidTrace = {
+                segments: Object.keys(tracer._segments),
+                frameCounts: tracer.frameCounts(),
+            };
+        } finally {
+            tracer.destroy();
+            qs.menu.close(false);
+            dm.menu.close(false);
+            await sleep(400);
+        }
     }
 
     // Open the configured apps and lay their windows out away from the dock, so

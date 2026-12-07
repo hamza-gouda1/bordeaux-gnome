@@ -91,7 +91,7 @@ if [ -f tests/test_shell_qa.py ]; then
     check "shell qa runner tests" python3 tests/test_shell_qa.py
 fi
 check "python tests" python3 -m unittest discover -s tests
-check "python tool syntax" python3 -m py_compile tools/sync_tuf_palette.py tools/release_archive.py
+check "python tool syntax" python3 -m py_compile tools/sync_tuf_palette.py tools/release_archive.py tools/shell_qa.py tools/qa/trace_metrics.py
 check "release archive" python3 tools/release_archive.py --check
 check "javascript syntax" js_syntax
 for f in tests/*.js; do
