@@ -29,6 +29,7 @@
             nativeBuildInputs = with pkgs; [
               pkg-config
               wrapGAppsHook4
+              makeWrapper
               glib
             ];
 
@@ -46,7 +47,17 @@
               install -Dm0644 studio/data/io.github.hamzagouda.BordeauxStudio.svg \
                 "$out/share/icons/hicolor/scalable/apps/io.github.hamzagouda.BordeauxStudio.svg"
               mkdir -p "$out/share/bordeaux-gnome"
-              cp -a tokens themes apps presets wallpapers "$out/share/bordeaux-gnome/"
+              cp -a tokens themes apps presets wallpapers icons sounds boot install-boot.sh "$out/share/bordeaux-gnome/"
+            '';
+
+            preFixup = ''
+              gappsWrapperArgs+=(--set-default BORDEAUX_REPO "$out/share/bordeaux-gnome")
+            '';
+
+            postFixup = ''
+              if [ -x "$out/bin/bordeaux-ctl" ]; then
+                wrapProgram "$out/bin/bordeaux-ctl" --set-default BORDEAUX_REPO "$out/share/bordeaux-gnome"
+              fi
             '';
 
             meta = with lib; {
@@ -182,13 +193,20 @@ PY
               default = true;
               description = "Enable direct-stage GLSL liquid notches and slabs.";
             };
+            enableExtensions = lib.mkOption {
+              type = lib.types.bool;
+              default = true;
+              description = "Enable user-theme, bordeaux-aura, and focus-keys in GNOME Shell.";
+            };
           };
 
           config = lib.mkIf cfg.enable {
             home.packages = [ pkgSet.bordeaux-gnome ];
+            xdg.configFile."gtk-3.0/gtk.css".source = "${pkgSet.bordeaux-gnome}/share/themes/${cfg.variant}/gtk-3.0/gtk.css";
+            xdg.configFile."gtk-4.0/gtk.css".source = "${pkgSet.bordeaux-gnome}/share/themes/${cfg.variant}/gtk-4.0/gtk.css";
             dconf.settings = {
               "org/gnome/desktop/interface" = {
-                gtk-theme = cfg.variant;
+                gtk-theme = if cfg.variant == "Merlot-Day" then "Adwaita" else "Adwaita-dark";
                 icon-theme = if cfg.variant == "Merlot-Day" then "Bordeaux-Folders-Light" else "Bordeaux-Folders";
                 cursor-theme = if cfg.variant == "Merlot-Day" then "Bordeaux-Cursor-Light" else "Bordeaux-Cursor";
                 color-scheme = if cfg.variant == "Merlot-Day" then "default" else "prefer-dark";
@@ -202,6 +220,12 @@ PY
                 animation-profile = cfg.motionProfile;
                 liquid-surfaces = cfg.liquidSurfaces;
               };
+            } // lib.optionalAttrs cfg.enableExtensions {
+              "org/gnome/shell".enabled-extensions = lib.mkDefault [
+                "user-theme@gnome-shell-extensions.gcampax.github.com"
+                "bordeaux-aura@hamza-gouda"
+                "focus-keys@hamza-gouda"
+              ];
             };
           };
         };
@@ -225,6 +249,9 @@ PY
               python3Packages.pygobject3
               python3Packages.pycairo
               python3Packages.pillow
+              python3Packages.pyyaml
+              python3Packages.numpy
+              ffmpeg
               gjs
               nodejs
               shellcheck

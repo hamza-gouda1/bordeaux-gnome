@@ -13,6 +13,7 @@ override_dh_auto_build:
 	glib-compile-schemas --strict extensions/focus-keys@hamza-gouda/schemas
 
 override_dh_auto_test:
+	cargo test --workspace --locked --manifest-path studio/Cargo.toml
 	desktop-file-validate studio/data/io.github.hamzagouda.BordeauxStudio.desktop
 	appstreamcli validate --no-net studio/data/io.github.hamzagouda.BordeauxStudio.metainfo.xml
 
@@ -36,14 +37,14 @@ override_dh_auto_install:
 	install -m0644 wallpapers/*.jpg wallpapers/dynamic/*.jpg \
 		$(PKGDIR)/usr/share/backgrounds/bordeaux-gnome/
 	cp -a wallpapers/collections $(PKGDIR)/usr/share/backgrounds/bordeaux-gnome/
-	python3 -c "import pathlib; from xml.sax.saxutils import escape; bg='/usr/share/backgrounds/bordeaux-gnome'; pathlib.Path('$(PKGDIR)/usr/share/backgrounds/bordeaux-gnome/bordeaux-24h.xml').write_text(pathlib.Path('wallpapers/dynamic/bordeaux-24h.xml.tmpl').read_text().replace('\$${BG_DIR}', escape(bg))); pathlib.Path('$(PKGDIR)/usr/share/gnome-background-properties/bordeaux-24h.xml').write_text(pathlib.Path('wallpapers/dynamic/bordeaux-24h-properties.xml.tmpl').read_text().replace('\$${BG_DIR}', escape(bg)))"
+	python3 -c "import pathlib; from xml.sax.saxutils import escape; bg='/usr/share/backgrounds/bordeaux-gnome'; pathlib.Path('$(PKGDIR)/usr/share/backgrounds/bordeaux-gnome/bordeaux-24h.xml').write_text(pathlib.Path('wallpapers/dynamic/bordeaux-24h.xml.tmpl').read_text().replace('$${BG_DIR}', escape(bg))); pathlib.Path('$(PKGDIR)/usr/share/gnome-background-properties/bordeaux-24h.xml').write_text(pathlib.Path('wallpapers/dynamic/bordeaux-24h-properties.xml.tmpl').read_text().replace('$${BG_DIR}', escape(bg)))"
 	for ext in bordeaux-aura@hamza-gouda focus-keys@hamza-gouda; do \
 		install -d "$(PKGDIR)/usr/share/gnome-shell/extensions/$$ext"; \
 		cp -a "extensions/$$ext/." "$(PKGDIR)/usr/share/gnome-shell/extensions/$$ext/"; \
 		rm -rf "$(PKGDIR)/usr/share/gnome-shell/extensions/$$ext/.gitignore" \
 			"$(PKGDIR)/usr/share/gnome-shell/extensions/$$ext/variants/.mimosa"; \
 	done
-	cp -a tokens themes apps presets wallpapers $(PKGDIR)/usr/share/bordeaux-gnome/
+	cp -a tokens themes apps presets wallpapers icons sounds boot install-boot.sh $(PKGDIR)/usr/share/bordeaux-gnome/
 	find $(PKGDIR) -type d -exec chmod 0755 {} +
 	find $(PKGDIR) -type f ! -perm -111 -exec chmod 0644 {} +
 

@@ -22,13 +22,13 @@ makedepends=(
   'python'
 )
 optdepends=(
-  'gnome-shell-extension-user-theme: enable Bordeaux Shell themes via User Themes'
+  'gnome-shell-extensions: enable Bordeaux Shell themes via User Themes'
   'gnome-shell-extension-dash-to-dock: dock integration for Bordeaux Aura'
   'flatpak: apply read-only GTK and icon theme overrides to Flatpak apps'
   'pipewire: acoustic soundscape preview via pw-play'
 )
-source=("${pkgname}-${pkgver}.tar.gz::${url}/archive/refs/tags/v${pkgver}.tar.gz")
-sha256sums=('SKIP')
+source=("${pkgname}-${pkgver}.tar.gz::${url}/releases/download/v${pkgver}/${pkgname}-${pkgver}.tar.gz")
+sha256sums=('815a3ab33e315b7a1f8683f2c5f51a6da5e9e440cc3cadc99fb2342a24daceab')
 
 build() {
   cd "${pkgname}-${pkgver}"
@@ -101,7 +101,7 @@ PY
   done
 
   install -d "${pkgdir}/usr/share/bordeaux-gnome"
-  cp -a tokens themes apps presets wallpapers "${pkgdir}/usr/share/bordeaux-gnome/"
+  cp -a tokens themes apps presets wallpapers icons sounds boot install-boot.sh "${pkgdir}/usr/share/bordeaux-gnome/"
   install -Dm0644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
 
   find "${pkgdir}" -type d -exec chmod 0755 {} +

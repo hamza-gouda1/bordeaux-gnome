@@ -7,19 +7,22 @@ License:        GPL-3.0-or-later
 URL:            https://github.com/hamza-gouda1/bordeaux-gnome
 Source0:        %{url}/archive/refs/tags/v%{version}.tar.gz#/%{name}-%{version}.tar.gz
 
+BuildRequires:  appstream
 BuildRequires:  cargo
 BuildRequires:  desktop-file-utils
 BuildRequires:  glib2-devel
 BuildRequires:  gtk4-devel
-BuildRequires:  libappstream-glib
 BuildRequires:  libadwaita-devel
 BuildRequires:  python3
 BuildRequires:  rust
 
+Requires:       glib2
 Requires:       gnome-shell
 Requires:       gtk4
 Requires:       libadwaita
 Requires:       python3-gobject
+Recommends:     gnome-shell-extensions
+Recommends:     pipewire-utils
 
 %description
 Bordeaux GNOME pairs wine-obsidian dark and frosted-porcelain light themes with
@@ -85,14 +88,14 @@ for ext in bordeaux-aura@hamza-gouda focus-keys@hamza-gouda; do
 done
 
 install -d %{buildroot}%{_datadir}/bordeaux-gnome
-cp -a tokens themes apps presets wallpapers %{buildroot}%{_datadir}/bordeaux-gnome/
+cp -a tokens themes apps presets wallpapers icons sounds boot install-boot.sh %{buildroot}%{_datadir}/bordeaux-gnome/
 
 find %{buildroot} -type d -exec chmod 0755 {} +
 find %{buildroot} -type f ! -perm -111 -exec chmod 0644 {} +
 
 %check
 desktop-file-validate %{buildroot}%{_datadir}/applications/io.github.hamzagouda.BordeauxStudio.desktop
-appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/io.github.hamzagouda.BordeauxStudio.metainfo.xml || true
+appstreamcli validate --no-net %{buildroot}%{_datadir}/metainfo/io.github.hamzagouda.BordeauxStudio.metainfo.xml
 
 %files
 %license LICENSE
@@ -117,5 +120,5 @@ appstream-util validate-relax --nonet %{buildroot}%{_datadir}/metainfo/io.github
 * Sun Dec 06 2026 Hamza Gouda <hraafat357@gmail.com> - 0.4.0-1
 - Atelier v3 0.4.0 release with hardened lifecycles, centered Overview layout, and Electron/Wayland preview fixes
 
-* Sun Dec 06 2026 Hamza Gouda <hraafat357@gmail.com> - 0.3.1-1
+* Fri Dec 04 2026 Hamza Gouda <hraafat357@gmail.com> - 0.3.1-1
 - Atelier v3 release packaging with Studio, CLI, liquid extensions, and cross-app palettes

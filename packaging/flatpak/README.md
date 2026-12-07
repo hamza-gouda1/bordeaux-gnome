@@ -10,15 +10,18 @@ Flatpak applications run inside a sandbox that hides `~/.config/gtk-3.0`, `~/.co
 - `xdg-config/gtk-4.0:ro`
 - `xdg-data/themes:ro`
 - `xdg-data/icons:ro`
-- `GTK_THEME=<active variant>`
+- `GTK_THEME=<base GTK3 theme>` (optional; omitted by `apply-overrides.sh --enable` unless passed explicitly, so Libadwaita GTK 4 apps keep native Dark Style syncing via `xdg-config/gtk-4.0:ro`)
 
 You can also toggle GTK CSS overrides in **Bordeaux Atelier Studio -> Ecosystem** or run:
 
 ```bash
-./packaging/flatpak/apply-overrides.sh --enable Bordeaux
+./packaging/flatpak/apply-overrides.sh --enable             # recommended for Libadwaita + GTK 4 apps
+./packaging/flatpak/apply-overrides.sh --enable Adwaita-dark # optional GTK 3 base theme override
 ./packaging/flatpak/apply-overrides.sh --status
 ./packaging/flatpak/apply-overrides.sh --disable
 ```
+
+> Restart open Flatpak GTK 3 / GTK 4 applications after toggling overrides so they reload `~/.config/gtk-{3,4}.0/gtk.css`.
 
 `uninstall.sh` resets only the overrides recorded by `install.sh`.
 

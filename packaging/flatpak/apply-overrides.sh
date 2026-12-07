@@ -16,15 +16,20 @@ if ! command -v flatpak >/dev/null 2>&1; then
 fi
 
 MODE=${1:---status}
-GTK_THEME_NAME=${2:-Bordeaux}
+GTK_THEME_NAME=${2:-}
 
 case $MODE in
     --enable)
         for dir in xdg-config/gtk-3.0 xdg-config/gtk-4.0 xdg-data/themes xdg-data/icons; do
             flatpak override --user --filesystem="${dir}:ro"
         done
-        flatpak override --user --env="GTK_THEME=${GTK_THEME_NAME}"
-        echo "Enabled read-only Flatpak overrides (GTK_THEME=${GTK_THEME_NAME})."
+        if [ -n "$GTK_THEME_NAME" ]; then
+            flatpak override --user --env="GTK_THEME=${GTK_THEME_NAME}"
+            echo "Enabled read-only Flatpak overrides (GTK_THEME=${GTK_THEME_NAME})."
+        else
+            flatpak override --user --unset-env=GTK_THEME
+            echo "Enabled read-only Flatpak CSS and icon overrides (native Libadwaita dark-style sync preserved)."
+        fi
         ;;
     --disable)
         for dir in xdg-config/gtk-3.0 xdg-config/gtk-4.0 xdg-data/themes xdg-data/icons; do
