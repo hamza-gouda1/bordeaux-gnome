@@ -276,10 +276,12 @@ export class SpringRect {
     step(dt, stiffness, damping) {
         if (!Number.isFinite(dt) || !(dt > 0))
             return;
-        const zeta = clamp(damping, 0.05, 0.99);
         for (let i = 0; i < 4; i++) {
-            const k = Array.isArray(stiffness) ? stiffness[i] : stiffness;
-            const omega = Math.sqrt(Math.max(1, k));
+            const rawK = typeof stiffness === 'number' ? stiffness : stiffness?.[i];
+            const rawDamping = typeof damping === 'number' ? damping : damping?.[i];
+            const k = Math.max(1, Number.isFinite(rawK) ? rawK : 280);
+            const zeta = clamp(Number.isFinite(rawDamping) ? rawDamping : 0.74, 0.05, 0.995);
+            const omega = Math.sqrt(k);
             const decay = zeta * omega;
             const ringing = omega * Math.sqrt(1 - zeta * zeta);
             const offset = this.pos[i] - this.target[i];
@@ -290,6 +292,19 @@ export class SpringRect {
             this.pos[i] = this.target[i] + fade * (offset * c + b * s);
             this.vel[i] = fade * ((b * ringing - decay * offset) * c -
                 (offset * ringing + decay * b) * s);
+        }
+    }
+
+    clampSize(minWidth = 8, minHeight = minWidth) {
+        if (this.pos[2] < minWidth) {
+            this.pos[2] = minWidth;
+            if (this.vel[2] < 0)
+                this.vel[2] = 0;
+        }
+        if (this.pos[3] < minHeight) {
+            this.pos[3] = minHeight;
+            if (this.vel[3] < 0)
+                this.vel[3] = 0;
         }
     }
 
@@ -364,6 +379,8 @@ export class FramePacer {
     setRate(fps) {
         const rate = Number.isFinite(fps) && fps > 0 ? fps : 60;
         this._interval = 1e6 / rate;
+        if (this._last !== null && this._due !== null)
+            this._due = Math.min(this._due, this._last + this._interval);
     }
 
     reset() {
@@ -390,47 +407,96 @@ export class FramePacer {
     }
 }
 
+/** True when the surface needs 60 fps display-refresh pacing rather than closed 30 fps. */
+export function needsFastPacing({
+    isOpen = false,
+    pouring = false,
+    bodySettled = true,
+    wavesActive = false,
+    highlightActive = false,
+} = {}) {
+    return Boolean(isOpen || pouring || !bodySettled || wavesActive || highlightActive);
+}
+
+/** True when reopening mid-close should skip the initial droplet phase and keep momentum. */
+export function shouldSkipDrop(bodyWidth, bodyHeight, dropSize) {
+    if (!Number.isFinite(bodyWidth) || !Number.isFinite(bodyHeight) ||
+        !Number.isFinite(dropSize) || !(dropSize > 0))
+        return false;
+    return bodyWidth > dropSize || bodyHeight > dropSize;
+}
+
+function _buildPourProfile({dropSeconds, pourSeconds, stiffness, damping, closeDamping, settleDamping}) {
+    const closeStiffness = Object.freeze(stiffness.map(k => k * 1.45));
+    const settleStiffness = Object.freeze(stiffness.map(k => k * 2.5));
+    return Object.freeze({
+        dropSeconds,
+        pourSeconds,
+        stiffness: Object.freeze(stiffness),
+        damping: Object.freeze(damping),
+        closeStiffness,
+        closeDamping,
+        settleStiffness,
+        settleDamping: Object.freeze([settleDamping, 0.99, settleDamping, settleDamping]),
+    });
+}
+
+const _POUR_PROFILES = Object.freeze({
+    crisp: _buildPourProfile({
+        dropSeconds: 0.035,
+        pourSeconds: 0.22,
+        stiffness: [520, 600, 540, 460],
+        damping: [0.76, 0.99, 0.76, 0.75],
+        closeDamping: 0.89,
+        settleDamping: 0.93,
+    }),
+    liquid: _buildPourProfile({
+        dropSeconds: 0.045,
+        pourSeconds: 0.28,
+        stiffness: [440, 520, 460, 380],
+        damping: [0.73, 0.99, 0.73, 0.72],
+        closeDamping: 0.88,
+        settleDamping: 0.92,
+    }),
+    silk: _buildPourProfile({
+        dropSeconds: 0.055,
+        pourSeconds: 0.34,
+        stiffness: [360, 430, 380, 310],
+        damping: [0.74, 0.99, 0.74, 0.73],
+        closeDamping: 0.88,
+        settleDamping: 0.92,
+    }),
+    velvet: _buildPourProfile({
+        dropSeconds: 0.075,
+        pourSeconds: 0.44,
+        stiffness: [280, 340, 300, 245],
+        damping: [0.71, 0.99, 0.71, 0.70],
+        closeDamping: 0.88,
+        settleDamping: 0.92,
+    }),
+    spring: _buildPourProfile({
+        dropSeconds: 0.05,
+        pourSeconds: 0.32,
+        stiffness: [400, 470, 420, 340],
+        damping: [0.68, 0.99, 0.68, 0.67],
+        closeDamping: 0.88,
+        settleDamping: 0.92,
+    }),
+});
+
 export function pourTimingsForProfile(profile = 'liquid') {
-    switch (profile) {
-    case 'crisp':
-        return {
-            dropSeconds: 0.035,
-            pourSeconds: 0.22,
-            stiffness: [520, 600, 540, 460],
-            damping: 0.78,
-        };
-    case 'liquid':
-        return {
-            dropSeconds: 0.045,
-            pourSeconds: 0.28,
-            stiffness: [440, 520, 460, 380],
-            damping: 0.74,
-        };
-    case 'silk':
-        return {
-            dropSeconds: 0.055,
-            pourSeconds: 0.34,
-            stiffness: [360, 430, 380, 310],
-            damping: 0.74,
-        };
-    case 'velvet':
-    case 'atelier':
-    case 'cinema':
-        return {
-            dropSeconds: 0.075,
-            pourSeconds: 0.44,
-            stiffness: [280, 340, 300, 245],
-            damping: 0.70,
-        };
-    case 'spring':
-    default:
-        return {
-            dropSeconds: 0.05,
-            pourSeconds: 0.32,
-            stiffness: [400, 470, 420, 340],
-            damping: 0.68,
-        };
-    }
+    if (profile === 'velvet' || profile === 'atelier' || profile === 'cinema')
+        return _POUR_PROFILES.velvet;
+    return _POUR_PROFILES[profile] ?? _POUR_PROFILES.spring;
+}
+
+/** Picks phase stiffness and damping for open pour, close retract, or settle tail. */
+export function springPhaseParams(timings, {isOpen = false, pouring = false} = {}) {
+    if (isOpen && pouring)
+        return {stiffness: timings.stiffness, damping: timings.damping};
+    if (!isOpen && pouring)
+        return {stiffness: timings.closeStiffness, damping: timings.closeDamping};
+    return {stiffness: timings.settleStiffness, damping: timings.settleDamping};
 }
 
 /**

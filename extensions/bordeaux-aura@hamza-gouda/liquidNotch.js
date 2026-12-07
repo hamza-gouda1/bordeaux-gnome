@@ -30,11 +30,14 @@ import {
     computeBufferBounds,
     computePourSeed,
     foldTime,
+    needsFastPacing,
     normalizeNotchRect,
     parseLiquidPalette,
     pourTimingsForProfile,
     selectMonitorForRect,
+    shouldSkipDrop,
     shouldYieldCenterNotch,
+    springPhaseParams,
     unionRects,
 } from './liquidLogic.js';
 import {
@@ -47,6 +50,7 @@ import {
 const OPEN_FPS = 60;
 const CLOSED_FPS = 30;
 const TIME_LIMIT = 900;
+const DROP_SIZE = 54;
 
 const WAVE_UNIFORM_NAMES = Array.from({length: WAVE_COUNT}, (_, i) =>
     [`u_w${i}x`, `u_w${i}y`, `u_w${i}z`, `u_w${i}w`]).flat();
@@ -803,6 +807,7 @@ class NotchLiquidSurface {
 
         this._notch = {x: 0, y: 0, width: 1, height: 1};
         this._card = null;
+        this._reachRect = null;
         this._source = null;
         this._bounds = {x: 0, y: 0, width: 1, height: 1, reach: 20, clampLeft: 0, clampRight: 0, clampTop: 0, clampBottom: 0};
         this._origin = {x: 0, y: 0};
@@ -882,7 +887,7 @@ class NotchLiquidSurface {
             Math.abs(rect.width - n.width) < 0.5 && Math.abs(rect.height - n.height) < 0.5)
             return;
         this._notch = {...rect};
-        if (!this.isOpen && this._since >= this._timings().pourSeconds)
+        if (!this.isOpen && this._since >= this._timings().pourSeconds && this._body.settled)
             this._resetBody();
         this._resize();
         this._draw();
@@ -903,7 +908,11 @@ class NotchLiquidSurface {
         this._card = {...rect};
         this._source = sourceRect ? {...sourceRect} : null;
         if (opening) {
-            this._since = 0;
+            const tm = this._timings();
+            const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
+            const dropSize = Math.round(DROP_SIZE * sf);
+            const skipDrop = shouldSkipDrop(this._body.pos[2], this._body.pos[3], dropSize);
+            this._since = skipDrop ? tm.dropSeconds : 0;
             this._pacer.setRate(OPEN_FPS);
             this._pacer.reset();
         } else {
@@ -1067,7 +1076,7 @@ class NotchLiquidSurface {
             const seed = computePourSeed(this._notch, this._card, {
                 align: this._align,
                 source: this._source,
-                dropSize: Math.round(54 * sf),
+                dropSize: Math.round(DROP_SIZE * sf),
                 dropGap: Math.round(12 * sf),
                 scale: sf,
             });
@@ -1165,12 +1174,17 @@ class NotchLiquidSurface {
             return;
         }
         const tm = this._timings();
-        const fast = this._card !== null || this._since < tm.pourSeconds || this._waves.active ||
-            !this._body.settled || Math.abs(this._highlight - this._highlightGoal) > 1e-3;
+        const fast = needsFastPacing({
+            isOpen: this._card !== null,
+            pouring: this._since < tm.pourSeconds,
+            bodySettled: this._body.settled,
+            wavesActive: this._waves.active,
+            highlightActive: Math.abs(this._highlight - this._highlightGoal) > 1e-3,
+        });
+        this._pacer.setRate(fast ? OPEN_FPS : CLOSED_FPS);
         if (fast ? this._timeline.is_playing() : this._timerId)
             return;
         this._rest(firingTimerId);
-        this._pacer.setRate(fast ? OPEN_FPS : CLOSED_FPS);
         this._pacer.reset();
         if (fast) {
             this._timeline.start();
@@ -1223,18 +1237,15 @@ class NotchLiquidSurface {
 
     _advance(dt) {
         const tm = this._timings();
-        const wasPouring = this._since < tm.pourSeconds;
         this._since += dt;
         this._aim();
         const pouring = this._since < tm.pourSeconds;
-        let stiffness = tm.stiffness;
-        if (!this._card)
-            stiffness = tm.stiffness.map(k => k * 1.5);
-        else if (!pouring)
-            stiffness = tm.stiffness.map(k => k * 2.4);
-        this._body.step(dt, stiffness, tm.damping);
-        this._body.pos[2] = Math.max(8, this._body.pos[2]);
-        this._body.pos[3] = Math.max(8, this._body.pos[3]);
+        const {stiffness, damping} = springPhaseParams(tm, {
+            isOpen: this._card !== null,
+            pouring,
+        });
+        this._body.step(dt, stiffness, damping);
+        this._body.clampSize(8);
 
         const goalMotion = pouring
             ? clamp(this._body.speed / 1200, 0, 1)
@@ -1259,7 +1270,7 @@ class NotchLiquidSurface {
         if (this._ambient || pouring || this._waves.active || this._motion > 0)
             this._time += dt * (this._ambient ? 0.35 : 0.7 * Math.max(this._motion, this._waves.active ? 0.5 : 0));
 
-        if (wasPouring && !pouring && !this._card) {
+        if (!this._card && !pouring && this._body.settled && this._reachRect !== null) {
             this._pacer.setRate(CLOSED_FPS);
             this._resetBody();
             this._resize();
@@ -1304,7 +1315,7 @@ class NotchLiquidSurface {
         const n = this._notch;
         const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
         const tm = this._timings();
-        const hasBody = this._card !== null || this._since < tm.pourSeconds;
+        const hasBody = this._card !== null || this._since < tm.pourSeconds || !this._body.settled;
 
         fx.setScalar('u_size_x', b.width);
         fx.setScalar('u_size_y', b.height);

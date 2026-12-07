@@ -27,11 +27,14 @@ import {
     computeBufferBounds,
     computePourSeed,
     foldTime,
+    needsFastPacing,
     normalizeNotchRect,
     parseLiquidPalette,
     pourTimingsForProfile,
     selectMonitorForRect,
+    shouldSkipDrop,
     shouldYieldCenterNotch,
+    springPhaseParams,
     unionRects,
 } from '../extensions/bordeaux-aura@hamza-gouda/liquidLogic.js';
 
@@ -293,6 +296,193 @@ ok(!shouldYieldCenterNotch(null), 'handles null safely');
     }
     ok(overshoot && settledStep > 15 && settledStep < 180,
         'normalized 0->1 spring reaches overshoot and settles cleanly');
+}
+
+// --- per-axis damping, clampSize velocity zeroing, drop skip & pacing rate refresh
+{
+    const a = new SpringRect();
+    const b = new SpringRect();
+    const dampArr = [0.73, 0.99, 0.73, 0.72];
+    a.aim(100, 60, 420, 560);
+    b.aim(100, 60, 420, 560);
+    a.step(0.016, [440, 520, 460, 380], dampArr);
+    a.step(0.016, [440, 520, 460, 380], dampArr);
+    b.step(0.032, [440, 520, 460, 380], dampArr);
+    for (let i = 0; i < 4; i++)
+        approx(a.pos[i], b.pos[i], 1e-9, `SpringRect per-axis damping[${i}] step invariant`);
+
+    const yCheck = new SpringRect();
+    yCheck.aim(0, 8, 20, 20);
+    yCheck.snap();
+    yCheck.aim(0, 60, 400, 480);
+    let maxY = 8;
+    for (let i = 0; i < 120; i++) {
+        yCheck.step(1 / 60, [440, 520, 460, 380], dampArr);
+        if (yCheck.pos[1] > maxY)
+            maxY = yCheck.pos[1];
+    }
+    ok(maxY <= 60.05, `0.99 y damping avoids overshoot into bottom direction (maxY=${maxY})`);
+
+    const c = new SpringRect();
+    c.aim(0, 0, 5, 4);
+    c.snap();
+    c.vel[2] = -180;
+    c.vel[3] = 45;
+    c.clampSize(8);
+    eq([c.pos[2], c.pos[3], c.vel[2], c.vel[3]], [8, 8, 0, 45],
+        'clampSize floors dimensions to 8px and zeros negative velocity only');
+
+    ok(!shouldSkipDrop(20, 20, 54), 'resting 20x20 notch runs initial droplet phase');
+    ok(shouldSkipDrop(120, 140, 54), 'reopening mid-close skips droplet phase');
+    ok(shouldSkipDrop(60, 40, 54), 'wide partial body skips droplet phase');
+    ok(!shouldSkipDrop(80, 90, 108), '2x HiDPI checks scaled drop size threshold');
+    ok(!shouldSkipDrop(NaN, 100, 54) && !shouldSkipDrop(100, 100, 0),
+        'shouldSkipDrop handles non-finite or zero dropSize safely');
+
+    ok(!needsFastPacing({}), 'needsFastPacing false when calm');
+    ok(needsFastPacing({isOpen: true}), 'needsFastPacing true when card open');
+    ok(needsFastPacing({pouring: true}), 'needsFastPacing true while pouring');
+    ok(needsFastPacing({bodySettled: false}), 'needsFastPacing true until body settles');
+    ok(needsFastPacing({wavesActive: true}), 'needsFastPacing true while waves ripple');
+    ok(needsFastPacing({highlightActive: true}), 'needsFastPacing true while highlight animates');
+
+    const pacer = new FramePacer(30);
+    pacer.tick(1000000);
+    pacer.setRate(60);
+    ok(pacer.tick(1017000) > 0,
+        'FramePacer.setRate pulls due deadline forward when switching 30->60 fps');
+}
+
+// --- tuned pour profiles (overshoot bounds, close firmness, mid-close reopen continuity)
+{
+    const notch = {x: 1760, y: 8, width: 144, height: 40};
+    const card = {x: 1470, y: 60, width: 434, height: 480};
+    const restSize = 20;
+    const restX = notch.x + (notch.width - restSize) * 0.5;
+    const restY = notch.y + (notch.height - restSize) * 0.5;
+
+    for (const profile of ['crisp', 'liquid', 'silk', 'velvet', 'spring']) {
+        const tm = pourTimingsForProfile(profile);
+        ok(tm.damping[1] >= 0.99, `${profile} top-edge y damping >= 0.99`);
+        ok(tm.closeDamping >= 0.88, `${profile} close damping >= 0.88`);
+        ok(tm.settleDamping[0] >= 0.92 && tm.settleDamping[1] >= 0.99,
+            `${profile} settle damping firmer (${tm.settleDamping})`);
+        const openPhase = springPhaseParams(tm, {isOpen: true, pouring: true});
+        const closePhase = springPhaseParams(tm, {isOpen: false, pouring: true});
+        const settlePhase = springPhaseParams(tm, {isOpen: false, pouring: false});
+        eq(openPhase.stiffness, tm.stiffness, `${profile} open phase uses open stiffness`);
+        eq(closePhase.damping, tm.closeDamping, `${profile} close phase uses close damping`);
+        eq(settlePhase.damping, tm.settleDamping, `${profile} settle phase uses settle damping`);
+
+        const body = new SpringRect();
+        body.aim(restX, restY, restSize, restSize);
+        body.snap();
+        const seed = computePourSeed(notch, card, {align: 'right', dropSize: 54, dropGap: 12});
+        let since = 0;
+        let maxW = 0;
+        let maxH = 0;
+        let maxY = restY;
+        let prevY = restY;
+        let minDy = Infinity;
+        for (let step = 1; step <= 120; step++) {
+            const dt = 1 / 60;
+            since += dt;
+            if (since < tm.dropSeconds)
+                body.aim(seed.x, seed.y, seed.width, seed.height);
+            else
+                body.aim(card.x, card.y, card.width, card.height);
+            const {stiffness, damping} = springPhaseParams(tm, {
+                isOpen: true,
+                pouring: since < tm.pourSeconds,
+            });
+            body.step(dt, stiffness, damping);
+            body.clampSize(8);
+            maxW = Math.max(maxW, body.pos[2]);
+            maxH = Math.max(maxH, body.pos[3]);
+            maxY = Math.max(maxY, body.pos[1]);
+            minDy = Math.min(minDy, body.pos[1] - prevY);
+            prevY = body.pos[1];
+        }
+        const wPct = 100 * (maxW - card.width) / (card.width - restSize);
+        const hPct = 100 * (maxH - card.height) / (card.height - restSize);
+        ok(wPct >= 2.0 && wPct <= 6.5, `${profile} width overshoot ${wPct.toFixed(2)}% in [2.0, 6.5]`);
+        ok(hPct >= 2.0 && hPct <= 6.5, `${profile} height overshoot ${hPct.toFixed(2)}% in [2.0, 6.5]`);
+        ok(maxY <= card.y + 0.5 && minDy >= -0.05,
+            `${profile} top edge y settles monotonically without overshoot (maxY=${maxY.toFixed(2)}, minDy=${minDy.toFixed(3)})`);
+
+        let closeSince = 0;
+        const closeHeights = [];
+        for (let step = 1; step <= 120; step++) {
+            const dt = 1 / 60;
+            closeSince += dt;
+            body.aim(restX, restY, restSize, restSize);
+            const {stiffness, damping} = springPhaseParams(tm, {
+                isOpen: false,
+                pouring: closeSince < tm.pourSeconds,
+            });
+            body.step(dt, stiffness, damping);
+            body.clampSize(8);
+            closeHeights.push(body.pos[3]);
+        }
+        const minCloseH = Math.min(...closeHeights);
+        const minIdx = closeHeights.indexOf(minCloseH);
+        const reboundH = Math.max(...closeHeights.slice(minIdx)) - minCloseH;
+        ok(minCloseH >= 16.0, `${profile} close minH ${minCloseH.toFixed(2)} >= 16.0`);
+        ok(reboundH <= 3.0, `${profile} close reboundH ${reboundH.toFixed(2)} <= 3.0`);
+
+        body.aim(card.x, card.y, card.width, 680);
+        body.snap();
+        let tallSince = 0;
+        const tallHeights = [];
+        for (let step = 1; step <= 120; step++) {
+            const dt = 1 / 60;
+            tallSince += dt;
+            body.aim(restX, restY, restSize, restSize);
+            const {stiffness, damping} = springPhaseParams(tm, {
+                isOpen: false,
+                pouring: tallSince < tm.pourSeconds,
+            });
+            body.step(dt, stiffness, damping);
+            body.clampSize(8);
+            tallHeights.push(body.pos[3]);
+        }
+        const minTallH = Math.min(...tallHeights);
+        const tallIdx = tallHeights.indexOf(minTallH);
+        const tallRebound = Math.max(...tallHeights.slice(tallIdx)) - minTallH;
+        ok(minTallH >= 16.0 && tallRebound <= 3.0,
+            `${profile} tall-680px close bounds (minH=${minTallH.toFixed(2)}, reboundH=${tallRebound.toFixed(2)})`);
+    }
+
+    // Reopen mid-close at 110ms avoids droplet backward yank
+    const tm = pourTimingsForProfile('liquid');
+    const body = new SpringRect();
+    body.aim(card.x, card.y, card.width, card.height);
+    body.snap();
+    for (let step = 1; step <= 7; step++) {
+        body.aim(restX, restY, restSize, restSize);
+        const {stiffness, damping} = springPhaseParams(tm, {isOpen: false, pouring: true});
+        body.step(1 / 60, stiffness, damping);
+        body.clampSize(8);
+    }
+    const hAtReopen = body.pos[3];
+    ok(shouldSkipDrop(body.pos[2], body.pos[3], 54), 'body at 110ms close skips droplet seed');
+    let since = tm.dropSeconds;
+    let minReopenH = hAtReopen;
+    for (let step = 1; step <= 30; step++) {
+        const dt = 1 / 60;
+        since += dt;
+        body.aim(card.x, card.y, card.width, card.height);
+        const {stiffness, damping} = springPhaseParams(tm, {
+            isOpen: true,
+            pouring: since < tm.pourSeconds,
+        });
+        body.step(dt, stiffness, damping);
+        body.clampSize(8);
+        minReopenH = Math.min(minReopenH, body.pos[3]);
+    }
+    const yankDelta = minReopenH - hAtReopen;
+    ok(yankDelta >= -20.0 && minReopenH >= 55.0,
+        `reopen mid-close avoids droplet yank (yank=${yankDelta.toFixed(1)}px minH=${minReopenH.toFixed(1)}px)`);
 }
 
 print(`${passed} passed, ${failed} failed`);
