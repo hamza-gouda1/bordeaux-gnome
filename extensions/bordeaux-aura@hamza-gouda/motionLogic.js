@@ -295,6 +295,49 @@ export function computeSeamSnap(resizedRect, grabDirs, candidates, {maxGap = 12,
     return out;
 }
 
+export function resolvePreviewSurfaceRect(
+    bufferRect,
+    {
+        cloneSize = null,
+        actorSize = null,
+        subsurfaceSize = null,
+        maximizedH = false,
+        maximizedV = false,
+        workarea = null,
+    } = {}
+) {
+    if (!bufferRect)
+        return null;
+    const x = Number(bufferRect.x);
+    const y = Number(bufferRect.y);
+    let bw = Number(bufferRect.width);
+    let bh = Number(bufferRect.height);
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !(bw > 0) || !(bh > 0))
+        return null;
+
+    for (const sz of [cloneSize, actorSize, subsurfaceSize]) {
+        if (!sz)
+            continue;
+        const w = Number(sz.width ?? sz[0]);
+        const h = Number(sz.height ?? sz[1]);
+        if (Number.isFinite(w) && w > bw)
+            bw = w;
+        if (Number.isFinite(h) && h > bh)
+            bh = h;
+    }
+
+    if (workarea) {
+        const ww = Number(workarea.width);
+        const wh = Number(workarea.height);
+        if (maximizedH && Number.isFinite(ww) && ww > bw)
+            bw = ww;
+        if (maximizedH && maximizedV && Number.isFinite(wh) && wh > bh)
+            bh = wh;
+    }
+
+    return {x, y, width: bw, height: bh};
+}
+
 /**
  * Correct Overview WindowPreview geometry when an Electron/Wayland surface's
  * buffer_rect grossly exceeds its frame_rect (Mutter CSD/bounding_box desync).

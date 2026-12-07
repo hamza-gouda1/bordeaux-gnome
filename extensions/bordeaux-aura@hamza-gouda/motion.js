@@ -26,6 +26,7 @@ import {
     enableUnredirect,
     hasOsdLevel,
     motionTimings,
+    resolvePreviewSurfaceRect,
     shouldStartOnDesktop,
 } from './motionLogic.js';
 
@@ -442,11 +443,15 @@ export class MotionEngine {
     }
 
     _unwatchOverviewPreview(preview) {
-        const signals = this._overviewPreviewWatchers.get(preview);
-        if (!signals)
+        const rec = this._overviewPreviewWatchers.get(preview);
+        if (!rec)
             return;
         this._overviewPreviewWatchers.delete(preview);
-        for (const [obj, id] of signals) {
+        if (rec.idleId) {
+            GLib.source_remove(rec.idleId);
+            rec.idleId = 0;
+        }
+        for (const [obj, id] of rec.signals) {
             try {
                 if (obj && id)
                     obj.disconnect(id);
@@ -456,12 +461,100 @@ export class MotionEngine {
         }
     }
 
+    _findPreviewClone(wc, metaWin) {
+        const winActor = metaWin?.get_compositor_private?.() ?? null;
+        if (winActor && wc?.get_children) {
+            for (const child of wc.get_children()) {
+                if (child?.source === winActor)
+                    return child;
+            }
+        }
+        return wc?.get_first_child?.() ?? null;
+    }
+
+    _measureActorSize(actor) {
+        if (!actor || actor.is_destroyed?.())
+            return null;
+        let maxW = 0;
+        let maxH = 0;
+        try {
+            const [, , natW, natH] = actor.get_preferred_size?.() ?? [];
+            if (Number.isFinite(natW) && natW > maxW)
+                maxW = natW;
+            if (Number.isFinite(natH) && natH > maxH)
+                maxH = natH;
+        } catch {
+            // Actor has no measurable preferred size yet.
+        }
+        const aw = Number(actor.width ?? 0);
+        const ah = Number(actor.height ?? 0);
+        if (Number.isFinite(aw) && aw > maxW)
+            maxW = aw;
+        if (Number.isFinite(ah) && ah > maxH)
+            maxH = ah;
+        try {
+            const c = actor.content;
+            if (c?.get_preferred_size) {
+                const [ok, cw, ch] = c.get_preferred_size();
+                if (ok) {
+                    if (Number.isFinite(cw) && cw > maxW)
+                        maxW = cw;
+                    if (Number.isFinite(ch) && ch > maxH)
+                        maxH = ch;
+                }
+            }
+        } catch {
+            // Content preferred size unavailable.
+        }
+        return maxW > 0 || maxH > 0 ? {width: maxW, height: maxH} : null;
+    }
+
+    _measureSubsurfaceSize(actor, depth = 0) {
+        if (!actor || depth > 3 || actor.is_destroyed?.() || actor.visible === false)
+            return null;
+        let maxW = 0;
+        let maxH = 0;
+        try {
+            for (const child of actor.get_children?.() ?? []) {
+                if (!child || child.visible === false || child.is_destroyed?.())
+                    continue;
+                const sz = this._measureActorSize(child);
+                if (sz) {
+                    const cx = Math.max(0, Number(child.x ?? 0));
+                    const cy = Math.max(0, Number(child.y ?? 0));
+                    if (cx + sz.width > maxW)
+                        maxW = cx + sz.width;
+                    if (cy + sz.height > maxH)
+                        maxH = cy + sz.height;
+                }
+                const nested = this._measureSubsurfaceSize(child, depth + 1);
+                if (nested) {
+                    const cx = Math.max(0, Number(child.x ?? 0));
+                    const cy = Math.max(0, Number(child.y ?? 0));
+                    if (cx + nested.width > maxW)
+                        maxW = cx + nested.width;
+                    if (cy + nested.height > maxH)
+                        maxH = cy + nested.height;
+                }
+            }
+        } catch {
+            // Subsurface traversal failed cleanly.
+        }
+        return maxW > 0 || maxH > 0 ? {width: maxW, height: maxH} : null;
+    }
+
     _watchOverviewPreview(preview, ws) {
-        if (!preview || this._overviewPreviewWatchers.has(preview))
+        if (!preview)
             return;
+        if (this._overviewPreviewWatchers.has(preview)) {
+            this._fixOverviewPreview(preview, ws);
+            return;
+        }
         const wc = preview.window_container;
         const layout = wc?.layout_manager;
         const metaWin = preview.metaWindow;
+        const winActor = metaWin?.get_compositor_private?.() ?? null;
+        const clone = this._findPreviewClone(wc, metaWin);
         const signals = [
             [preview, preview.connect('destroy', () => {
                 this._unwatchOverviewPreview(preview);
@@ -490,7 +583,36 @@ export class MotionEngine {
                 }),
             ]);
         }
-        this._overviewPreviewWatchers.set(preview, signals);
+        if (winActor) {
+            const onActorChange = () => {
+                if (this._overviewFixActive())
+                    this._fixOverviewPreview(preview, ws);
+            };
+            for (const sig of ['notify::width', 'notify::height', 'child-added', 'child-removed'])
+                signals.push([winActor, winActor.connect(sig, onActorChange)]);
+        }
+        if (clone) {
+            signals.push([
+                clone,
+                clone.connect('notify::allocation', () => {
+                    if (!this._overviewFixActive())
+                        return;
+                    const rec = this._overviewPreviewFixes.get(preview);
+                    if (rec?.updating)
+                        return;
+                    this._fixOverviewPreview(preview, ws);
+                }),
+            ]);
+        }
+        const rec = {signals, idleId: 0};
+        rec.idleId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+            rec.idleId = 0;
+            if (this._overviewFixActive() && this._overviewPreviewWatchers.has(preview))
+                this._fixOverviewPreview(preview, ws);
+            return GLib.SOURCE_REMOVE;
+        });
+        GLib.Source.set_name_by_id(rec.idleId, '[bordeaux-aura] preview-fix');
+        this._overviewPreviewWatchers.set(preview, rec);
         this._fixOverviewPreview(preview, ws);
     }
 
@@ -565,7 +687,7 @@ export class MotionEngine {
     _applyPreviewFix(preview, ws, fix) {
         const wc = preview?.window_container;
         const layout = wc?.layout_manager;
-        const clone = wc?.get_first_child?.();
+        const clone = this._findPreviewClone(wc, preview?.metaWindow);
         if (!wc || !layout || !clone)
             return;
 
@@ -624,6 +746,10 @@ export class MotionEngine {
 
         const key = `${fix.boundingBox.x},${fix.boundingBox.y},${fix.boundingBox.width},${fix.boundingBox.height}` +
             `|${fix.scaleX},${fix.scaleY}|${fix.offsetRatioX},${fix.offsetRatioY}`;
+        const curBox = preview._cachedBoundingBox;
+        const boxDrifted = !curBox ||
+            Math.abs((curBox.width ?? 0) - fix.boundingBox.width) > 0.5 ||
+            Math.abs((curBox.height ?? 0) - fix.boundingBox.height) > 0.5;
         rec.fix = fix;
         rec.updating = true;
         try {
@@ -636,7 +762,7 @@ export class MotionEngine {
                 ? wc.allocation.get_size()
                 : [wc.width ?? 0, wc.height ?? 0];
             clone.set_translation(fix.offsetRatioX * wcW, fix.offsetRatioY * wcH, 0);
-            if (rec.appliedKey !== key) {
+            if (rec.appliedKey !== key || boxDrifted) {
                 rec.appliedKey = key;
                 wc.queue_relayout?.();
                 preview.queue_relayout?.();
@@ -661,7 +787,27 @@ export class MotionEngine {
             return;
         }
         const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
-        const fix = computePreviewBufferFix(metaWin.get_frame_rect?.(), metaWin.get_buffer_rect?.(), sf);
+        const clone = this._findPreviewClone(wc, metaWin);
+        const winActor = metaWin.get_compositor_private?.() ?? null;
+        let maxFlags = 0;
+        if (typeof metaWin.get_maximized === 'function')
+            maxFlags = metaWin.get_maximized();
+        const maximizedH = Boolean(
+            metaWin.maximized_horizontally || (maxFlags & (Meta.MaximizeFlags?.HORIZONTAL ?? 1))
+        );
+        const maximizedV = Boolean(
+            metaWin.maximized_vertically || (maxFlags & (Meta.MaximizeFlags?.VERTICAL ?? 2))
+        );
+        const workarea = metaWin.get_work_area_current_monitor?.() ?? null;
+        const effectiveBuffer = resolvePreviewSurfaceRect(metaWin.get_buffer_rect?.(), {
+            cloneSize: this._measureActorSize(clone),
+            actorSize: this._measureActorSize(winActor),
+            subsurfaceSize: this._measureSubsurfaceSize(winActor),
+            maximizedH,
+            maximizedV,
+            workarea,
+        });
+        const fix = computePreviewBufferFix(metaWin.get_frame_rect?.(), effectiveBuffer, sf);
         if (!fix) {
             this._dropPreviewFix(preview, true);
             return;

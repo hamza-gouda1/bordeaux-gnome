@@ -13,6 +13,7 @@ import {
     enableUnredirect,
     hasOsdLevel,
     motionTimings,
+    resolvePreviewSurfaceRect,
     shouldStartOnDesktop,
 } from '../extensions/bordeaux-aura@hamza-gouda/motionLogic.js';
 import {
@@ -274,8 +275,11 @@ eq(lockStylesheetPaths('/themes', 'Merlot-Day', true),
        motionSrc.includes('wc.natural_width = fix.boundingBox.width') &&
        motionSrc.includes('natural_width_set = false') &&
        motionSrc.includes('natural_height_set = false') &&
+       motionSrc.includes('resolvePreviewSurfaceRect') &&
+       motionSrc.includes('_measureSubsurfaceSize') &&
+       motionSrc.includes('boxDrifted') &&
        !motionSrc.includes('wc.clip_to_allocation = true'),
-        'motion.js wraps Workspace.prototype._addWindowClone, watches every created preview, sets natural_width/height, and restores cleanly on disable');
+        'motion.js wraps Workspace.prototype._addWindowClone, measures clone/subsurface bounds, handles bounding-box drift, and restores cleanly on disable');
     ok(motionSrc.includes('_hookStartupDesktop') &&
        motionSrc.includes('_unhookStartupDesktop') &&
        motionSrc.includes('shouldStartOnDesktop') &&
@@ -366,6 +370,62 @@ eq(lockStylesheetPaths('/themes', 'Merlot-Day', true),
         {x: 0, y: 0, width: 0, height: 100},
         {x: 0, y: 0, width: 100, height: 100}
     ), null, 'zero width frame returns null');
+
+    // --- Wayland Electron clone / wl_subsurface / maximized workarea surface resolution
+    const subsurfaceEff = resolvePreviewSurfaceRect(
+        {x: 0, y: 56, width: 1090, height: 1144},
+        {
+            cloneSize: {width: 1920, height: 1144},
+            subsurfaceSize: {width: 1920, height: 1144},
+        }
+    );
+    const subsurfaceFix = computePreviewBufferFix(
+        {x: 0, y: 56, width: 1090, height: 1144},
+        subsurfaceEff
+    );
+    ok(subsurfaceFix !== null &&
+       subsurfaceFix.boundingBox.width === 1920 &&
+       Math.abs(subsurfaceFix.scaleX - 1090 / 1920) < 1e-9,
+        'Wayland Electron clone/subsurface overflow expands boundingBox to 1920 and scales down to frame width');
+
+    const maxWorkareaEff = resolvePreviewSurfaceRect(
+        {x: 0, y: 56, width: 1090, height: 1144},
+        {
+            maximizedH: true,
+            maximizedV: true,
+            workarea: {x: 0, y: 56, width: 1920, height: 1144},
+        }
+    );
+    const maxWorkareaFix = computePreviewBufferFix(
+        {x: 0, y: 56, width: 1090, height: 1144},
+        maxWorkareaEff
+    );
+    ok(maxWorkareaFix !== null &&
+       maxWorkareaFix.boundingBox.width === 1920 &&
+       Math.abs(maxWorkareaFix.scaleX - 1090 / 1920) < 1e-9,
+        'maximized horizontal Electron window falls back cleanly to workarea width when buffer_rect lags');
+
+    const halfTiledEff = resolvePreviewSurfaceRect(
+        {x: 0, y: 56, width: 960, height: 1144},
+        {
+            maximizedH: false,
+            maximizedV: true,
+            workarea: {x: 0, y: 56, width: 1920, height: 1144},
+        }
+    );
+    eq(computePreviewBufferFix({x: 0, y: 56, width: 960, height: 1144}, halfTiledEff), null,
+        'vertically tiled window with maximizedH=false keeps half-screen bounds');
+
+    const terminalRoundedEff = resolvePreviewSurfaceRect(
+        {x: 0, y: 56, width: 1912, height: 1136},
+        {
+            maximizedH: true,
+            maximizedV: true,
+            workarea: {x: 0, y: 56, width: 1920, height: 1144},
+        }
+    );
+    eq(computePreviewBufferFix({x: 0, y: 56, width: 1912, height: 1136}, terminalRoundedEff), null,
+        'maximized character-grid terminal rounding stays below buffer-fix threshold');
 
     // --- Symmetric Overview horizontal allocation helper
     eq(computeSymmetricOverviewHorizontal(101, 1920, 1920), {x1: 101, x2: 1819, width: 1718},
