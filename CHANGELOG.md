@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-07
+
+### Changed
+- Bumped `bordeaux-aura` extension metadata to version `8` (`0.4.2`), `focus-keys` to version `6` (`0.4.2`), and the `studio` crates and distribution manifests to `0.4.2`.
+
+### Fixed
+- **Overview Electron / Wayland preview bounds (`bordeaux-aura` `motion.js`, `motionLogic.js`)**: Measured `ClutterClone.get_preferred_size()`, `MetaWindowActor` bounds, visible child `wl_subsurface` extents, and maximized workarea geometry (leaving half-tiled windows untouched), watched actor/clone size signals plus one cleaned-up post-map idle recheck, and re-ran `WorkspaceLayout` whenever `WindowPreview._cachedBoundingBox` drifts.
+
 ## [0.4.1] - 2026-12-07
 
 ### Added
@@ -212,7 +220,8 @@ Dock and performance pass:
 - `tools/check_contrast.py`: WCAG check of every color pair, read from the
   CSS; runs in CI with shellcheck and an install/uninstall test.
 
-[Unreleased]: https://github.com/hamza-gouda1/bordeaux-gnome/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/hamza-gouda1/bordeaux-gnome/compare/v0.4.2...HEAD
+[0.4.2]: https://github.com/hamza-gouda1/bordeaux-gnome/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/hamza-gouda1/bordeaux-gnome/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/hamza-gouda1/bordeaux-gnome/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/hamza-gouda1/bordeaux-gnome/compare/v0.2.0...v0.3.0
