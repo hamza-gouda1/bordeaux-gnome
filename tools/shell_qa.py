@@ -83,7 +83,8 @@ ENABLED = [USER_THEME, "ubuntu-dock@ubuntu.com", "ubuntu-appindicators@ubuntu.co
 EXT_DIRS = [pathlib.Path.home() / ".local/share/gnome-shell/extensions",
             pathlib.Path("/usr/local/share/gnome-shell/extensions"),
             pathlib.Path("/usr/share/gnome-shell/extensions")]
-DEFAULT_TUF = pathlib.Path.home() / "projects/tuf-control/extension" / TUF
+_tuf_env = os.environ.get("BORDEAUX_TUF_EXT", "").strip()
+DEFAULT_TUF = pathlib.Path(_tuf_env) if _tuf_env else None
 
 
 def find_ext(uuid):
@@ -1164,6 +1165,9 @@ def main():
     mem = re.fullmatch(r"([1-9][0-9]*)([MG])", args.mem)
     if not mem or int(mem[1]) * (1024 if mem[2] == "G" else 1) > 1500:
         ap.error("--mem must be a positive M/G value no greater than 1500M")
+    size_m = re.fullmatch(r"([1-9][0-9]*)x([1-9][0-9]*)", args.size.strip())
+    if not size_m or int(size_m[1]) > 7680 or int(size_m[2]) > 4320:
+        ap.error("--size must be WxH with positive dimensions <= 7680x4320")
     if args.inner:
         inner(args.inner)
         return
@@ -1176,7 +1180,7 @@ def main():
         ap.error(f"unknown scene(s): {', '.join(sorted(unknown))}")
     if args.tuf_ext is not None and not (args.tuf_ext / "metadata.json").is_file():
         ap.error(f"--tuf-ext does not contain metadata.json: {args.tuf_ext}")
-    if args.tuf_ext is None and (DEFAULT_TUF / "metadata.json").is_file():
+    if args.tuf_ext is None and DEFAULT_TUF is not None and (DEFAULT_TUF / "metadata.json").is_file():
         args.tuf_ext = DEFAULT_TUF
     if args.tuf_ext is None and TUF_SCENES.intersection(args.scene):
         if not all_scenes:

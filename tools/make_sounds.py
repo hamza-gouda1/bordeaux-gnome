@@ -97,12 +97,13 @@ def can_vorbis():
     return "libvorbis" in res.stdout
 
 
-def write_clip(name, buf, use_vorbis):
+def write_clip(name, buf, ffmpeg_bin):
     wav_data = encode_wav_bytes(normalize(buf))
-    if use_vorbis:
+    if ffmpeg_bin:
         out_path = STEREO_DIR / f"{name}.oga"
         proc = subprocess.run(
-            ["ffmpeg", "-y", "-v", "error", "-f", "wav", "-i", "pipe:0",
+            [ffmpeg_bin, "-y", "-v", "error", "-f", "wav", "-i", "pipe:0",
+             "-fflags", "+bitexact", "-flags:a", "+bitexact",
              "-c:a", "libvorbis", "-q:a", "3", str(out_path)],
             input=wav_data,
             check=True,
@@ -317,15 +318,15 @@ def main():
         if old.is_file():
             old.unlink()
 
-    use_vorbis = can_vorbis()
+    ffmpeg_bin = shutil.which("ffmpeg") if can_vorbis() else None
     total_bytes = 0
     clips = build_clips()
     for name, buf in clips.items():
-        path = write_clip(name, buf, use_vorbis)
+        path = write_clip(name, buf, ffmpeg_bin)
         total_bytes += path.stat().st_size
 
     (OUT_DIR / "index.theme").write_text(render_index_theme(), encoding="utf-8")
-    fmt = "oga (Vorbis)" if use_vorbis else "wav"
+    fmt = "oga (Vorbis)" if ffmpeg_bin else "wav"
     print(f"generated {len(clips)} clips ({fmt}, {total_bytes // 1024} KB total) in {OUT_DIR.relative_to(ROOT)}")
 
 

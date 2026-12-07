@@ -63,6 +63,8 @@ def is_excluded_relpath(rel_posix: str) -> bool:
         return True
     if len(parts) >= 2 and parts[0] == "studio" and parts[1] == "target":
         return True
+    if len(parts) >= 2 and parts[0] == "docs" and parts[1] == "v2-previews":
+        return True
     if parts[-1] == "gschemas.compiled":
         return True
     return False

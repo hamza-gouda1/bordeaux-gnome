@@ -420,8 +420,9 @@ def check_wallpapers(out_dir, variants):
             problems.append(f"missing wallpaper: {path}")
             continue
         with Image.open(path) as im:
-            if im.size != want_size or im.mode != "RGB":
-                problems.append(f"{path.name}: got {im.size} {im.mode}, want {want_size} RGB")
+            want_modes = ("RGB", "P") if path.parent.name == "grub" else ("RGB",)
+            if im.size != want_size or im.mode not in want_modes:
+                problems.append(f"{path.name}: got {im.size} {im.mode}, want {want_size} {'/'.join(want_modes)}")
 
     dyn = out_dir / "dynamic"
     tmpl = dyn / "bordeaux-24h.xml.tmpl"
@@ -459,6 +460,14 @@ def main():
     ap.add_argument("--preview", metavar="WxH", help="render one PNG at this size only")
     ap.add_argument("--check", action="store_true", help="verify committed wallpapers and XML templates")
     a = ap.parse_args()
+    if not (1 <= a.quality <= 100):
+        ap.error("--quality must be between 1 and 100")
+    preview_size = None
+    if a.preview:
+        m = re.fullmatch(r"([1-9][0-9]*)x([1-9][0-9]*)", a.preview.strip().lower())
+        if not m or int(m[1]) > 8192 or int(m[2]) > 8192:
+            ap.error("--preview must be WxH with positive dimensions <= 8192")
+        preview_size = (int(m[1]), int(m[2]))
 
     with open(ROOT / "tokens" / "tokens.toml", "rb") as fh:
         variants = tomllib.load(fh)["variant"]
@@ -480,8 +489,8 @@ def main():
         v = variants[n]
         dark = v["scheme"] == "dark"
         pal = PIGMENTS[n]
-        if a.preview:
-            w, h = (int(s) for s in a.preview.lower().split("x"))
+        if preview_size is not None:
+            w, h = preview_size
             p = a.out / f"{n}-preview.png"
             render(pal, n, dark, w, h, a.seed).save(p)
             print(p)
@@ -492,10 +501,15 @@ def main():
                 p = a.out / name
                 q = save_jpeg(render(pal, n, dark, w, h, a.seed), p, a.quality, cap)
                 print(p, p.stat().st_size // 1024, "KB", f"q{q}")
-            if dark:   # GRUB: 1920x1080 dark atelier drape, gentler grain
+            if dark:   # GRUB: 1920x1080 dark atelier drape, gentler grain (8-bit palette PNG)
                 (a.out / "grub").mkdir(exist_ok=True)
                 p = a.out / "grub" / f"{n}.png"
-                render(pal, n, dark, 1920, 1080, a.seed, plain=True).save(p, optimize=True)
+                im_grub = render(pal, n, dark, 1920, 1080, a.seed, plain=True)
+                im_grub.quantize(
+                    colors=256,
+                    method=Image.Quantize.FASTOCTREE,
+                    dither=Image.Dither.FLOYDSTEINBERG,
+                ).save(p, optimize=True, compress_level=9)
                 print(p, p.stat().st_size // 1024, "KB")
         if "cannocchiale" in cols:
             cdir = a.out / "collections"

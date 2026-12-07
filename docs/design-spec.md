@@ -23,7 +23,7 @@ The proposal below remains for design history only.
 
 Dark is **Quiet Wine** and light is **Ivory Merlot**, both with quiet neutral hairlines and gold used sparingly. The target is GNOME 46 on Ubuntu 24.04 (Wayland, Ubuntu Dock on the left).
 
-Reference scenes are in `v2-previews/`:
+Reference HTML scenes are preserved in `v2-previews/`:
 - `signature-{dark,light}.html` is the signature direction.
 - `final-{dark,light}.html` is the tidy baseline, kept for comparison.
 

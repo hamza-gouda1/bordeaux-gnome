@@ -5,6 +5,7 @@
 import argparse
 import pathlib
 import sys
+from xml.sax.saxutils import escape
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -48,10 +49,10 @@ def render():
             f'<rect x="20" y="{y - 8}" width="{W - 40}" height="{ROW - 12}" rx="12" fill="{shell["bg-1"]}" stroke="{shell["border"]}" stroke-opacity="0.7"/>'
         )
         out.append(
-            f'<text x="36" y="{y + 24}" font-size="15" font-weight="600" fill="{shell["fg-0"]}">{name.replace("-", " ")}</text>'
+            f'<text x="36" y="{y + 24}" font-size="15" font-weight="600" fill="{shell["fg-0"]}">{escape(name.replace("-", " "))}</text>'
         )
         out.append(
-            f'<text x="36" y="{y + 44}" font-size="11.5" fill="{shell["fg-2"]}">{meta["scheme"]} · {meta["description"]}</text>'
+            f'<text x="36" y="{y + 44}" font-size="11.5" fill="{shell["fg-2"]}">{escape(meta["scheme"])} · {escape(meta["description"])}</text>'
         )
         for j, (label, key) in enumerate(SWATCHES):
             x = X0 + j * (SW + GAP)
