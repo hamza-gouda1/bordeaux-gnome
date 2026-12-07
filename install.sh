@@ -525,14 +525,18 @@ install_focus_keys() {
     run mkdir -p "$dest"
     copy_ext "$src" "$dest"
     sanitize_perms "$dest"
+    local has_schemas=0
     if command -v glib-compile-schemas >/dev/null 2>&1; then
-        run glib-compile-schemas "$dest/schemas"
+        if run glib-compile-schemas "$dest/schemas"; then
+            has_schemas=1
+        fi
     else
         warn "glib-compile-schemas is missing (Ubuntu: libglib2.0-bin); Focus Keys cannot load its settings"
     fi
     [ "$DRY" = 1 ] || mkdir -p "$FSTATE"
 
     add_enabled "$FOCUS_UUID" "$FSTATE"
+    [ "$has_schemas" = 1 ] || [ "$DRY" = 1 ] || return 0
 
     # In a dry run the schema may not be installed yet: start from an empty list.
     if has_pkey "$FOCUS_SCHEMA" bindings; then
@@ -871,17 +875,19 @@ if [ "$APPS" = 1 ] && [ -d "$ROOT/apps" ]; then
         run mkdir -p "$DATA/bordeaux-gnome/firefox"
         run install -m0644 "$ROOT/apps/firefox/user.js" "$DATA/bordeaux-gnome/firefox/user.js"
         run install -m0644 "$ROOT/apps/firefox/$THEME/userChrome.css" "$DATA/bordeaux-gnome/firefox/userChrome.css"
-        ff_idx=0
         for ff_base in "$HOME/.mozilla/firefox" "$HOME/.var/app/org.mozilla.firefox/.mozilla/firefox" "$HOME/snap/firefox/common/.mozilla/firefox"; do
             [ -d "$ff_base" ] || continue
             for ff_prof in "$ff_base"/*/; do
                 [ -f "$ff_prof/prefs.js" ] || continue
-                ff_idx=$((ff_idx + 1))
-                snapshot_asset "firefox-chrome-$ff_idx" "$ff_prof/chrome/userChrome.css"
-                snapshot_asset "firefox-userjs-$ff_idx" "$ff_prof/user.js"
+                ff_prof=${ff_prof%/}
+                ff_key=$(printf '%s' "$ff_prof" | python3 -c "import hashlib, pathlib, re, sys; p = sys.stdin.read(); stem = re.sub(r'[^A-Za-z0-9._-]+', '-', pathlib.Path(p).name).strip('-') or 'profile'; h = hashlib.sha256(p.encode()).hexdigest()[:8]; print(f'{stem}-{h}')")
+                snapshot_asset "firefox-chrome-$ff_key" "$ff_prof/chrome/userChrome.css"
+                snapshot_asset "firefox-userjs-$ff_key" "$ff_prof/user.js"
                 if [ "$DRY" = 0 ]; then
                     mkdir -p "$STATE"
-                    printf '%s\n' "$ff_prof" >> "$STATE/firefox-profiles"
+                    if [ ! -f "$STATE/firefox-profiles" ] || ! grep -qxF "$ff_prof" "$STATE/firefox-profiles"; then
+                        printf '%s\n' "$ff_prof" >> "$STATE/firefox-profiles"
+                    fi
                 fi
                 run mkdir -p "$ff_prof/chrome"
                 run install -m0644 "$ROOT/apps/firefox/$THEME/userChrome.css" "$ff_prof/chrome/userChrome.css"
@@ -1018,7 +1024,15 @@ elif [ -f "$ROOT/bin/bordeaux-ctl" ]; then
     run install -m0755 "$ROOT/bin/bordeaux-ctl" "$HOME/.local/bin/bordeaux-ctl"
 fi
 
+use_rust_studio=0
 if [ -x "$ROOT/studio/target/release/bordeaux-studio" ]; then
+    if [ -n "$studio_ver" ] && [ -f "$ROOT/studio/Cargo.toml" ] && [ "$ROOT/studio/Cargo.toml" -nt "$ROOT/studio/target/release/bordeaux-studio" ] && [ "$BUILD_STUDIO" = 0 ]; then
+        warn "prebuilt target/release/bordeaux-studio is older than studio/Cargo.toml; pass --build-studio to rebuild"
+    else
+        use_rust_studio=1
+    fi
+fi
+if [ "$use_rust_studio" = 1 ]; then
     say "Installing Bordeaux Atelier Studio desktop application"
     snapshot_asset bordeaux-studio "$HOME/.local/bin/bordeaux-studio"
     run mkdir -p "$HOME/.local/bin"

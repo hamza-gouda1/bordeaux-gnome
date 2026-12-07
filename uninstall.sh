@@ -297,8 +297,6 @@ done
 if ! restore_asset sound-bordeaux "$DATA/sounds/bordeaux"; then
     if [ -f "$DATA/sounds/bordeaux/index.theme" ] && cmp -s "$ROOT/sounds/bordeaux/index.theme" "$DATA/sounds/bordeaux/index.theme"; then
         run rm -rf -- "${DATA:?}/sounds/bordeaux"
-    else
-        run rm -rf -- "${DATA:?}/sounds/bordeaux"
     fi
 fi
 restore_files app-ptyxis "$ROOT/apps/ptyxis" "$DATA/org.gnome.Ptyxis/palettes"
@@ -324,10 +322,16 @@ if [ -f "$STATE/firefox-profiles" ]; then
     while IFS= read -r ff_prof; do
         [ -n "$ff_prof" ] || continue
         ff_idx=$((ff_idx + 1))
-        restore_asset "firefox-chrome-$ff_idx" "$ff_prof/chrome/userChrome.css" || true
-        restore_asset "firefox-userjs-$ff_idx" "$ff_prof/user.js" || true
-        if [ -d "$ff_prof/chrome" ]; then
-            run rmdir --ignore-fail-on-non-empty -- "$ff_prof/chrome"
+        ff_clean=${ff_prof%/}
+        ff_key=$(printf '%s' "$ff_clean" | python3 -c "import hashlib, pathlib, re, sys; p = sys.stdin.read(); stem = re.sub(r'[^A-Za-z0-9._-]+', '-', pathlib.Path(p).name).strip('-') or 'profile'; h = hashlib.sha256(p.encode()).hexdigest()[:8]; print(f'{stem}-{h}')")
+        if ! restore_asset "firefox-chrome-$ff_key" "$ff_clean/chrome/userChrome.css"; then
+            restore_asset "firefox-chrome-$ff_idx" "$ff_clean/chrome/userChrome.css" || true
+        fi
+        if ! restore_asset "firefox-userjs-$ff_key" "$ff_clean/user.js"; then
+            restore_asset "firefox-userjs-$ff_idx" "$ff_clean/user.js" || true
+        fi
+        if [ -d "$ff_clean/chrome" ]; then
+            run rmdir --ignore-fail-on-non-empty -- "$ff_clean/chrome"
         fi
     done < "$STATE/firefox-profiles"
 fi

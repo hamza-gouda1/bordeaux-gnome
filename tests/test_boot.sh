@@ -114,3 +114,74 @@ if command -v glib-compile-resources >/dev/null && command -v gresource >/dev/nu
     ' _ "$ROOT" "$T2"
     echo "GDM non-update-alternatives fallback & remove test passed"
 fi
+
+# Full end-to-end BORDEAUX_BOOT_ROOT CLI tests (mock Fedora/Ubuntu/initramfs rollback, GDM direct re-run & upgrade skew)
+T3=$(mktemp -d)
+trap 'rm -rf "${T:-}" "${T2:-}" "${T3:-}"' EXIT
+mkdir -p "$T3/root/boot/grub" "$T3/root/etc/default/grub.d" "$T3/root/usr/lib/plymouth" \
+         "$T3/root/usr/share/gnome-shell" "$T3/root/usr/share/plymouth/themes" "$T3/stub" "$T3/gdm-src"
+: > "$T3/root/usr/lib/plymouth/script.so"
+printf "GRUB_DEFAULT=0\nGRUB_TERMINAL_OUTPUT='console'\n" > "$T3/root/etc/default/grub"
+echo 'stage { color: blue; }' > "$T3/gdm-src/gdm.css"
+echo '<gresources><gresource prefix="/org/gnome/shell/theme"><file>gdm.css</file></gresource></gresources>' > "$T3/gdm-src/base.xml"
+glib-compile-resources --sourcedir="$T3/gdm-src" --target="$T3/root/usr/share/gnome-shell/gnome-shell-theme.gresource" "$T3/gdm-src/base.xml"
+
+cat > "$T3/stub/update-grub" <<'SH'
+#!/usr/bin/env bash
+touch "${BORDEAUX_BOOT_ROOT}/boot/grub/grub.cfg"
+SH
+cat > "$T3/stub/update-initramfs" <<'SH'
+#!/usr/bin/env bash
+[ "${MOCK_FAIL_INITRAMFS:-0}" = 1 ] && exit 1
+exit 0
+SH
+cat > "$T3/stub/update-alternatives" <<'SH'
+#!/usr/bin/env bash
+# Simulate Fedora update-alternatives: knows default.plymouth, NOT gdm-theme.gresource
+if [ "${1:-}" = "--query" ]; then
+    if [ "${2:-}" = "default.plymouth" ]; then
+        printf 'Name: default.plymouth\nLink: %s/usr/share/plymouth/themes/default.plymouth\nValue: /usr/share/plymouth/themes/spinner/spinner.plymouth\nStatus: auto\n' "${BORDEAUX_BOOT_ROOT}"
+        exit 0
+    fi
+    exit 2
+fi
+printf '%s\n' "$*" >> "${BORDEAUX_BOOT_ROOT}/ua.log"
+exit 0
+SH
+chmod +x "$T3/stub/update-grub" "$T3/stub/update-initramfs" "$T3/stub/update-alternatives"
+
+# 1. End-to-end install with --with-gdm (Fedora-like update-alternatives without gdm-theme.gresource)
+BORDEAUX_BOOT_ROOT="$T3/root" PATH="$T3/stub:$PATH" "$ROOT/install-boot.sh" --with-gdm --variant bordeaux >/dev/null
+[ -f "$T3/root/boot/grub/themes/bordeaux/theme.txt" ]
+[ -f "$T3/root/etc/default/grub.d/90-bordeaux-gnome.cfg" ]
+grep -q "^# GRUB_TERMINAL_OUTPUT='console'" "$T3/root/etc/default/grub"
+[ -f "$T3/root/var/lib/bordeaux-gnome/boot-backup/gdm-direct/recorded" ]
+[ -f "$T3/root/var/lib/bordeaux-gnome/boot-backup/gdm-direct/installed.sha256" ]
+
+# 2. Re-run variant switch: extracts from original (no duplicate GDM override stacking)
+BORDEAUX_BOOT_ROOT="$T3/root" PATH="$T3/stub:$PATH" "$ROOT/install-boot.sh" --only gdm --variant oxblood-noir >/dev/null
+gresource extract "$T3/root/usr/share/gnome-shell/gnome-shell-theme.gresource" /org/gnome/shell/theme/gdm.css > "$T3/gdm-rerun.css"
+[ "$(grep -c 'Bordeaux Atelier GDM overrides' "$T3/gdm-rerun.css")" -eq 1 ]
+
+# 3. Full --remove restores gdm-direct too (regression check for line 72)
+BORDEAUX_BOOT_ROOT="$T3/root" PATH="$T3/stub:$PATH" "$ROOT/install-boot.sh" --remove >/dev/null
+gresource extract "$T3/root/usr/share/gnome-shell/gnome-shell-theme.gresource" /org/gnome/shell/theme/gdm.css > "$T3/gdm-restored.css"
+! grep -q 'Bordeaux Atelier GDM overrides' "$T3/gdm-restored.css"
+[ ! -e "$T3/root/etc/default/grub.d/90-bordeaux-gnome.cfg" ]
+grep -q "^GRUB_TERMINAL_OUTPUT='console'" "$T3/root/etc/default/grub"
+
+# 4. Plymouth initramfs failure reverts update-alternatives selection instead of leaving dangling pointer
+rm -f "$T3/root/ua.log"
+if BORDEAUX_BOOT_ROOT="$T3/root" MOCK_FAIL_INITRAMFS=1 PATH="$T3/stub:$PATH" "$ROOT/install-boot.sh" --only plymouth >/dev/null 2>&1; then
+    echo "FAIL: initramfs failure was not propagated" >&2
+    exit 1
+fi
+grep -q -- '--remove default.plymouth' "$T3/root/ua.log"
+grep -q -- '--auto default.plymouth' "$T3/root/ua.log"
+
+# 5. gdm-direct upgrade skew guard skips overwriting newer system gresource on --remove
+BORDEAUX_BOOT_ROOT="$T3/root" PATH="$T3/stub:$PATH" "$ROOT/install-boot.sh" --only gdm >/dev/null
+printf 'upstream-upgraded-gresource' > "$T3/root/usr/share/gnome-shell/gnome-shell-theme.gresource"
+BORDEAUX_BOOT_ROOT="$T3/root" PATH="$T3/stub:$PATH" "$ROOT/install-boot.sh" --only gdm --remove >/dev/null
+[ "$(cat "$T3/root/usr/share/gnome-shell/gnome-shell-theme.gresource")" = "upstream-upgraded-gresource" ]
+echo "End-to-end BORDEAUX_BOOT_ROOT CLI & rollback tests passed"

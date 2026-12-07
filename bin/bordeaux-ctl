@@ -36,13 +36,17 @@ resolve_root() {
     return 1
 }
 
-ROOT=$(resolve_root)
+ROOT=""
+require_root() {
+    [ -n "$ROOT" ] || ROOT=$(resolve_root)
+}
 AURA_SCHEMA=org.gnome.shell.extensions.bordeaux-aura
 
 cli_version() {
-    local ver=""
-    if [ -f "$ROOT/studio/Cargo.toml" ]; then
-        ver=$(sed -n 's/^version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$ROOT/studio/Cargo.toml" | head -n 1 || true)
+    local ver="" r=""
+    r=$(resolve_root 2>/dev/null || true)
+    if [ -n "$r" ] && [ -f "$r/studio/Cargo.toml" ]; then
+        ver=$(sed -n 's/^version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$r/studio/Cargo.toml" | head -n 1 || true)
     fi
     printf 'bordeaux-ctl %s\n' "${ver:-0.4.0}"
 }
@@ -196,10 +200,19 @@ cmd_switch() {
     if [ "$var" != Merlot-Day ] && has_pkey "$AURA_SCHEMA" dark-variant; then
         gs set "$AURA_SCHEMA" dark-variant "$var"
     fi
+    if has_pkey "$AURA_SCHEMA" accent; then
+        case $var in
+            Oxblood-Noir) gs set "$AURA_SCHEMA" accent "#A82A3E" ;;
+            Merlot-Day) gs set "$AURA_SCHEMA" accent "#7A1C34" ;;
+            *) gs set "$AURA_SCHEMA" accent "#9E2A47" ;;
+        esac
+    fi
+    local theme_root
+    theme_root=$(resolve_root 2>/dev/null || true)
     for v in 3 4; do
-        if [ ! -L "$CONF/gtk-$v.0/gtk.css" ] && is_ours_gtk "$CONF/gtk-$v.0/gtk.css" "$v" && [ -f "$ROOT/themes/$var/gtk-$v.0/gtk.css" ]; then
+        if [ ! -L "$CONF/gtk-$v.0/gtk.css" ] && is_ours_gtk "$CONF/gtk-$v.0/gtk.css" "$v" && [ -n "$theme_root" ] && [ -f "$theme_root/themes/$var/gtk-$v.0/gtk.css" ]; then
             mkdir -p "$CONF/gtk-$v.0"
-            install -m0644 "$ROOT/themes/$var/gtk-$v.0/gtk.css" "$CONF/gtk-$v.0/gtk.css"
+            install -m0644 "$theme_root/themes/$var/gtk-$v.0/gtk.css" "$CONF/gtk-$v.0/gtk.css"
         fi
     done
     bg="$DATA/backgrounds/bordeaux-gnome"
@@ -244,12 +257,13 @@ cmd_motion() {
 }
 
 cmd_icons() {
-    local theme=${1:?usage: bordeaux-ctl icons <theme>}
+    local theme=${1:?usage: bordeaux-ctl icons <theme>} icon_root
     validate_theme_name "$theme"
-    if [ -d "$ROOT/icons/$theme" ]; then
+    icon_root=$(resolve_root 2>/dev/null || true)
+    if [ -n "$icon_root" ] && [ -d "$icon_root/icons/$theme" ]; then
         mkdir -p "$DATA/icons"
         rm -rf -- "${DATA:?}/icons/$theme"
-        cp -a -- "$ROOT/icons/$theme" "$DATA/icons/$theme"
+        cp -a -- "$icon_root/icons/$theme" "$DATA/icons/$theme"
         chmod -R u+rwX,go+rX,go-w -- "$DATA/icons/$theme"
         if command -v gtk-update-icon-cache >/dev/null 2>&1; then
             gtk-update-icon-cache -f -t "$DATA/icons/$theme" >/dev/null 2>&1 || true
@@ -260,12 +274,13 @@ cmd_icons() {
 }
 
 cmd_cursor() {
-    local theme=${1:?usage: bordeaux-ctl cursor <theme>}
+    local theme=${1:?usage: bordeaux-ctl cursor <theme>} cur_root
     validate_theme_name "$theme"
-    if [ -d "$ROOT/icons/$theme" ]; then
+    cur_root=$(resolve_root 2>/dev/null || true)
+    if [ -n "$cur_root" ] && [ -d "$cur_root/icons/$theme" ]; then
         mkdir -p "$DATA/icons"
         rm -rf -- "${DATA:?}/icons/$theme"
-        cp -a -- "$ROOT/icons/$theme" "$DATA/icons/$theme"
+        cp -a -- "$cur_root/icons/$theme" "$DATA/icons/$theme"
         chmod -R u+rwX,go+rX,go-w -- "$DATA/icons/$theme"
     fi
     gsettings set org.gnome.desktop.interface cursor-theme "$theme"
@@ -306,7 +321,8 @@ PY
 }
 
 cmd_doctor() {
-    local fam f ext ok=0 enabled_exts ext_dir newest_xml compiled fp_show v want_ver bin_ver ctl_path
+    local fam f ext ok=0 enabled_exts ext_dir newest_xml compiled fp_show v want_ver bin_ver ctl_path doc_root
+    doc_root=$(resolve_root 2>/dev/null || true)
     echo "Bordeaux Atelier Doctor"
     if command -v gnome-shell >/dev/null 2>&1; then
         printf '  gnome-shell   : %s\n' "$(gnome-shell --version)"
@@ -394,7 +410,10 @@ cmd_doctor() {
     else
         printf '  [--] bordeaux-ctl not in PATH\n'
     fi
-    want_ver=$(sed -n 's/^version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$ROOT/studio/Cargo.toml" 2>/dev/null | head -n 1 || true)
+    want_ver=""
+    if [ -n "$doc_root" ] && [ -f "$doc_root/studio/Cargo.toml" ]; then
+        want_ver=$(sed -n 's/^version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' "$doc_root/studio/Cargo.toml" 2>/dev/null | head -n 1 || true)
+    fi
     if [ -x "$HOME/.local/bin/bordeaux-ctl" ] && [ -n "$want_ver" ]; then
         bin_ver=$("$HOME/.local/bin/bordeaux-ctl" --version 2>/dev/null | awk '{print $NF}' || true)
         if [ "$bin_ver" = "$want_ver" ]; then
@@ -419,16 +438,16 @@ cmd_doctor() {
             ok=1
         fi
     done
-    if [ -f "$ROOT/tools/build.py" ]; then
-        if python3 "$ROOT/tools/build.py" --check >/dev/null 2>&1; then
+    if [ -n "$doc_root" ] && [ -f "$doc_root/tools/build.py" ]; then
+        if python3 "$doc_root/tools/build.py" --check >/dev/null 2>&1; then
             echo "  [ok] generated shell/GTK themes up to date"
         else
             echo "  [!!] generated shell/GTK themes are stale (run tools/build.py)"
             ok=1
         fi
     fi
-    if [ -f "$ROOT/tools/make_apps.py" ]; then
-        if python3 "$ROOT/tools/make_apps.py" --check >/dev/null 2>&1; then
+    if [ -n "$doc_root" ] && [ -f "$doc_root/tools/make_apps.py" ]; then
+        if python3 "$doc_root/tools/make_apps.py" --check >/dev/null 2>&1; then
             echo "  [ok] generated cross-app themes up to date"
         else
             echo "  [!!] generated cross-app themes are stale (run tools/make_apps.py)"
@@ -440,12 +459,13 @@ cmd_doctor() {
 
 cmd_apps() {
     local sub=${1:-status} active_var="Bordeaux"
-    [ -d "$ROOT/apps" ] || { echo "error: $ROOT/apps missing" >&2; return 1; }
     if [ -f "$STATE/variant" ]; then
         active_var=$(norm_variant "$(cat "$STATE/variant")" 2>/dev/null || echo "Bordeaux")
     fi
     case $sub in
         install)
+            require_root
+            [ -d "$ROOT/apps" ] || { echo "error: $ROOT/apps missing" >&2; return 1; }
             mkdir -p \
                 "$DATA/org.gnome.Ptyxis/palettes" \
                 "$CONF/ghostty/themes" \
