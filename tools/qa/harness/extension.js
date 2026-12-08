@@ -1580,7 +1580,7 @@ export default class QaHarness {
         this.metrics.windows = wins.map(w => w.get_wm_class());
         wins.forEach((w, i) => {
             const [x, y, width, height] = layout[i % layout.length];
-            if (w.get_maximized())
+            if (w.maximized_horizontally || w.maximized_vertically)
                 w.unmaximize(Meta.MaximizeFlags.BOTH);
             w.move_resize_frame(true, x, y, width, height);
         });

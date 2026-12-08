@@ -301,6 +301,23 @@ eq(lockStylesheetPaths('/themes', 'Merlot-Day', true),
        motionSrc.includes('_scheduleOverviewPreviewFix') &&
        motionSrc.includes('_flushDeferredOverviewFixes'),
         'motion.js coalesces preview rechecks off clone allocations and defers relayouts during Overview transitions');
+    ok(!motionSrc.includes('get_maximized') &&
+       !motionSrc.includes('MaximizeFlags') &&
+       motionSrc.includes('maximized_horizontally') &&
+       motionSrc.includes('maximized_vertically'),
+        'motion.js avoids removed GNOME 49 Meta.Window.get_maximized and MaximizeFlags APIs');
+    for (const uuid of ['bordeaux-aura@hamza-gouda', 'focus-keys@hamza-gouda']) {
+        const extDir = `${root}/extensions/${uuid}`;
+        const dir = GLib.Dir.open(extDir, 0);
+        let name;
+        while ((name = dir.read_name()) !== null) {
+            if (!name.endsWith('.js'))
+                continue;
+            const src = readSrc(`extensions/${uuid}/${name}`);
+            ok(!src.includes('get_maximized'), `${uuid}/${name} has zero get_maximized references`);
+        }
+        dir.close();
+    }
     ok(notchSrc.includes('_syncSearchSlab') && notchSrc.includes('Main.overview?.searchEntry'),
         'liquidNotch.js attaches liquid slab to Main.overview.searchEntry');
 

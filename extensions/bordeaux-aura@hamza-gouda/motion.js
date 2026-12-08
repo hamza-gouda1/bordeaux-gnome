@@ -930,15 +930,8 @@ export class MotionEngine {
         const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
         const clone = this._findPreviewClone(wc, metaWin);
         const winActor = watcherRec?.winActorState?.dead ? null : metaWin.get_compositor_private?.() ?? null;
-        let maxFlags = 0;
-        if (typeof metaWin.get_maximized === 'function')
-            maxFlags = metaWin.get_maximized();
-        const maximizedH = Boolean(
-            metaWin.maximized_horizontally || (maxFlags & (Meta.MaximizeFlags?.HORIZONTAL ?? 1))
-        );
-        const maximizedV = Boolean(
-            metaWin.maximized_vertically || (maxFlags & (Meta.MaximizeFlags?.VERTICAL ?? 2))
-        );
+        const maximizedH = Boolean(metaWin.maximized_horizontally);
+        const maximizedV = Boolean(metaWin.maximized_vertically);
         const workarea = metaWin.get_work_area_current_monitor?.() ?? null;
         const effectiveBuffer = resolvePreviewSurfaceRect(metaWin.get_buffer_rect?.(), {
             cloneSize: this._measureActorSize(clone),
@@ -1273,11 +1266,7 @@ export class MotionEngine {
         try {
             if (!win || win.minimized)
                 return;
-            const isVertMax = Boolean(
-                (win.maximized_vertically && !win.maximized_horizontally) ||
-                (typeof win.get_maximized === 'function' &&
-                    Meta.MaximizeFlags &&
-                    win.get_maximized() === Meta.MaximizeFlags.VERTICAL));
+            const isVertMax = Boolean(win.maximized_vertically && !win.maximized_horizontally);
             const isTiled = Boolean(win.tiledRect || win.get_tile_match?.() || isVertMax);
             if (!isTiled)
                 return;
