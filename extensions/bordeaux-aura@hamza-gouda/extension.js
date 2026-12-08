@@ -205,6 +205,8 @@ export default class BordeauxAuraExtension extends Extension {
         this._dockManagerIds = [];
         this._panelWatchIds = [];
         this._panelSyncIdleId = 0;
+        this._syncIdleId = 0;
+        this._dockRetryId = 0;
         this._scaleId = 0;
         this._userThemeSettings = null;
         this._userThemeId = 0;
@@ -292,14 +294,13 @@ export default class BordeauxAuraExtension extends Extension {
         this._dockManager = null;
         this._dockManagerIds = [];
 
-        this._monitorsId = Main.layoutManager.connect('monitors-changed', () => this._scanDocks());
+        this._monitorsId = Main.layoutManager.connect('monitors-changed', () => this._scheduleSync());
         this._scaleId = St.ThemeContext.get_for_stage(global.stage)?.connect(
             'notify::scale-factor', () => this._resizeAll()) ?? 0;
         this._extStateId = Main.extensionManager.connect('extension-state-changed',
             (_m, ext) => {
                 this._writer?.invalidate();
-                if (DOCK_UUIDS.includes(ext?.uuid))
-                    this._sync();
+                this._scheduleSync();
                 if (ext?.uuid === 'blur-my-shell@aunetx')
                     this._scheduleBackdropCheck();
                 if (ext?.uuid === USER_THEME_UUID)
@@ -363,6 +364,7 @@ export default class BordeauxAuraExtension extends Extension {
             this._startupId = Main.layoutManager.connect('startup-complete', () => {
                 safeDisconnect(Main.layoutManager, this._startupId);
                 this._startupId = 0;
+                this._scheduleSync();
                 this._scheduleBackdropCheck();
             });
         } else {
@@ -451,6 +453,11 @@ export default class BordeauxAuraExtension extends Extension {
             return;
         this._userActive = false;
         this._unwatchPanel();
+        if (this._syncIdleId) {
+            GLib.source_remove(this._syncIdleId);
+            this._syncIdleId = 0;
+        }
+        this._clearDockRetry();
         safeDisconnect(this._userThemeSettings, this._userThemeId);
         this._userThemeId = 0;
         this._userThemeSettings = null;
@@ -598,9 +605,29 @@ export default class BordeauxAuraExtension extends Extension {
 
     // ---- dock discovery -------------------------------------------------
 
+    _clearDockRetry() {
+        if (this._dockRetryId) {
+            GLib.source_remove(this._dockRetryId);
+            this._dockRetryId = 0;
+        }
+    }
+
+    _scheduleSync() {
+        if (!this._userActive || this._syncIdleId)
+            return;
+        this._syncIdleId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+            this._syncIdleId = 0;
+            if (this._userActive)
+                this._sync();
+            return GLib.SOURCE_REMOVE;
+        });
+        GLib.Source.set_name_by_id(this._syncIdleId, '[bordeaux-aura] dock-sync');
+    }
+
     async _sync() {
         const token = ++this._token;
         if (!this._cfg.enabled) {
+            this._clearDockRetry();
             this._detach();
             return;
         }
@@ -625,6 +652,8 @@ export default class BordeauxAuraExtension extends Extension {
         }
         if (!this._userActive || token !== this._token)
             return;
+        if (manager)
+            this._clearDockRetry();
         if (manager === this._dockManager) {
             this._scanDocks();
             return;
@@ -632,6 +661,16 @@ export default class BordeauxAuraExtension extends Extension {
         this._detach();
         if (!manager) {
             this._scanDocks();
+            if (!this._dockRetryId &&
+                DOCK_UUIDS.some(uuid => Main.extensionManager?.lookup?.(uuid)?.state === ExtensionState.ACTIVE)) {
+                this._dockRetryId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 150, () => {
+                    this._dockRetryId = 0;
+                    if (this._userActive)
+                        this._sync();
+                    return GLib.SOURCE_REMOVE;
+                });
+                GLib.Source.set_name_by_id(this._dockRetryId, '[bordeaux-aura] dock-retry');
+            }
             return;
         }
         this._dockManager = manager;
@@ -671,9 +710,16 @@ export default class BordeauxAuraExtension extends Extension {
 
     _hookDash(dash) {
         const box = dash._box;
-        const rec = {box, ids: [], boxIds: []};
+        const rec = {box, boxDead: false, ids: [], boxIds: []};
         rec.boxIds.push(box.connect('child-added', (_b, item) => this._hookItem(item)));
-        rec.boxIds.push(box.connect('destroy', () => this._unhookDash(dash)));
+        rec.boxIds.push(box.connect('destroy', () => {
+            rec.boxDead = true;
+            this._unhookDash(dash);
+            if (this._userActive) {
+                this._liquid?.syncDocks(new Set(this._dashes?.keys() ?? []));
+                this._scheduleSync();
+            }
+        }));
         if (dash.connect) {
             try {
                 rec.ids.push(dash.connect('icon-size-changed', () => this._resizeAll()));
@@ -691,18 +737,22 @@ export default class BordeauxAuraExtension extends Extension {
         if (!rec)
             return;
         this._dashes.delete(dash);
-        for (const id of rec.boxIds)
-            safeDisconnect(rec.box, id);
-        for (const id of rec.ids)
-            safeDisconnect(dash, id);
-        try {
-            for (const item of rec.box?.get_children?.() ?? []) {
-                if (item?.child)
-                    this._unhookIcon(item.child);
+        if (!rec.boxDead) {
+            for (const id of rec.boxIds)
+                safeDisconnect(rec.box, id);
+            try {
+                for (const item of rec.box?.get_children?.() ?? []) {
+                    if (item?.child)
+                        this._unhookIcon(item.child);
+                }
+            } catch {
+                // Container is already destroying its children.
             }
-        } catch {
-            // Container is already destroying its children.
+            for (const id of rec.ids)
+                safeDisconnect(dash, id);
         }
+        rec.boxIds.length = 0;
+        rec.ids.length = 0;
     }
 
     // ---- per icon -------------------------------------------------------

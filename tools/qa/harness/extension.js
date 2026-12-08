@@ -317,7 +317,7 @@ export default class QaHarness {
             .map(u => [u, Main.extensionManager.lookup(u)?.state]));
 
         await this.openWindows();
-        const dock = await this.dock();
+        let dock = await this.dock();
 
         await this.scene('desktop', async () => {
             dock?._show();
@@ -376,6 +376,26 @@ export default class QaHarness {
             };
             dock.dash.toggleNumberOverlay?.(false);
             await sleep(200);
+
+            // Simulate GNOME Shell rebasing Ubuntu Dock after another extension disables/re-enables:
+            // stateObj.disable()/enable() run directly without emitting extension-state-changed.
+            const prevDock = dock;
+            const dockExt = Main.extensionManager.lookup(DOCK_UUID);
+            const aura = Main.extensionManager.lookup(AURA_UUID)?.stateObj;
+            if (dockExt?.stateObj?.disable && dockExt?.stateObj?.enable) {
+                dockExt.stateObj.disable();
+                await dockExt.stateObj.enable();
+                await sleep(450);
+                dock = await this.dock();
+                const bg = dock?.dash?._background ?? null;
+                this.metrics.dockRebaseRecovery = {
+                    rebuilt: Boolean(dock && dock !== prevDock),
+                    hasLiquidHost: Boolean(bg?.has_style_class_name?.('bordeaux-liquid-host')),
+                    hasLiquidSlab: Boolean(bg && aura?._liquid?._slabs?.has(bg)),
+                    hasDashHook: Boolean(dock?.dash && aura?._dashes?.has(dock.dash)),
+                    iconAuraCount: aura?._icons?.size ?? 0,
+                };
+            }
         });
 
         await this.scene('aura-cpu', async () => {

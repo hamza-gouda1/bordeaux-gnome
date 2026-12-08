@@ -1000,6 +1000,16 @@ def check(variant, out):
             f"{variant}: dock number badges count={dnum.get('count')} "
             f"max={dnum.get('maxWidth')}x{dnum.get('maxHeight')} overflow={dnum.get('overflowPx')}px"
         )
+    rebase = m.get("dockRebaseRecovery")
+    if rebase is not None:
+        if (not rebase.get("rebuilt") or not rebase.get("hasLiquidHost") or
+                not rebase.get("hasLiquidSlab") or not rebase.get("hasDashHook") or
+                (rebase.get("iconAuraCount") or 0) <= 0):
+            bad.append(f"{variant}: dock did not recover aura/liquid slab after rebase: {rebase}")
+        notes.append(
+            f"{variant}: dock rebase recovery rebuilt={rebase.get('rebuilt')} "
+            f"slab={rebase.get('hasLiquidSlab')} icons={rebase.get('iconAuraCount')}"
+        )
     align = m.get("overviewSearchAlignment")
     if align:
         dc = align.get("deltaToClock")

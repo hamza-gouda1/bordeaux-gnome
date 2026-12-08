@@ -2207,19 +2207,22 @@ export class LiquidManager {
         actor.add_style_class_name?.('bordeaux-liquid-host');
         this._syncLightClass(actor, this._isLight);
         actor.add_effect(effect);
-        const destroyId = actor.connect('destroy', () => this._detachSlab(actor));
+        const destroyId = actor.connect('destroy', () => this._detachSlab(actor, true));
         const rec = {actor, effect, destroyId};
         this._slabs.set(actor, rec);
         return rec;
     }
 
-    _detachSlab(actor) {
+    _detachSlab(actor, fromDestroy = false) {
         const rec = this._slabs.get(actor);
         if (!rec)
             return;
         this._slabs.delete(actor);
-        safeDisconnect(actor, rec.destroyId);
+        this._docks.delete(actor);
         rec.effect.release();
+        if (fromDestroy)
+            return;
+        safeDisconnect(actor, rec.destroyId);
         try {
             if (rec.effect.get_actor?.() === actor)
                 actor.remove_effect(rec.effect);

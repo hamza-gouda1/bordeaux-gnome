@@ -192,6 +192,13 @@ class ShellQARunnerTests(unittest.TestCase):
             out = Path(tmp)
             metrics = {
                 "dockNumberOverlay": {"count": 5, "maxWidth": 20, "maxHeight": 20, "overflowPx": 0},
+                "dockRebaseRecovery": {
+                    "rebuilt": True,
+                    "hasLiquidHost": True,
+                    "hasLiquidSlab": True,
+                    "hasDashHook": True,
+                    "iconAuraCount": 8,
+                },
                 "overviewSearchAlignment": {"deltaToClock": 0.5, "deltaToMonitor": 0.0},
                 "overviewSwipeUp": {"enteredPicker": True, "enteredAppGrid": True, "returnedHidden": True, "watchersAfterHide": 0},
             }
@@ -204,6 +211,13 @@ class ShellQARunnerTests(unittest.TestCase):
             out = Path(tmp)
             metrics = {
                 "dockNumberOverlay": {"count": 5, "maxWidth": 110, "maxHeight": 20, "overflowPx": 30},
+                "dockRebaseRecovery": {
+                    "rebuilt": True,
+                    "hasLiquidHost": False,
+                    "hasLiquidSlab": False,
+                    "hasDashHook": False,
+                    "iconAuraCount": 0,
+                },
                 "overviewSearchAlignment": {"deltaToClock": 50.5, "deltaToMonitor": 50.5},
                 "overviewSwipeUp": {"enteredPicker": False, "enteredAppGrid": False, "returnedHidden": False, "watchersAfterHide": 2},
             }
@@ -213,6 +227,7 @@ class ShellQARunnerTests(unittest.TestCase):
             joined = "\n".join(bad)
             self.assertIn("dock number overlay oversized", joined)
             self.assertIn("dock number overlay overflows dock slab", joined)
+            self.assertIn("dock did not recover aura/liquid slab after rebase", joined)
             self.assertIn("overview search bar is 50.5px off the top clock notch", joined)
             self.assertIn("overview search bar is 50.5px off the monitor center", joined)
             self.assertIn("overview 3-finger swipe did not settle in WINDOW_PICKER", joined)

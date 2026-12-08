@@ -256,6 +256,11 @@ eq(lockStylesheetPaths('/themes', 'Merlot-Day', true),
 
     ok(extSrc.includes('_panelWatchIds') && extSrc.includes('_unwatchPanel()'),
         'extension.js tracks and cleans up panel watchers');
+    ok(extSrc.includes('_scheduleSync()') &&
+       extSrc.includes('_clearDockRetry()') &&
+       extSrc.includes('boxDead') &&
+       !extSrc.includes('if (DOCK_UUIDS.includes(ext?.uuid))\n                    this._sync()'),
+        'extension.js resyncs dock hooks after any extension rebase or dock teardown without touching dead actors');
     ok(extSrc.includes('releaseAuraPipeline()') && notchSrc.includes('releaseLiquidPipelines()'),
         'Cogl pipelines are released on disable');
     ok(notchSrc.includes('_actorGone') && notchSrc.includes('_destroyed'),
