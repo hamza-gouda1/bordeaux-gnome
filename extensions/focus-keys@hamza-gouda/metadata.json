@@ -10,6 +10,6 @@
   ],
   "settings-schema": "org.gnome.shell.extensions.focus-keys",
   "url": "https://github.com/hamza-gouda1/bordeaux-gnome",
-  "version": 7,
-  "version-name": "0.4.3"
+  "version": 8,
+  "version-name": "0.4.4"
 }

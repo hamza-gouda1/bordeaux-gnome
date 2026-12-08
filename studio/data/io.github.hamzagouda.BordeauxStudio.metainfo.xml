@@ -28,6 +28,11 @@
   </provides>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.4.4" date="2026-12-08">
+      <description>
+        <p>Eliminated the Overview three-finger swipe relayout storm and disposed Clutter.Clone warnings in bordeaux-aura, added automatic Ubuntu Dock liquid slab and icon aura resync after third-party extension rebases, and removed Meta.Window.get_maximized fallbacks for clean GNOME 49 compatibility.</p>
+      </description>
+    </release>
     <release version="0.4.3" date="2026-12-07">
       <description>
         <p>Eliminated five one-frame liquid notch motion glitches in bordeaux-aura (settled body reset wait, rate refresh before early return in _wake, reopen mid-close droplet skip, clamp velocity zeroing, per-axis y damping at 0.99, and firmer close/settle spring phases) and added headless GNOME Shell 46 frame-trace smoothness assertions.</p>

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 pkgname=bordeaux-gnome
-pkgver=0.4.3
+pkgver=0.4.4
 pkgrel=1
 pkgdesc='Burgundy design system for GNOME with GLSL liquid optics, GTK4/Libadwaita Studio, icons, cursors, sounds, and wallpapers'
 arch=('x86_64' 'aarch64')
@@ -28,7 +28,7 @@ optdepends=(
   'pipewire: acoustic soundscape preview via pw-play'
 )
 source=("${pkgname}-${pkgver}.tar.gz::${url}/releases/download/v${pkgver}/${pkgname}-${pkgver}.tar.gz")
-sha256sums=('5728bcd9e7b582fa347708f305fa046ecdd0de665873fafc29d1c77c3584480b')
+sha256sums=('UPDATE_AFTER_V0_4_4_RELEASE')
 
 build() {
   cd "${pkgname}-${pkgver}"

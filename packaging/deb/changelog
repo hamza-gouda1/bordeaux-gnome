@@ -1,3 +1,9 @@
+bordeaux-gnome (0.4.4-1) unstable; urgency=medium
+
+  * Fix Overview 3-finger swipe relayout storm, docked slab/aura resync after extension rebases, and remove deprecated GNOME 49 Meta.Window.get_maximized fallbacks.
+
+ -- Hamza Gouda <hraafat357@gmail.com>  Tue, 08 Dec 2026 20:37:00 +0200
+
 bordeaux-gnome (0.4.3-1) unstable; urgency=medium
 
   * Eliminate five one-frame liquid notch motion glitches, tune per-axis spring damping and close/settle phases across all profiles, and add headless frame-trace smoothness QA assertions.

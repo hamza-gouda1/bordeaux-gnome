@@ -1,5 +1,5 @@
 Name:           bordeaux-gnome
-Version:        0.4.3
+Version:        0.4.4
 Release:        1%{?dist}
 Summary:        Burgundy design system for GNOME with GLSL liquid optics and Atelier Studio
 
@@ -117,6 +117,9 @@ appstreamcli validate --no-net %{buildroot}%{_datadir}/metainfo/io.github.hamzag
 %{_datadir}/bordeaux-gnome
 
 %changelog
+* Tue Dec 08 2026 Hamza Gouda <hraafat357@gmail.com> - 0.4.4-1
+- Fix Overview 3-finger swipe relayout storm, dock rebase slab/aura resync, and remove GNOME 49 Meta.Window.get_maximized fallbacks
+
 * Mon Dec 07 2026 Hamza Gouda <hraafat357@gmail.com> - 0.4.3-1
 - Eliminate liquid notch motion glitches, tune per-axis spring damping, and add headless frame-trace smoothness assertions
 

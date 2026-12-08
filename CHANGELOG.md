@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [0.4.4] - 2026-12-08
+
+### Added
+- **Headless Overview swipe & dock rebase QA (`tools/qa/harness/extension.js`, `tools/shell_qa.py`, `tests/test_shell_qa.py`, `tests/test_atelier_modules.js`)**: Added interactive `0 -> 1 -> 2 -> 1 -> 0` Overview swipe assertions (`overviewSwipeUp`), live Ubuntu Dock disable/enable rebase recovery verification (`dockRebaseRecovery`), stricter `scan_shell_log` guards rejecting `stage views`, negative actor allocation, `clutter_paint_volume_set_*`, and disposed `Clutter.Clone` warnings, and static GNOME 49 `get_maximized` checks across shipped extensions.
+
+### Changed
+- Bumped `bordeaux-aura` extension metadata to version `10` (`0.4.4`), `focus-keys` to version `8` (`0.4.4`), and the `studio` crates and distribution manifests to `0.4.4`.
+
+### Fixed
+- **Overview three-finger swipe smoothness & clone teardown (`bordeaux-aura` `motion.js`, `motionLogic.js`, `surfaces.js`)**: Deferred Overview preview buffer rechecks during Overview transitions and animations (`shouldDeferOverviewRelayout`), preserved symmetric GTK4 CSD window shadows, tracked `actor-removed` / `destroy` signals on preview clones before accessing compositor actors, and moved App Grid aura attachment onto `shown` + idle scheduling.
+- **Ubuntu Dock rebase recovery (`bordeaux-aura` `extension.js`, `liquidNotch.js`)**: Resynced dock hooks and rebuilt the liquid slab host after any extension state transition or dock box destruction so third-party extension rebases never drop dock liquid glass or icon auras.
+- **GNOME 49 static check compatibility (`bordeaux-aura` `motion.js`)**: Removed redundant `Meta.Window.get_maximized()` and `Meta.MaximizeFlags` fallbacks in `_fixOverviewPreview` and `_snapSeamFor` in favor of `maximized_horizontally` / `maximized_vertically` (clearing EGO-C49-004).
+
 ## [0.4.3] - 2026-12-07
 
 ### Added
