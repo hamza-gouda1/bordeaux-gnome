@@ -612,6 +612,7 @@ export default class QaHarness {
         });
 
         await this.scene('overview', async () => {
+            let minimizedWin = null;
             try {
                 // A window on a second workspace, so the overview shows its thumbnails.
                 const calc = global.get_window_actors().map(a => a.meta_window)
@@ -673,7 +674,71 @@ export default class QaHarness {
                     folder._dialog?.popdown();
                     await sleep(800);
                 }
+                Main.overview.hide();
+                await sleep(1500);
+
+                // Exercise 3-finger Overview swipe sequence including a minimized window.
+                const ws0 = global.workspace_manager.get_workspace_by_index(0);
+                minimizedWin = ws0?.list_windows().find(
+                    w => !w.minimized && w.window_type === Meta.WindowType.NORMAL
+                ) ?? null;
+                if (minimizedWin) {
+                    minimizedWin.minimize();
+                    await sleep(200);
+                }
+                const tracker = {confirmSwipe() {}};
+                const stateAdj = Main.overview._overview?._controls?._stateAdjustment;
+                Main.overview._gestureBegin(tracker);
+                for (let i = 1; i <= 15; i++) {
+                    Main.overview._gestureUpdate(tracker, i / 15);
+                    await sleep(16);
+                }
+                Main.overview._gestureEnd(tracker, 180, 1);
+                await sleep(450);
+                const enteredPicker = Boolean(
+                    Main.overview.visible &&
+                    Math.abs((stateAdj?.value ?? -1) - 1) < 0.05
+                );
+
+                Main.overview._gestureBegin(tracker);
+                for (let i = 1; i <= 15; i++) {
+                    Main.overview._gestureUpdate(tracker, 1 + i / 15);
+                    await sleep(16);
+                }
+                Main.overview._gestureEnd(tracker, 180, 2);
+                await sleep(450);
+                const enteredAppGrid = Boolean(
+                    Main.overview.visible &&
+                    Math.abs((stateAdj?.value ?? -1) - 2) < 0.05
+                );
+
+                Main.overview._gestureBegin(tracker);
+                for (let i = 1; i <= 12; i++) {
+                    Main.overview._gestureUpdate(tracker, 2 - i / 12);
+                    await sleep(16);
+                }
+                Main.overview._gestureEnd(tracker, 160, 1);
+                await sleep(350);
+
+                Main.overview._gestureBegin(tracker);
+                for (let i = 1; i <= 12; i++) {
+                    Main.overview._gestureUpdate(tracker, 1 - i / 12);
+                    await sleep(16);
+                }
+                Main.overview._gestureEnd(tracker, 180, 0);
+                await sleep(450);
+
+                const returnedHidden = Boolean(!Main.overview.visible && !Main.overview.animationInProgress);
+                const watchersAfterHide = motion?._overviewPreviewWatchers?.size ?? 0;
+                this.metrics.overviewSwipeUp = {
+                    enteredPicker,
+                    enteredAppGrid,
+                    returnedHidden,
+                    watchersAfterHide,
+                };
             } finally {
+                if (minimizedWin?.minimized)
+                    minimizedWin.unminimize();
                 Main.overview.hide();
                 await sleep(1500);
                 await this.moveTo(1500, 700);

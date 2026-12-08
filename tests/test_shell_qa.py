@@ -160,9 +160,12 @@ class ShellQARunnerTests(unittest.TestCase):
             "JS ERROR: Extension focus-keys@hamza-gouda: TypeError: x is null",
             "bordeaux-aura@hamza-gouda: unknown uniform u_bad in shader",
             "Clutter-CRITICAL **: 12:00:03.000: clutter_actor_paint: assertion failed",
+            "Clutter-WARNING **: 12:00:04.000: Can't update stage views actor unnamed [Gjs_ui_windowPreview_WindowPreview] is on because it needs an allocation.",
+            "Clutter-WARNING **: 12:00:05.000: ../clutter/clutter/clutter-actor.c:8692: Actor 'unnamed [Gjs_ui_windowPreview_WindowPreview]' tried to allocate a size of -55.15 x -32.87",
+            "Gjs-WARNING **: 12:00:06.000: Object Clutter.Clone (0x55), has been already disposed — impossible to access it.",
         ])
         hits = shell_qa.scan_shell_log(log)
-        self.assertEqual(len(hits), 5)
+        self.assertEqual(len(hits), 8)
 
     def test_capture_state_thresholds_and_dry_run(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -190,6 +193,7 @@ class ShellQARunnerTests(unittest.TestCase):
             metrics = {
                 "dockNumberOverlay": {"count": 5, "maxWidth": 20, "maxHeight": 20, "overflowPx": 0},
                 "overviewSearchAlignment": {"deltaToClock": 0.5, "deltaToMonitor": 0.0},
+                "overviewSwipeUp": {"enteredPicker": True, "enteredAppGrid": True, "returnedHidden": True, "watchersAfterHide": 0},
             }
             (out / "metrics.json").write_text(json.dumps(metrics))
             (out / "DONE").write_text("ok")
@@ -201,6 +205,7 @@ class ShellQARunnerTests(unittest.TestCase):
             metrics = {
                 "dockNumberOverlay": {"count": 5, "maxWidth": 110, "maxHeight": 20, "overflowPx": 30},
                 "overviewSearchAlignment": {"deltaToClock": 50.5, "deltaToMonitor": 50.5},
+                "overviewSwipeUp": {"enteredPicker": False, "enteredAppGrid": False, "returnedHidden": False, "watchersAfterHide": 2},
             }
             (out / "metrics.json").write_text(json.dumps(metrics))
             (out / "DONE").write_text("ok")
@@ -210,6 +215,10 @@ class ShellQARunnerTests(unittest.TestCase):
             self.assertIn("dock number overlay overflows dock slab", joined)
             self.assertIn("overview search bar is 50.5px off the top clock notch", joined)
             self.assertIn("overview search bar is 50.5px off the monitor center", joined)
+            self.assertIn("overview 3-finger swipe did not settle in WINDOW_PICKER", joined)
+            self.assertIn("overview 3-finger swipe did not settle in APP_GRID", joined)
+            self.assertIn("overview 3-finger swipe did not return cleanly to HIDDEN", joined)
+            self.assertIn("overview swipe left 2 preview watchers active after hide", joined)
 
         with patch.object(sys, "argv", ["shell_qa.py", "--dry-run", "--variant", "Bordeaux", "--scene", "desktop,quick-settings"]), \
                 patch.object(shell_qa, "run_variant") as run_variant, \

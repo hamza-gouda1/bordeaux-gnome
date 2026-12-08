@@ -783,7 +783,15 @@ def scan_shell_log(log_text):
     sev_tokens = ("error", "warning", "critical", "exception", "failed", "syntaxerror", "typeerror", "referenceerror")
     shader_tokens = ("glsl", "shader", "uniform", "cogl", "pipeline")
     shader_err_tokens = ("error", "warning", "critical", "fail", "invalid", "unknown", "compile", "link", "undeclared", "syntax")
-    fatal_tokens = ("gjs-critical", "clutter-critical", "cogl-critical", "cogl-warning")
+    fatal_tokens = (
+        "gjs-critical",
+        "clutter-critical",
+        "cogl-critical",
+        "cogl-warning",
+        "can't update stage views",
+        "tried to allocate a size of -",
+        "has been already disposed",
+    )
     js_scope_tokens = ("bordeaux", "focus-keys", "tuf-control", "shader", "uniform", "liquid", "motion", "extension.js", "prefs.js")
     for line in log_text.splitlines():
         low = line.lower()
@@ -1001,6 +1009,21 @@ def check(variant, out):
         if dm is not None and abs(dm) > 2:
             bad.append(f"{variant}: overview search bar is {dm}px off the monitor center")
         notes.append(f"{variant}: overview search alignment deltaToClock={dc}px deltaToMonitor={dm}px")
+    swipe = m.get("overviewSwipeUp")
+    if swipe is not None:
+        if not swipe.get("enteredPicker"):
+            bad.append(f"{variant}: overview 3-finger swipe did not settle in WINDOW_PICKER: {swipe}")
+        if not swipe.get("enteredAppGrid"):
+            bad.append(f"{variant}: overview 3-finger swipe did not settle in APP_GRID: {swipe}")
+        if not swipe.get("returnedHidden"):
+            bad.append(f"{variant}: overview 3-finger swipe did not return cleanly to HIDDEN: {swipe}")
+        if (swipe.get("watchersAfterHide") or 0) != 0:
+            bad.append(f"{variant}: overview swipe left {swipe.get('watchersAfterHide')} preview watchers active after hide")
+        notes.append(
+            f"{variant}: overview swipe picker={swipe.get('enteredPicker')} "
+            f"appGrid={swipe.get('enteredAppGrid')} hidden={swipe.get('returnedHidden')} "
+            f"watchersAfterHide={swipe.get('watchersAfterHide')}"
+        )
     for s in m.get("scenes", []):
         for c in s["labels"]["cut"]:
             if c.get("grid"):  # app names in the grid: the shell ellipsizes those itself

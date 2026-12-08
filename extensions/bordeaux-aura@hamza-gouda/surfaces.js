@@ -6,6 +6,7 @@
 // Alt-Tab / Window Switcher popups.
 
 import Clutter from 'gi://Clutter';
+import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 
@@ -35,6 +36,7 @@ export class SurfaceAura {
         this._grids = new Map();
         this._gridIcons = new Map();
         this._overviewShowId = 0;
+        this._appGridIdleId = 0;
         this._uiGroupId = 0;
         this._scaleId = 0;
         this._switchers = new Map();
@@ -89,21 +91,33 @@ export class SurfaceAura {
 
     // ---- App Grid & App Folders -------------------------------------------
 
+    _scheduleAppGridHook() {
+        if (this._appGridIdleId || this._grids.size > 0)
+            return;
+        this._appGridIdleId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+            this._appGridIdleId = 0;
+            if (this._enabled && this._getCfg?.()?.appGridAura)
+                this._hookAppGridNow();
+            return GLib.SOURCE_REMOVE;
+        });
+        GLib.Source.set_name_by_id(this._appGridIdleId, '[bordeaux-aura] app-grid-aura');
+    }
+
     _syncAppGrid() {
         if (this._grids.size > 0)
             return;
         if (!Main.overview?.visible && Main.overview?.connect) {
             if (!this._overviewShowId) {
-                this._overviewShowId = Main.overview.connect('showing', () => {
+                this._overviewShowId = Main.overview.connect('shown', () => {
                     safeDisconnect(Main.overview, this._overviewShowId);
                     this._overviewShowId = 0;
                     if (this._enabled && this._getCfg?.()?.appGridAura)
-                        this._hookAppGridNow();
+                        this._scheduleAppGridHook();
                 });
             }
             return;
         }
-        this._hookAppGridNow();
+        this._scheduleAppGridHook();
     }
 
     _hookAppGridNow() {
@@ -221,6 +235,10 @@ export class SurfaceAura {
     }
 
     _clearAppGrid() {
+        if (this._appGridIdleId) {
+            GLib.source_remove(this._appGridIdleId);
+            this._appGridIdleId = 0;
+        }
         if (this._overviewShowId) {
             safeDisconnect(Main.overview, this._overviewShowId);
             this._overviewShowId = 0;

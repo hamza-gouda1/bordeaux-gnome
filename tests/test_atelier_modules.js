@@ -14,6 +14,7 @@ import {
     hasOsdLevel,
     motionTimings,
     resolvePreviewSurfaceRect,
+    shouldDeferOverviewRelayout,
     shouldStartOnDesktop,
 } from '../extensions/bordeaux-aura@hamza-gouda/motionLogic.js';
 import {
@@ -290,6 +291,11 @@ eq(lockStylesheetPaths('/themes', 'Merlot-Day', true),
        motionSrc.includes('computeSymmetricOverviewHorizontal') &&
        motionSrc.includes('vfunc_allocate'),
         'motion.js hooks ControlsManagerLayout.vfunc_allocate for symmetric Overview centering');
+    ok(!motionSrc.includes("clone.connect('notify::allocation'") &&
+       motionSrc.includes('shouldDeferOverviewRelayout') &&
+       motionSrc.includes('_scheduleOverviewPreviewFix') &&
+       motionSrc.includes('_flushDeferredOverviewFixes'),
+        'motion.js coalesces preview rechecks off clone allocations and defers relayouts during Overview transitions');
     ok(notchSrc.includes('_syncSearchSlab') && notchSrc.includes('Main.overview?.searchEntry'),
         'liquidNotch.js attaches liquid slab to Main.overview.searchEntry');
 
@@ -364,6 +370,14 @@ eq(lockStylesheetPaths('/themes', 'Merlot-Day', true),
         {x: 136, y: 136, width: 828, height: 728},
         2
     ), null, '2x HiDPI CSD shadow buffer delta returns null');
+    eq(computePreviewBufferFix(
+        {x: 100, y: 100, width: 360, height: 480},
+        {x: 36, y: 36, width: 488, height: 608}
+    ), null, 'symmetric GTK4/libadwaita 64px CSD shadows on narrow windows return null');
+    eq(computePreviewBufferFix(
+        {x: 200, y: 150, width: 800, height: 550},
+        {x: 125, y: 75, width: 950, height: 700}
+    ), null, 'symmetric 75px GTK4/libadwaita CSD shadows stay within per-side shadow threshold');
 
     eq(computePreviewBufferFix(null, {x: 0, y: 0, width: 100, height: 100}), null, 'null rect returns null');
     eq(computePreviewBufferFix(
@@ -440,6 +454,18 @@ eq(lockStylesheetPaths('/themes', 'Merlot-Day', true),
         'narrow monitor skips mirroring when remaining width < minWidth');
     eq(computeSymmetricOverviewHorizontal(NaN, 1920, 1920), null, 'NaN input returns null');
     eq(computeSymmetricOverviewHorizontal(0, 100, 0), null, 'zero monitor width returns null');
+
+    // --- Overview relayout deferral helper
+    eq(shouldDeferOverviewRelayout({hasAllocation: false, animationInProgress: true, gestureInProgress: true}), false,
+        'initial unallocated preview is not deferred before first map');
+    eq(shouldDeferOverviewRelayout({hasAllocation: true, animationInProgress: true}), true,
+        'relayout is deferred while Overview animationInProgress is true');
+    eq(shouldDeferOverviewRelayout({hasAllocation: true, gestureInProgress: true}), true,
+        'relayout is deferred during interactive Overview swipe gesture');
+    eq(shouldDeferOverviewRelayout({hasAllocation: true, layoutFrozen: true}), true,
+        'relayout is deferred while WorkspaceLayout is frozen');
+    eq(shouldDeferOverviewRelayout({hasAllocation: true, animationInProgress: false, gestureInProgress: false, layoutFrozen: false}), false,
+        'settled Overview allows deferred preview relayout');
 }
 
 print(`${passed} passed, ${failed} failed`);

@@ -341,38 +341,62 @@ export function resolvePreviewSurfaceRect(
 /**
  * Correct Overview WindowPreview geometry when an Electron/Wayland surface's
  * buffer_rect grossly exceeds its frame_rect (Mutter CSD/bounding_box desync).
- * Normal CSD shadow deltas (typically <= ~100px) return null.
+ * Normal CSD shadow deltas (typically <= ~100px per side) return null.
  */
 export function computePreviewBufferFix(frameRect, bufferRect, scale = 1) {
     if (!frameRect || !bufferRect)
         return null;
+    const fx = Number(frameRect.x);
+    const fy = Number(frameRect.y);
     const fw = Number(frameRect.width);
     const fh = Number(frameRect.height);
+    const bx = Number(bufferRect.x);
+    const by = Number(bufferRect.y);
     const bw = Number(bufferRect.width);
     const bh = Number(bufferRect.height);
-    if (!(fw > 0) || !(fh > 0) || !(bw > 0) || !(bh > 0))
+    if (!Number.isFinite(fx) || !Number.isFinite(fy) || !(fw > 0) || !(fh > 0) ||
+        !Number.isFinite(bx) || !Number.isFinite(by) || !(bw > 0) || !(bh > 0))
         return null;
 
     const sf = Number.isFinite(scale) && scale > 0 ? scale : 1;
     const threshold = 120 * sf;
+    const sideThreshold = 100 * sf;
     const dw = bw - fw;
     const dh = bh - fh;
-    const wideAnomaly = dw > threshold && (bw / fw) > 1.15;
-    const tallAnomaly = dh > threshold && (bh / fh) > 1.15;
+    const leftOver = Math.max(0, fx - bx);
+    const rightOver = Math.max(0, (bx + bw) - (fx + fw));
+    const topOver = Math.max(0, fy - by);
+    const bottomOver = Math.max(0, (by + bh) - (fy + fh));
+    const wideAnomaly = dw > threshold && (bw / fw) > 1.15 && Math.max(leftOver, rightOver) > sideThreshold;
+    const tallAnomaly = dh > threshold && (bh / fh) > 1.15 && Math.max(topOver, bottomOver) > sideThreshold;
     if (!wideAnomaly && !tallAnomaly)
         return null;
 
     const targetW = wideAnomaly ? bw : fw;
     const targetH = tallAnomaly ? bh : fh;
-    const targetX = wideAnomaly ? Number(bufferRect.x) : Number(frameRect.x);
-    const targetY = tallAnomaly ? Number(bufferRect.y) : Number(frameRect.y);
+    const targetX = wideAnomaly ? bx : fx;
+    const targetY = tallAnomaly ? by : fy;
     return {
         boundingBox: {x: targetX, y: targetY, width: targetW, height: targetH},
         scaleX: fw / targetW,
         scaleY: fh / targetH,
-        offsetRatioX: wideAnomaly ? (Number(frameRect.x) - Number(bufferRect.x)) / fw : 0,
-        offsetRatioY: tallAnomaly ? (Number(frameRect.y) - Number(bufferRect.y)) / fh : 0,
+        offsetRatioX: wideAnomaly ? (fx - bx) / fw : 0,
+        offsetRatioY: tallAnomaly ? (fy - by) / fh : 0,
     };
+}
+
+/**
+ * Return true when forcing WorkspaceLayout._needsLayout / queue_relayout on an
+ * already-allocated WindowPreview would disrupt an in-progress Overview
+ * animation, touchpad swipe gesture, or frozen workspace layout.
+ */
+export function shouldDeferOverviewRelayout({
+    animationInProgress = false,
+    gestureInProgress = false,
+    layoutFrozen = false,
+    hasAllocation = false,
+} = {}) {
+    return Boolean(hasAllocation && (animationInProgress || gestureInProgress || layoutFrozen));
 }
 
 /**

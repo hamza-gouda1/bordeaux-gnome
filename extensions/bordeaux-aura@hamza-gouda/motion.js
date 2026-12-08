@@ -27,6 +27,7 @@ import {
     hasOsdLevel,
     motionTimings,
     resolvePreviewSurfaceRect,
+    shouldDeferOverviewRelayout,
     shouldStartOnDesktop,
 } from './motionLogic.js';
 
@@ -74,6 +75,8 @@ export class MotionEngine {
         this._overviewPreviewIds = [];
         this._overviewPreviewFixes = new Map();
         this._overviewPreviewWatchers = new Map();
+        this._overviewAdj = null;
+        this._overviewAdjId = 0;
         this._origAddWindowClone = null;
         this._wrapAddWindowClone = null;
         this._trackedActors = new Map();
@@ -378,6 +381,71 @@ export class MotionEngine {
         return Boolean(this._enabled && cfg?.enabled);
     }
 
+    _overviewStateAdjustment() {
+        return Main.overview?._overview?._controls?._stateAdjustment ?? null;
+    }
+
+    _overviewTransitionBusy(wsLayout = null, hasAllocation = true) {
+        return shouldDeferOverviewRelayout({
+            animationInProgress: Boolean(Main.overview?.animationInProgress),
+            gestureInProgress: Boolean(this._overviewStateAdjustment()?.gestureInProgress),
+            layoutFrozen: Boolean(wsLayout?.layout_frozen),
+            hasAllocation,
+        });
+    }
+
+    _flushDeferredOverviewFixes() {
+        if (!this._overviewFixActive() || !Main.overview?.visible || this._overviewTransitionBusy(null, true))
+            return;
+        for (const [preview, rec] of this._overviewPreviewWatchers.entries()) {
+            if (rec.deferred && !rec.previewState.dead) {
+                rec.deferred = false;
+                this._scheduleOverviewPreviewFix(preview, rec.ws);
+            }
+        }
+    }
+
+    _makeActorState(obj, {isActor = true, ownerDead = null} = {}) {
+        const state = {obj, isActor, ownerDead, dead: false, destroyId: 0, ids: []};
+        if (isActor && obj?.connect) {
+            state.destroyId = obj.connect('destroy', () => {
+                state.dead = true;
+                state.destroyId = 0;
+                state.ids.length = 0;
+            });
+        }
+        return state;
+    }
+
+    _disconnectActorStates(states) {
+        for (const st of states) {
+            if (!st || st.dead || st.ownerDead?.() || !st.obj) {
+                if (st) {
+                    st.ids.length = 0;
+                    st.destroyId = 0;
+                }
+                continue;
+            }
+            for (const id of st.ids.splice(0)) {
+                try {
+                    if (id)
+                        st.obj.disconnect(id);
+                } catch {
+                    // Signal already removed.
+                }
+            }
+            if (st.destroyId) {
+                const did = st.destroyId;
+                st.destroyId = 0;
+                try {
+                    st.obj.disconnect(did);
+                } catch {
+                    // Actor already disposed.
+                }
+            }
+        }
+    }
+
     _hookOverviewPreviews() {
         if (!this._origAddWindowClone && typeof Workspace?.prototype?._addWindowClone === 'function') {
             const orig = Workspace.prototype._addWindowClone;
@@ -395,8 +463,17 @@ export class MotionEngine {
         if (!this._overviewPreviewIds.length && Main.overview?.connect) {
             this._overviewPreviewIds.push(
                 Main.overview.connect('showing', () => this._sweepExistingOverviewPreviews()),
+                Main.overview.connect('shown', () => this._flushDeferredOverviewFixes()),
                 Main.overview.connect('hidden', () => this._restoreOverviewPreviews())
             );
+        }
+        const stateAdj = this._overviewStateAdjustment();
+        if (!this._overviewAdjId && stateAdj?.connect) {
+            this._overviewAdj = stateAdj;
+            this._overviewAdjId = stateAdj.connect('notify::gesture-in-progress', () => {
+                if (!stateAdj.gestureInProgress)
+                    this._flushDeferredOverviewFixes();
+            });
         }
         if (Main.overview?.visible)
             this._sweepExistingOverviewPreviews();
@@ -451,14 +528,29 @@ export class MotionEngine {
             GLib.source_remove(rec.idleId);
             rec.idleId = 0;
         }
-        for (const [obj, id] of rec.signals) {
-            try {
-                if (obj && id)
-                    obj.disconnect(id);
-            } catch {
-                // Object already disposed.
+        this._disconnectActorStates(rec.actorStates);
+    }
+
+    _scheduleOverviewPreviewFix(preview, ws) {
+        const rec = this._overviewPreviewWatchers.get(preview);
+        if (!rec || rec.previewState.dead || rec.idleId)
+            return;
+        rec.idleId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+            rec.idleId = 0;
+            if (!this._overviewFixActive() || !this._overviewPreviewWatchers.has(preview) ||
+                rec.previewState.dead || rec.wcState.dead || rec.cloneState.dead)
+                return GLib.SOURCE_REMOVE;
+            const wsLayout = ws?._container?.layout_manager ?? null;
+            const hasAlloc = Boolean(preview.has_allocation?.());
+            if (this._overviewTransitionBusy(wsLayout, hasAlloc)) {
+                rec.deferred = true;
+                return GLib.SOURCE_REMOVE;
             }
-        }
+            rec.deferred = false;
+            this._fixOverviewPreview(preview, ws, {allowRelayout: true});
+            return GLib.SOURCE_REMOVE;
+        });
+        GLib.Source.set_name_by_id(rec.idleId, '[bordeaux-aura] preview-fix');
     }
 
     _findPreviewClone(wc, metaWin) {
@@ -546,8 +638,10 @@ export class MotionEngine {
     _watchOverviewPreview(preview, ws) {
         if (!preview)
             return;
-        if (this._overviewPreviewWatchers.has(preview)) {
-            this._fixOverviewPreview(preview, ws);
+        const existing = this._overviewPreviewWatchers.get(preview);
+        if (existing) {
+            if (!existing.previewState.dead)
+                this._scheduleOverviewPreviewFix(preview, ws);
             return;
         }
         const wc = preview.window_container;
@@ -555,65 +649,69 @@ export class MotionEngine {
         const metaWin = preview.metaWindow;
         const winActor = metaWin?.get_compositor_private?.() ?? null;
         const clone = this._findPreviewClone(wc, metaWin);
-        const signals = [
-            [preview, preview.connect('destroy', () => {
-                this._unwatchOverviewPreview(preview);
-                this._dropPreviewFix(preview, false);
-            })],
-        ];
+
+        const previewState = this._makeActorState(preview, {isActor: false});
+        const wcState = this._makeActorState(wc, {isActor: true});
+        const cloneState = this._makeActorState(clone, {isActor: true});
+        const layoutState = this._makeActorState(layout, {
+            isActor: false,
+            ownerDead: () => previewState.dead || wcState.dead,
+        });
+        const metaWinState = this._makeActorState(metaWin, {isActor: false});
+        const winActorState = this._makeActorState(winActor, {isActor: true});
+
+        previewState.ids.push(preview.connect('destroy', () => {
+            previewState.dead = true;
+            wcState.dead = true;
+            cloneState.dead = true;
+            previewState.ids.length = 0;
+            this._unwatchOverviewPreview(preview);
+            this._dropPreviewFix(preview, false);
+        }));
         if (layout) {
-            signals.push([
-                layout,
+            layoutState.ids.push(
                 layout.connect_after('notify::bounding-box', () => {
-                    if (!this._overviewFixActive())
+                    if (!this._overviewFixActive() || previewState.dead)
                         return;
-                    const rec = this._overviewPreviewFixes.get(preview);
-                    if (rec?.updating)
+                    const fixRec = this._overviewPreviewFixes.get(preview);
+                    if (fixRec?.updating)
                         return;
-                    this._fixOverviewPreview(preview, ws);
-                }),
-            ]);
+                    this._scheduleOverviewPreviewFix(preview, ws);
+                })
+            );
         }
         if (metaWin) {
-            signals.push([
-                metaWin,
+            metaWinState.ids.push(
                 metaWin.connect('size-changed', () => {
-                    if (this._overviewFixActive())
-                        this._fixOverviewPreview(preview, ws);
-                }),
-            ]);
+                    if (this._overviewFixActive() && !previewState.dead)
+                        this._scheduleOverviewPreviewFix(preview, ws);
+                })
+            );
         }
         if (winActor) {
             const onActorChange = () => {
-                if (this._overviewFixActive())
-                    this._fixOverviewPreview(preview, ws);
+                if (this._overviewFixActive() && !previewState.dead && !winActorState.dead)
+                    this._scheduleOverviewPreviewFix(preview, ws);
             };
             for (const sig of ['notify::width', 'notify::height', 'child-added', 'child-removed'])
-                signals.push([winActor, winActor.connect(sig, onActorChange)]);
+                winActorState.ids.push(winActor.connect(sig, onActorChange));
         }
-        if (clone) {
-            signals.push([
-                clone,
-                clone.connect('notify::allocation', () => {
-                    if (!this._overviewFixActive())
-                        return;
-                    const rec = this._overviewPreviewFixes.get(preview);
-                    if (rec?.updating)
-                        return;
-                    this._fixOverviewPreview(preview, ws);
-                }),
-            ]);
-        }
-        const rec = {signals, idleId: 0};
-        rec.idleId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
-            rec.idleId = 0;
-            if (this._overviewFixActive() && this._overviewPreviewWatchers.has(preview))
-                this._fixOverviewPreview(preview, ws);
-            return GLib.SOURCE_REMOVE;
-        });
-        GLib.Source.set_name_by_id(rec.idleId, '[bordeaux-aura] preview-fix');
+
+        const rec = {
+            preview,
+            ws,
+            previewState,
+            wcState,
+            cloneState,
+            winActorState,
+            actorStates: [previewState, wcState, cloneState, layoutState, metaWinState, winActorState],
+            idleId: 0,
+            deferred: false,
+        };
         this._overviewPreviewWatchers.set(preview, rec);
-        this._fixOverviewPreview(preview, ws);
+        if (!preview.has_allocation?.())
+            this._fixOverviewPreview(preview, ws, {allowRelayout: false});
+        this._scheduleOverviewPreviewFix(preview, ws);
     }
 
     _sweepExistingOverviewPreviews() {
@@ -634,23 +732,15 @@ export class MotionEngine {
         if (!rec)
             return;
         this._overviewPreviewFixes.delete(preview);
-        for (const [obj, id] of rec.signals) {
-            try {
-                if (obj && id)
-                    obj.disconnect(id);
-            } catch {
-                // Object already disposed.
-            }
-        }
-        rec.signals.length = 0;
-        if (restoreActors && !rec.previewDead && rec.origBox) {
+        this._disconnectActorStates(rec.actorStates);
+        if (restoreActors && !rec.previewState.dead && rec.origBox) {
             try {
                 preview._cachedBoundingBox = {...rec.origBox};
             } catch {
                 // Preview already disposed.
             }
         }
-        if (restoreActors && !rec.wcDead && rec.wc) {
+        if (restoreActors && !rec.wcState.dead && rec.wc) {
             try {
                 if (rec.origNatWidthSet)
                     rec.wc.natural_width = rec.origNatWidth;
@@ -660,12 +750,13 @@ export class MotionEngine {
                     rec.wc.natural_height = rec.origNatHeight;
                 else
                     rec.wc.natural_height_set = false;
-                rec.wc.queue_relayout?.();
+                if (Main.overview?.visible && !this._overviewTransitionBusy(rec.wsLayout, true))
+                    rec.wc.queue_relayout?.();
             } catch {
                 // Container already disposed.
             }
         }
-        if (restoreActors && !rec.cloneDead && rec.clone) {
+        if (restoreActors && !rec.cloneState.dead && rec.clone) {
             try {
                 rec.clone.set_pivot_point?.(rec.origPivotX, rec.origPivotY);
                 rec.clone.set_scale?.(rec.origScaleX, rec.origScaleY);
@@ -674,7 +765,8 @@ export class MotionEngine {
                 // Clone already disposed.
             }
         }
-        if (restoreActors && rec.wsLayout && !rec.previewDead) {
+        if (restoreActors && rec.wsLayout && !rec.previewState.dead &&
+            Main.overview?.visible && !this._overviewTransitionBusy(rec.wsLayout, true)) {
             try {
                 rec.wsLayout._needsLayout = true;
                 rec.wsLayout.layout_changed();
@@ -684,7 +776,7 @@ export class MotionEngine {
         }
     }
 
-    _applyPreviewFix(preview, ws, fix) {
+    _applyPreviewFix(preview, ws, fix, {allowRelayout = true} = {}) {
         const wc = preview?.window_container;
         const layout = wc?.layout_manager;
         const clone = this._findPreviewClone(wc, preview?.metaWindow);
@@ -694,6 +786,9 @@ export class MotionEngine {
         let rec = this._overviewPreviewFixes.get(preview);
         if (!rec) {
             const origPivot = clone.get_pivot_point?.();
+            const previewState = this._makeActorState(preview, {isActor: false});
+            const wcState = this._makeActorState(wc, {isActor: false});
+            const cloneState = this._makeActorState(clone, {isActor: false});
             rec = {
                 preview,
                 wc,
@@ -714,61 +809,104 @@ export class MotionEngine {
                 origTransZ: clone.translation_z ?? 0,
                 fix,
                 appliedKey: '',
-                previewDead: false,
-                wcDead: false,
-                cloneDead: false,
+                pivotApplied: false,
+                previewState,
+                wcState,
+                cloneState,
+                actorStates: [previewState, wcState, cloneState],
                 updating: false,
-                signals: [],
             };
-            const onDestroy = flag => () => {
-                rec[flag] = true;
+            previewState.ids.push(preview.connect('destroy', () => {
+                previewState.dead = true;
+                wcState.dead = true;
+                cloneState.dead = true;
+                previewState.ids.length = 0;
                 this._dropPreviewFix(preview, false);
-            };
-            rec.signals.push(
-                [preview, preview.connect('destroy', onDestroy('previewDead'))],
-                [wc, wc.connect('destroy', onDestroy('wcDead'))],
-                [clone, clone.connect('destroy', onDestroy('cloneDead'))],
-                [wc, wc.connect('notify::allocation', () => {
-                    if (rec.wcDead || rec.cloneDead || !rec.fix)
+            }));
+            wcState.ids.push(
+                wc.connect('destroy', () => {
+                    wcState.dead = true;
+                    cloneState.dead = true;
+                    wcState.ids.length = 0;
+                    this._dropPreviewFix(preview, false);
+                }),
+                wc.connect('notify::allocation', () => {
+                    if (wcState.dead || cloneState.dead || !rec.fix)
+                        return;
+                    if (rec.fix.offsetRatioX === 0 && rec.fix.offsetRatioY === 0 &&
+                        Math.abs(rec.clone.translation_x ?? 0) <= 0.25 &&
+                        Math.abs(rec.clone.translation_y ?? 0) <= 0.25)
                         return;
                     const [w, h] = rec.wc.has_allocation?.() && rec.wc.allocation
                         ? rec.wc.allocation.get_size()
                         : [rec.wc.width ?? 0, rec.wc.height ?? 0];
-                    rec.clone.set_translation(
-                        rec.fix.offsetRatioX * w,
-                        rec.fix.offsetRatioY * h,
-                        0
-                    );
-                })]
+                    const tx = rec.fix.offsetRatioX * w;
+                    const ty = rec.fix.offsetRatioY * h;
+                    if (Math.abs((rec.clone.translation_x ?? 0) - tx) > 0.25 ||
+                        Math.abs((rec.clone.translation_y ?? 0) - ty) > 0.25)
+                        rec.clone.set_translation(tx, ty, 0);
+                })
             );
+            cloneState.ids.push(clone.connect('destroy', () => {
+                cloneState.dead = true;
+                cloneState.ids.length = 0;
+                this._dropPreviewFix(preview, false);
+            }));
             this._overviewPreviewFixes.set(preview, rec);
         }
+
+        if (rec.previewState.dead || rec.wcState.dead || rec.cloneState.dead)
+            return;
 
         const key = `${fix.boundingBox.x},${fix.boundingBox.y},${fix.boundingBox.width},${fix.boundingBox.height}` +
             `|${fix.scaleX},${fix.scaleY}|${fix.offsetRatioX},${fix.offsetRatioY}`;
         const curBox = preview._cachedBoundingBox;
         const boxDrifted = !curBox ||
+            Math.abs((curBox.x ?? 0) - fix.boundingBox.x) > 0.5 ||
+            Math.abs((curBox.y ?? 0) - fix.boundingBox.y) > 0.5 ||
             Math.abs((curBox.width ?? 0) - fix.boundingBox.width) > 0.5 ||
             Math.abs((curBox.height ?? 0) - fix.boundingBox.height) > 0.5;
         rec.fix = fix;
         rec.updating = true;
         try {
-            preview._cachedBoundingBox = {...fix.boundingBox};
-            wc.natural_width = fix.boundingBox.width;
-            wc.natural_height = fix.boundingBox.height;
-            clone.set_pivot_point(0, 0);
-            clone.set_scale(fix.scaleX, fix.scaleY);
+            if (boxDrifted)
+                preview._cachedBoundingBox = {...fix.boundingBox};
+            if (!wc.natural_width_set || Math.abs((wc.natural_width ?? -1) - fix.boundingBox.width) > 0.5)
+                wc.natural_width = fix.boundingBox.width;
+            if (!wc.natural_height_set || Math.abs((wc.natural_height ?? -1) - fix.boundingBox.height) > 0.5)
+                wc.natural_height = fix.boundingBox.height;
+            if (!rec.pivotApplied) {
+                clone.set_pivot_point(0, 0);
+                rec.pivotApplied = true;
+            }
+            if (Math.abs((clone.scale_x ?? 1) - fix.scaleX) > 1e-4 ||
+                Math.abs((clone.scale_y ?? 1) - fix.scaleY) > 1e-4)
+                clone.set_scale(fix.scaleX, fix.scaleY);
             const [wcW, wcH] = wc.has_allocation?.() && wc.allocation
                 ? wc.allocation.get_size()
                 : [wc.width ?? 0, wc.height ?? 0];
-            clone.set_translation(fix.offsetRatioX * wcW, fix.offsetRatioY * wcH, 0);
+            const tx = fix.offsetRatioX * wcW;
+            const ty = fix.offsetRatioY * wcH;
+            if (Math.abs((clone.translation_x ?? 0) - tx) > 0.25 ||
+                Math.abs((clone.translation_y ?? 0) - ty) > 0.25)
+                clone.set_translation(tx, ty, 0);
+
             if (rec.appliedKey !== key || boxDrifted) {
+                const hasAlloc = Boolean(preview.has_allocation?.());
+                if (allowRelayout && this._overviewTransitionBusy(rec.wsLayout, hasAlloc)) {
+                    const watcher = this._overviewPreviewWatchers.get(preview);
+                    if (watcher)
+                        watcher.deferred = true;
+                    return;
+                }
                 rec.appliedKey = key;
-                wc.queue_relayout?.();
-                preview.queue_relayout?.();
-                if (rec.wsLayout) {
-                    rec.wsLayout._needsLayout = true;
-                    rec.wsLayout.layout_changed();
+                if (allowRelayout) {
+                    wc.queue_relayout?.();
+                    preview.queue_relayout?.();
+                    if (rec.wsLayout) {
+                        rec.wsLayout._needsLayout = true;
+                        rec.wsLayout.layout_changed();
+                    }
                 }
             }
         } finally {
@@ -776,7 +914,10 @@ export class MotionEngine {
         }
     }
 
-    _fixOverviewPreview(preview, ws) {
+    _fixOverviewPreview(preview, ws, {allowRelayout = true} = {}) {
+        const watcherRec = this._overviewPreviewWatchers.get(preview);
+        if (watcherRec && (watcherRec.previewState.dead || watcherRec.wcState.dead || watcherRec.cloneState.dead))
+            return;
         const metaWin = preview?.metaWindow;
         const wc = preview?.window_container;
         const layout = wc?.layout_manager;
@@ -788,7 +929,7 @@ export class MotionEngine {
         }
         const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
         const clone = this._findPreviewClone(wc, metaWin);
-        const winActor = metaWin.get_compositor_private?.() ?? null;
+        const winActor = watcherRec?.winActorState?.dead ? null : metaWin.get_compositor_private?.() ?? null;
         let maxFlags = 0;
         if (typeof metaWin.get_maximized === 'function')
             maxFlags = metaWin.get_maximized();
@@ -812,7 +953,7 @@ export class MotionEngine {
             this._dropPreviewFix(preview, true);
             return;
         }
-        this._applyPreviewFix(preview, ws, fix);
+        this._applyPreviewFix(preview, ws, fix, {allowRelayout});
     }
 
     _restoreOverviewPreviews() {
@@ -1626,6 +1767,15 @@ export class MotionEngine {
                 // Overview already gone.
             }
         }
+        if (this._overviewAdjId) {
+            try {
+                this._overviewAdj?.disconnect(this._overviewAdjId);
+            } catch {
+                // Adjustment already gone.
+            }
+            this._overviewAdjId = 0;
+        }
+        this._overviewAdj = null;
         for (const [actor, rec] of [...this._trackedActors.entries()]) {
             try {
                 if (rec.destroyId && !rec.dead)
