@@ -47,6 +47,12 @@ const CURSORS: &[LookItem] = &[
         badge: "v1 SAVED",
     },
     LookItem {
+        id: "Bordeaux-Cursor-Vintage-Light",
+        title: "Vintage Light",
+        subtitle: "Light pointer with a merlot outline",
+        badge: "v1 LIGHT",
+    },
+    LookItem {
         id: "Yaru",
         title: "System Default (Yaru)",
         subtitle: "Revert pointer to Ubuntu's stock Yaru cursor theme",
@@ -79,6 +85,12 @@ const ICONS: &[LookItem] = &[
         title: "Classic Burgundy",
         subtitle: "Preserved v1 rich burgundy & gold gradient folder pack",
         badge: "v1 SAVED",
+    },
+    LookItem {
+        id: "Bordeaux-Folders-Classic-Light",
+        title: "Classic Light",
+        subtitle: "Ivory folders with classic burgundy and gold details",
+        badge: "v1 LIGHT",
     },
     LookItem {
         id: "Papirus-Dark",
