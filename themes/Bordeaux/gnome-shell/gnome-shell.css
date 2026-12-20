@@ -2552,8 +2552,14 @@ StScrollBar StButton#hhandle:active {
 }
 
 .login-dialog .login-dialog-message-warning,
-.unlock-dialog .login-dialog-message-warning {
+.unlock-dialog .login-dialog-message-warning,
+.unlock-dialog .caps-lock-warning-label {
     color: #E5B46E;
+}
+
+.login-dialog .login-dialog-message-error,
+.unlock-dialog .login-dialog-message-error {
+    color: #FF857D;
 }
 
 .login-dialog-message {

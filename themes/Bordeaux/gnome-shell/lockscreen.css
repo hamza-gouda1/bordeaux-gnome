@@ -76,13 +76,16 @@ stage {
 }
 
 .unlock-dialog .login-dialog-message-warning,
-.unlock-dialog .caps-lock-warning-label,
+.unlock-dialog .caps-lock-warning-label {
+    color: #E5B46E;
+}
+
 .unlock-dialog StEntry StIcon.capslock-warning {
     color: #E5B46E;
 }
 
 .unlock-dialog .login-dialog-message-error {
-    color: #FF453A;
+    color: #FF857D;
 }
 
 .login-dialog-message {

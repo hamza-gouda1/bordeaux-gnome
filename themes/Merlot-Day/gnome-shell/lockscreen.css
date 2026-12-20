@@ -76,13 +76,16 @@ stage {
 }
 
 .unlock-dialog .login-dialog-message-warning,
-.unlock-dialog .caps-lock-warning-label,
+.unlock-dialog .caps-lock-warning-label {
+    color: #FFF2DC;
+}
+
 .unlock-dialog StEntry StIcon.capslock-warning {
     color: #FFDB9C;
 }
 
 .unlock-dialog .login-dialog-message-error {
-    color: #FFD0CB;
+    color: #FFF1EF;
 }
 
 .login-dialog-message {
@@ -244,4 +247,12 @@ stage {
     success-color: #A6EBC5;
     warning-color: #FFDB9C;
     error-color: #FFD0CB;
+}
+
+/* Keep the small date and authentication text readable on the bright drape. */
+.unlock-dialog-clock .unlock-dialog-clock-date,
+.unlock-dialog .login-dialog-message,
+.unlock-dialog .caps-lock-warning-label {
+    background-color: rgba(20, 15, 18, 0.26);
+    border-radius: 8px;
 }

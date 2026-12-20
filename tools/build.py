@@ -372,9 +372,13 @@ def render_all():
         for tmpl, out in OUTPUTS.items():
             src = TEMPLATES / tmpl
             body = render(src.read_text(), toks, f"{tmpl} [{variant}]")
-            if variant == "Merlot-Day" and tmpl == "gnome-shell.css.tmpl":
-                extra = TEMPLATES / "merlot-day-shell.css.tmpl"
-                body += "\n" + render(extra.read_text(), toks, extra.name)
+            if variant == "Merlot-Day" and tmpl in ("gnome-shell.css.tmpl", "lockscreen.css.tmpl"):
+                extras = ["merlot-day-lock.css.tmpl"]
+                if tmpl == "gnome-shell.css.tmpl":
+                    extras.append("merlot-day-shell.css.tmpl")
+                for name in extras:
+                    content = (TEMPLATES / name).read_text().split("\n\n", 1)[1]
+                    body += "\n" + render(content, toks, name)
             # Templates have their own source licence; generated files receive
             # the same licence once in HEADER rather than repeating it.
             body = body.removeprefix(

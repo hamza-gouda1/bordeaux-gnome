@@ -2552,8 +2552,14 @@ StScrollBar StButton#hhandle:active {
 }
 
 .login-dialog .login-dialog-message-warning,
-.unlock-dialog .login-dialog-message-warning {
-    color: #FFDB9C;
+.unlock-dialog .login-dialog-message-warning,
+.unlock-dialog .caps-lock-warning-label {
+    color: #FFF2DC;
+}
+
+.login-dialog .login-dialog-message-error,
+.unlock-dialog .login-dialog-message-error {
+    color: #FFF1EF;
 }
 
 .login-dialog-message {
@@ -3354,8 +3360,13 @@ StEntry:focus {
     color: #6B575B !important;
 }
 
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/* Copyright (C) Hamza Gouda */
+/* Keep the small date and authentication text readable on the bright drape. */
+.unlock-dialog-clock .unlock-dialog-clock-date,
+.unlock-dialog .login-dialog-message,
+.unlock-dialog .caps-lock-warning-label {
+    background-color: rgba(20, 15, 18, 0.26);
+    border-radius: 8px;
+}
 
 /* Preserve the checked tile's wine backing under its light glyphs. */
 .quick-settings.bordeaux-liquid-host .quick-toggle:checked .quick-toggle-icon {

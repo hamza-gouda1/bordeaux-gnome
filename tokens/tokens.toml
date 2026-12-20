@@ -157,7 +157,9 @@ lock-date = "#DFC79F"
 lock-dim = "#4C1926"
 lock-success = "#1FA855"
 lock-warning = "#E5B46E"
+lock-warning-text = "#E5B46E"
 lock-danger = "#FF453A"
+lock-danger-text = "#FF857D"
 gdm-clock-shadow = "0 2px 12px rgba(0, 0, 0, 0.55)"
 gdm-date-shadow = "0 1px 6px rgba(0, 0, 0, 0.55)"
 # app-grid folders and the search pill: translucent glass, the wallpaper shows through
@@ -267,7 +269,9 @@ lock-date = "#DEC092"
 lock-dim = "#3D141A"
 lock-success = "#1FA855"
 lock-warning = "#E5B46E"
+lock-warning-text = "#E5B46E"
 lock-danger = "#FF453A"
+lock-danger-text = "#FF453A"
 gdm-clock-shadow = "0 2px 12px rgba(0, 0, 0, 0.55)"
 gdm-date-shadow = "0 1px 6px rgba(0, 0, 0, 0.55)"
 # app-grid folders and the search pill: translucent glass, the wallpaper shows through
@@ -377,6 +381,8 @@ lock-dim = "#726D68"
 lock-success = "#A6EBC5"
 lock-warning = "#FFDB9C"
 lock-danger = "#FFD0CB"
+lock-danger-text = "#FFF1EF"
+lock-warning-text = "#FFF2DC"
 gdm-clock-shadow = "none"
 gdm-date-shadow = "none"
 # app-grid folders and the search pill: translucent glass, the wallpaper shows through
@@ -876,6 +882,14 @@ min = 4.5
 fg = "lock-success"
 bg = "lock-dim"
 min = 3.0
+[[contrast.pair]]
+fg = "lock-warning-text"
+bg = "lock-dim"
+min = 4.5
+[[contrast.pair]]
+fg = "lock-danger-text"
+bg = "lock-dim"
+min = 4.5
 [[contrast.pair]]
 fg = "lock-warning"
 bg = "lock-dim"
