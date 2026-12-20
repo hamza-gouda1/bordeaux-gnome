@@ -26,6 +26,7 @@ import {
     clamp,
     computeBufferBounds,
     computePourSeed,
+    computeRetractRect,
     foldTime,
     needsFastPacing,
     normalizeNotchRect,
@@ -483,6 +484,45 @@ ok(!shouldYieldCenterNotch(null), 'handles null safely');
     const yankDelta = minReopenH - hAtReopen;
     ok(yankDelta >= -20.0 && minReopenH >= 55.0,
         `reopen mid-close avoids droplet yank (yank=${yankDelta.toFixed(1)}px minH=${minReopenH.toFixed(1)}px)`);
+}
+
+import Gio from 'gi://Gio';
+import {LIQUID_DECLARATIONS, LIQUID_FRAGMENT} from '../extensions/bordeaux-aura@hamza-gouda/liquidShaders.js';
+
+// --- computeRetractRect (source-centered retract inside joined notch)
+{
+    const joined = {x: 760, y: 8, width: 400, height: 40};
+    const centered = computeRetractRect(joined, {scale: 1});
+    eq([centered.x, centered.y, centered.width, centered.height], [950, 18, 20, 20],
+        'computeRetractRect centers resting rect when source is omitted');
+
+    const clockLeft = {x: 770, y: 8, width: 150, height: 40};
+    const underClock = computeRetractRect(joined, {source: clockLeft, scale: 1});
+    approx(underClock.x + underClock.width * 0.5, clockLeft.x + clockLeft.width * 0.5, 1e-6,
+        'computeRetractRect anchors retract rect under left-half clock button');
+    eq([underClock.y, underClock.width, underClock.height], [18, 20, 20],
+        'computeRetractRect keeps vertical center and resting size');
+
+    const farLeft = {x: 700, y: 8, width: 20, height: 40};
+    const clampedLeft = computeRetractRect(joined, {source: farLeft, scale: 1});
+    ok(clampedLeft.x >= joined.x + 4 && clampedLeft.x + clampedLeft.width <= joined.x + joined.width - 4,
+        'computeRetractRect clamps far-left source inside notch padding');
+
+    const farRight = {x: 1200, y: 8, width: 20, height: 40};
+    const clampedRight = computeRetractRect(joined, {source: farRight, scale: 1});
+    ok(clampedRight.x >= joined.x + 4 && clampedRight.x + clampedRight.width <= joined.x + joined.width - 4,
+        'computeRetractRect clamps far-right source inside notch padding');
+
+    const hidpi = computeRetractRect({x: 1520, y: 16, width: 800, height: 80}, {source: {x: 1540, y: 16, width: 300, height: 80}, scale: 2});
+    eq([hidpi.width, hidpi.height, hidpi.y], [40, 40, 36],
+        'computeRetractRect scales resting size and vertical center at 2x HiDPI');
+
+    ok(LIQUID_DECLARATIONS.includes('u_body_only'), 'LIQUID_DECLARATIONS declares u_body_only');
+    ok(LIQUID_FRAGMENT.includes('u_body_only'), 'LIQUID_FRAGMENT uses u_body_only');
+    const [, bytes] = Gio.File.new_for_path('extensions/bordeaux-aura@hamza-gouda/liquidNotch.js').load_contents(null);
+    const notchSrc = new TextDecoder().decode(bytes);
+    ok(notchSrc.includes("'u_body_only'") && notchSrc.includes('setBodyOnly'),
+        'liquidNotch.js registers u_body_only uniform and setBodyOnly helper');
 }
 
 print(`${passed} passed, ${failed} failed`);

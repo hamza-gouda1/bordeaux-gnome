@@ -115,6 +115,7 @@ uniform float u_opacity;
 uniform float u_intensity;
 uniform float u_is_light;
 uniform float u_has_body;
+uniform float u_body_only;
 uniform float u_has_waves;
 uniform float u_notch_radius, u_body_radius;
 uniform float u_clamp_l, u_clamp_r, u_clamp_t, u_clamp_b;
@@ -138,14 +139,19 @@ float liquid_sdf(vec2 p) {
     vec4 notch_r = vec4(u_notch_x, u_notch_y, u_notch_w, u_notch_h);
     float notch = rounded_box(p, notch_r, u_notch_radius);
     if (u_has_body < 0.5)
-        return notch;
+        return u_body_only > 0.5 ? 1e4 : notch;
     vec4 body_r = vec4(u_body_x, u_body_y, u_body_w, u_body_h);
     float body = rounded_box(p, body_r, u_body_radius);
     if (u_motion > 0.001) {
         float sc = max(u_scale, 0.5);
         body += sin(p.x * (0.023 / sc) + u_time * 2.1) * cos(p.y * (0.02 / sc) - u_time * 1.6) * (3.5 * sc * u_motion);
+        float kn = u_motion * 58.0 * sc;
+        float merged = smooth_min(notch, body, max(kn, 1.0));
+        return u_body_only > 0.5 ? max(merged, body - kn * 0.70) : merged;
     }
-    return smooth_min(notch, body, 1.0 + u_motion * 58.0 * max(u_scale, 0.5));
+    if (u_body_only > 0.5)
+        return body;
+    return smooth_min(notch, body, 1.0);
 }
 
 vec3 liquid_flow(vec2 p, vec3 c_base, vec3 c_deep, vec3 c_vein) {
@@ -190,11 +196,15 @@ if (d > reach_safe) {
             normal = rounded_box_grad(p, notch_r, u_notch_radius);
         } else if (u_motion <= 0.001) {
             vec4 body_r = vec4(u_body_x, u_body_y, u_body_w, u_body_h);
-            float d_notch = rounded_box(p, notch_r, u_notch_radius);
-            float d_body = rounded_box(p, body_r, u_body_radius);
-            normal = d_notch < d_body
-                ? rounded_box_grad(p, notch_r, u_notch_radius)
-                : rounded_box_grad(p, body_r, u_body_radius);
+            if (u_body_only > 0.5) {
+                normal = rounded_box_grad(p, body_r, u_body_radius);
+            } else {
+                float d_notch = rounded_box(p, notch_r, u_notch_radius);
+                float d_body = rounded_box(p, body_r, u_body_radius);
+                normal = d_notch < d_body
+                    ? rounded_box_grad(p, notch_r, u_notch_radius)
+                    : rounded_box_grad(p, body_r, u_body_radius);
+            }
         } else {
             vec2 e = vec2(1.5 * sc, 0.0);
             vec2 g = vec2(liquid_sdf(p + e.xy) - liquid_sdf(p - e.xy),
@@ -255,6 +265,13 @@ if (d > reach_safe) {
         cogl_color_out = vec4(colour * cover + halo * (1.0 - cover),
                               cover + (1.0 - cover) * max(glow * 0.5, shade));
         cogl_color_out *= mix(inside, 1.0, cover) * clamp(u_opacity, 0.0, 1.0);
+    }
+    if (u_body_only > 0.5) {
+        vec4 notch_r = vec4(u_notch_x, u_notch_y, u_notch_w, u_notch_h);
+        float dn = rounded_box(p, notch_r, u_notch_radius);
+        float notch_mask = smoothstep(-0.5 * sc, 1.0 * sc, dn) *
+            smoothstep(u_notch_y + u_notch_h * 0.5, u_notch_y + u_notch_h, p.y);
+        cogl_color_out *= notch_mask;
     }
 }
 `;

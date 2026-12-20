@@ -499,6 +499,25 @@ export function springPhaseParams(timings, {isOpen = false, pouring = false} = {
     return {stiffness: timings.settleStiffness, damping: timings.settleDamping};
 }
 
+/** Resting/retract target rect inside `notchRect`, centered on `source` when given. */
+export function computeRetractRect(notchRect, {source = null, scale = 1} = {}) {
+    if (!notchRect || !(notchRect.width > 0) || !(notchRect.height > 0))
+        return {x: 0, y: 0, width: 8, height: 8};
+    const sf = Number.isFinite(scale) && scale > 0 ? scale : 1;
+    const size = Math.max(8, Math.min(20 * sf, notchRect.height - 4, notchRect.width));
+    let cx = notchRect.x + notchRect.width * 0.5;
+    if (source && Number.isFinite(source.x) && Number.isFinite(source.width) && source.width > 0) {
+        const pad = Math.min(size * 0.5 + 4 * sf, notchRect.width * 0.5);
+        cx = clamp(source.x + source.width * 0.5, notchRect.x + pad, notchRect.x + notchRect.width - pad);
+    }
+    return {
+        x: cx - size * 0.5,
+        y: notchRect.y + (notchRect.height - size) * 0.5,
+        width: size,
+        height: size,
+    };
+}
+
 /**
  * Initial droplet-neck rect directly beneath the notch or clicked indicator
  * `source`, clamped horizontally inside `bodyRect` so menus never spawn a

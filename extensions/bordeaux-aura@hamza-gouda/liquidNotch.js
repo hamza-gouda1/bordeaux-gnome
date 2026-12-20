@@ -29,6 +29,7 @@ import {
     clamp,
     computeBufferBounds,
     computePourSeed,
+    computeRetractRect,
     foldTime,
     needsFastPacing,
     normalizeNotchRect,
@@ -60,7 +61,7 @@ const CARD_WAVE_UNIFORM_NAMES = Array.from({length: CARD_WAVE_COUNT}, (_, i) =>
 
 const UNIFORM_NAMES = [
     'u_size_x', 'u_size_y', 'u_reach', 'u_slab', 'u_clip_x', 'u_clip_y', 'u_scale', 'u_time', 'u_motion', 'u_gain',
-    'u_opacity', 'u_intensity', 'u_is_light', 'u_has_body', 'u_has_waves',
+    'u_opacity', 'u_intensity', 'u_is_light', 'u_has_body', 'u_body_only', 'u_has_waves',
     'u_notch_radius', 'u_body_radius',
     'u_clamp_l', 'u_clamp_r', 'u_clamp_t', 'u_clamp_b',
     'u_base_r', 'u_base_g', 'u_base_b',
@@ -486,6 +487,7 @@ class BordeauxSlabLiquidEffect extends Clutter.Effect {
             this.setScalar('u_gain', this._gain);
             this.setScalar('u_intensity', this._intensity);
             this.setScalar('u_has_body', 0);
+            this.setScalar('u_body_only', 0);
             this.setScalar('u_has_waves', wavesActive ? 1 : 0);
             this.setScalar('u_notch_radius', radius);
             this.setScalar('u_body_radius', radius);
@@ -827,6 +829,8 @@ class NotchLiquidSurface {
         this._card = null;
         this._reachRect = null;
         this._source = null;
+        this._retractSource = null;
+        this._bodyOnly = false;
         this._bounds = {x: 0, y: 0, width: 1, height: 1, reach: 20, clampLeft: 0, clampRight: 0, clampTop: 0, clampBottom: 0};
         this._origin = {x: 0, y: 0};
         this._body = new SpringRect();
@@ -925,11 +929,14 @@ class NotchLiquidSurface {
             return;
         this._card = {...rect};
         this._source = sourceRect ? {...sourceRect} : null;
+        this._retractSource = sourceRect ? {...sourceRect} : null;
         if (opening) {
             const tm = this._timings();
             const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
             const dropSize = Math.round(DROP_SIZE * sf);
             const skipDrop = shouldSkipDrop(this._body.pos[2], this._body.pos[3], dropSize);
+            if (!skipDrop)
+                this._resetBody();
             this._since = skipDrop ? tm.dropSeconds : 0;
             this._pacer.setRate(OPEN_FPS);
             this._pacer.reset();
@@ -976,6 +983,7 @@ class NotchLiquidSurface {
             return;
         this._card = null;
         this._source = null;
+        this._retractSource = null;
         this._highlight = this._highlightGoal;
         this._gain = clamp(0.18 + this._highlight * 0.45, 0, 1);
         this._snapPalette();
@@ -1010,6 +1018,16 @@ class NotchLiquidSurface {
 
     setPourEnabled(enabled) {
         this._pourEnabled = Boolean(enabled);
+    }
+
+    setBodyOnly(on) {
+        const next = Boolean(on);
+        if (this._bodyOnly === next)
+            return;
+        this._bodyOnly = next;
+        this._draw();
+        if (this._bodyOnly && !this.isActivePour)
+            this._rest();
     }
 
     setAmbient(ambient) {
@@ -1081,9 +1099,9 @@ class NotchLiquidSurface {
     }
 
     _resetBody() {
-        const n = this._notch;
-        const size = Math.max(8, Math.min(20, n.height - 4, n.width));
-        this._body.aim(n.x + (n.width - size) * 0.5, n.y + (n.height - size) * 0.5, size, size);
+        const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
+        const r = computeRetractRect(this._notch, {source: this._retractSource, scale: sf});
+        this._body.aim(r.x, r.y, r.width, r.height);
         this._body.snap();
     }
 
@@ -1102,9 +1120,8 @@ class NotchLiquidSurface {
         } else if (this._card) {
             this._body.aim(this._card.x, this._card.y, this._card.width, this._card.height);
         } else {
-            const n = this._notch;
-            const size = Math.max(8, Math.min(20 * sf, n.height - 4, n.width));
-            this._body.aim(n.x + (n.width - size) * 0.5, n.y + (n.height - size) * 0.5, size, size);
+            const r = computeRetractRect(this._notch, {source: this._retractSource, scale: sf});
+            this._body.aim(r.x, r.y, r.width, r.height);
         }
     }
 
@@ -1290,6 +1307,7 @@ class NotchLiquidSurface {
 
         if (!this._card && !pouring && this._body.settled && this._reachRect !== null) {
             this._pacer.setRate(CLOSED_FPS);
+            this._retractSource = null;
             this._resetBody();
             this._resize();
             this._onStateChange?.();
@@ -1312,6 +1330,8 @@ class NotchLiquidSurface {
     }
 
     _isStill() {
+        if (this._bodyOnly && !this.isActivePour)
+            return true;
         if (this._ambient)
             return false;
         const tm = this._timings();
@@ -1347,6 +1367,7 @@ class NotchLiquidSurface {
         fx.setScalar('u_gain', this._gain);
         fx.setScalar('u_intensity', this._intensity);
         fx.setScalar('u_has_body', hasBody ? 1 : 0);
+        fx.setScalar('u_body_only', this._bodyOnly ? 1 : 0);
         fx.setScalar('u_has_waves', this._waves.active ? 1 : 0);
         fx.setScalar('u_notch_radius', Math.min(20 * sf, n.height * 0.5));
         fx.setScalar('u_body_radius', 22 * sf);
@@ -1664,6 +1685,24 @@ export class LiquidManager {
         this._syncPanelRedirect();
     }
 
+    _positionHolder(align, anchor, holder) {
+        if (!anchor || !holder || holder.get_parent?.() !== anchor)
+            return;
+        const wantIdx = align === 'center' &&
+            anchor.get_first_child?.()?.has_style_class_name?.('hippocrene-holder') ? 1 : 0;
+        const children = anchor.get_children?.() ?? [];
+        if (children.indexOf(holder) !== wantIdx)
+            anchor.set_child_at_index(holder, wantIdx);
+    }
+
+    _onSurfaceStateChange(align) {
+        const rec = this._notches.get(align);
+        if (rec && align === 'center' && this._hippocreneJoined &&
+            !rec.activeMenu?.isOpen && !rec.surface.isActivePour)
+            rec.holder.visible = false;
+        this._syncPanelRedirect();
+    }
+
     _ensureNotch(align, anchor, cfg, pal) {
         if (!anchor)
             return;
@@ -1683,9 +1722,10 @@ export class LiquidManager {
             width: 0,
             height: 0,
             reactive: false,
-            visible: true,
+            visible: !(align === 'center' && this._hippocreneJoined),
         });
         anchor.insert_child_at_index(holder, 0);
+        this._positionHolder(align, anchor, holder);
 
         const surface = new NotchLiquidSurface({
             parent: holder,
@@ -1696,8 +1736,10 @@ export class LiquidManager {
             ambient: cfg.liquidAmbient,
             intensity: (cfg.liquidIntensity ?? 70) / 100,
             pourEnabled: cfg.liquidPour,
-            onStateChange: () => this._syncPanelRedirect(),
+            onStateChange: () => this._onSurfaceStateChange(align),
         });
+        if (align === 'center' && this._hippocreneJoined)
+            surface.setBodyOnly(true);
 
         const rec = {
             align,
@@ -1722,8 +1764,7 @@ export class LiquidManager {
         }));
         rec.ids.push(anchor.connect('notify::visible', () => this._queueSync()));
         rec.ids.push(anchor.connect('child-added', () => {
-            if (anchor.get_first_child() !== holder)
-                anchor.set_child_at_index(holder, 0);
+            this._positionHolder(align, anchor, holder);
             this._queueSync();
         }));
         rec.ids.push(anchor.connect('captured-event', (_a, event) => {
@@ -1860,8 +1901,9 @@ export class LiquidManager {
                 if (event.type() === Clutter.EventType.BUTTON_PRESS && this._getCfg?.()?.liquidRipples) {
                     const [ex, ey] = event.get_coords();
                     const curAlign = this._alignForMenu(menu) ?? align;
-                    if (curAlign === 'center' && this._hippocreneJoined)
-                        this._slabs.get(menu.box)?.effect?.ripple(ex, ey, 0.5);
+                    const slab = this._slabs.get(menu.box);
+                    if (slab)
+                        slab.effect?.ripple(ex, ey, 0.5);
                     else
                         this._notches.get(curAlign)?.surface.ripple(ex, ey, 0.5);
                 }
@@ -1936,28 +1978,34 @@ export class LiquidManager {
         if (entry && align)
             entry.align = align;
         const rec = align ? this._notches.get(align) : null;
-        const yielded = align === 'center' && this._hippocreneJoined;
+        const bodyOnly = align === 'center' && this._hippocreneJoined;
 
         if (isOpen) {
-            if (yielded) {
-                this._attachFallback(menu, this._getCfg?.() ?? {}, this._getPalette?.() ?? 'Bordeaux');
-            } else if (rec) {
+            if (rec) {
+                if (this._fallbackBoxes.has(menu.box)) {
+                    this._detachSlab(menu.box);
+                    this._fallbackBoxes.delete(menu.box);
+                }
                 this._attachMenuHost(menu);
                 this._cancelCloseLater(rec);
                 rec.activeMenu = menu;
                 rec.openRetries = 0;
-                rec.surface.setHighlight(1.0);
-                if (this._getCfg?.()?.liquidRipples) {
-                    const r = measureStageRect(menu.sourceActor) ?? measureStageRect(rec.anchor);
-                    if (r)
-                        rec.surface.ripple(r.x + r.width * 0.5, r.y + r.height * 0.5, 0.5);
+                rec.surface.setBodyOnly(bodyOnly);
+                if (bodyOnly) {
+                    rec.surface.setHighlight(0);
+                    this._positionHolder(align, rec.anchor, rec.holder);
+                    rec.holder.visible = true;
+                } else {
+                    rec.surface.setHighlight(1.0);
+                    if (this._getCfg?.()?.liquidRipples) {
+                        const r = measureStageRect(menu.sourceActor) ?? measureStageRect(rec.anchor);
+                        if (r)
+                            rec.surface.ripple(r.x + r.width * 0.5, r.y + r.height * 0.5, 0.5);
+                    }
                 }
                 this._queueSync();
-            }
-        } else if (yielded || this._fallbackBoxes.has(menu.box)) {
-            if (!menu.actor?.visible) {
-                this._detachSlab(menu.box);
-                this._fallbackBoxes.delete(menu.box);
+            } else if (bodyOnly) {
+                this._attachFallback(menu, this._getCfg?.() ?? {}, this._getPalette?.() ?? 'Bordeaux');
             }
         } else if (rec && rec.activeMenu === menu) {
             rec.activeMenu = null;
@@ -1967,10 +2015,16 @@ export class LiquidManager {
                     rec.closeLaterId = 0;
                     if (!rec.activeMenu) {
                         rec.surface.close();
-                        rec.surface.setHighlight(align === 'left' && Main.overview?.visible ? 1.0 : 0.0);
+                        rec.surface.setHighlight(
+                            !bodyOnly && align === 'left' && Main.overview?.visible ? 1.0 : 0.0);
                     }
                     return GLib.SOURCE_REMOVE;
                 });
+        } else if (this._fallbackBoxes.has(menu.box)) {
+            if (!menu.actor?.visible) {
+                this._detachSlab(menu.box);
+                this._fallbackBoxes.delete(menu.box);
+            }
         }
     }
 
@@ -2096,23 +2150,35 @@ export class LiquidManager {
         const dmMenu = center?.activeMenu ?? Main.panel?.statusArea?.dateMenu?.menu;
         if (center) {
             if (joined) {
-                this._cancelCloseLater(center);
-                center.activeMenu = null;
-                center.surface.setHighlight(0);
-                center.surface.snapShut();
-                center.holder.visible = false;
                 if (center.anchor?.has_style_class_name?.('bordeaux-liquid-notch'))
                     center.anchor.remove_style_class_name('bordeaux-liquid-notch');
                 center.anchor?.remove_style_class_name?.('bordeaux-liquid-light');
-                if (dmMenu?.isOpen && dmMenu.box) {
-                    const cfg = this._getCfg?.() ?? {};
-                    this._attachFallback(dmMenu, cfg, this._getPalette?.() ?? 'Bordeaux');
+                center.surface.setBodyOnly(true);
+                center.surface.setHighlight(0);
+                if (dmMenu?.isOpen && this._panelMenus.has(dmMenu)) {
+                    if (this._fallbackBoxes.has(dmMenu.box)) {
+                        this._detachSlab(dmMenu.box);
+                        this._fallbackBoxes.delete(dmMenu.box);
+                    }
+                    this._attachMenuHost(dmMenu);
+                    center.activeMenu = dmMenu;
+                    center.openRetries = 0;
+                    this._positionHolder('center', center.anchor, center.holder);
+                    center.holder.visible = true;
+                    this._queueSync();
+                } else {
+                    this._cancelCloseLater(center);
+                    center.activeMenu = null;
+                    center.surface.snapShut();
+                    center.holder.visible = false;
                 }
             } else {
                 if (dmMenu?.box && this._fallbackBoxes.has(dmMenu.box)) {
                     this._detachSlab(dmMenu.box);
                     this._fallbackBoxes.delete(dmMenu.box);
                 }
+                center.surface.setBodyOnly(false);
+                this._positionHolder('center', center.anchor, center.holder);
                 center.holder.visible = true;
                 if (dmMenu?.isOpen && this._panelMenus.has(dmMenu)) {
                     this._attachMenuHost(dmMenu);
@@ -2143,7 +2209,8 @@ export class LiquidManager {
     _syncPanelRedirect() {
         if (!Main.panel || !this._panelRedirectSaved)
             return;
-        const wantDirect = Boolean(this._enabled && [...this._notches.values()].some(r => r.surface.isActivePour));
+        const wantDirect = Boolean(this._enabled && (
+            this._hippocreneJoined || [...this._notches.values()].some(r => r.surface.isActivePour)));
         this._panelDirectActive = wantDirect;
         const target = wantDirect
             ? Clutter.OffscreenRedirect.AUTOMATIC_FOR_OPACITY
@@ -2576,11 +2643,16 @@ export class LiquidManager {
         const panelY = Number.isFinite(panelPosY) ? panelPosY : 0;
 
         for (const rec of this._notches.values()) {
-            if (rec.align === 'center' && this._hippocreneJoined) {
-                rec.holder.visible = false;
+            const bodyOnly = rec.align === 'center' && this._hippocreneJoined;
+            rec.surface.setBodyOnly(bodyOnly);
+            if (bodyOnly) {
                 if (rec.anchor?.has_style_class_name?.('bordeaux-liquid-notch'))
                     rec.anchor.remove_style_class_name('bordeaux-liquid-notch');
-                continue;
+                rec.anchor?.remove_style_class_name?.('bordeaux-liquid-light');
+                if (!rec.activeMenu?.isOpen && !rec.surface.isActivePour) {
+                    rec.holder.visible = false;
+                    continue;
+                }
             }
             let rect = null;
             if (rec.anchor?.mapped) {
@@ -2617,10 +2689,13 @@ export class LiquidManager {
             if (!rect)
                 continue;
 
+            this._positionHolder(rec.align, rec.anchor, rec.holder);
             rec.holder.visible = true;
-            if (!rec.anchor.has_style_class_name?.('bordeaux-liquid-notch'))
-                rec.anchor.add_style_class_name?.('bordeaux-liquid-notch');
-            this._syncLightClass(rec.anchor, this._isLight);
+            if (!bodyOnly) {
+                if (!rec.anchor.has_style_class_name?.('bordeaux-liquid-notch'))
+                    rec.anchor.add_style_class_name?.('bordeaux-liquid-notch');
+                this._syncLightClass(rec.anchor, this._isLight);
+            }
             const [hx, hy] = rec.holder.get_transformed_position();
             if (Number.isFinite(hx) && Number.isFinite(hy))
                 rec.surface.setOrigin(hx, hy);
@@ -2628,7 +2703,7 @@ export class LiquidManager {
 
             const menu = rec.activeMenu;
             if (menu?.isOpen) {
-                rec.surface.setHighlight(1.0);
+                rec.surface.setHighlight(bodyOnly ? 0 : 1.0);
                 const bodyRect = menu.box?.mapped ? measureStageRect(menu.box) : null;
                 if (bodyRect) {
                     rec.openRetries = 0;
@@ -2640,7 +2715,7 @@ export class LiquidManager {
                 }
             } else if (!menu && rec.surface.isOpen) {
                 rec.surface.close();
-                rec.surface.setHighlight(rec.align === 'left' && Main.overview?.visible ? 1.0 : 0.0);
+                rec.surface.setHighlight(!bodyOnly && rec.align === 'left' && Main.overview?.visible ? 1.0 : 0.0);
             }
         }
     }
