@@ -257,6 +257,7 @@ uniform float u_seed_x, u_seed_y;
 uniform float u_time;
 uniform float u_hover;
 uniform float u_checked;
+uniform float u_lighting;
 uniform float u_kind;
 uniform float u_opacity;
 uniform float u_intensity;
@@ -330,14 +331,14 @@ ${CARD_APPLY_WAVES}
                 vec3 well_base = mix(c_base * 0.72, c_deep * 0.28, 0.35);
                 vec3 flow_well = card_flow_mix(well_base, c_deep * 0.65, c_vein * 0.45, fw);
                 glass_col = mix(well_base, flow_well, (0.28 + 0.35 * meniscus) * u_intensity);
-                glass_col += top_sheen * (-0.04) + rim * (fill_l * 0.24 * c_rim + key_l * 0.08 * c_key + 0.045 * c_rim);
+                glass_col += u_lighting * (top_sheen * (-0.04) + rim * (fill_l * 0.24 * c_rim + key_l * 0.08 * c_key + 0.045 * c_rim));
                 glass_alpha = 0.52;
             } else {
                 vec3 well_base = mix(c_base, c_deep, 0.42);
                 vec3 flow_well = card_flow_mix(well_base, c_deep, c_vein * 0.65, fw);
                 glass_col = mix(well_base, flow_well, (0.25 + 0.30 * meniscus) * u_intensity);
-                glass_col = mix(glass_col, mix(c_rim, vec3(0.84, 0.79, 0.73), 0.65), rim * key_l * 0.14);
-                glass_col += rim * (fill_l * 0.22 * c_key + 0.03 * c_key);
+                glass_col = mix(glass_col, mix(c_rim, vec3(0.84, 0.79, 0.73), 0.65), u_lighting * rim * key_l * 0.14);
+                glass_col += u_lighting * (rim * (fill_l * 0.22 * c_key + 0.03 * c_key));
                 glass_alpha = 0.62;
             }
         } else if (u_is_light < 0.5) {
@@ -345,16 +346,16 @@ ${CARD_APPLY_WAVES}
             vec3 raised_vein = mix(c_vein, c_rim, 0.18);
             vec3 flow_idle = card_flow_mix(raised_base, c_deep, raised_vein, fw);
             glass_col = mix(raised_base, flow_idle, (0.34 + 0.42 * meniscus + 0.16 * u_hover) * u_intensity);
-            glass_col += top_sheen * (0.045 + 0.04 * u_hover) * mix(c_key, c_vein, 0.30);
-            glass_col += rim * ((key_l * (0.34 + 0.18 * u_hover) * c_key) + (fill_l * 0.18 * c_rim) + 0.065 * c_rim);
+            glass_col += u_lighting * (top_sheen * (0.045 + 0.04 * u_hover) * mix(c_key, c_vein, 0.30));
+            glass_col += u_lighting * (rim * ((key_l * (0.34 + 0.18 * u_hover) * c_key) + (fill_l * 0.18 * c_rim) + 0.065 * c_rim));
             glass_alpha = mix(0.64, 0.78, u_hover);
         } else {
             vec3 raised_base = mix(c_base, vec3(1.0), 0.35);
             vec3 flow_idle = card_flow_mix(raised_base, c_deep, c_vein, fw);
             glass_col = mix(raised_base, flow_idle, (0.22 + 0.28 * meniscus + 0.12 * u_hover) * u_intensity);
-            glass_col += top_sheen * (0.05 + 0.04 * u_hover) * c_key;
-            glass_col = mix(glass_col, mix(c_rim, vec3(0.84, 0.79, 0.73), 0.65), rim * (0.16 + fill_l * 0.14));
-            glass_col += rim * key_l * (0.22 + 0.12 * u_hover) * c_key;
+            glass_col += u_lighting * (top_sheen * (0.05 + 0.04 * u_hover) * c_key);
+            glass_col = mix(glass_col, mix(c_rim, vec3(0.84, 0.79, 0.73), 0.65), u_lighting * rim * (0.16 + fill_l * 0.14));
+            glass_col += u_lighting * (rim * key_l * (0.22 + 0.12 * u_hover) * c_key);
             glass_alpha = mix(0.82, 0.90, u_hover);
         }
     }

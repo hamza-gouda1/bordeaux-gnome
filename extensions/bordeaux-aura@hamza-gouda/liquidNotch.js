@@ -75,7 +75,7 @@ const UNIFORM_NAMES = [
 
 const CARD_UNIFORM_NAMES = [
     'u_size_x', 'u_size_y', 'u_radius', 'u_seed_x', 'u_seed_y',
-    'u_time', 'u_hover', 'u_checked', 'u_kind',
+    'u_time', 'u_hover', 'u_checked', 'u_kind', 'u_lighting',
     'u_opacity', 'u_intensity', 'u_is_light', 'u_has_waves',
     'u_base_r', 'u_base_g', 'u_base_b',
     'u_deep_r', 'u_deep_g', 'u_deep_b',
@@ -524,13 +524,14 @@ class BordeauxSlabLiquidEffect extends Clutter.Effect {
  */
 const CardLiquidEffect = GObject.registerClass(
 class BordeauxCardLiquidEffect extends Clutter.Effect {
-    _init({palette, intensity = 0.70, radius = 16, kind = 0, checked = false} = {}) {
+    _init({palette, intensity = 0.70, radius = 16, kind = 0, checked = false, lighting = 1} = {}) {
         super._init();
         this._pipeline = ensureCardLiquidPipeline() ? (_cardBasePipeline?.copy() ?? null) : null;
         this._palette = parseLiquidPalette(palette);
         this._intensity = clamp(intensity, 0, 1);
         this._radius = Math.max(0, radius);
         this._kind = kind ? 1 : 0;
+        this._lighting = lighting;
         this._hover = 0;
         this._hoverGoal = 0;
         this._checked = checked ? 1 : 0;
@@ -753,6 +754,7 @@ class BordeauxCardLiquidEffect extends Clutter.Effect {
             this.setScalar('u_hover', this._hover);
             this.setScalar('u_checked', this._checked);
             this.setScalar('u_kind', this._kind);
+            this.setScalar('u_lighting', this._checked > 0 || this._checkedGoal ? 1 : this._lighting);
             this.setScalar('u_intensity', this._intensity);
             this.setScalar('u_has_waves', wavesActive ? 1 : 0);
             setCardPaletteUniforms((n, v) => this.setScalar(n, v), this._palette);
@@ -2358,6 +2360,7 @@ export class LiquidManager {
             radius,
             kind,
             checked: initialChecked,
+            lighting: trackChecked || actor.has_style_class_name?.('quick-slider') ? 0.8 : 1,
         });
         actor.add_style_class_name?.('bordeaux-liquid-card');
         this._syncLightClass(actor, this._isLight);
