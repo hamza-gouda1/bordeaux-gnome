@@ -108,6 +108,7 @@ on-accent = "#FFF5F6"
 accent-text = "#F2A8BA"
 gold = "#D2B88E"
 gold-text = "#DFC79F"
+fzf-match = "#D2B88E"
 focus = "#D2B88E"
 ring-glow = "rgba(210, 184, 142, 0.14)"
 border = "#42353B"
@@ -216,6 +217,7 @@ on-accent = "#FFFFFF"
 accent-text = "#F2A0AC"
 gold = "#CEAA78"
 gold-text = "#DEC092"
+fzf-match = "#CEAA78"
 focus = "#CEAA78"
 ring-glow = "rgba(206, 170, 120, 0.14)"
 border = "#39343C"
@@ -322,6 +324,7 @@ on-accent = "#FFF7F2"
 accent-text = "#7A1C34"
 gold = "#936E38"            # darkened from #A8844C so >=3.0:1 on tile, matte and glass-strong
 gold-text = "#6F5218"
+fzf-match = "#6E5218"
 focus = "#8C6B33"
 ring-glow = "rgba(140, 107, 51, 0.16)"
 border = "#D6CAB9"
@@ -945,3 +948,8 @@ fg = "on-accent"            # checked Quick Toggle subtitle over accent-hi
 fg-alpha = 92
 bg = "accent-hi"
 min = 4.5
+
+[[contrast.pair]]
+fg = "fzf-match"
+bg = "sel"
+min = 5.32

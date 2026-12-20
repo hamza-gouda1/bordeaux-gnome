@@ -49,6 +49,15 @@ class AtelierAssetsAndAppsTests(unittest.TestCase):
                 cols = [line for line in text.splitlines() if line.startswith("active_colors=")][0].split("=", 1)[1].split(",")
                 self.assertEqual(len(cols), 22)
 
+    def test_fzf_selected_match_contrast(self):
+        for name, variant in tl.load()["variant"].items():
+            script = (ROOT / "apps" / "fzf" / f"{name}.sh").read_text()
+            colors = dict(re.findall(r"(bg[+]|hl[+]):(#[a-fA-F0-9]{6})", script))
+            fg, bg = (tl.parse_color(colors[key]) for key in ("hl+", "bg+"))
+            self.assertGreaterEqual(tl.ratio(fg, bg), 5.32, name)
+            if name != "Merlot-Day":
+                self.assertEqual(colors["hl+"].upper(), variant["palette"]["gold"])
+
     def test_studio_variant_cards_match_the_tokens(self):
         cards = (ROOT / "studio/crates/bordeaux-studio/src/pages/atelier.rs").read_text()
         for name, var in tl.load()["variant"].items():

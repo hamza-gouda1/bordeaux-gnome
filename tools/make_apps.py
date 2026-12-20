@@ -891,7 +891,7 @@ def render_bat_tmtheme(toks):
 def render_fzf(toks):
     opts = " ".join([
         f"--color=bg:{hexc(toks['term-bg'])},bg+:{hexc(toks['sel'])},fg:{hexc(toks['term-fg'])},fg+:{hexc(toks['fg-0'])}",
-        f"--color=hl:{hexc(toks['gold-text'])},hl+:{hexc(toks['gold'])},info:{hexc(toks['fg-2'])},marker:{hexc(toks['accent-text'])}",
+        f"--color=hl:{hexc(toks['gold-text'])},hl+:{hexc(toks['fzf-match'])},info:{hexc(toks['fg-2'])},marker:{hexc(toks['accent-text'])}",
         f"--color=prompt:{hexc(toks['accent-text'])},spinner:{hexc(toks['gold'])},pointer:{hexc(toks['gold'])},header:{hexc(toks['fg-1'])}",
         f"--color=border:{hexc(toks['border-strong'])}",
     ])
