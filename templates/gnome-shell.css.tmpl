@@ -1363,6 +1363,20 @@ StScrollView.vfade {
     text-shadow: ${folder-text-shadow};
 }
 
+/* Only for a bright sampled wallpaper. Leave the dark drapes untouched. */
+.bordeaux-bright-wallpaper .overview-tile StLabel,
+.bordeaux-bright-wallpaper .app-well-app StLabel,
+.bordeaux-bright-wallpaper .grid-search-result StLabel {
+    background-color: ${overview-label};
+    border-radius: ${r-sm};
+}
+
+.bordeaux-bright-wallpaper .app-folder-dialog .overview-tile StLabel,
+.bordeaux-bright-wallpaper .app-folder-dialog .app-well-app StLabel,
+.bordeaux-bright-wallpaper .app-folder StLabel {
+    background-color: transparent;
+}
+
 /* Hover & Active States */
 #appDisplay .overview-tile:hover,
 #appDisplay .app-well-app:hover,

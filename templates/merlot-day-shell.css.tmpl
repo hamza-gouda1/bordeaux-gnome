@@ -13,3 +13,17 @@
 .quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:insensitive:checked {
     color: ${on-accent} !important;
 }
+
+/* Put contrast under the label, leaving the wallpaper and icon artwork intact. */
+.overview-tile StLabel,
+.app-well-app StLabel,
+.grid-search-result StLabel {
+    background-color: ${overview-label};
+    border-radius: ${r-sm};
+}
+
+.app-folder-dialog .overview-tile StLabel,
+.app-folder-dialog .app-well-app StLabel,
+.app-folder StLabel {
+    background-color: transparent;
+}

@@ -4,8 +4,9 @@
 
 import System from 'system';
 import GLib from 'gi://GLib';
+import GdkPixbuf from 'gi://GdkPixbuf';
 import * as C from '../extensions/bordeaux-aura@hamza-gouda/colour.js';
-import {hasOverviewWallpaper} from '../extensions/bordeaux-aura@hamza-gouda/overview.js';
+import {hasOverviewWallpaper, needsLabelBacking} from '../extensions/bordeaux-aura@hamza-gouda/overview.js';
 
 let failed = 0, passed = 0;
 function ok(cond, msg) {
@@ -44,6 +45,10 @@ ok(hasOverviewWallpaper(actor('overview', [actor('wrapper', [actor('bms-overview
 ok(!hasOverviewWallpaper(actor('overview', [actor('unrelated-background')])),
     'overview rejects unrelated backgrounds');
 ok(!hasOverviewWallpaper(null), 'overview handles a missing actor tree');
+for (const name of ['Bordeaux', 'Oxblood-Noir', 'Merlot-Day']) {
+    const image = GdkPixbuf.Pixbuf.new_from_file_at_scale(`wallpapers/${name}.jpg`, 16, 16, false);
+    ok(needsLabelBacking(image) === (name === 'Merlot-Day'), `${name} overview contrast guard`);
+}
 
 // Preferences give the bare scale its own name; an ActionRow suffix has no automatic label.
 const sourceRoot = GLib.path_get_dirname(GLib.path_get_dirname(GLib.filename_from_uri(import.meta.url)[0]));

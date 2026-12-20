@@ -147,6 +147,8 @@ liquid-rim = "#D2B88E"
 # calibration: tools/build.py OVERVIEW_EFFECTIVE_SRGB_DIM_REFERENCE; QA measures it.
 overview-fg = "#F3ECEE"
 overview-dim = "#4F1826"
+overview-label = "rgba(20, 15, 18, 0.66)"
+overview-limit = "#FFFFFF"
 overview-text-shadow = "none"
 # Lock-screen text sits on the dimmed wallpaper too. lock-dim is the lightest area
 # behind it in the QA render of the shipped wallpaper: a reference, like overview-dim.
@@ -255,6 +257,8 @@ liquid-rim = "#CEAA78"
 # calibration: tools/build.py OVERVIEW_EFFECTIVE_SRGB_DIM_REFERENCE; QA measures it.
 overview-fg = "#F0EEED"
 overview-dim = "#3D141A"
+overview-label = "rgba(20, 15, 18, 0.66)"
+overview-limit = "#FFFFFF"
 overview-text-shadow = "none"
 # Lock-screen text sits on the dimmed wallpaper too. lock-dim is the lightest area
 # behind it in the QA render of the shipped wallpaper: a reference, like overview-dim.
@@ -362,6 +366,8 @@ liquid-rim = "#9A5A6A"
 # calibration: tools/build.py OVERVIEW_EFFECTIVE_SRGB_DIM_REFERENCE; QA measures it.
 overview-fg = "#FFFFFF"
 overview-dim = "#8C8880"
+overview-label = "rgba(20, 15, 18, 0.60)"
+overview-limit = "#FFFFFF"
 overview-text-shadow = "0 1px 4px rgba(0, 0, 0, 0.8)"
 # Lock-screen text sits on the dimmed wallpaper too. lock-dim is the lightest area
 # behind it in the QA render of the shipped wallpaper: a reference, like overview-dim.
@@ -670,7 +676,12 @@ fg = "focus"
 bg = "matte"
 min = 3.0
 [[contrast.pair]]
-fg = "overview-fg"          # app names on the dimmed wallpaper (light: plus a text shadow)
+fg = "overview-fg"          # app and search labels on white wallpaper
+bg = "overview-label"
+over = "overview-limit"
+min = 4.5
+[[contrast.pair]]
+fg = "overview-fg"          # workspace indicator
 bg = "overview-dim"
 min = 3.0
 [[contrast.pair]]

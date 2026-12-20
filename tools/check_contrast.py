@@ -48,6 +48,8 @@ def pair_ratio(palette, pair):
 
 def pair_scope(pair):
     """Overview and lock references are calibrated to shipped wallpapers, not arbitrary images."""
+    if pair.get("over") == "overview-limit":
+        return " [white wallpaper]"
     return " [shipped wallpaper reference]" if {"overview-dim", "lock-dim"} & {pair["bg"], pair.get("over")} else ""
 
 

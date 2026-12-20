@@ -1364,6 +1364,20 @@ StScrollView.vfade {
     text-shadow: 0 1px 2px rgba(255, 255, 255, 0.75);
 }
 
+/* Only for a bright sampled wallpaper. Leave the dark drapes untouched. */
+.bordeaux-bright-wallpaper .overview-tile StLabel,
+.bordeaux-bright-wallpaper .app-well-app StLabel,
+.bordeaux-bright-wallpaper .grid-search-result StLabel {
+    background-color: rgba(20, 15, 18, 0.60);
+    border-radius: 8px;
+}
+
+.bordeaux-bright-wallpaper .app-folder-dialog .overview-tile StLabel,
+.bordeaux-bright-wallpaper .app-folder-dialog .app-well-app StLabel,
+.bordeaux-bright-wallpaper .app-folder StLabel {
+    background-color: transparent;
+}
+
 /* Hover & Active States */
 #appDisplay .overview-tile:hover,
 #appDisplay .app-well-app:hover,
@@ -3354,4 +3368,18 @@ StEntry:focus {
 .quick-menu-toggle.bordeaux-liquid-card .quick-toggle:insensitive:checked,
 .quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:insensitive:checked {
     color: #FFF7F2 !important;
+}
+
+/* Put contrast under the label, leaving the wallpaper and icon artwork intact. */
+.overview-tile StLabel,
+.app-well-app StLabel,
+.grid-search-result StLabel {
+    background-color: rgba(20, 15, 18, 0.60);
+    border-radius: 8px;
+}
+
+.app-folder-dialog .overview-tile StLabel,
+.app-folder-dialog .app-well-app StLabel,
+.app-folder StLabel {
+    background-color: transparent;
 }

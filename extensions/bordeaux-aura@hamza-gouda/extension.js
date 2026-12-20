@@ -19,7 +19,7 @@ import {ExtensionState} from 'resource:///org/gnome/shell/misc/extensionUtils.js
 import * as Colour from './colour.js';
 import {AuraGlowEffect, releaseAuraPipeline} from './auraShader.js';
 import {ThemeFollower, pickVariant} from './follow.js';
-import {hasOverviewWallpaper} from './overview.js';
+import {hasOverviewWallpaper, needsLabelBacking} from './overview.js';
 import {SettingsWriter, applyVariant, loadDocs} from './followApply.js';
 import {parseLiquidPalette} from './liquidLogic.js';
 import {LiquidManager} from './liquidNotch.js';
@@ -283,6 +283,12 @@ export default class BordeauxAuraExtension extends Extension {
         if (this._userActive)
             return;
         this._userActive = true;
+        this._wallpaper = new Gio.Settings({schema_id: 'org.gnome.desktop.background'});
+        this._wallpaperId = this._wallpaper.connect('changed', (_settings, key) => {
+            if (key === 'picture-uri' || key === 'picture-uri-dark')
+                this._syncOverviewLabels();
+        });
+        this._syncOverviewLabels();
         this._variantPalettes = new Map();
         this._cache = new ColourCache();
         this._cache.onInvalidate = () => {
@@ -452,6 +458,9 @@ export default class BordeauxAuraExtension extends Extension {
         if (!this._userActive)
             return;
         this._userActive = false;
+        safeDisconnect(this._wallpaper, this._wallpaperId);
+        this._wallpaper = null;
+        this._syncOverviewLabels();
         this._unwatchPanel();
         if (this._syncIdleId) {
             GLib.source_remove(this._syncIdleId);
@@ -497,6 +506,45 @@ export default class BordeauxAuraExtension extends Extension {
         this._icons = new Map();
         this._dashes = new Map();
         releaseAuraPipeline();
+    }
+
+    // Sample a small local thumbnail only when the wallpaper or style changes.
+    // No stage readback, frame callback or persistent copy of the image.
+    _syncOverviewLabels() {
+        const group = Main.layoutManager.overviewGroup;
+        const style = 'bordeaux-bright-wallpaper';
+        this._labelRead?.cancel();
+        this._labelRead = null;
+        group.remove_style_class_name(style);
+        if (!this._wallpaper || !this._cfg.enabled)
+            return;
+        const dark = this._iface.get_string('color-scheme') === 'prefer-dark';
+        const uri = this._wallpaper.get_string(dark ? 'picture-uri-dark' : 'picture-uri');
+        if (!uri.startsWith('file://') || uri.endsWith('.xml'))
+            return;
+
+        const cancel = new Gio.Cancellable();
+        this._labelRead = cancel;
+        Gio.File.new_for_uri(uri).read_async(GLib.PRIORITY_LOW, cancel, (file, result) => {
+            let stream;
+            try {
+                stream = file.read_finish(result);
+            } catch {
+                return; // Deleted or superseded wallpaper.
+            }
+            GdkPixbuf.Pixbuf.new_from_stream_at_scale_async(stream, 16, 16, false, cancel,
+                (_source, res) => {
+                    try {
+                        const image = GdkPixbuf.Pixbuf.new_from_stream_finish(res);
+                        if (!cancel.is_cancelled() && needsLabelBacking(image))
+                            group.add_style_class_name(style);
+                    } catch {
+                        // Unknown formats retain the theme's default label styling.
+                    } finally {
+                        stream.close_async(GLib.PRIORITY_LOW, null, null);
+                    }
+                });
+        });
     }
 
     _scheduleBackdropCheck() {
@@ -587,6 +635,8 @@ export default class BordeauxAuraExtension extends Extension {
                 this._exitLockSession();
             return;
         }
+        if (key === 'theme-mode' || key === 'enabled')
+            this._syncOverviewLabels();
         if (key === 'enabled' || wasEnabled !== this._cfg.enabled)
             this._sync();
         this._chrome?.refresh();
