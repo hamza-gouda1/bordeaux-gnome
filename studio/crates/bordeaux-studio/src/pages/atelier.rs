@@ -98,7 +98,7 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
     // ---- Variant Gallery -------------------------------------------------
     let var_group = pref_group(
         "Active Variant",
-        Some("Switch Shell, GTK 3/4 accents, Blur pipelines, and Terminal live."),
+        Some("Choose a theme for GNOME and supported apps. Changes take effect immediately."),
     );
     page.add(&var_group);
 
@@ -168,7 +168,7 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
     var_group.add(&cards_box);
 
     // ---- Light & Dark Following -----------------------------------------
-    let follow_group = pref_group("Light & Dark Following", None);
+    let follow_group = pref_group("Automatic switching", None);
     page.add(&follow_group);
 
     let follow_row = adw::SwitchRow::builder()

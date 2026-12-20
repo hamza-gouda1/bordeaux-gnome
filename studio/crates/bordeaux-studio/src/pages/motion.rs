@@ -160,7 +160,7 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
     // ---- Liquid Optics (v3) ---------------------------------------------
     let liquid_group = pref_group(
         "Liquid Optics (v3)",
-        Some("Direct-stage GLSL liquid notches, metaball pours, and zero-FBO Shell slabs."),
+        Some("Adjust how the top bar, menus and dock move and catch light."),
     );
     page.add(&liquid_group);
 
@@ -173,7 +173,7 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
         Some("Sculpt left, center, and right panel islands (yields center notch to Hippocrene)"),
     );
     let liq_pour_row = switch_row(
-        "Metaball notch-to-popup pour",
+        "Animate menus opening from the top bar",
         Some("Pour Quick Settings and Calendar from their top-bar notches"),
     );
     let liq_ripples_row = switch_row(

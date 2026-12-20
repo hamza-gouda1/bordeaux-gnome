@@ -129,7 +129,7 @@ const SECTIONS: &[NavSection] = &[
     },
     NavSection {
         id: "doctor",
-        title: "RAM & Doctor",
+        title: "Memory & Diagnostics",
         icon: "utilities-system-monitor-symbolic",
     },
 ];

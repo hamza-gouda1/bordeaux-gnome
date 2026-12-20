@@ -25,7 +25,7 @@ const CURSORS: &[LookItem] = &[
     LookItem {
         id: "Bordeaux-Cursor",
         title: "Obsidian & Alabaster",
-        subtitle: "PyCairo vector dark core, clean white hairline rim, animated dial, complete resize glyphs",
+        subtitle: "Dark pointer with a white outline and an animated wait indicator.",
         badge: "v2 DEFAULT",
     },
     LookItem {

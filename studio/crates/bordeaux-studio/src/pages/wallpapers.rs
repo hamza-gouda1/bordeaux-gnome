@@ -71,7 +71,7 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
     let page = adw::PreferencesPage::new();
     let group = pref_group(
         "Wallpaper Collections",
-        Some("Thumbnails decode lazily off the UI thread when this view opens."),
+        Some("Choose a light and dark wallpaper pair or a 24-hour slideshow."),
     );
     page.add(&group);
 
