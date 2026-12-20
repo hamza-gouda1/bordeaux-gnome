@@ -1122,14 +1122,9 @@ def check(variant, out):
 
 
 # Scene -> published file name; crop to the popup when the metrics have its box.
-PUBLISH = {
-    "Bordeaux": ["desktop", "dock-hover", "quick-settings", "qs-wi-fi", "qs-performance", "calendar",
-                 "notification-banner", "osd-volume", "overview", "search", "app-grid", "alt-tab",
-                 "end-session", "lock"],
-    "Oxblood-Noir": ["desktop", "quick-settings", "calendar", "overview", "lock"],
-    "Merlot-Day": ["desktop", "dock-hover", "quick-settings", "calendar", "overview", "app-grid",
-                   "end-session", "lock"],
-}
+PUBLISH = ("desktop", "dock-hover", "quick-settings", "qs-wi-fi", "qs-bluetooth",
+           "calendar", "notification-banner", "osd-volume", "overview", "search",
+           "app-grid", "alt-tab", "end-session", "lock")
 CROP = {"dock-hover": "dock", "dock-menu": "box", "quick-settings": "box", "qs-wi-fi": "box",
         "qs-bluetooth": "box", "qs-performance": "box", "qs-power-menu": "box", "calendar": "box",
         "notification-banner": "banner"}
@@ -1144,7 +1139,7 @@ def publish(variant, out, dest, max_bytes=400_000):
     qsbox = boxes.get("quick-settings")
     slug = variant.lower()
     written = []
-    for scene in PUBLISH[variant]:
+    for scene in PUBLISH:
         src = out / f"{scene}.png"
         if not src.is_file():
             print(f"  missing {src.name}, skipped")
@@ -1158,9 +1153,13 @@ def publish(variant, out, dest, max_bytes=400_000):
             if b and b["w"] > 0:
                 # The popup plus the top bar above it, with a margin of wallpaper.
                 box = (b["x"] - 90, 0, b["x"] + b["w"] + 90, b["y"] + b["h"] + 70)
+                if scene.startswith("qs-") and qsbox:
+                    # The submenu alone omits the remaining controls below it.
+                    box = (qsbox["x"] - 90, 0, qsbox["x"] + qsbox["w"] + 90,
+                           qsbox["y"] + qsbox["h"] + b["h"] + 96)
         elif how == "dock" and m.get("dockHover"):
             b = m["dockHover"]["background"]
-            box = (0, b["y"] - 60, b["x"] + b["w"] + 420, b["y"] + b["h"] + 60)
+            box = (0, b["y"] - 60, b["x"] + b["w"] + 150, b["y"] + b["h"] + 60)
         elif how == "banner":
             box = (W // 2 - 520, 0, W // 2 + 520, 330)
         if box:

@@ -1576,7 +1576,12 @@ export default class QaHarness {
             await sleep(500);
         await sleep(1500);
         const layout = [[430, 250, 980, 640], [760, 130, 960, 560], [1480, 560, 380, 560]];
-        const wins = normal();
+        // Launch order can differ from stacking order on a cold session.
+        const order = w => {
+            const name = w.get_wm_class() ?? '';
+            return /nautilus/i.test(name) ? 0 : /terminal/i.test(name) ? 1 : 2;
+        };
+        const wins = normal().sort((a, b) => order(a) - order(b));
         this.metrics.windows = wins.map(w => w.get_wm_class());
         wins.forEach((w, i) => {
             const [x, y, width, height] = layout[i % layout.length];

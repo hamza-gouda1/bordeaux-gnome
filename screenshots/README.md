@@ -1,12 +1,17 @@
 # Screenshots
 
-Rendered by `tools/shell_qa.py --variant all --out /tmp/bxqa-audit --publish screenshots` on 2026-12-06 in a headless GNOME Shell 46 (Ubuntu 24.04 session with Ubuntu Dock, Blur my Shell, Just Perfection, and Bordeaux Aura). The session is private: networks, Bluetooth devices, battery, user, and notifications are synthesized fixtures, so nothing here comes from a real desktop. Full-screen shots are JPEG (quality 90), crops are PNG; all 26 published captures are 1920 px wide or less and under 400 KB.
+Run `python3 tools/shell_qa.py --variant all --out /tmp/bxqa-audit --publish screenshots` to refresh the gallery and Studio’s desktop previews. The private GNOME Shell 46 session uses Ubuntu Dock, Blur my Shell, Just Perfection and Bordeaux Aura. Networks, devices, battery state, user details and notifications are test fixtures.
 
-| Variant | Active Atelier v3 Captures |
+The three variants share the same 14 views. Use the prefix `bordeaux-`, `oxblood-noir-` or `merlot-day-` with the following filenames.
+
+| Area | Views |
 |---|---|
-| Bordeaux | `bordeaux-desktop`, `-dock`, `-quick-settings`, `-qs-wi-fi`, `-calendar`, `-notification`, `-osd`, `-overview`, `-search`, `-app-grid`, `-alt-tab`, `-end-session`, `-lock` |
-| Oxblood Noir | `oxblood-noir-desktop`, `-quick-settings`, `-calendar`, `-overview`, `-lock` |
-| Merlot Day | `merlot-day-desktop`, `-dock`, `-quick-settings`, `-calendar`, `-overview`, `-app-grid`, `-end-session`, `-lock` |
+| Desktop | `desktop`, `dock`, `overview`, `app-grid`, `search` |
+| Quick Settings | `quick-settings`, `qs-wi-fi`, `qs-bluetooth` |
+| Messages and feedback | `calendar`, `notification`, `osd`, `alt-tab` |
+| Session | `end-session`, `lock` |
+
+The gallery contains 42 captures at up to 1920 pixels wide. The exporter keeps PNGs when they fit the size budget and uses JPEG for larger views. Dock crops include the shadow margin. Submenu crops include the controls below the expanded section.
 
 The lock screens are styled by Bordeaux Aura, which loads the active variant's lock stylesheet because User Themes is off while the screen is locked. The icons are `Bordeaux-Folders` and `Bordeaux-Folders-Light`. The window contents (Files, Terminal, Calculator) are GTK apps, not the shell theme.
 
