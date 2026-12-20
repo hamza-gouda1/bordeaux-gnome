@@ -3339,3 +3339,19 @@ StEntry:focus {
     background-color: transparent !important;
     color: #6B575B !important;
 }
+
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Copyright (C) Hamza Gouda */
+
+/* Preserve the checked tile's wine backing under its light glyphs. */
+.quick-settings.bordeaux-liquid-host .quick-toggle:checked .quick-toggle-icon {
+    background-color: transparent !important;
+    border-color: transparent !important;
+    color: #FFF7F2 !important;
+}
+
+.quick-toggle.bordeaux-liquid-card:insensitive:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:insensitive:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:insensitive:checked {
+    color: #FFF7F2 !important;
+}

@@ -141,6 +141,12 @@ def structure_checks(name, css):
 
     toks = tl.variant_tokens(tl.load(), name)
     bad = []
+    plate = decls_for(css, ".quick-settings.bordeaux-liquid-host .quick-toggle:checked .quick-toggle-icon")
+    if name == "Merlot-Day":
+        if plate.get("background-color") != "transparent" or plate.get("color") != toks["on-accent"]:
+            bad.append("Merlot Day checked glyphs need on-accent ink over the wine surface")
+    elif plate:
+        bad.append(f"{name}: light checked-glyph override leaked into dark mode")
     for selector in (".osd-monitor-label", ".cycler-highlight"):
         if sum(selector in selectors for selectors, _body in rules(css)) != 1:
             bad.append(f"{name}: {selector} must have one consolidated rule")

@@ -1,0 +1,15 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Copyright (C) Hamza Gouda */
+
+/* Preserve the checked tile's wine backing under its light glyphs. */
+.quick-settings.bordeaux-liquid-host .quick-toggle:checked .quick-toggle-icon {
+    background-color: transparent !important;
+    border-color: transparent !important;
+    color: ${on-accent} !important;
+}
+
+.quick-toggle.bordeaux-liquid-card:insensitive:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle:insensitive:checked,
+.quick-menu-toggle.bordeaux-liquid-card .quick-toggle-arrow:insensitive:checked {
+    color: ${on-accent} !important;
+}
