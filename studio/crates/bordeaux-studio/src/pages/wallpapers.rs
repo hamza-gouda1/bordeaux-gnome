@@ -77,8 +77,8 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
 
     let flow = gtk4::FlowBox::builder()
         .selection_mode(gtk4::SelectionMode::None)
-        .min_children_per_line(2)
-        .max_children_per_line(3)
+        .min_children_per_line(1)
+        .max_children_per_line(2)
         .row_spacing(12)
         .column_spacing(12)
         .homogeneous(true)
@@ -98,18 +98,21 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
             let thumb_holder = gtk4::Box::builder()
                 .halign(gtk4::Align::Center)
                 .valign(gtk4::Align::Center)
-                .width_request(220)
-                .height_request(124)
+                .width_request(208)
+                .height_request(130)
+                .overflow(gtk4::Overflow::Hidden)
                 .css_classes(["thumb-frame"])
                 .build();
             let title = gtk4::Label::builder()
                 .label(w.title)
+                .max_width_chars(26)
                 .xalign(0.0)
                 .wrap(true)
                 .css_classes(["heading"])
                 .build();
             let sub = gtk4::Label::builder()
                 .label(w.subtitle)
+                .max_width_chars(32)
                 .xalign(0.0)
                 .wrap(true)
                 .css_classes(["dim-label", "caption"])
@@ -165,7 +168,7 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
                         if !path.is_file() {
                             return None;
                         }
-                        let pb = Pixbuf::from_file_at_scale(&path, 220, 124, true).ok()?;
+                        let pb = Pixbuf::from_file_at_scale(&path, 208, 130, true).ok()?;
                         let w = pb.width();
                         let h = pb.height();
                         let stride = pb.rowstride() as usize;
@@ -192,7 +195,7 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
                             stride,
                         );
                         let pic = gtk4::Picture::for_paintable(&tex);
-                        pic.set_size_request(220, 124);
+                        pic.set_size_request(208, 130);
                         pic.set_content_fit(gtk4::ContentFit::Cover);
                         holder.append(&pic);
                     }
