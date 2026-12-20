@@ -359,13 +359,31 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
             let mut gs = ctx_s.gs.borrow_mut();
             snapshot_current(&ctx_s.paths, &mut gs, &name)
         };
-        match save_user_preset(&ctx_s.paths, snap) {
+        let existing = bordeaux_core::presets::user_preset_exists(&ctx_s.paths, &name);
+        let ctx = ctx_s.clone();
+        let save = move || match save_user_preset(&ctx.paths, snap.clone()) {
             Ok(_) => {
-                ctx_s.trigger_refresh();
-                ctx_s.notify(&format!("Saved current setup as '{name}'"));
+                ctx.trigger_refresh();
+                ctx.notify(&format!("Saved current setup as '{}'", snap.name));
             }
-            Err(e) => ctx_s.notify(&format!("Save failed: {e}")),
+            Err(e) => ctx.notify(&format!("Save failed: {e}")),
+        };
+        if !existing {
+            save();
+            return;
         }
+        let dialog = adw::AlertDialog::new(
+            Some("Replace saved preset?"),
+            Some(&format!("Replacing “{name}” will discard its previous settings. To keep both, cancel and choose another name.")),
+        );
+        dialog.set_body_use_markup(false);
+        dialog.add_response("cancel", "Cancel");
+        dialog.add_response("replace", "Replace");
+        dialog.set_response_appearance("replace", adw::ResponseAppearance::Destructive);
+        dialog.set_close_response("cancel");
+        dialog.set_default_response(Some("cancel"));
+        dialog.connect_response(Some("replace"), move |_, _| save());
+        dialog.present(Some(&entry_c));
     });
     let save_from_btn = trigger_save.clone();
     save_btn.connect_clicked(move |_| save_from_btn());

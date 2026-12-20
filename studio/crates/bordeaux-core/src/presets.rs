@@ -369,8 +369,12 @@ fn find_user_preset_file(dir: &std::path::Path, name: &str) -> Option<std::path:
             }
         }
     }
-    let fallback = dir.join(format!("{}.toml", slugify(name)));
-    (!fallback.is_symlink() && fallback.is_file()).then_some(fallback)
+    // Distinct names can share a slug. Only the stored name identifies a replacement.
+    None
+}
+
+pub fn user_preset_exists(paths: &Paths, name: &str) -> bool {
+    find_user_preset_file(&paths.presets_dir(), name.trim()).is_some()
 }
 
 pub fn save_user_preset(paths: &Paths, mut preset: StudioPreset) -> Result<String, String> {
@@ -537,6 +541,12 @@ ceremonial_display = false
             let link = paths.presets_dir().join("ignored-link.toml");
             let _ = std::os::unix::fs::symlink(&saved, &link);
         }
+        assert!(user_preset_exists(&paths, " My Saved Setup "));
+        assert!(!user_preset_exists(&paths, "my-saved-setup"));
+        let mut other = builtin_presets().remove(0);
+        other.name = "my-saved-setup".into();
+        let second = save_user_preset(&paths, other).expect("save distinct name");
+        assert_ne!(second, saved);
         let listed = list_presets(&paths);
         assert_eq!(
             listed.iter().filter(|p| p.name == "My Saved Setup").count(),
