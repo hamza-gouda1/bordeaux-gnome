@@ -271,8 +271,11 @@ pub fn switch_variant_with_options(
             let cur_dark = gs
                 .get_string(BG_SCHEMA, "picture-uri-dark")
                 .unwrap_or_default();
-            let should_update =
-                cur_dark.trim().is_empty() || wallpaper_id_for_uri(&cur_dark, &bg) == "drape-4k";
+            let should_update = cur_dark.trim().is_empty()
+                || matches!(
+                    wallpaper_id_for_uri(&cur_dark, &bg),
+                    "drape-4k" | "drape-4k-oxblood"
+                );
             if should_update {
                 let uri = file_uri(&bg_file);
                 gs.set_string_deferred(BG_SCHEMA, "picture-uri-dark", &uri)?;
@@ -435,6 +438,18 @@ const WALLPAPER_SETS: &[WallpaperSet] = &[
         label: "Signature Drape 1080p (Low RAM)",
     },
     WallpaperSet {
+        ids: &["drape-4k-oxblood"],
+        light: "Merlot-Day.jpg",
+        dark: "Oxblood-Noir.jpg",
+        label: "Signature Drape 4K (Oxblood Noir)",
+    },
+    WallpaperSet {
+        ids: &["drape-1080p-oxblood"],
+        light: "Merlot-Day-1080p.jpg",
+        dark: "Oxblood-Noir-1080p.jpg",
+        label: "Signature Drape 1080p (Oxblood Noir)",
+    },
+    WallpaperSet {
         ids: &["cannocchiale", "cannocchiale-bordeaux"],
         light: "collections/Cannocchiale-Merlot-Day.jpg",
         dark: "collections/Cannocchiale-Bordeaux.jpg",
@@ -460,6 +475,14 @@ const WALLPAPER_SETS: &[WallpaperSet] = &[
     },
 ];
 
+/// Use the same source files for Studio previews and the applied pair.
+pub fn wallpaper_pair(id: &str) -> Option<(&'static str, &'static str)> {
+    WALLPAPER_SETS
+        .iter()
+        .find(|set| set.ids.contains(&id))
+        .map(|set| (set.light, set.dark))
+}
+
 fn file_uri(path: &Path) -> String {
     gio::File::for_path(path).uri().to_string()
 }
@@ -477,16 +500,10 @@ pub fn wallpaper_id_for_uri(uri: &str, bg_dir: &Path) -> &'static str {
     if name == DYNAMIC_XML {
         return "dynamic-24h";
     }
-    if matches!(
-        name.as_str(),
-        "Bordeaux.jpg" | "Oxblood-Noir.jpg" | "Merlot-Day.jpg"
-    ) {
+    if name == "Merlot-Day.jpg" {
         return "drape-4k";
     }
-    if matches!(
-        name.as_str(),
-        "Bordeaux-1080p.jpg" | "Oxblood-Noir-1080p.jpg" | "Merlot-Day-1080p.jpg"
-    ) {
+    if name == "Merlot-Day-1080p.jpg" {
         return "drape-1080p";
     }
     WALLPAPER_SETS
@@ -1043,10 +1060,10 @@ mod tests {
         let bg = Path::new("/home/a b/.local/share/backgrounds/bordeaux-gnome");
         let id = |name: &str| wallpaper_id_for_uri(&file_uri(&bg.join(name)), bg);
         assert_eq!(id("Bordeaux.jpg"), "drape-4k");
-        assert_eq!(id("Oxblood-Noir.jpg"), "drape-4k");
+        assert_eq!(id("Oxblood-Noir.jpg"), "drape-4k-oxblood");
         assert_eq!(id("Merlot-Day.jpg"), "drape-4k");
         assert_eq!(id("Bordeaux-1080p.jpg"), "drape-1080p");
-        assert_eq!(id("Oxblood-Noir-1080p.jpg"), "drape-1080p");
+        assert_eq!(id("Oxblood-Noir-1080p.jpg"), "drape-1080p-oxblood");
         assert_eq!(id("Scarpa-Oxblood-Noir.jpg"), "scarpa-oxblood");
         assert_eq!(id("bordeaux-24h.xml"), "dynamic-24h");
         assert_eq!(id("holiday.jpg"), "");

@@ -4,6 +4,7 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
+use bordeaux_core::actions::wallpaper_pair;
 use bordeaux_core::apply_wallpaper;
 use gtk4::gdk;
 use gtk4::gdk_pixbuf::Pixbuf;
@@ -18,7 +19,6 @@ struct WallpaperCard {
     id: &'static str,
     title: &'static str,
     subtitle: &'static str,
-    preview_rel: &'static str,
 }
 
 const WALLPAPERS: &[WallpaperCard] = &[
@@ -27,43 +27,46 @@ const WALLPAPERS: &[WallpaperCard] = &[
         title: "24-Hour Living Slideshow",
         subtitle:
             "Transitions smoothly across Dawn, Merlot Day, Dusk, and Bordeaux Night (~66 MB VRAM)",
-        preview_rel: "wallpapers/dynamic/Bordeaux-Dusk.jpg",
     },
     WallpaperCard {
         id: "drape-1080p",
-        title: "Signature Drape 1080p (Ultra-Low RAM)",
-        subtitle: "Velvet architectural drape scaled for crisp 1080p/1200p displays (~16 MB VRAM)",
-        preview_rel: "wallpapers/Bordeaux-1080p.jpg",
+        title: "Signature Drape 1080p",
+        subtitle: "Merlot Day and Bordeaux · Low memory",
+    },
+    WallpaperCard {
+        id: "drape-1080p-oxblood",
+        title: "Signature Drape 1080p",
+        subtitle: "Merlot Day and Oxblood Noir · Low memory",
     },
     WallpaperCard {
         id: "drape-4k",
         title: "Signature Drape 4K",
-        subtitle: "Full 4K studio cloth drape for Bordeaux / Merlot-Day",
-        preview_rel: "wallpapers/Bordeaux.jpg",
+        subtitle: "Merlot Day and Bordeaux",
+    },
+    WallpaperCard {
+        id: "drape-4k-oxblood",
+        title: "Signature Drape 4K",
+        subtitle: "Merlot Day and Oxblood Noir",
     },
     WallpaperCard {
         id: "cannocchiale",
         title: "Cannocchiale — Quiet Wine",
         subtitle: "Architectural telescope perspective in Bordeaux dark + Merlot Day",
-        preview_rel: "wallpapers/collections/Cannocchiale-Bordeaux.jpg",
     },
     WallpaperCard {
         id: "cannocchiale-oxblood",
         title: "Cannocchiale — Oxblood Noir",
         subtitle: "Carbon obsidian & oxblood studio framing",
-        preview_rel: "wallpapers/collections/Cannocchiale-Oxblood-Noir.jpg",
     },
     WallpaperCard {
         id: "scarpa",
         title: "Scarpa — Quiet Wine",
         subtitle: "Interlocking Brion geometric planes with subtle gold seam",
-        preview_rel: "wallpapers/collections/Scarpa-Bordeaux.jpg",
     },
     WallpaperCard {
         id: "scarpa-oxblood",
         title: "Scarpa — Oxblood Noir",
         subtitle: "Sharp carbon geometric layers in Oxblood Noir",
-        preview_rel: "wallpapers/collections/Scarpa-Oxblood-Noir.jpg",
     },
 ];
 
@@ -85,7 +88,7 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
         .build();
     group.add(&flow);
 
-    let slots: Rc<Vec<(gtk4::Box, &'static str)>> = {
+    let slots: Rc<Vec<(gtk4::Picture, &'static str, i32)>> = {
         let mut s = Vec::new();
         for w in WALLPAPERS {
             let btn = gtk4::Button::builder()
@@ -140,7 +143,23 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
                 .child(&btn)
                 .build();
             flow.insert(&child, -1);
-            s.push((thumb_holder, w.preview_rel));
+            let mut add_preview = |rel: &'static str, name: &str, offset, width| {
+                let pic = gtk4::Picture::builder()
+                    .width_request(width)
+                    .height_request(130)
+                    .content_fit(gtk4::ContentFit::Cover)
+                    .alternative_text(name)
+                    .tooltip_text(name)
+                    .build();
+                thumb_holder.append(&pic);
+                s.push((pic, rel, offset));
+            };
+            if let Some((light, dark)) = wallpaper_pair(w.id) {
+                add_preview(light, "Light wallpaper", 0, 104);
+                add_preview(dark, "Dark wallpaper", 104, 104);
+            } else {
+                add_preview("dynamic/Bordeaux-Dusk.jpg", "Dusk", 0, 208);
+            }
         }
         Rc::new(s)
     };
@@ -156,53 +175,50 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
         };
         let slots_c = slots.clone();
         glib::MainContext::default().spawn_local(async move {
-            let paths: Vec<(usize, std::path::PathBuf)> = slots_c
-                .iter()
-                .enumerate()
-                .map(|(i, (_, rel))| (i, repo.join(rel)))
-                .collect();
-            let decoded = gio::spawn_blocking(move || {
-                paths
-                    .into_iter()
-                    .filter_map(|(idx, path)| {
-                        if !path.is_file() {
-                            return None;
-                        }
-                        let pb = Pixbuf::from_file_at_scale(&path, 208, 130, true).ok()?;
-                        let w = pb.width();
-                        let h = pb.height();
-                        let stride = pb.rowstride() as usize;
-                        let alpha = pb.has_alpha();
-                        let bytes = pb.read_pixel_bytes().to_vec();
-                        Some((idx, w, h, stride, alpha, bytes))
-                    })
-                    .collect::<Vec<_>>()
-            })
-            .await;
-            if let Ok(items) = decoded {
-                for (idx, w, h, stride, alpha, bytes) in items {
-                    if let Some((holder, _)) = slots_c.get(idx) {
-                        let fmt = if alpha {
-                            gdk::MemoryFormat::R8g8b8a8
-                        } else {
-                            gdk::MemoryFormat::R8g8b8
+            let mut thumbnails = std::collections::HashMap::new();
+            for (pic, rel, offset) in slots_c.iter() {
+                let thumbnail = match thumbnails.entry(*rel) {
+                    std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
+                    std::collections::hash_map::Entry::Vacant(entry) => {
+                        let file = gio::File::for_path(repo.join("wallpapers").join(rel));
+                        let Ok(stream) = file.read_future(glib::Priority::LOW).await else {
+                            continue;
                         };
-                        let tex = gdk::MemoryTexture::new(
-                            w,
-                            h,
-                            fmt,
-                            &glib::Bytes::from_owned(bytes),
-                            stride,
-                        );
-                        let pic = gtk4::Picture::for_paintable(&tex);
-                        pic.set_size_request(208, 130);
-                        pic.set_content_fit(gtk4::ContentFit::Cover);
-                        holder.append(&pic);
+                        let Ok(pb) =
+                            Pixbuf::from_stream_at_scale_future(&stream, -1, 130, true).await
+                        else {
+                            continue;
+                        };
+                        if pb.width() < 208 || pb.height() < 130 {
+                            continue;
+                        }
+                        entry.insert(pb)
                     }
-                }
+                };
+                // Keep the two halves aligned at their centre seam. Each paintable's
+                // natural width must fit its slot or the flow box reflows on load.
+                let x = (thumbnail.width() - 208) / 2 + offset;
+                let part = thumbnail.new_subpixbuf(x, 0, pic.width_request(), 130);
+                pic.set_paintable(Some(&gdk::Texture::for_pixbuf(&part)));
             }
         });
     });
 
     page.upcast()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn static_cards_preview_the_files_they_apply() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../wallpapers");
+        for card in WALLPAPERS.iter().filter(|card| card.id != "dynamic-24h") {
+            let (light, dark) = wallpaper_pair(card.id).unwrap();
+            assert!(root.join(light).exists() && root.join(dark).exists());
+            assert!(light.contains("Merlot-Day"));
+            assert_eq!(dark.contains("Oxblood-Noir"), card.id.ends_with("-oxblood"));
+        }
+    }
 }
