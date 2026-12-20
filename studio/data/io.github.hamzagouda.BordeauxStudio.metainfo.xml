@@ -28,6 +28,11 @@
   </provides>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.4.5" date="2026-12-20">
+      <description>
+        <p>Fixed Merlot Day Quick Settings and fzf contrast (390/390 WCAG pairs, fzf 5.34:1), protected overview labels on bright wallpapers, separated lock-screen auth status colors, removed the nested active island outline, raised calendar/notification metadata to 12 px, eliminated clipped slab shadows, added GLSL init fallback and synchronized menu reveal, softened unchecked tiles and sliders by 20%, and upgraded Bordeaux Studio with live desktop variant, cursor, folder, wallpaper pair, and motion Replay previews plus setup diagnostics.</p>
+      </description>
+    </release>
     <release version="0.4.4" date="2026-12-08">
       <description>
         <p>Eliminated the Overview three-finger swipe relayout storm and disposed Clutter.Clone warnings in bordeaux-aura, added automatic Ubuntu Dock liquid slab and icon aura resync after third-party extension rebases, and removed Meta.Window.get_maximized fallbacks for clean GNOME 49 compatibility.</p>

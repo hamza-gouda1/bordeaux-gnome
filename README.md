@@ -23,9 +23,9 @@
   <a href="#troubleshooting--compatibility">Compatibility</a>
 </p>
 
-Bordeaux Atelier v3 (`v0.4.4`) brings two dark wine themes, **Bordeaux** and **Oxblood Noir**, and the warm **Merlot Day** light theme to GNOME. Its zero-FBO GLSL liquid notches, pours and slabs render directly on the Shell stage at **0 fps when idle**, with a native Rust control center built on GTK4 and Libadwaita (`bordeaux-studio`) and a matching CLI (`bordeaux-ctl`).
+Bordeaux Atelier v3 (`v0.4.5`) brings two dark wine themes, **Bordeaux** and **Oxblood Noir**, and the warm **Merlot Day** light theme to GNOME. Its zero-FBO GLSL liquid notches, pours and slabs render directly on the Shell stage at **0 fps when idle**, with a native Rust control center built on GTK4 and Libadwaita (`bordeaux-studio`) and a matching CLI (`bordeaux-ctl`).
 
-Every declared contrast pair across all three variants meets its WCAG 2.1 threshold (`4.5:1` for text, `3.0:1` for UI components): **378/378** pairs pass in [`tools/check_contrast.py`](tools/check_contrast.py), including tinted, disabled, and lock-screen surfaces.
+Every declared contrast pair across all three variants meets its WCAG 2.1 threshold (`4.5:1` for text, `3.0:1` for UI components): **390/390** pairs pass in [`tools/check_contrast.py`](tools/check_contrast.py), including tinted, disabled, and lock-screen surfaces.
 
 ![Bordeaux desktop](screenshots/bordeaux-desktop.jpg)
 
@@ -73,7 +73,7 @@ Built with direct Compositor `Clutter.Effect` + `Cogl.PipelineNode` shaders (zer
 - **Radial SDF Icon Aura (`AuraGlowEffect`)**: Replaces per-icon CSS `box-shadow` parsing across the Dock, lazy App Grid & folders, and Alt-Tab with a shared radial SDF pipeline using expanded paint volumes (with CSS fallback).
 
 ### 2. Native Rust Control Center (`bordeaux-studio`) & CLI (`bordeaux-ctl`)
-Built in Rust (`studio/crates/{bordeaux-core,bordeaux-studio,bordeaux-ctl}`) linking directly to `libgio`, `gtk4`, and `libadwaita-1` with **zero background daemons** (`bordeaux-studio` ~777 KiB and `bordeaux-ctl` ~846 KiB with fat LTO; nothing stays resident once closed):
+Built in Rust (`studio/crates/{bordeaux-core,bordeaux-studio,bordeaux-ctl}`) linking directly to `libgio`, `gtk4`, and `libadwaita-1` with **zero background daemons** (`bordeaux-studio` ~844 KiB and `bordeaux-ctl` ~846 KiB with fat LTO; nothing stays resident once closed):
 - **Atelier & Presets**: Live variant cards (*Bordeaux*, *Oxblood Noir*, *Merlot Day*), Dark Style following toggle, built-in presets (**Atelier v3 — Liquid**, **Atelier v2 — Signature**, **Atelier v1 — Classic Saved**, **Quadrifoglio Dynamic**, **Ultra-Low RAM**), plus custom TOML snapshot saving, inspection, and deletion under `~/.local/state/bordeaux-gnome/presets/`.
 - **Motion, Liquid Optics & Aura**: Configure all **7 motion profiles**, Liquid Optics switches (notches, metaball pours, ripples, ambient flow, liquid intensity), shader vs. CSS icon aura, resize-seam snapping, OKLCH dock/grid/Alt-Tab aura controls, accent/theme-mode controls, Cairo bevel fallback, and ceremonial lock clock.
 - **Cursors, icons and wallpapers** — Preview all five cursor packs and five folder packs, then choose a light and dark wallpaper pair or the 24-hour slideshow.

@@ -1,5 +1,5 @@
 Name:           bordeaux-gnome
-Version:        0.4.4
+Version:        0.4.5
 Release:        1%{?dist}
 Summary:        Burgundy design system for GNOME with GLSL liquid optics and Atelier Studio
 
@@ -117,6 +117,9 @@ appstreamcli validate --no-net %{buildroot}%{_datadir}/metainfo/io.github.hamzag
 %{_datadir}/bordeaux-gnome
 
 %changelog
+* Sun Dec 20 2026 Hamza Gouda <hraafat357@gmail.com> - 0.4.5-1
+- Polish Merlot Day contrast (390/390 WCAG, fzf 5.34:1), slab shadows, overview labels, lock-screen auth, metadata legibility, menu reveal sync, and Studio live previews
+
 * Tue Dec 08 2026 Hamza Gouda <hraafat357@gmail.com> - 0.4.4-1
 - Fix Overview 3-finger swipe relayout storm, dock rebase slab/aura resync, and remove GNOME 49 Meta.Window.get_maximized fallbacks
 

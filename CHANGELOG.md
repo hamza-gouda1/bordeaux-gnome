@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [0.4.5] - 2026-12-20
+
+### Added
+- **Bordeaux Studio live previews & setup diagnostics (`bordeaux-studio`, `bordeaux-core`)**: Added desktop thumbnails for all three Atelier variants, native 24 px and 32 px cursor previews for all five cursor packs (exposing `Vintage Light`), three-folder previews (`Home`, `Documents`, `Pictures`) for all five icon packs (exposing `Classic Light`), matching light/dark wallpaper pair previews with single-column narrow reflow, an on-demand motion Replay button, low-memory preset disclosure before applying, overwrite confirmation for saved presets, and a setup diagnostics banner linking missing requirements to diagnostics.
+- **Refreshed screenshot baselines (`tools/shell_qa.py`, `screenshots/`)**: Standardized scene coverage, window placement, and popup crops across all three variants (42 refreshed captures in `screenshots/`).
+
+### Changed
+- **Visual & typographic polish (`tokens/tokens.toml`, `templates/`, `extensions/bordeaux-aura@hamza-gouda/`)**: Removed the redundant nested active island outline on open top-bar menus (keeping the liquid glass perimeter and keyboard focus ring), raised calendar weekday and notification source/timestamp metadata from 10.5 px to 12 px, softened resting unchecked tile highlights and slider recesses by ~20% while keeping outer sculpted glass and ruby checked tiles intact, clarified Studio/README copy around visible effects, and bumped `bordeaux-aura` to version `11` (`0.4.5`), `focus-keys` to version `9` (`0.4.5`), and Studio/packaging manifests to `0.4.5`.
+
+### Fixed
+- **Merlot Day & bright-surface contrast (`tokens/tokens.toml`, `templates/`, `tools/make_apps.py`, `apps/fzf/Merlot-Day.sh`)**: Restored checked Quick Settings icon contrast on Merlot Day, raised Merlot Day selected `fzf` match contrast to `5.34:1` (**390/390** WCAG pairs passing), protected overview labels on bright wallpapers without altering dark drapes, and separated lock-screen authentication text from status colors.
+- **Liquid slab shadows, fallback & reveal sync (`bordeaux-aura` `liquidShaders.js`, `liquidNotch.js`, `motion.js`)**: Faded slab shadows within their paint bounds (Merlot Day dock edge discontinuity reduced from `26.83` to `1.07`), retained native popup backgrounds until GLSL paint is ready, and synchronized menu content opacity with the expanding pour across all seven motion profiles.
+
 ## [0.4.4] - 2026-12-08
 
 ### Added

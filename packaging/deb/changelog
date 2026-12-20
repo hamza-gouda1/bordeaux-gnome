@@ -1,3 +1,9 @@
+bordeaux-gnome (0.4.5-1) unstable; urgency=medium
+
+  * Fix Merlot Day Quick Settings and fzf contrast (390/390 WCAG, fzf 5.34:1), protect overview labels on bright wallpapers, sharpen lock-screen auth contrast, remove nested active island outline, raise metadata to 12 px, fade slab shadows cleanly, synchronize menu reveal with pour, soften unchecked tiles/sliders by 20%, and add Studio live previews and setup diagnostics.
+
+ -- Hamza Gouda <hraafat357@gmail.com>  Sun, 20 Dec 2026 23:55:00 +0200
+
 bordeaux-gnome (0.4.4-1) unstable; urgency=medium
 
   * Fix Overview 3-finger swipe relayout storm, docked slab/aura resync after extension rebases, and remove deprecated GNOME 49 Meta.Window.get_maximized fallbacks.
