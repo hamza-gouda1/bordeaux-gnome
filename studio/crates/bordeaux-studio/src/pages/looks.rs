@@ -100,6 +100,77 @@ const ICONS: &[LookItem] = &[
     },
 ];
 
+fn theme_path(ctx: &AppCtx, id: &str) -> std::path::PathBuf {
+    ctx.paths
+        .repo
+        .as_ref()
+        .map(|root| root.join("icons").join(id))
+        .filter(|path| path.is_dir())
+        .unwrap_or_else(|| ctx.paths.data_dir.join("icons").join(id))
+}
+
+// Xcursor stores premultiplied ARGB pixels as little-endian words. Read only the
+// exact shipped pointer sizes so small outlines never get resampled from 64 px.
+fn pointer_frame(data: &[u8], size: usize) -> Option<&[u8]> {
+    const IMAGE: usize = 0xfffd0002;
+    let word = |offset: usize| -> Option<usize> {
+        let bytes = data.get(offset..offset.checked_add(4)?)?;
+        Some(u32::from_le_bytes(bytes.try_into().ok()?) as usize)
+    };
+    if data.get(..4)? != b"Xcur" || !matches!(size, 24 | 32) {
+        return None;
+    }
+    let table = word(4)?;
+    let count = word(12)?;
+    if table < 16 || count > data.len().checked_sub(table)? / 12 {
+        return None;
+    }
+    for i in 0..count {
+        let entry = table + i * 12;
+        if word(entry)? != IMAGE || word(entry + 4)? != size {
+            continue;
+        }
+        let chunk = word(entry + 8)?;
+        data.get(chunk..chunk.checked_add(36)?)?;
+        let header = word(chunk)?;
+        if header < 36
+            || word(chunk + 4)? != IMAGE
+            || word(chunk + 8)? != size
+            || word(chunk + 16)? != size
+            || word(chunk + 20)? != size
+        {
+            return None;
+        }
+        let start = chunk.checked_add(header)?;
+        return data.get(start..start.checked_add(size * size * 4)?);
+    }
+    None
+}
+
+fn pointer_preview(ctx: &AppCtx, id: &str) -> Option<gtk4::Box> {
+    let path = theme_path(ctx, id).join("cursors/left_ptr");
+    let data = std::fs::read(path).ok()?;
+    let samples = gtk4::Box::new(gtk4::Orientation::Horizontal, 6);
+    samples.set_valign(gtk4::Align::Center);
+    for size in [24, 32] {
+        let pixels = pointer_frame(&data, size)?;
+        let texture = gdk::MemoryTexture::new(
+            size as i32,
+            size as i32,
+            gdk::MemoryFormat::B8g8r8a8Premultiplied,
+            &glib::Bytes::from(pixels),
+            size * 4,
+        );
+        let sample = gtk4::Picture::for_paintable(&texture);
+        sample.set_can_shrink(false);
+        sample.set_valign(gtk4::Align::Center);
+        sample.set_alternative_text(Some(&format!("{size} px pointer")));
+        samples.append(&sample);
+    }
+    samples.set_tooltip_text(Some("24 px and 32 px"));
+    Some(samples)
+}
+
 fn folder_preview_widget(ctx: &AppCtx, id: &str) -> gtk4::Widget {
     if let Some(repo) = ctx.paths.repo.as_deref() {
         let svg_path = repo
@@ -139,6 +210,9 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
 
     for item in CURSORS {
         let row = action_row(item.title, Some(item.subtitle));
+        if let Some(samples) = pointer_preview(&ctx, item.id) {
+            row.add_prefix(&samples);
+        }
         let badge = gtk4::Label::builder()
             .label(item.badge)
             .css_classes(["atelier-pill"])
@@ -260,4 +334,26 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
     ctx.on_refresh(sync_looks);
 
     page.upcast()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_both_pointer_sizes_and_rejects_truncated_images() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../icons");
+        for item in CURSORS
+            .iter()
+            .filter(|item| item.id.starts_with("Bordeaux-"))
+        {
+            let data = std::fs::read(root.join(item.id).join("cursors/left_ptr")).unwrap();
+            for size in [24, 32] {
+                let pixels = pointer_frame(&data, size).unwrap();
+                assert_eq!(pixels.len(), size * size * 4);
+                assert!(pixels.iter().skip(3).step_by(4).any(|alpha| *alpha > 0));
+                assert!(pointer_frame(&data[..128], size).is_none());
+            }
+        }
+    }
 }
