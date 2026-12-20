@@ -27,6 +27,95 @@ fn format_hex(rgba: &gdk::RGBA) -> String {
     )
 }
 
+// Mirror the standard popup timings in Aura's motionLogic.js. Replaying the
+// sample never opens a real Shell menu or writes a desktop setting.
+fn popup_motion(profile: &str) -> (u32, adw::Easing, f64, f64) {
+    use adw::Easing::*;
+    match profile {
+        "liquid" => (210, EaseOutBack, 0.96, 8.0),
+        "spring" => (230, EaseOutBack, 0.95, 10.0),
+        "cinema" => (270, EaseOutQuint, 0.94, 12.0),
+        "atelier" => (310, EaseOutExpo, 0.93, 16.0),
+        "velvet" => (400, EaseOutExpo, 0.91, 20.0),
+        "crisp" => (220, EaseOutExpo, 0.95, 10.0),
+        _ => (195, EaseOutQuart, 0.965, 8.0),
+    }
+}
+
+fn motion_preview(profile: &adw::ComboRow) -> adw::ActionRow {
+    let row = action_row("Menu preview", None);
+    let preview = gtk4::DrawingArea::builder()
+        .content_width(96)
+        .content_height(64)
+        .valign(gtk4::Align::Center)
+        .build();
+    let replay = gtk4::Button::builder()
+        .icon_name("media-playback-start-symbolic")
+        .tooltip_text("Replay the selected motion profile")
+        .valign(gtk4::Align::Center)
+        .build();
+    replay.update_property(&[gtk4::accessible::Property::Label("Replay menu preview")]);
+    row.add_suffix(&preview);
+    row.add_suffix(&replay);
+
+    let frame = Rc::new(std::cell::Cell::new((1.0_f64, 1.0_f64, 0.0_f64)));
+    let state = frame.clone();
+    preview.set_draw_func(move |area, cr, width, _| {
+        let (progress, scale, slide) = state.get();
+        let ink = area.color();
+        cr.translate(f64::from(width) / 2.0, 12.0 - slide * (1.0 - progress));
+        let zoom = scale + (1.0 - scale) * progress;
+        cr.scale(zoom, zoom);
+        let line = |x, y, length, weight, opacity: f64| {
+            cr.set_source_rgba(
+                ink.red().into(),
+                ink.green().into(),
+                ink.blue().into(),
+                opacity * progress.clamp(0.0, 1.0),
+            );
+            cr.set_line_cap(gtk4::cairo::LineCap::Round);
+            cr.set_line_width(weight);
+            cr.move_to(x, y);
+            cr.rel_line_to(length, 0.0);
+            let _ = cr.stroke();
+        };
+        line(-22.0, 20.0, 44.0, 42.0, 0.10);
+        line(-29.0, 10.0, 56.0, 4.0, 0.85);
+        line(-29.0, 20.0, 38.0, 4.0, 0.52);
+        line(-29.0, 30.0, 46.0, 4.0, 0.52);
+    });
+
+    let frame_click = frame.clone();
+    let weak = preview.downgrade();
+    let target = adw::CallbackAnimationTarget::new(move |value| {
+        let (_, scale, slide) = frame.get();
+        frame.set((value, scale, slide));
+        if let Some(area) = weak.upgrade() {
+            area.queue_draw();
+        }
+    });
+    let animation = adw::TimedAnimation::new(&preview, 0.0, 1.0, 210, target);
+    let profile = profile.clone();
+    replay.connect_clicked(move |_| {
+        let name = PROFILES
+            .get(profile.selected() as usize)
+            .copied()
+            .unwrap_or("silk");
+        let (ms, easing, scale, slide) = popup_motion(name);
+        animation.reset();
+        frame_click.set((0.0, scale, slide));
+        animation.set_duration(ms);
+        animation.set_easing(easing);
+        animation.play();
+    });
+    let settings = preview.settings();
+    settings
+        .bind_property("gtk-enable-animations", &replay, "sensitive")
+        .sync_create()
+        .build();
+    row
+}
+
 pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
     let page = adw::PreferencesPage::new();
 
@@ -60,6 +149,7 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
     );
     motion_group.add(&thick_row);
     motion_group.add(&profile_row);
+    motion_group.add(&motion_preview(&profile_row));
     motion_group.add(&seam_row);
 
     // ---- Dock Aura -------------------------------------------------------
