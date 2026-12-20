@@ -172,21 +172,25 @@ fn pointer_preview(ctx: &AppCtx, id: &str) -> Option<gtk4::Box> {
 }
 
 fn folder_preview_widget(ctx: &AppCtx, id: &str) -> gtk4::Widget {
-    if let Some(repo) = ctx.paths.repo.as_deref() {
-        let svg_path = repo
-            .join("icons")
-            .join(id)
-            .join("scalable/places/folder-home.svg");
-        if svg_path.is_file() {
-            if let Ok(pb) = Pixbuf::from_file_at_scale(&svg_path, 42, 42, true) {
-                let tex = gdk::Texture::for_pixbuf(&pb);
-                let pic = gtk4::Picture::for_paintable(&tex);
-                pic.set_size_request(42, 42);
-                pic.set_can_shrink(false);
-                pic.set_valign(gtk4::Align::Center);
-                return pic.upcast();
-            }
+    let places = theme_path(ctx, id).join("scalable/places");
+    let strip = gtk4::Box::new(gtk4::Orientation::Horizontal, 4);
+    strip.set_valign(gtk4::Align::Center);
+    for (name, label) in [
+        ("home", "Home"),
+        ("documents", "Documents"),
+        ("pictures", "Pictures"),
+    ] {
+        let svg = places.join(format!("folder-{name}.svg"));
+        if let Ok(pb) = Pixbuf::from_file_at_scale(svg, 24, 24, true) {
+            let picture = gtk4::Picture::for_paintable(&gdk::Texture::for_pixbuf(&pb));
+            picture.set_can_shrink(false);
+            picture.set_tooltip_text(Some(label));
+            picture.set_alternative_text(Some(label));
+            strip.append(&picture);
         }
+    }
+    if strip.first_child().is_some() {
+        return strip.upcast();
     }
     let img = gtk4::Image::from_icon_name("folder-symbolic");
     img.set_pixel_size(32);
