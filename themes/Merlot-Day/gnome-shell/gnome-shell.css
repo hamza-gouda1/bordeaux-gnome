@@ -3057,7 +3057,7 @@ StEntry:focus {
 #panel .bordeaux-liquid-notch .panel-button.clock-display:active:hover {
     background-color: rgba(122, 28, 52, 0.18) !important;
     color: #2B1A1E !important;
-    box-shadow: inset 0 0 0 1px rgba(122, 28, 52, 0.5) !important;
+    box-shadow: none !important;
 }
 
 #panel .bordeaux-liquid-notch .panel-button:focus,

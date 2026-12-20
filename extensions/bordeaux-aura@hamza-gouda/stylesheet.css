@@ -38,10 +38,13 @@
     background-color: rgba(255, 255, 255, 0.11) !important;
     color: #F3ECEE !important;
     border-radius: 9999px !important;
-    box-shadow: inset 0 0 0 1px rgba(210, 184, 142, 0.42) !important;
+    box-shadow: none !important;
 }
 
 #panel .bordeaux-liquid-notch .panel-button:focus,
+#panel .bordeaux-liquid-notch .panel-button:checked:focus,
+#panel .bordeaux-liquid-notch .panel-button:active:focus,
+#panel .bordeaux-liquid-notch .panel-button.clock-display:checked:focus,
 #panel .bordeaux-liquid-notch .panel-button:focus:hover,
 #panel:overview .bordeaux-liquid-notch .panel-button:focus {
     background-color: rgba(255, 255, 255, 0.06) !important;
@@ -75,10 +78,13 @@
     background-color: rgba(122, 28, 52, 0.09) !important;
     color: #2B1A1E !important;
     border-radius: 9999px !important;
-    box-shadow: inset 0 0 0 1px rgba(122, 28, 52, 0.32) !important;
+    box-shadow: none !important;
 }
 
 #panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button:focus,
+#panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button:checked:focus,
+#panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button:active:focus,
+#panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button.clock-display:checked:focus,
 #panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button:focus:hover,
 #panel:overview .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button:focus {
     background-color: rgba(122, 28, 52, 0.06) !important;
