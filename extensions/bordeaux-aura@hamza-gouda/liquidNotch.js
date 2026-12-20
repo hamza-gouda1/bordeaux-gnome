@@ -139,6 +139,17 @@ function ensureCardLiquidPipeline() {
     return true;
 }
 
+function copyLiquidPipeline(card = false) {
+    try {
+        if (card)
+            return ensureCardLiquidPipeline() ? _cardBasePipeline.copy() : null;
+        return ensureLiquidPipeline() ? _basePipeline.copy() : null;
+    } catch (e) {
+        console.warn(`[bordeaux-aura] Liquid pipeline copy unavailable: ${e.message}`);
+        return null;
+    }
+}
+
 export function releaseLiquidPipelines() {
     _basePipeline = null;
     _dummyTex = null;
@@ -210,7 +221,7 @@ const LiquidEffect = GObject.registerClass(
 class BordeauxLiquidEffect extends Clutter.Effect {
     _init() {
         super._init();
-        this._pipeline = ensureLiquidPipeline() ? (_basePipeline?.copy() ?? null) : null;
+        this._pipeline = copyLiquidPipeline();
     }
 
     setScalar(name, value) {
@@ -257,7 +268,7 @@ const SlabLiquidEffect = GObject.registerClass(
 class BordeauxSlabLiquidEffect extends Clutter.Effect {
     _init({palette, intensity = 0.70, radius = 22, margin = SLAB_MARGIN, dock = false} = {}) {
         super._init();
-        this._pipeline = ensureLiquidPipeline() ? (_basePipeline?.copy() ?? null) : null;
+        this._pipeline = copyLiquidPipeline();
         this._palette = parseLiquidPalette(palette);
         this._intensity = intensity;
         this._radius = radius;
@@ -531,7 +542,7 @@ const CardLiquidEffect = GObject.registerClass(
 class BordeauxCardLiquidEffect extends Clutter.Effect {
     _init({palette, intensity = 0.70, radius = 16, kind = 0, checked = false, lighting = 1} = {}) {
         super._init();
-        this._pipeline = ensureCardLiquidPipeline() ? (_cardBasePipeline?.copy() ?? null) : null;
+        this._pipeline = copyLiquidPipeline(true);
         this._palette = parseLiquidPalette(palette);
         this._intensity = clamp(intensity, 0, 1);
         this._radius = Math.max(0, radius);
@@ -800,7 +811,7 @@ class BordeauxCardLiquidEffect extends Clutter.Effect {
  * Strict 0 fps when settled (unless `ambient` is explicitly enabled).
  */
 class NotchLiquidSurface {
-    constructor({parent, align = 'center', palette, profile = 'liquid',
+    constructor({parent, effect, align = 'center', palette, profile = 'liquid',
         ambient = false, intensity = 0.70, pourEnabled = true, onStateChange = null} = {}) {
         this._parent = parent;
         this._align = align;
@@ -836,7 +847,7 @@ class NotchLiquidSurface {
             reactive: false,
             can_focus: false,
         });
-        this._effect = new LiquidEffect();
+        this._effect = effect;
         this.actor.add_effect(this._effect);
         parent.add_child(this.actor);
 
@@ -1663,6 +1674,9 @@ export class LiquidManager {
             this._removeNotch(align);
         }
 
+        const effect = new LiquidEffect();
+        if (!effect._pipeline)
+            return;
         const holder = new St.Widget({
             name: `bordeaux-liquid-holder-${align}`,
             layout_manager: new Clutter.FixedLayout(),
@@ -1675,6 +1689,7 @@ export class LiquidManager {
 
         const surface = new NotchLiquidSurface({
             parent: holder,
+            effect,
             align,
             palette: pal,
             profile: cfg.animationProfile,
@@ -1809,7 +1824,7 @@ export class LiquidManager {
         if (this._panelMenus.has(menu))
             return true;
         const align = this._alignForMenu(menu);
-        if (!align)
+        if (!align || !this._notches.has(align))
             return false;
         this._pendingMenus.delete(menu);
 
@@ -1924,14 +1939,10 @@ export class LiquidManager {
         const yielded = align === 'center' && this._hippocreneJoined;
 
         if (isOpen) {
-            this._attachMenuHost(menu);
-            menu.box.add_style_class_name?.('bordeaux-liquid-host');
             if (yielded) {
-                const cfg = this._getCfg?.() ?? {};
-                menu.box.add_style_class_name?.('bordeaux-liquid-slab');
-                this._attachSlab(menu.box, cfg, this._getPalette?.() ?? 'Bordeaux', 22);
-                this._fallbackBoxes.add(menu.box);
+                this._attachFallback(menu, this._getCfg?.() ?? {}, this._getPalette?.() ?? 'Bordeaux');
             } else if (rec) {
+                this._attachMenuHost(menu);
                 this._cancelCloseLater(rec);
                 rec.activeMenu = menu;
                 rec.openRetries = 0;
@@ -1970,6 +1981,17 @@ export class LiquidManager {
             this._detachSlab(menu.box);
             this._fallbackBoxes.delete(menu.box);
         }
+    }
+
+    _attachFallback(menu, cfg, pal) {
+        if (!this._slabs.has(menu.box) && !this._attachSlab(menu.box, cfg, pal, 22)) {
+            this._detachMenuHost(menu);
+            return false;
+        }
+        this._attachMenuHost(menu);
+        menu.box.add_style_class_name?.('bordeaux-liquid-slab');
+        this._fallbackBoxes.add(menu.box);
+        return true;
     }
 
     _attachMenuHost(menu) {
@@ -2031,6 +2053,11 @@ export class LiquidManager {
         if (!rec)
             return;
         this._notches.delete(align);
+        // Restore native menus even when the replacement pipeline cannot be built.
+        for (const [menu, entry] of this._panelMenus) {
+            if (entry.align === align)
+                this._unregisterPanelMenu(menu);
+        }
         rec.lastRect = null;
         this._cancelCloseLater(rec);
         for (const id of rec.ids)
@@ -2079,11 +2106,7 @@ export class LiquidManager {
                 center.anchor?.remove_style_class_name?.('bordeaux-liquid-light');
                 if (dmMenu?.isOpen && dmMenu.box) {
                     const cfg = this._getCfg?.() ?? {};
-                    this._attachMenuHost(dmMenu);
-                    dmMenu.box.add_style_class_name?.('bordeaux-liquid-host');
-                    dmMenu.box.add_style_class_name?.('bordeaux-liquid-slab');
-                    this._attachSlab(dmMenu.box, cfg, this._getPalette?.() ?? 'Bordeaux', 22);
-                    this._fallbackBoxes.add(dmMenu.box);
+                    this._attachFallback(dmMenu, cfg, this._getPalette?.() ?? 'Bordeaux');
                 }
             } else {
                 if (dmMenu?.box && this._fallbackBoxes.has(dmMenu.box)) {
@@ -2168,13 +2191,8 @@ export class LiquidManager {
             for (const menu of [qs?.menu, dm?.menu]) {
                 if (!menu?.box)
                     continue;
-                this._attachMenuHost(menu);
-                this._fallbackMenus.add(menu);
-                if (!this._slabs.has(menu.box)) {
-                    menu.box.add_style_class_name?.('bordeaux-liquid-slab');
-                    this._attachSlab(menu.box, cfg, pal, 22);
-                    this._fallbackBoxes.add(menu.box);
-                }
+                if (this._attachFallback(menu, cfg, pal))
+                    this._fallbackMenus.add(menu);
             }
         } else {
             const notchMenus = new Set([...this._panelMenus.keys()]);
@@ -2215,6 +2233,8 @@ export class LiquidManager {
             intensity: (cfg.liquidIntensity ?? 70) / 100,
             radius,
         });
+        if (!effect._pipeline)
+            return null;
         actor.add_style_class_name?.('bordeaux-liquid-host');
         this._syncLightClass(actor, this._isLight);
         actor.add_effect(effect);
@@ -2371,6 +2391,8 @@ export class LiquidManager {
             checked: initialChecked,
             lighting: trackChecked || actor.has_style_class_name?.('quick-slider') ? 0.8 : 1,
         });
+        if (!effect._pipeline)
+            return null;
         actor.add_style_class_name?.('bordeaux-liquid-card');
         this._syncLightClass(actor, this._isLight);
         actor.add_effect(effect);
