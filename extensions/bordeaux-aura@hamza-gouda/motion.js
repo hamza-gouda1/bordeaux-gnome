@@ -17,7 +17,7 @@ import {BoxPointer, PopupAnimation} from 'resource:///org/gnome/shell/ui/boxpoin
 import {OsdWindow} from 'resource:///org/gnome/shell/ui/osdWindow.js';
 import {Workspace} from 'resource:///org/gnome/shell/ui/workspace.js';
 
-import {FramePacer, SpringValue, clamp} from './liquidLogic.js';
+import {FramePacer, SpringValue, clamp, pourTimingsForProfile} from './liquidLogic.js';
 import {
     clutterModeFor,
     computePreviewBufferFix,
@@ -1320,7 +1320,10 @@ export class MotionEngine {
                     this.bin.remove_transition('opacity');
                     if (animate !== PopupAnimation.NONE && St.Settings.get().enable_animations) {
                         const isSwitch = animate === PopupAnimation.FADE;
-                        const delay = isSwitch ? 45 : 105;
+                        // Reveal after the neck forms, at the same point in each pour.
+                        const timing = pourTimingsForProfile(cfg.animationProfile);
+                        const delay = cfg.liquidPour === false ? 0 : Math.round(1000 *
+                            (isSwitch ? timing.dropSeconds : timing.pourSeconds * 0.375));
                         const duration = isSwitch ? 120 : 145;
                         this.bin.opacity = 0;
                         this.bin.ease({
