@@ -1131,6 +1131,16 @@ CROP = {"dock-hover": "dock", "dock-menu": "box", "quick-settings": "box", "qs-w
 RENAME = {"dock-hover": "dock", "notification-banner": "notification", "osd-volume": "osd"}
 
 
+def studio_thumbnail(desktop, slug):
+    """Embed small, HiDPI-ready gallery samples even in packages without screenshots."""
+    from PIL import Image, ImageOps
+
+    dest = ROOT / "studio/data/previews"
+    dest.mkdir(exist_ok=True)
+    preview = ImageOps.fit(desktop, (288, 180), method=Image.Resampling.LANCZOS)
+    preview.save(dest / f"{slug}.jpg", quality=92, optimize=True, subsampling=0)
+
+
 def publish(variant, out, dest, max_bytes=400_000):
     from PIL import Image
 
@@ -1146,6 +1156,8 @@ def publish(variant, out, dest, max_bytes=400_000):
             continue
         im = Image.open(src).convert("RGB")
         W, H = im.size
+        if scene == "desktop" and dest.resolve() == ROOT / "screenshots":
+            studio_thumbnail(im, slug)
         how = CROP.get(scene)
         box = None
         if how == "box":

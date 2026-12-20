@@ -9,6 +9,10 @@
     transition: border-color 140ms ease, background-color 140ms ease;
 }
 
+.atelier-card.variant-card {
+    padding: 10px 8px;
+}
+
 .atelier-card:hover {
     border-color: alpha(@accent_color, 0.7);
 }

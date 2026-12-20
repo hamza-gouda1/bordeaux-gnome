@@ -22,6 +22,7 @@ struct VariantCardSpec {
     bg: &'static str,
     accent: &'static str,
     gold: &'static str,
+    desktop: &'static [u8],
 }
 
 const VARIANTS: &[VariantCardSpec] = &[
@@ -32,6 +33,7 @@ const VARIANTS: &[VariantCardSpec] = &[
         bg: "#201A1D",
         accent: "#9E2A47",
         gold: "#D2B88E",
+        desktop: include_bytes!("../../../../data/previews/bordeaux.jpg"),
     },
     VariantCardSpec {
         id: "Oxblood-Noir",
@@ -40,6 +42,7 @@ const VARIANTS: &[VariantCardSpec] = &[
         bg: "#1A191C",
         accent: "#A82A3E",
         gold: "#CEAA78",
+        desktop: include_bytes!("../../../../data/previews/oxblood-noir.jpg"),
     },
     VariantCardSpec {
         id: "Merlot-Day",
@@ -48,6 +51,7 @@ const VARIANTS: &[VariantCardSpec] = &[
         bg: "#F8F4EE",
         accent: "#7A1C34",
         gold: "#936E38",
+        desktop: include_bytes!("../../../../data/previews/merlot-day.jpg"),
     },
 ];
 
@@ -92,6 +96,27 @@ fn color_dot(hex: &str) -> gtk4::DrawingArea {
     dot
 }
 
+fn desktop_preview(variant: &VariantCardSpec) -> Option<gtk4::DrawingArea> {
+    let preview =
+        gtk4::gdk_pixbuf::Pixbuf::from_read(std::io::Cursor::new(variant.desktop)).ok()?;
+    let area = gtk4::DrawingArea::builder()
+        .content_width(144)
+        .content_height(90)
+        .build();
+    area.set_draw_func(move |_, cr, width, height| {
+        let scale = (f64::from(width) / f64::from(preview.width()))
+            .min(f64::from(height) / f64::from(preview.height()));
+        cr.translate(
+            (f64::from(width) - f64::from(preview.width()) * scale) / 2.0,
+            0.0,
+        );
+        cr.scale(scale, scale);
+        cr.set_source_pixbuf(&preview, 0.0, 0.0);
+        let _ = cr.paint();
+    });
+    Some(area)
+}
+
 pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
     let page = adw::PreferencesPage::new();
 
@@ -102,9 +127,12 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
     );
     page.add(&var_group);
 
-    let cards_box = gtk4::Box::builder()
-        .orientation(gtk4::Orientation::Horizontal)
-        .spacing(12)
+    let cards_box = gtk4::FlowBox::builder()
+        .selection_mode(gtk4::SelectionMode::None)
+        .min_children_per_line(1)
+        .max_children_per_line(3)
+        .column_spacing(6)
+        .row_spacing(6)
         .homogeneous(true)
         .margin_top(4)
         .margin_bottom(4)
@@ -115,7 +143,7 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
 
     for v in VARIANTS {
         let btn = gtk4::Button::builder()
-            .css_classes(["flat", "atelier-card"])
+            .css_classes(["flat", "atelier-card", "variant-card"])
             .build();
         let inner = gtk4::Box::builder()
             .orientation(gtk4::Orientation::Vertical)
@@ -141,6 +169,9 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
             .css_classes(["dim-label", "caption"])
             .build();
 
+        if let Some(preview) = desktop_preview(v) {
+            inner.append(&preview);
+        }
         inner.append(&swatches);
         inner.append(&title);
         inner.append(&sub);
@@ -162,7 +193,11 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
             }
         });
 
-        cards_box.append(&btn);
+        let card = gtk4::FlowBoxChild::builder()
+            .focusable(false)
+            .child(&btn)
+            .build();
+        cards_box.insert(&card, -1);
         card_buttons.borrow_mut().push((v.id, btn));
     }
     var_group.add(&cards_box);
