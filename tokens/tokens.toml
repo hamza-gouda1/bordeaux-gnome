@@ -19,6 +19,7 @@ fw-semibold = "600"
 
 [shared.type]               # type scale
 fs-eyebrow = "10.5px"
+fs-metadata = "12px"
 fs-caption = "11px"
 fs-body = "13px"
 fs-body-lg = "14px"

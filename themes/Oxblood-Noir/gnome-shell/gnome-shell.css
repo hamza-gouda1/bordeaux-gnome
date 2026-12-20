@@ -677,7 +677,7 @@ StScrollView.vfade {
    without the tracking and then ellipsizes the last letter. */
 .datemenu-today-button .day-label {
     font-family: "Geist Mono", monospace !important;
-    font-size: 10.5px !important;
+    font-size: 12px !important;
     font-weight: 500 !important;
     color: #AEAAB0 !important;
 }
@@ -712,7 +712,7 @@ StScrollView.vfade {
 .calendar .calendar-day-heading {
     background-color: transparent !important;
     font-family: "Geist Mono", monospace !important;
-    font-size: 10.5px !important;
+    font-size: 12px !important;
     font-weight: 500 !important;
     color: #AEAAB0 !important;
 }
@@ -720,7 +720,7 @@ StScrollView.vfade {
 .calendar .calendar-week-number {
     background-color: transparent !important;
     font-family: "Geist Mono", monospace !important;
-    font-size: 10.5px !important;
+    font-size: 12px !important;
     font-feature-settings: "tnum";
     color: #AEAAB0 !important;
 }
@@ -944,7 +944,7 @@ StScrollView.vfade {
 .message .message-header .message-source-title,
 .message .message-header .event-time {
     font-family: "Geist Mono", monospace !important;
-    font-size: 10.5px !important;
+    font-size: 12px !important;
     font-weight: 500 !important;
     color: #AEAAB0 !important;
 }
