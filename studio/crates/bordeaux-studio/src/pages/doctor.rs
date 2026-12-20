@@ -34,10 +34,10 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
 
     let low_ram_row = action_row(
         "Ultra-Low RAM Preset",
-        Some("Switches to 1080p wallpaper and disables extra overview/Alt-Tab halos"),
+        Some("Review theme, wallpaper, sound and effects before applying."),
     );
     let low_ram_btn = gtk4::Button::builder()
-        .label("Apply Diet")
+        .label("Review low-memory preset…")
         .valign(gtk4::Align::Center)
         .build();
     low_ram_row.add_suffix(&low_ram_btn);
@@ -136,24 +136,53 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
     });
 
     let ctx_lr = ctx.clone();
-    low_ram_btn.connect_clicked(move |_| {
-        if let Some(diet) = builtin_presets()
+    low_ram_btn.connect_clicked(move |button| {
+        if let Some(preset) = builtin_presets()
             .into_iter()
             .find(|p| p.name == "Ultra-Low RAM")
         {
-            let res = {
-                let mut gs = ctx_lr.gs.borrow_mut();
-                apply_preset(&ctx_lr.paths, &mut gs, &diet)
-            };
-            match res {
-                Ok(()) => {
-                    ctx_lr.trigger_refresh();
-                    ctx_lr.notify("Applied Ultra-Low RAM profile");
-                }
-                Err(e) => ctx_lr.notify(&format!("Failed: {e}")),
-            }
+            request_preset(&ctx_lr, button, &preset);
         }
     });
 
     page.upcast()
+}
+
+pub(super) fn request_preset(
+    ctx: &Rc<AppCtx>,
+    button: &gtk4::Button,
+    preset: &bordeaux_core::StudioPreset,
+) {
+    let ctx = ctx.clone();
+    let preset = preset.clone();
+    let review = preset.builtin && preset.name == "Ultra-Low RAM";
+    let apply = move || {
+        let result = apply_preset(&ctx.paths, &mut ctx.gs.borrow_mut(), &preset);
+        ctx.trigger_refresh();
+        match result {
+            Ok(()) => ctx.notify(&format!("Applied preset '{}'", preset.name)),
+            Err(e) => ctx.notify(&format!("Some settings may have changed. {e}")),
+        }
+    };
+    if !review {
+        apply();
+        return;
+    }
+    let dialog = adw::AlertDialog::new(
+        Some("Apply the low-memory preset?"),
+        Some(concat!(
+            "This replaces your current appearance.\n\n",
+            "• Bordeaux with automatic light and dark switching, 1080p Drape wallpaper and lock screen\n",
+            "• Bordeaux folders, pointer and event sounds\n",
+            "• Silk motion, tiled seam correction and live readouts\n",
+            "• Dock glow at 32% with a 16 px radius\n\n",
+            "Liquid effects, shader glow, bevels, app grid and Alt-Tab halos, and the ceremonial clock will turn off."
+        )),
+    );
+    dialog.add_response("cancel", "Cancel");
+    dialog.add_response("apply", "Apply preset");
+    dialog.set_default_response(Some("cancel"));
+    dialog.set_close_response("cancel");
+    dialog.connect_response(Some("apply"), move |_, _| apply());
+    dialog.present(Some(button));
 }

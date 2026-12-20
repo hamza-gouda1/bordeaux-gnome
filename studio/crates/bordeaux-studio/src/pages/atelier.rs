@@ -5,8 +5,8 @@ use std::rc::Rc;
 
 use bordeaux_core::gsettings::AURA_SCHEMA;
 use bordeaux_core::{
-    apply_preset, delete_user_preset, list_presets, read_status, save_user_preset,
-    snapshot_current, switch_variant,
+    delete_user_preset, list_presets, read_status, save_user_preset, snapshot_current,
+    switch_variant,
 };
 use gtk4::prelude::*;
 use libadwaita as adw;
@@ -312,18 +312,8 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
 
                 let ctx_ap = ctx_p.clone();
                 let preset_clone = p.clone();
-                apply_btn.connect_clicked(move |_| {
-                    let res = {
-                        let mut gs = ctx_ap.gs.borrow_mut();
-                        apply_preset(&ctx_ap.paths, &mut gs, &preset_clone)
-                    };
-                    match res {
-                        Ok(()) => {
-                            ctx_ap.trigger_refresh();
-                            ctx_ap.notify(&format!("Applied preset '{}'", preset_clone.name));
-                        }
-                        Err(e) => ctx_ap.notify(&format!("Preset failed: {e}")),
-                    }
+                apply_btn.connect_clicked(move |button| {
+                    super::doctor::request_preset(&ctx_ap, button, &preset_clone);
                 });
 
                 if !p.builtin {
