@@ -42,6 +42,21 @@ impl AppCtx {
         self.refreshing.get()
     }
 
+    pub fn setup_issues(&self) -> Vec<(&'static str, &'static str)> {
+        let mut issues = Vec::new();
+        let mut gs = self.gs.borrow_mut();
+        if self.paths.repo.is_none() {
+            issues.push(("Bordeaux files unavailable", "Restore the Bordeaux installation or set BORDEAUX_REPO to its folder, then reopen Studio."));
+        }
+        if !gs.has_key(USER_THEME_SCHEMA, "name") {
+            issues.push(("User Themes settings unavailable", "Install the GNOME User Themes extension and enable it to switch Shell themes. Reopen Studio after installation."));
+        }
+        if !gs.has_key(AURA_SCHEMA, "animation-profile") {
+            issues.push(("Bordeaux Aura settings unavailable", "Install Bordeaux Aura with its compiled settings to use the motion and glass controls. Reopen Studio after installation."));
+        }
+        issues
+    }
+
     pub fn notify(&self, msg: &str) {
         self.toast_overlay.add_toast(adw::Toast::new(msg));
     }
@@ -110,7 +125,7 @@ const SECTIONS: &[NavSection] = &[
     NavSection {
         id: "motion",
         title: "Motion & Aura",
-        icon: "preferences-desktop-effects-symbolic",
+        icon: "media-playback-start-symbolic",
     },
     NavSection {
         id: "looks",
@@ -130,7 +145,7 @@ const SECTIONS: &[NavSection] = &[
     NavSection {
         id: "doctor",
         title: "Memory & Diagnostics",
-        icon: "utilities-system-monitor-symbolic",
+        icon: "computer-symbolic",
     },
 ];
 
@@ -189,7 +204,10 @@ pub fn build_window(app: &adw::Application) -> adw::ApplicationWindow {
 
     let content_toolbar = adw::ToolbarView::new();
     content_toolbar.add_top_bar(&content_header);
-    content_toolbar.set_content(Some(&stack));
+    let content = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+    stack.set_vexpand(true);
+    content.append(&stack);
+    content_toolbar.set_content(Some(&content));
     let content_page = adw::NavigationPage::builder()
         .title("Bordeaux Atelier")
         .child(&content_toolbar)
@@ -217,6 +235,30 @@ pub fn build_window(app: &adw::Application) -> adw::ApplicationWindow {
         .min_sidebar_width(220.0)
         .max_sidebar_width(260.0)
         .build();
+
+    let issues = ctx.setup_issues();
+    if let Some((first, _)) = issues.first() {
+        let headline = if issues.len() == 1 {
+            *first
+        } else {
+            "Setup incomplete"
+        };
+        let banner = adw::Banner::new(headline);
+        banner.set_button_label(Some("Review setup"));
+        banner.set_revealed(true);
+        content.prepend(&banner);
+        let list = sidebar_list.downgrade();
+        banner.connect_button_clicked(move |_| {
+            if let Some(list) = list.upgrade() {
+                if let Some(index) = SECTIONS.iter().position(|section| section.id == "doctor") {
+                    list.select_row(list.row_at_index(index as i32).as_ref());
+                }
+            }
+        });
+        stack.connect_visible_child_name_notify(move |stack| {
+            banner.set_revealed(stack.visible_child_name().as_deref() == Some("atelier"));
+        });
+    }
 
     // Activation, not selection: when collapsed, tapping the current page reopens it.
     sidebar_list.connect_row_activated({

@@ -15,6 +15,15 @@ use crate::window::AppCtx;
 pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
     let page = adw::PreferencesPage::new();
 
+    let issues = ctx.setup_issues();
+    if !issues.is_empty() {
+        let setup = pref_group("Finish setup", None);
+        for (title, detail) in issues {
+            setup.add(&action_row(title, Some(detail)));
+        }
+        page.add(&setup);
+    }
+
     // ---- RAM Monitor & Low-Memory Diet ----------------------------------
     let ram_group = pref_group(
         "Memory Footprint",

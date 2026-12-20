@@ -133,7 +133,7 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
     let profile_row = adw::ComboRow::builder()
         .use_markup(false)
         .model(&gtk4::StringList::new(&[
-            "Liquid v3 — Analytical springs (Recommended)",
+            "Liquid v3 — Analytical springs",
             "Silk — Fluid & immediate",
             "Quadrifoglio Spring — Tactile overshoot",
             "Grand Tourer Cinema — Measured deceleration",
@@ -143,6 +143,7 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
         ]))
         .build();
     profile_row.set_title("Motion profile");
+    profile_row.set_use_subtitle(true);
     let seam_row = switch_row(
         "Snap tiled resize seams",
         Some("Close 1–12 px gaps left between adjacent tiled windows after resizing"),
