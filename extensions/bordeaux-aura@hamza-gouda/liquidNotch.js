@@ -59,7 +59,7 @@ const CARD_WAVE_UNIFORM_NAMES = Array.from({length: CARD_WAVE_COUNT}, (_, i) =>
     [`u_w${i}x`, `u_w${i}y`, `u_w${i}z`, `u_w${i}w`]).flat();
 
 const UNIFORM_NAMES = [
-    'u_size_x', 'u_size_y', 'u_reach', 'u_scale', 'u_time', 'u_motion', 'u_gain',
+    'u_size_x', 'u_size_y', 'u_reach', 'u_slab', 'u_clip_x', 'u_clip_y', 'u_scale', 'u_time', 'u_motion', 'u_gain',
     'u_opacity', 'u_intensity', 'u_is_light', 'u_has_body', 'u_has_waves',
     'u_notch_radius', 'u_body_radius',
     'u_clamp_l', 'u_clamp_r', 'u_clamp_t', 'u_clamp_b',
@@ -255,13 +255,14 @@ class BordeauxLiquidEffect extends Clutter.Effect {
  */
 const SlabLiquidEffect = GObject.registerClass(
 class BordeauxSlabLiquidEffect extends Clutter.Effect {
-    _init({palette, intensity = 0.70, radius = 22, margin = SLAB_MARGIN} = {}) {
+    _init({palette, intensity = 0.70, radius = 22, margin = SLAB_MARGIN, dock = false} = {}) {
         super._init();
         this._pipeline = ensureLiquidPipeline() ? (_basePipeline?.copy() ?? null) : null;
         this._palette = parseLiquidPalette(palette);
         this._intensity = intensity;
         this._radius = radius;
         this._margin = margin;
+        this._dock = dock;
         this._waves = new Waves();
         this._pacer = new FramePacer(OPEN_FPS);
         this._timeline = null;
@@ -464,6 +465,10 @@ class BordeauxSlabLiquidEffect extends Clutter.Effect {
             this.setScalar('u_size_x', bw);
             this.setScalar('u_size_y', bh);
             this.setScalar('u_reach', Math.max(4, m - 2 * sf));
+            this.setScalar('u_slab', 1);
+            // The dock container clips its long axis right at the actor ends.
+            this.setScalar('u_clip_x', this._dock && width > height ? m : 0);
+            this.setScalar('u_clip_y', this._dock && height >= width ? m : 0);
             this.setScalar('u_scale', sf);
             this.setScalar('u_time', foldTime(this._time, TIME_LIMIT));
             this.setScalar('u_motion', 0);
@@ -1322,6 +1327,9 @@ class NotchLiquidSurface {
         fx.setScalar('u_size_x', b.width);
         fx.setScalar('u_size_y', b.height);
         fx.setScalar('u_reach', b.reach);
+        fx.setScalar('u_slab', 0);
+        fx.setScalar('u_clip_x', 0);
+        fx.setScalar('u_clip_y', 0);
         fx.setScalar('u_scale', sf);
         fx.setScalar('u_time', foldTime(this._time, TIME_LIMIT));
         fx.setScalar('u_motion', this._motion);
@@ -2202,6 +2210,7 @@ export class LiquidManager {
             actor.has_style_class_name?.('hippocrene-menu-content'))
             return null;
         const effect = new SlabLiquidEffect({
+            dock: this._docks.has(actor),
             palette: pal,
             intensity: (cfg.liquidIntensity ?? 70) / 100,
             radius,

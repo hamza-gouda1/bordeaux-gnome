@@ -104,6 +104,9 @@ const CARD_APPLY_WAVES = Array.from({length: CARD_WAVE_COUNT}, (_, i) =>
 export const LIQUID_DECLARATIONS = `
 uniform float u_size_x, u_size_y;
 uniform float u_reach;
+uniform float u_slab;
+uniform float u_clip_x;
+uniform float u_clip_y;
 uniform float u_scale;
 uniform float u_time;
 uniform float u_motion;
@@ -241,6 +244,12 @@ if (d > reach_safe) {
         float fy = min(u_clamp_t > 0.5 ? 1.0 : smoothstep(0.0, edge_fade, p.y),
                        u_clamp_b > 0.5 ? 1.0 : smoothstep(0.0, edge_fade, u_size.y - p.y));
         float inside = min(fx, fy);
+        if (u_slab > 0.5) {
+            // The shifted shadow can still be opaque at the unshifted SDF cutoff.
+            shade *= 1.0 - smoothstep(reach_safe - 4.0 * sc, reach_safe, d);
+            vec2 available = min(p, u_size - p) - vec2(u_clip_x, u_clip_y);
+            inside = min(inside, smoothstep(0.0, edge_fade, min(available.x, available.y)));
+        }
 
         vec3 halo = (u_is_light > 0.5 ? c_rim * 0.25 : mix(c_deep, c_vein, 0.45)) * glow;
         cogl_color_out = vec4(colour * cover + halo * (1.0 - cover),
