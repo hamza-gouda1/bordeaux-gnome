@@ -242,6 +242,75 @@ class ShellQARunnerTests(unittest.TestCase):
         run_variant.assert_not_called()
         self.assertIn("QA dry-run: variants=Bordeaux", stdout.getvalue())
 
+    def test_dock_autohide_slab_regression_guard(self):
+        # Solid Bordeaux/Oxblood/Merlot glass vs wallpaper passes; identical pixels fail.
+        good = shell_qa.analyze_dock_slab_pixels([(39, 25, 29)] * 100, [(20, 10, 14)] * 100)
+        self.assertGreaterEqual(good["meanRgbDistance"], 10.0)
+        self.assertGreaterEqual(good["opaqueFraction"], 0.75)
+
+        gone = shell_qa.analyze_dock_slab_pixels([(20, 10, 14)] * 100, [(20, 10, 14)] * 100)
+        self.assertLess(gone["meanRgbDistance"], 10.0)
+        self.assertLess(gone["opaqueFraction"], 0.75)
+
+        from PIL import ImageOps
+        bg = {"x": 16, "y": 300, "w": 80, "h": 260}
+        icons = [{"x": 32, "y": 330, "w": 48, "h": 48}, {"x": 32, "y": 400, "w": 48, "h": 48}]
+        wp_src = Path(__file__).resolve().parents[1] / "wallpapers" / "Bordeaux.jpg"
+
+        # Rendered pill passes.
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            with Image.open(wp_src) as wp:
+                frame = ImageOps.fit(wp.convert("RGB"), (1920, 1200), method=Image.Resampling.LANCZOS)
+            draw = ImageDraw.Draw(frame)
+            draw.rounded_rectangle((bg["x"], bg["y"], bg["x"] + bg["w"], bg["y"] + bg["h"]),
+                                   radius=30, fill=(246, 240, 232))
+            frame.save(out / "dock-autohide-reveal.png")
+            metrics = {
+                "dockAutohideSlab": {
+                    "hiddenBg": {"x": -96, "y": 300, "w": 80, "h": 260},
+                    "edgeBg": {"x": -95, "y": 300, "w": 80, "h": 260},
+                    "revealedBg": bg,
+                    "offMonitor": True,
+                    "edgeSlabOffMonitor": True,
+                    "icons": icons,
+                    "hasLiquidHost": True,
+                    "hasLiquidSlab": True,
+                    "dashOffscreenRedirect": True,
+                }
+            }
+            (out / "metrics.json").write_text(json.dumps(metrics))
+            (out / "DONE").write_text("ok")
+            bad, _ = shell_qa.check("Bordeaux", out)
+            self.assertEqual(bad, [], f"unexpected failures: {bad}")
+
+        # Raw wallpaper behind icons reproduces the vanished pill and fails.
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            with Image.open(wp_src) as wp:
+                frame = ImageOps.fit(wp.convert("RGB"), (1920, 1200), method=Image.Resampling.LANCZOS)
+            frame.save(out / "dock-autohide-reveal.png")
+            metrics = {
+                "dockAutohideSlab": {
+                    "hiddenBg": {"x": 0, "y": 300, "w": 80, "h": 260},
+                    "edgeBg": {"x": 0, "y": 300, "w": 80, "h": 260},
+                    "revealedBg": bg,
+                    "offMonitor": False,
+                    "edgeSlabOffMonitor": False,
+                    "icons": icons,
+                    "hasLiquidHost": True,
+                    "hasLiquidSlab": False,
+                    "dashOffscreenRedirect": True,
+                }
+            }
+            (out / "metrics.json").write_text(json.dumps(metrics))
+            (out / "DONE").write_text("ok")
+            bad, _ = shell_qa.check("Bordeaux", out)
+            joined = "\n".join(bad)
+            self.assertIn("did not hide dock off-monitor", joined)
+            self.assertIn("lacks SlabLiquidEffect attachment", joined)
+            self.assertIn("liquid pill disappeared", joined)
+
 
 if __name__ == "__main__":
     unittest.main()

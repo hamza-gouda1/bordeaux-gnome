@@ -377,6 +377,64 @@ export default class QaHarness {
             dock.dash.toggleNumberOverlay?.(false);
             await sleep(200);
 
+            // Reproduce autohide dock offscreen-FBO rebuild: hide off-monitor,
+            // trigger a redraw while the background slab is still off-monitor
+            // (including slide-x = 0.009 so #dash is painted into its FBO at
+            // the monitor edge), then slide in without forcing a redraw.
+            {
+                const bg = dock.dash._background;
+                const slider = dock._slider;
+                const aura = Main.extensionManager.lookup(AURA_UUID)?.stateObj;
+                if (bg && slider) {
+                    dock._show();
+                    await sleep(250);
+                    slider.remove_all_transitions?.();
+                    slider.slide_x = 0;
+                    await sleep(250);
+                    const hiddenBg = rect(bg);
+                    const firstItem = this.dockItems(dock)[0];
+                    const glow = firstItem?.get_children?.().find(c => c.name === 'bordeaux-aura') ?? null;
+                    const origGlowOpacity = glow ? glow.opacity : null;
+                    if (glow)
+                        glow.opacity = origGlowOpacity === 255 ? 250 : 255;
+                    dock.dash.queue_redraw();
+                    await sleep(200);
+                    slider.slide_x = 0.009;
+                    dock.dash.queue_redraw();
+                    await sleep(250);
+                    const edgeBg = rect(bg);
+                    if (glow && origGlowOpacity !== null)
+                        glow.opacity = origGlowOpacity;
+                    slider.remove_all_transitions?.();
+                    slider.slide_x = 1;
+                    await sleep(350);
+                    await this.shot('dock-autohide-reveal', dock);
+                    const revealedBg = rect(bg);
+                    const revealItems = this.dockItems(dock);
+                    const revealIcons = revealItems
+                        .map(i => rect(i.child.icon._iconBin ?? i.child.icon))
+                        .filter(Boolean);
+                    const revealShowApps = rect(
+                        dock.dash._showAppsIcon?.icon?._iconBin ?? dock.dash._showAppsIcon);
+                    const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
+                    const slabMargin = Math.round(14 * sf);
+                    this.metrics.dockAutohideSlab = {
+                        hiddenBg,
+                        edgeBg,
+                        revealedBg,
+                        offMonitor: Boolean(hiddenBg && hiddenBg.x + hiddenBg.w <= 0),
+                        edgeSlabOffMonitor: Boolean(edgeBg && edgeBg.x + edgeBg.w + slabMargin <= 0),
+                        icons: [...revealIcons, ...(revealShowApps ? [revealShowApps] : [])],
+                        hasLiquidHost: Boolean(bg.has_style_class_name?.('bordeaux-liquid-host')),
+                        hasLiquidSlab: Boolean(aura?._liquid?._slabs?.has(bg)),
+                        dashOffscreenRedirect:
+                            dock.dash.offscreen_redirect === Clutter.OffscreenRedirect.ALWAYS,
+                    };
+                    dock._show();
+                    await sleep(200);
+                }
+            }
+
             // Simulate GNOME Shell rebasing Ubuntu Dock after another extension disables/re-enables:
             // stateObj.disable()/enable() run directly without emitting extension-state-changed.
             const prevDock = dock;

@@ -883,6 +883,96 @@ def check_top_bar_active_buttons(variant, out, metrics):
     return bad, notes
 
 
+def analyze_dock_slab_pixels(slab_pixels, wallpaper_pixels):
+    """Compare rendered dock slab pixels against the fitted wallpaper beneath."""
+    pairs = list(zip(slab_pixels, wallpaper_pixels))
+    if not pairs:
+        return {"count": 0, "meanRgbDistance": 0.0, "opaqueFraction": 0.0}
+    n = len(pairs)
+    dist_sum = 0.0
+    hits = 0
+    for a, b in pairs:
+        dist = ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2) ** 0.5
+        dist_sum += dist
+        if dist >= 8.0:
+            hits += 1
+    return {
+        "count": n,
+        "meanRgbDistance": dist_sum / n,
+        "opaqueFraction": hits / n,
+    }
+
+
+def check_dock_autohide_slab(variant, out, metrics):
+    """Verify the autohide dock glass pill survives an offscreen-FBO rebuild."""
+    autohide = metrics.get("dockAutohideSlab")
+    if autohide is None:
+        return [], []
+    bad, notes = [], []
+    if not autohide.get("offMonitor"):
+        bad.append(f"{variant}: dock autohide slab test did not hide dock off-monitor: {autohide.get('hiddenBg')}")
+    if not autohide.get("hasLiquidHost"):
+        bad.append(f"{variant}: dock autohide slab lacks bordeaux-liquid-host class")
+    if not autohide.get("hasLiquidSlab"):
+        bad.append(f"{variant}: dock autohide slab lacks SlabLiquidEffect attachment")
+    if not autohide.get("dashOffscreenRedirect"):
+        bad.append(f"{variant}: dock #dash is not using OffscreenRedirect.ALWAYS")
+    bg = autohide.get("revealedBg")
+    if not bg or bg.get("x", -1) < 0 or bg.get("w", 0) <= 0 or bg.get("h", 0) <= 0:
+        bad.append(f"{variant}: dock autohide slab revealedBg invalid: {bg}")
+        return bad, notes
+    shot = out / "dock-autohide-reveal.png"
+    wp_path = ROOT / "wallpapers" / f"{variant}.jpg"
+    if not shot.is_file():
+        bad.append(f"{variant}: dock-autohide-reveal.png missing")
+        return bad, notes
+    if not wp_path.is_file():
+        bad.append(f"{variant}: wallpaper missing for dock autohide check: {wp_path.name}")
+        return bad, notes
+
+    from PIL import Image, ImageOps
+
+    with Image.open(shot) as image, Image.open(wp_path) as wallpaper:
+        rgb = image.convert("RGB")
+        ref = ImageOps.fit(wallpaper.convert("RGB"), rgb.size, method=Image.Resampling.LANCZOS)
+        x_inset = 2
+        y_inset = min(24, bg["h"] // 10)
+        x1 = max(0, int(bg["x"]) + x_inset)
+        y1 = max(0, int(bg["y"]) + y_inset)
+        x2 = min(rgb.width, int(bg["x"] + bg["w"]) - x_inset)
+        y2 = min(rgb.height, int(bg["y"] + bg["h"]) - y_inset)
+        icon_boxes = [
+            (r["x"] - 2, r["y"] - 2, r["x"] + r["w"] + 2, r["y"] + r["h"] + 2)
+            for r in (autohide.get("icons") or [])
+            if r and r.get("w", 0) > 0 and r.get("h", 0) > 0
+        ]
+        slab_px = []
+        wp_px = []
+        dp = rgb.load()
+        wp = ref.load()
+        for y in range(y1, y2):
+            for x in range(x1, x2):
+                if any(ix1 <= x < ix2 and iy1 <= y < iy2 for ix1, iy1, ix2, iy2 in icon_boxes):
+                    continue
+                slab_px.append(dp[x, y])
+                wp_px.append(wp[x, y])
+    stats = analyze_dock_slab_pixels(slab_px, wp_px)
+    autohide["pixelStats"] = stats
+    if stats["count"] < 50:
+        bad.append(f"{variant}: dock autohide slab sample too small (n={stats['count']})")
+    elif stats["meanRgbDistance"] < 10.0 or stats["opaqueFraction"] < 0.75:
+        bad.append(
+            f"{variant}: dock autohide liquid pill disappeared after offscreen-FBO rebuild "
+            f"(meanRgbDist={stats['meanRgbDistance']:.1f}, opaqueFrac={stats['opaqueFraction']:.2f}, "
+            f"n={stats['count']})"
+        )
+    notes.append(
+        f"{variant}: dock autohide slab meanRgbDist={stats['meanRgbDistance']:.1f} "
+        f"opaqueFrac={stats['opaqueFraction']:.2f} (n={stats['count']})"
+    )
+    return bad, notes
+
+
 def check_pixel_sanity(variant, out, metrics):
     """Check captured PNG frames and popovers for clipping, blankness, and contrast."""
     bad, notes = [], []
@@ -895,6 +985,7 @@ def check_pixel_sanity(variant, out, metrics):
     osd_metrics = metrics.get("osd") or {}
     nb_metrics = metrics.get("notificationBanner") or {}
     dock_hover = metrics.get("dockHover") or {}
+    dock_autohide = metrics.get("dockAutohideSlab") or {}
 
     for scene in scenes:
         name = scene.get("name")
@@ -920,6 +1011,8 @@ def check_pixel_sanity(variant, out, metrics):
             surface_box = scene.get("box")
             if name == "dock-hover" and dock_hover.get("background"):
                 surface_box = dock_hover["background"]
+            elif name == "dock-autohide-reveal" and dock_autohide.get("revealedBg"):
+                surface_box = dock_autohide["revealedBg"]
             elif name == "osd-volume" and osd_metrics.get("volume", {}).get("box"):
                 surface_box = osd_metrics["volume"]["box"]
             elif name == "osd-brightness" and osd_metrics.get("brightness", {}).get("box"):
@@ -929,7 +1022,7 @@ def check_pixel_sanity(variant, out, metrics):
 
             check_surface_names = {
                 "quick-settings", "calendar", "scheme-dark", "scheme-light",
-                "dock-hover", "osd-volume", "osd-brightness", "notification-banner",
+                "dock-hover", "dock-autohide-reveal", "osd-volume", "osd-brightness", "notification-banner",
                 "alt-tab", "end-session", "run-dialog", "lock", "unlock",
             }
             if surface_box and (name in check_surface_names or name.startswith("qs-")):
@@ -1088,6 +1181,9 @@ def check(variant, out):
             bad.append(f"{variant}: screenshot UI froze a {shot['notchH']}px liquid notch "
                        f"(> {shot['panelH']}px panel): an empty slab would be captured")
         notes.append(f"{variant}: screenshot capture notch height {shot['notchH']}px (panel {shot['panelH']}px)")
+    autohide_bad, autohide_notes = check_dock_autohide_slab(variant, out, m)
+    bad += autohide_bad
+    notes += autohide_notes
     pill_bad, pill_notes = check_top_bar_active_buttons(variant, out, m)
     bad += pill_bad
     notes += pill_notes
