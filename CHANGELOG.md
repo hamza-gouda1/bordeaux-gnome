@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [0.4.6] - 2026-12-25
+
+### Added
+- **Autohide dock offscreen-FBO regression test (`tools/qa/harness/extension.js`, `tools/shell_qa.py`, `tests/test_shell_qa.py`)**: Added the `dock-autohide-reveal` QA check that hides the dock off-monitor, mutates icon aura opacity and triggers a `#dash` redraw while `dash._background` is still off-monitor (`slide-x = 0.009`), slides the dock back in without forcing a redraw, and verifies the Bordeaux liquid glass pill pixels remain opaque against the fitted wallpaper.
+
+### Changed
+- **Dependencies & release metadata (`studio/Cargo.lock`, manifests)**: Refreshed yanked `serde`, `serde_core`, and `serde_derive` (`1.0.229` → `1.0.230`) in `studio/Cargo.lock`, and bumped `bordeaux-aura` to version `12` (`0.4.6`), `focus-keys` to version `10` (`0.4.6`), and Studio/packaging manifests to `0.4.6`.
+
+### Fixed
+- **Autohide dock liquid pill disappearance (`bordeaux-aura` `liquidNotch.js`)**: Removed the manual off-monitor `!anyMonitorIntersects(...)` skip in `SlabLiquidEffect.vfunc_paint_node` (and unused import) so Clutter `OffscreenRedirect.ALWAYS` FBO rebuilds for Ubuntu Dock `#dash` and sliding notification banners always paint the liquid glass slab, with zero idle FPS regression. Also guarded `SlabLiquidEffect.vfunc_modify_paint_volume` for disposed or zero-sized slabs.
+- **Joined Hippocrene center-notch clock menu pour (`bordeaux-aura` `liquidLogic.js`, `liquidNotch.js`, `liquidShaders.js`)**: Poured the Calendar/DateMenu liquid slab directly beneath a joined Hippocrene center notch using `u_body_only` shader masking and source-centered `computeRetractRect` retraction (`b6cbc24`).
+- **Installer repeat-install Blur my Shell idempotency (`install.sh`)**: Removed the legacy `prune_blur_pipeline()` step that deleted active `pipeline_bordeaux_slab` before preset merge on every run, bringing `tools/check.sh` to **31/31** passing.
+
 ## [0.4.5] - 2026-12-20
 
 ### Added

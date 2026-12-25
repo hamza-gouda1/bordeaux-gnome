@@ -1,3 +1,9 @@
+bordeaux-gnome (0.4.6-1) unstable; urgency=medium
+
+  * Fix disappearing autohide dock liquid pill inside offscreen-redirected FBOs, pour clock menu liquid beneath joined Hippocrene notches, add autohide dock offscreen-FBO QA regression test, fix Blur my Shell repeat-install pipeline idempotency, and refresh yanked serde 1.0.229 to 1.0.230.
+
+ -- Hamza Gouda <hraafat357@gmail.com>  Fri, 25 Dec 2026 05:11:00 +0200
+
 bordeaux-gnome (0.4.5-1) unstable; urgency=medium
 
   * Fix Merlot Day Quick Settings and fzf contrast (390/390 WCAG, fzf 5.34:1), protect overview labels on bright wallpapers, sharpen lock-screen auth contrast, remove nested active island outline, raise metadata to 12 px, fade slab shadows cleanly, synchronize menu reveal with pour, soften unchecked tiles/sliders by 20%, and add Studio live previews and setup diagnostics.

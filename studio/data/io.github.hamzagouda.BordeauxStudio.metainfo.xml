@@ -28,6 +28,11 @@
   </provides>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.4.6" date="2026-12-25">
+      <description>
+        <p>Fixed disappearing autohide dock liquid pills inside offscreen-redirected Clutter FBOs, poured clock menu liquid beneath joined Hippocrene center notches, added a headless autohide dock offscreen-FBO QA regression check, stopped pruning active pipeline_bordeaux_slab during repeat installs, and refreshed yanked serde 1.0.229 to 1.0.230.</p>
+      </description>
+    </release>
     <release version="0.4.5" date="2026-12-20">
       <description>
         <p>Fixed Merlot Day Quick Settings and fzf contrast (390/390 WCAG pairs, fzf 5.34:1), protected overview labels on bright wallpapers, separated lock-screen auth status colors, removed the nested active island outline, raised calendar/notification metadata to 12 px, eliminated clipped slab shadows, added GLSL init fallback and synchronized menu reveal, softened unchecked tiles and sliders by 20%, and upgraded Bordeaux Studio with live desktop variant, cursor, folder, wallpaper pair, and motion Replay previews plus setup diagnostics.</p>

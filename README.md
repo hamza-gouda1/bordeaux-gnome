@@ -23,7 +23,7 @@
   <a href="#troubleshooting--compatibility">Compatibility</a>
 </p>
 
-Bordeaux Atelier v3 (`v0.4.5`) brings two dark wine themes, **Bordeaux** and **Oxblood Noir**, and the warm **Merlot Day** light theme to GNOME. Its zero-FBO GLSL liquid notches, pours and slabs render directly on the Shell stage at **0 fps when idle**, with a native Rust control center built on GTK4 and Libadwaita (`bordeaux-studio`) and a matching CLI (`bordeaux-ctl`).
+Bordeaux Atelier v3 (`v0.4.6`) brings two dark wine themes, **Bordeaux** and **Oxblood Noir**, and the warm **Merlot Day** light theme to GNOME. Its zero-FBO GLSL liquid notches, pours and slabs render directly on the Shell stage at **0 fps when idle**, with a native Rust control center built on GTK4 and Libadwaita (`bordeaux-studio`) and a matching CLI (`bordeaux-ctl`).
 
 Every declared contrast pair across all three variants meets its WCAG 2.1 threshold (`4.5:1` for text, `3.0:1` for UI components): **390/390** pairs pass in [`tools/check_contrast.py`](tools/check_contrast.py), including tinted, disabled, and lock-screen surfaces.
 
