@@ -24,7 +24,6 @@ import {
     SpringRect,
     WAVE_COUNT,
     Waves,
-    anyMonitorIntersects,
     approach,
     clamp,
     computeBufferBounds,
@@ -415,15 +414,21 @@ class BordeauxSlabLiquidEffect extends Clutter.Effect {
     }
 
     vfunc_modify_paint_volume(pv) {
+        if (!this._pipeline || this._dead)
+            return true;
         const actor = this.get_actor();
         if (!actor || !actor.has_allocation?.())
             return false;
         const alloc = actor.allocation;
+        const width = alloc.get_width();
+        const height = alloc.get_height();
+        if (width <= 0 || height <= 0)
+            return true;
         const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
         const m = Math.round(this._margin * sf);
         const box = new Clutter.ActorBox();
         box.set_origin(-m, -m);
-        box.set_size(alloc.get_width() + 2 * m, alloc.get_height() + 2 * m);
+        box.set_size(width + 2 * m, height + 2 * m);
         pv.union_box(box);
         return true;
     }
@@ -451,16 +456,6 @@ class BordeauxSlabLiquidEffect extends Clutter.Effect {
 
         const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
         const m = Math.round(this._margin * sf);
-        const monitors = Main.layoutManager?.monitors;
-        if (monitors?.length) {
-            const [ax, ay] = actor.get_transformed_position();
-            const [aw, ah] = actor.get_transformed_size();
-            if (Number.isFinite(ax) && Number.isFinite(ay) &&
-                !anyMonitorIntersects({x: ax - m, y: ay - m, width: aw + 2 * m, height: ah + 2 * m}, monitors)) {
-                node.add_child(new Clutter.ActorNode(actor, -1));
-                return;
-            }
-        }
 
         const wavesActive = this._waves.active;
         const geomDirty = this._dirty || width !== this._lastW || height !== this._lastH || wavesActive;

@@ -523,6 +523,8 @@ import {LIQUID_DECLARATIONS, LIQUID_FRAGMENT} from '../extensions/bordeaux-aura@
     const notchSrc = new TextDecoder().decode(bytes);
     ok(notchSrc.includes("'u_body_only'") && notchSrc.includes('setBodyOnly'),
         'liquidNotch.js registers u_body_only uniform and setBodyOnly helper');
+    ok(!notchSrc.includes('anyMonitorIntersects'),
+        'liquidNotch.js does not manually cull off-monitor slabs inside offscreen FBO builds');
 }
 
 print(`${passed} passed, ${failed} failed`);
