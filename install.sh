@@ -611,28 +611,7 @@ install_aura() {
     fi
 }
 
-prune_blur_pipeline() {
-    python3 - "$1" "$2" <<'PY'
-import os, sys
-from gi.repository import Gio, GLib
-schema_id = sys.argv[1].partition(":")[0]
-dirs = [p for p in os.environ.get("GSETTINGS_SCHEMA_DIR", "").split(":") if p]
-src = Gio.SettingsSchemaSource.get_default()
-for p in reversed(dirs):
-    src = Gio.SettingsSchemaSource.new_from_directory(p, src, False)
-schema = src.lookup(schema_id, True)
-vtype = schema.get_key("pipelines").get_value_type()
-cur_v = GLib.Variant.parse(vtype, sys.argv[2], None, None)
-entries = [ent for ent in (cur_v.get_child_value(i) for i in range(cur_v.n_children())) if ent.get_child_value(0).get_string() != "pipeline_bordeaux_slab"]
-if not entries:
-    print("@a{sa{sv}} {}")
-else:
-    print(GLib.Variant.new_array(cur_v.get_child_value(0).get_type(), entries).print_(True))
-PY
-}
-
 migrate_legacy() {
-    local blur=org.gnome.shell.extensions.blur-my-shell cur cleaned d
     if [ -d "$DATA/sounds/bordeaux-velvet" ]; then
         say "Migrating legacy sound theme ($DATA/sounds/bordeaux-velvet)"
         run rm -rf -- "${DATA:?}/sounds/bordeaux-velvet"
@@ -640,20 +619,6 @@ migrate_legacy() {
     if [ -d "$DATA/themes/Bordeaux-Slab" ]; then
         say "Removing legacy v0.1 theme ($DATA/themes/Bordeaux-Slab)"
         run rm -rf -- "${DATA:?}/themes/Bordeaux-Slab"
-    fi
-    if has_pkey "$blur" pipelines; then
-        cur=$(gs get "$blur" pipelines)
-        if grep -q 'pipeline_bordeaux_slab' <<<"$cur"; then
-            d=$(schema_dir "$blur")
-            if [ -n "$d" ]; then
-                cleaned=$(GSETTINGS_SCHEMA_DIR="$d${GSETTINGS_SCHEMA_DIR:+:$GSETTINGS_SCHEMA_DIR}" prune_blur_pipeline "$blur" "$cur")
-            else
-                cleaned=$(prune_blur_pipeline "$blur" "$cur")
-            fi
-            if [ -n "$cleaned" ]; then
-                gs_run set "$blur" pipelines "$cleaned"
-            fi
-        fi
     fi
 }
 
