@@ -2088,7 +2088,23 @@ StEntry StLabel.hint-text {
     color: ${fg-0};
 }
 
-/* ---- Scrollbars: >= 3.0:1 resting visibility ---- */
+/* ---- Scrollbars: slim wine-tinted Bordeaux glass (>= 3.0:1 resting visibility) ---- */
+StScrollBar {
+    padding: 0;
+}
+
+StScrollView StScrollBar {
+    min-width: 10px;
+    min-height: 10px;
+}
+
+#calendarArea StScrollView StScrollBar,
+.datemenu-popover .message-list StScrollBar {
+    min-width: 10px;
+    min-height: 10px;
+    margin: ${sp-1} 0;
+}
+
 StScrollBar StBin#trough {
     background-color: transparent;
     border-radius: ${r-pill};
@@ -2096,19 +2112,22 @@ StScrollBar StBin#trough {
 
 StScrollBar StButton#vhandle,
 StScrollBar StButton#hhandle {
-    background-color: ${fg-2@75};
+    background-color: ${accent-text@55};
     border: 3px solid transparent;
     border-radius: ${r-pill};
+    padding: 0;
+    margin: 0;
+    transition-duration: ${dur-fast};
 }
 
 StScrollBar StButton#vhandle:hover,
 StScrollBar StButton#hhandle:hover {
-    background-color: ${fg-1@85};
+    background-color: ${accent-text@80};
 }
 
 StScrollBar StButton#vhandle:active,
 StScrollBar StButton#hhandle:active {
-    background-color: ${fg-0};
+    background-color: ${slider-fill};
 }
 
 /* ---- Check boxes: crisp >= 3.0:1 resting border + vector checkmark ---- */

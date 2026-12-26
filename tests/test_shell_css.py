@@ -180,6 +180,24 @@ def structure_checks(name, css):
         bad.append(f"{name}: #lockDialogGroup must be transparent so lock-screen wallpaper shows")
     if decls_for(css, ".screen-shield-background").get("background-color") != "transparent":
         bad.append(f"{name}: .screen-shield-background must be transparent so lock-screen wallpaper shows")
+    sb = decls_for(css, "StScrollView StScrollBar")
+    for prop in ("min-width", "min-height"):
+        val = px(sb.get(prop))
+        if val is None or not (8 <= val <= 12):
+            bad.append(f"{name}: StScrollView StScrollBar {prop} is {sb.get(prop)!r} (want 8-12px)")
+    if decls_for(css, "StScrollBar StBin#trough").get("background-color") != "transparent":
+        bad.append(f"{name}: scrollbar trough must be transparent")
+    vh = decls_for(css, "StScrollBar StButton#vhandle")
+    want_rest = tl.rgba(tl.parse_color(toks["accent-text"]), 0.55)
+    want_hover = tl.rgba(tl.parse_color(toks["accent-text"]), 0.80)
+    if vh.get("background-color") != want_rest:
+        bad.append(f"{name}: scrollbar handle fill is {vh.get('background-color')!r}, want {want_rest!r}")
+    if vh.get("border-radius") != toks["r-pill"] or vh.get("border") != "3px solid transparent":
+        bad.append(f"{name}: scrollbar handle must keep pill radius and 3px transparent inset border")
+    if decls_for(css, "StScrollBar StButton#vhandle:hover").get("background-color") != want_hover:
+        bad.append(f"{name}: scrollbar hover handle must elevate to {want_hover!r}")
+    if decls_for(css, "StScrollBar StButton#vhandle:active").get("background-color") != toks["slider-fill"]:
+        bad.append(f"{name}: scrollbar active handle must use slider-fill {toks['slider-fill']!r}")
     st_decls = decls_for(css, "stage")
     for status_prop, tok_key in (("success-color", "success"),
                                  ("warning-color", "warning"),

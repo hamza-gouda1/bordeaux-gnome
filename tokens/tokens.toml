@@ -868,6 +868,12 @@ fg-alpha = 75
 bg = "bg-1"
 min = 3.0
 [[contrast.pair]]
+fg = "accent-text"          # Shell scrollbar handle at rest over popover glass
+fg-alpha = 55
+bg = "glass-strong"
+over = "bg-0"
+min = 3.0
+[[contrast.pair]]
 fg = "border-strong"        # ring around the switch and slider thumbs
 bg = "bg-1"
 min = 3.0
