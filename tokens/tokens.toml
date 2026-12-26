@@ -918,6 +918,17 @@ bg-alpha = 18
 over = "bg-0"
 min = 4.5
 [[contrast.pair]]
+fg = "fg-0"                 # active clock display pill over top-bar glass
+bg = "fg-0"
+bg-alpha = 11
+over = "bg-0"
+min = 4.5
+[[contrast.pair]]
+fg = "gold"                 # unread notification indicator dot on top-bar glass
+bg = "glass"
+over = "bg-0"
+min = 3.0
+[[contrast.pair]]
 fg = "fg-2"
 bg = "glass"
 over = "bg-0"

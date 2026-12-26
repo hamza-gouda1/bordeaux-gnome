@@ -592,7 +592,7 @@ import {LIQUID_DECLARATIONS, LIQUID_FRAGMENT} from '../extensions/bordeaux-aura@
 
     const [, bytes] = Gio.File.new_for_path('extensions/bordeaux-aura@hamza-gouda/liquidNotch.js').load_contents(null);
     const notchSrc = new TextDecoder().decode(bytes);
-    for (const sym of ['resolveCenterMenuAnchor', '_syncDateMenuAnchor', '_restoreDateMenuAnchor', 'bordeaux-joined-center-menu'])
+    for (const sym of ['resolveCenterMenuAnchor', '_syncDateMenuAnchor', '_restoreDateMenuAnchor', 'bordeaux-joined-center-menu', '_syncIndicatorSize', '_restoreIndicatorSize'])
         ok(notchSrc.includes(sym), `liquidNotch.js wires ${sym}`);
     const [, cssBytes] = Gio.File.new_for_path('extensions/bordeaux-aura@hamza-gouda/stylesheet.css').load_contents(null);
     const extCss = new TextDecoder().decode(cssBytes);

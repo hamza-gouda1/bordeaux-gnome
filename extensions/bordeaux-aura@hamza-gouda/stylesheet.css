@@ -18,7 +18,17 @@
 }
 
 #panel .bordeaux-liquid-notch .panel-button,
-#panel:overview .bordeaux-liquid-notch .panel-button {
+#panel:overview .bordeaux-liquid-notch .panel-button,
+#panel .hippocrene-joined .panel-button.clock-display,
+#panel:overview .hippocrene-joined .panel-button.clock-display {
+    border-radius: 9999px !important;
+    box-shadow: none !important;
+}
+
+#panel .hippocrene-joined .panel-button.clock-display:hover,
+#panel:overview .hippocrene-joined .panel-button.clock-display:hover {
+    background-color: rgba(255, 255, 255, 0.06) !important;
+    color: #F3ECEE !important;
     border-radius: 9999px !important;
     box-shadow: none !important;
 }
@@ -33,9 +43,22 @@
 #panel:overview .bordeaux-liquid-notch .panel-button:overview,
 #panel .bordeaux-liquid-notch .panel-button.clock-display:checked,
 #panel .bordeaux-liquid-notch .panel-button.clock-display:active,
-#panel .bordeaux-liquid-notch .panel-button.clock-display:checked:hover,
-#panel .bordeaux-liquid-notch .panel-button.clock-display:active:hover {
+#panel .hippocrene-joined .panel-button.clock-display:checked,
+#panel .hippocrene-joined .panel-button.clock-display:active,
+#panel .hippocrene-joined .panel-button.clock-display:overview,
+#panel:overview .hippocrene-joined .panel-button.clock-display:checked,
+#panel:overview .hippocrene-joined .panel-button.clock-display:active {
     background-color: rgba(255, 255, 255, 0.11) !important;
+    color: #F3ECEE !important;
+    border-radius: 9999px !important;
+    box-shadow: none !important;
+}
+
+#panel .bordeaux-liquid-notch .panel-button.clock-display:checked:hover,
+#panel .bordeaux-liquid-notch .panel-button.clock-display:active:hover,
+#panel .hippocrene-joined .panel-button.clock-display:checked:hover,
+#panel .hippocrene-joined .panel-button.clock-display:active:hover {
+    background-color: rgba(255, 255, 255, 0.15) !important;
     color: #F3ECEE !important;
     border-radius: 9999px !important;
     box-shadow: none !important;
@@ -46,7 +69,12 @@
 #panel .bordeaux-liquid-notch .panel-button:active:focus,
 #panel .bordeaux-liquid-notch .panel-button.clock-display:checked:focus,
 #panel .bordeaux-liquid-notch .panel-button:focus:hover,
-#panel:overview .bordeaux-liquid-notch .panel-button:focus {
+#panel:overview .bordeaux-liquid-notch .panel-button:focus,
+#panel .hippocrene-joined .panel-button.clock-display:focus,
+#panel .hippocrene-joined .panel-button.clock-display:checked:focus,
+#panel .hippocrene-joined .panel-button.clock-display:active:focus,
+#panel .hippocrene-joined .panel-button.clock-display:focus:hover,
+#panel:overview .hippocrene-joined .panel-button.clock-display:focus {
     background-color: rgba(255, 255, 255, 0.06) !important;
     color: #F3ECEE !important;
     border-radius: 9999px !important;
@@ -57,9 +85,30 @@
 #panel .bordeaux-liquid-notch .panel-button.clock-display:active .clock,
 #panel .bordeaux-liquid-notch .panel-button.clock-display:checked:hover .clock,
 #panel .bordeaux-liquid-notch .panel-button.clock-display:active:hover .clock,
-#panel .bordeaux-liquid-notch .panel-button.clock-display:focus .clock {
+#panel .bordeaux-liquid-notch .panel-button.clock-display:focus .clock,
+#panel .hippocrene-joined .panel-button.clock-display:checked .clock,
+#panel .hippocrene-joined .panel-button.clock-display:active .clock,
+#panel .hippocrene-joined .panel-button.clock-display:checked:hover .clock,
+#panel .hippocrene-joined .panel-button.clock-display:active:hover .clock,
+#panel .hippocrene-joined .panel-button.clock-display:focus .clock {
     color: #F3ECEE !important;
     background-color: transparent !important;
+    box-shadow: none !important;
+}
+
+#panel .bordeaux-liquid-notch .panel-button.clock-display .messages-indicator,
+#panel .bordeaux-liquid-notch .panel-button.clock-display StIcon.messages-indicator,
+#panel .hippocrene-joined .panel-button.clock-display .messages-indicator,
+#panel .hippocrene-joined .panel-button.clock-display StIcon.messages-indicator {
+    icon-size: 14px !important;
+    color: #D2B88E !important;
+}
+
+#panel .hippocrene-joined.bordeaux-liquid-light .panel-button.clock-display:hover,
+#panel:overview .hippocrene-joined.bordeaux-liquid-light .panel-button.clock-display:hover {
+    background-color: rgba(122, 28, 52, 0.05) !important;
+    color: #2B1A1E !important;
+    border-radius: 9999px !important;
     box-shadow: none !important;
 }
 
@@ -73,9 +122,22 @@
 #panel:overview .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button:overview,
 #panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button.clock-display:checked,
 #panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button.clock-display:active,
-#panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button.clock-display:checked:hover,
-#panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button.clock-display:active:hover {
+#panel .hippocrene-joined.bordeaux-liquid-light .panel-button.clock-display:checked,
+#panel .hippocrene-joined.bordeaux-liquid-light .panel-button.clock-display:active,
+#panel .hippocrene-joined.bordeaux-liquid-light .panel-button.clock-display:overview,
+#panel:overview .hippocrene-joined.bordeaux-liquid-light .panel-button.clock-display:checked,
+#panel:overview .hippocrene-joined.bordeaux-liquid-light .panel-button.clock-display:active {
     background-color: rgba(122, 28, 52, 0.09) !important;
+    color: #2B1A1E !important;
+    border-radius: 9999px !important;
+    box-shadow: none !important;
+}
+
+#panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button.clock-display:checked:hover,
+#panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button.clock-display:active:hover,
+#panel .hippocrene-joined.bordeaux-liquid-light .panel-button.clock-display:checked:hover,
+#panel .hippocrene-joined.bordeaux-liquid-light .panel-button.clock-display:active:hover {
+    background-color: rgba(122, 28, 52, 0.13) !important;
     color: #2B1A1E !important;
     border-radius: 9999px !important;
     box-shadow: none !important;
@@ -86,7 +148,12 @@
 #panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button:active:focus,
 #panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button.clock-display:checked:focus,
 #panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button:focus:hover,
-#panel:overview .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button:focus {
+#panel:overview .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button:focus,
+#panel .hippocrene-joined.bordeaux-liquid-light .panel-button.clock-display:focus,
+#panel .hippocrene-joined.bordeaux-liquid-light .panel-button.clock-display:checked:focus,
+#panel .hippocrene-joined.bordeaux-liquid-light .panel-button.clock-display:active:focus,
+#panel .hippocrene-joined.bordeaux-liquid-light .panel-button.clock-display:focus:hover,
+#panel:overview .hippocrene-joined.bordeaux-liquid-light .panel-button.clock-display:focus {
     background-color: rgba(122, 28, 52, 0.06) !important;
     color: #2B1A1E !important;
     border-radius: 9999px !important;
@@ -97,10 +164,23 @@
 #panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button.clock-display:active .clock,
 #panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button.clock-display:checked:hover .clock,
 #panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button.clock-display:active:hover .clock,
-#panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button.clock-display:focus .clock {
+#panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button.clock-display:focus .clock,
+#panel .hippocrene-joined.bordeaux-liquid-light .panel-button.clock-display:checked .clock,
+#panel .hippocrene-joined.bordeaux-liquid-light .panel-button.clock-display:active .clock,
+#panel .hippocrene-joined.bordeaux-liquid-light .panel-button.clock-display:checked:hover .clock,
+#panel .hippocrene-joined.bordeaux-liquid-light .panel-button.clock-display:active:hover .clock,
+#panel .hippocrene-joined.bordeaux-liquid-light .panel-button.clock-display:focus .clock {
     color: #2B1A1E !important;
     background-color: transparent !important;
     box-shadow: none !important;
+}
+
+#panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button.clock-display .messages-indicator,
+#panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button.clock-display StIcon.messages-indicator,
+#panel .hippocrene-joined.bordeaux-liquid-light .panel-button.clock-display .messages-indicator,
+#panel .hippocrene-joined.bordeaux-liquid-light .panel-button.clock-display StIcon.messages-indicator {
+    icon-size: 14px !important;
+    color: #936E38 !important;
 }
 
 #panel .bordeaux-liquid-notch.bordeaux-liquid-light .panel-button#panelActivities .workspace-dot {

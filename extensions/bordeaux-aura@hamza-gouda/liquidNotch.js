@@ -1421,6 +1421,7 @@ export class LiquidManager {
         this._isLight = false;
         this._menuHosts = new Map();
         this._reanchoredMenus = new Map();
+        this._indicatorRec = null;
         this._fallbackBoxes = new Set();
         this._fallbackMenus = new Set();
         this._switcherHooks = new Map();
@@ -1502,6 +1503,7 @@ export class LiquidManager {
                 this._hookPanelMenuManager();
             this._syncQuickSettingsCards(cfg, pal);
             this._syncDateMenuCards(cfg, pal);
+            this._syncIndicatorSize();
             this._queueSync();
         }
     }
@@ -1574,6 +1576,11 @@ export class LiquidManager {
             this._enableSlabs(cfg, pal);
         else
             this._clearSlabs();
+
+        if (cfg.enabled)
+            this._syncIndicatorSize();
+        else
+            this._restoreIndicatorSize();
 
         this._queueSync();
     }
@@ -1785,6 +1792,58 @@ export class LiquidManager {
         rec.ids.push(anchor.connect('destroy', () => this._removeNotch(align)));
 
         this._notches.set(align, rec);
+    }
+
+    _syncIndicatorSize() {
+        const ind = Main.panel?.statusArea?.dateMenu?._indicator;
+        if (!ind || typeof ind.set_icon_size !== 'function' || typeof ind.get_icon_size !== 'function')
+            return;
+        if (this._indicatorRec && this._indicatorRec.actor !== ind)
+            this._restoreIndicatorSize();
+        if (!this._indicatorRec) {
+            const origSize = ind.get_icon_size();
+            const rec = {actor: ind, origSize, dead: false, sizeId: 0, destroyId: 0};
+            if (typeof ind.connect === 'function') {
+                rec.sizeId = ind.connect('notify::icon-size', () => {
+                    if (!this._enabled || rec.dead)
+                        return;
+                    const cur = ind.get_icon_size();
+                    if (cur !== -1) {
+                        rec.origSize = cur;
+                        ind.set_icon_size(-1);
+                    }
+                });
+                rec.destroyId = ind.connect('destroy', () => {
+                    rec.dead = true;
+                    rec.sizeId = 0;
+                    rec.destroyId = 0;
+                    if (this._indicatorRec === rec)
+                        this._indicatorRec = null;
+                });
+            }
+            this._indicatorRec = rec;
+        }
+        if (ind.get_icon_size() !== -1)
+            ind.set_icon_size(-1);
+    }
+
+    _restoreIndicatorSize() {
+        const rec = this._indicatorRec;
+        if (!rec)
+            return;
+        this._indicatorRec = null;
+        if (rec.dead || !rec.actor)
+            return;
+        safeDisconnect(rec.actor, rec.sizeId);
+        safeDisconnect(rec.actor, rec.destroyId);
+        rec.sizeId = 0;
+        rec.destroyId = 0;
+        try {
+            if (typeof rec.actor.set_icon_size === 'function' && Number.isFinite(rec.origSize))
+                rec.actor.set_icon_size(rec.origSize);
+        } catch {
+            // Indicator already disposed.
+        }
     }
 
     _isDateMenu(menu) {
@@ -2835,6 +2894,7 @@ export class LiquidManager {
         safeDisconnect(tc, this._themeChangedId);
         this._themeChangedId = 0;
         this._unhookScreenshotUI();
+        this._restoreIndicatorSize();
         this._clearNotches();
         this._clearSlabs();
         this._docks.clear();

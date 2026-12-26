@@ -219,6 +219,22 @@ def structure_checks(name, css):
         bad.append(f"{name}: .datemenu-calendar-column:ltr margin-left must be >= 6px")
     if (px(decls_for(css, ".datemenu-calendar-column:rtl").get("margin-right")) or 0) < 6:
         bad.append(f"{name}: .datemenu-calendar-column:rtl margin-right must be >= 6px")
+    clk_checked = decls_for(css, "#panel .panel-button.clock-display:checked")
+    if clk_checked.get("box-shadow") != "none":
+        bad.append(f"{name}: active clock pill must not carry a bordered box-shadow, got {clk_checked.get('box-shadow')!r}")
+    want_clk_bg = tl.rgba(tl.parse_color(toks["fg-0"]), 0.11)
+    if clk_checked.get("background-color") != want_clk_bg:
+        bad.append(f"{name}: active clock pill fill is {clk_checked.get('background-color')!r}, want {want_clk_bg!r}")
+    dot = decls_for(css, "#panel .panel-button.clock-display StIcon.messages-indicator")
+    dot_sz = px(dot.get("icon-size"))
+    if dot_sz is None or not (12 <= dot_sz <= 16):
+        bad.append(f"{name}: .messages-indicator icon-size is {dot.get('icon-size')!r} (want 12-16px)")
+    if dot.get("color") != toks["gold"]:
+        bad.append(f"{name}: .messages-indicator color is {dot.get('color')!r}, want {toks['gold']!r}")
+    if "icon-size: 14px !important" not in css:
+        bad.append(f"{name}: .messages-indicator icon-size must use !important to beat Just Perfection")
+    if (px(decls_for(css, "#panel .panel-button.clock-display .clock-display-box").get("spacing")) or 0) < 4:
+        bad.append(f"{name}: .clock-display-box spacing must be >= 4px")
     st_decls = decls_for(css, "stage")
     for status_prop, tok_key in (("success-color", "success"),
                                  ("warning-color", "warning"),
@@ -400,6 +416,16 @@ def main():
                 if "*" in selectors and re.search(r"(?:^|;)\s*font-family\s*:", body):
                     bad.append(f"{sheet.relative_to(ROOT)}: universal font-family overrides application fonts")
     bad += preset_checks()
+    ext_css = (ROOT / "extensions/bordeaux-aura@hamza-gouda/stylesheet.css").read_text()
+    for sel, expect_bg in (
+        ("#panel .hippocrene-joined .panel-button.clock-display:checked", "rgba(255, 255, 255, 0.11)"),
+        ("#panel .hippocrene-joined.bordeaux-liquid-light .panel-button.clock-display:checked", "rgba(122, 28, 52, 0.09)"),
+    ):
+        d = decls_for(ext_css, sel)
+        if d.get("background-color") != expect_bg or d.get("box-shadow") != "none":
+            bad.append(f"bordeaux-aura stylesheet: {sel} must use {expect_bg} with box-shadow: none, got {d}")
+    if any("#panel .hippocrene-joined .panel-button:checked" in sels for sels, _body in rules(ext_css)):
+        bad.append("bordeaux-aura stylesheet must not style broad .hippocrene-joined .panel-button:checked")
     pre = (ROOT / "presets" / "Bordeaux.preset").read_text()
     for need in ("blur-my-shell.overview blur true", "blur-my-shell.overview pipeline 'pipeline_bordeaux_overview'",
                  "blur-my-shell.popup blur false", "'pipeline_bordeaux_overview'"):
