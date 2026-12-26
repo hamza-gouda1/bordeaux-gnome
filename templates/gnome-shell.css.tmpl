@@ -639,7 +639,19 @@ StScrollView.vfade {
 
 /* Date & Notification Popover (#calendarArea, .message-list, .calendar) */
 #calendarArea {
-    padding: ${sp-2};
+    padding: ${sp-3};
+}
+
+.datemenu-calendar-column {
+    spacing: ${sp-2};
+}
+
+.datemenu-calendar-column:ltr {
+    margin-left: ${sp-2};
+}
+
+.datemenu-calendar-column:rtl {
+    margin-right: ${sp-2};
 }
 
 .datemenu-popover {
@@ -894,12 +906,22 @@ StScrollView.vfade {
 
 /* Message List, Notifications & Media Player */
 .message-list {
+    width: 29em;
     border: none !important;
 }
 
 .message-list-section,
+.message-list-section-list,
 .message-list-sections {
     spacing: ${sp-2};
+}
+
+.message-list-sections:ltr {
+    padding: ${sp-1} 18px ${sp-2} ${sp-1};
+}
+
+.message-list-sections:rtl {
+    padding: ${sp-1} ${sp-1} ${sp-2} 18px;
 }
 
 .message-list-placeholder,
@@ -915,7 +937,7 @@ StScrollView.vfade {
     border-radius: ${r-md} !important;
     box-shadow: inset 0 1px 0 ${specular-top} !important;
     padding: ${sp-1} !important;
-    margin: ${sp-1} 0 !important;
+    margin: 0 !important;
 }
 
 .message:hover,
@@ -1030,6 +1052,17 @@ StScrollView.vfade {
     font-family: ${font-sans} !important;
     font-size: ${fs-body} !important;
     font-weight: ${fw-medium} !important;
+    margin-top: ${sp-2};
+    border-top: 1px solid ${border@60};
+    spacing: ${sp-2};
+}
+
+.message-list-controls:ltr {
+    padding: ${sp-3} 18px ${sp-1} ${sp-1};
+}
+
+.message-list-controls:rtl {
+    padding: ${sp-3} ${sp-1} ${sp-1} 18px;
 }
 
 .message-list-controls .dnd-button {

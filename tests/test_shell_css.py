@@ -198,6 +198,27 @@ def structure_checks(name, css):
         bad.append(f"{name}: scrollbar hover handle must elevate to {want_hover!r}")
     if decls_for(css, "StScrollBar StButton#vhandle:active").get("background-color") != toks["slider-fill"]:
         bad.append(f"{name}: scrollbar active handle must use slider-fill {toks['slider-fill']!r}")
+    ltr_pad = [px(v) for v in decls_for(css, ".message-list-sections:ltr").get("padding", "").split()]
+    rtl_pad = [px(v) for v in decls_for(css, ".message-list-sections:rtl").get("padding", "").split()]
+    if len(ltr_pad) != 4 or (ltr_pad[1] or 0) < 16:
+        bad.append(f"{name}: .message-list-sections:ltr needs >= 16px right gutter for scrollbar, got {ltr_pad}")
+    if len(rtl_pad) != 4 or (rtl_pad[3] or 0) < 16:
+        bad.append(f"{name}: .message-list-sections:rtl needs >= 16px left gutter for scrollbar, got {rtl_pad}")
+    if (px(decls_for(css, ".message-list-section-list").get("spacing")) or 0) < 8:
+        bad.append(f"{name}: .message-list-section-list spacing must be >= 8px")
+    ctrl = decls_for(css, ".message-list-controls")
+    if (px(ctrl.get("margin-top")) or 0) < 8 or "border-top" not in ctrl:
+        bad.append(f"{name}: .message-list-controls needs margin-top >= 8px and border-top divider")
+    ctrl_ltr = [px(v) for v in decls_for(css, ".message-list-controls:ltr").get("padding", "").split()]
+    ctrl_rtl = [px(v) for v in decls_for(css, ".message-list-controls:rtl").get("padding", "").split()]
+    if len(ctrl_ltr) != 4 or (ctrl_ltr[0] or 0) < 10 or (ctrl_ltr[1] or 0) < 16:
+        bad.append(f"{name}: .message-list-controls:ltr padding too tight: {ctrl_ltr}")
+    if len(ctrl_rtl) != 4 or (ctrl_rtl[0] or 0) < 10 or (ctrl_rtl[3] or 0) < 16:
+        bad.append(f"{name}: .message-list-controls:rtl padding too tight: {ctrl_rtl}")
+    if (px(decls_for(css, ".datemenu-calendar-column:ltr").get("margin-left")) or 0) < 6:
+        bad.append(f"{name}: .datemenu-calendar-column:ltr margin-left must be >= 6px")
+    if (px(decls_for(css, ".datemenu-calendar-column:rtl").get("margin-right")) or 0) < 6:
+        bad.append(f"{name}: .datemenu-calendar-column:rtl margin-right must be >= 6px")
     st_decls = decls_for(css, "stage")
     for status_prop, tok_key in (("success-color", "success"),
                                  ("warning-color", "warning"),
