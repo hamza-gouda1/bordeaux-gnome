@@ -619,8 +619,47 @@ export default class QaHarness {
                 ['Calendar', 'org.gnome.Calendar', 'Tasting at 19:00', 'Cellar room, six vintages from the right bank'],
                 ['Files', 'org.gnome.Nautilus', 'Copy complete', '48 photos copied to Pictures'],
                 ['Terminal', 'org.gnome.Terminal', 'Build finished', 'tools/build.py --check passed'],
+                ['System Monitor', 'org.gnome.SystemMonitor', 'Backup complete', 'Snapshot saved to cellar archive'],
+                ['Clocks', 'org.gnome.clocks', 'Timer finished', 'Decanter rest timer ended'],
+                ['Disks', 'org.gnome.DiskUtility', 'Drive check passed', 'NVMe smart status healthy'],
+                ['Software', 'org.gnome.Software', 'Updates ready', '3 packages queued for review'],
+                ['Logs', 'org.gnome.Logs', 'Session clean', 'No critical errors recorded'],
+                ['Calculator', 'org.gnome.Calculator', 'History saved', 'Cellar inventory totals updated'],
+                ['Text Editor', 'org.gnome.TextEditor', 'Notes synced', 'Tasting notes written to disk'],
             ];
             const prevBannerBlocked = Main.messageTray.bannerBlocked;
+            const measureScrollMetrics = dm => {
+                const sv = dm._messageList?._scrollView;
+                const vscroll = sv?.vscroll ?? null;
+                const vscrollBox = vscroll ? rect(vscroll) : null;
+                const vscrollVisible = Boolean(vscroll?.visible && vscroll?.mapped && vscrollBox && vscrollBox.w > 0);
+                const cards = [...walk(dm._messageList)]
+                    .filter(a => a.has_style_class_name?.('message') && a.is_mapped?.());
+                const cardBoxes = cards.map(a => rect(a)).filter(Boolean);
+                const svBox = sv ? rect(sv) : null;
+                let cardScrollbarOverlapPx = 0;
+                let minCardScrollbarGapPx = null;
+                if (vscrollVisible && cardBoxes.length) {
+                    cardScrollbarOverlapPx = Math.max(0, ...cardBoxes.map(c => (c.x + c.w) - vscrollBox.x));
+                    minCardScrollbarGapPx = Math.min(...cardBoxes.map(c => vscrollBox.x - (c.x + c.w)));
+                }
+                const controls = [...walk(dm._messageList)]
+                    .find(a => a.has_style_class_name?.('message-list-controls')) ?? null;
+                const controlsBox = controls ? rect(controls) : null;
+                const controlsOverlapPx = svBox && controlsBox
+                    ? Math.max(0, (svBox.y + svBox.h) - controlsBox.y)
+                    : 0;
+                return {
+                    scrollView: svBox,
+                    vscroll: vscrollBox,
+                    vscrollVisible,
+                    cardCount: cardBoxes.length,
+                    cardScrollbarOverlapPx,
+                    minCardScrollbarGapPx,
+                    controlsBox,
+                    controlsOverlapPx,
+                };
+            };
             try {
                 await this.notify(...notes[0]);
                 await sleep(1300);
@@ -639,10 +678,11 @@ export default class QaHarness {
                 Main.messageTray._expireNotification?.();
                 for (const n of notes.slice(1)) {
                     await this.notify(...n);
-                    await sleep(300);
+                    await sleep(220);
                 }
                 await sleep(1500);
                 const dm = Main.panel.statusArea.dateMenu;
+                const unseenIndicatorBox = dm._indicator?.visible ? rect(dm._indicator) : null;
                 dm.menu.open(true);
                 await sleep(1500);
                 const e = await this.shot('calendar', dm.menu.box);
@@ -652,14 +692,92 @@ export default class QaHarness {
                 this.metrics.calLiquidCards = [...walk(dm.menu.box)]
                     .filter(a => a.has_style_class_name?.('bordeaux-liquid-card')).length;
                 const calBp = dm.menu._boxPointer;
+                const cb = Main.panel._centerBox;
+                const cbBox = rect(cb);
+                const calScroll = measureScrollMetrics(dm);
                 this.metrics.calLayout = {
                     box: e.box,
+                    centerBox: cbBox,
+                    centerDeltaPx: e.box && cbBox
+                        ? Math.round(((e.box.x + e.box.w / 2) - (cbBox.x + cbBox.w / 2)) * 10) / 10
+                        : null,
+                    notchGap: e.box && cbBox ? e.box.y - (cbBox.y + cbBox.h) : null,
                     bpScale: calBp ? [calBp.scale_x, calBp.scale_y] : null,
                     bpLiquid: Boolean(calBp?.has_style_class_name?.('bordeaux-liquid-menu')),
                     liquidCards: this.metrics.calLiquidCards,
                     panelBox: e.activeButton?.panelBox ?? null,
                     buttonBox: e.activeButton?.buttonBox ?? null,
+                    indicatorBox: unseenIndicatorBox ?? (dm._indicator?.visible ? rect(dm._indicator) : null),
+                    ...calScroll,
                 };
+                dm.menu.close(false);
+                await sleep(600);
+
+                // Simulate Hippocrene joined in the center notch.
+                const mockBtn = new St.Button({
+                    style_class: 'panel-button hippocrene-notch-button',
+                    reactive: false,
+                    can_focus: false,
+                    width: 210,
+                    child: new St.Label({
+                        text: 'Chamber Quartet',
+                        style: 'color: #f2f0f0;',
+                        y_align: Clutter.ActorAlign.CENTER,
+                    }),
+                });
+                const prevStyle = cb.get_style();
+                let joinedMetrics = null;
+                try {
+                    const children = cb.get_children();
+                    const place = children.includes(dm.container) ? children.indexOf(dm.container) + 1 : children.length;
+                    cb.insert_child_at_index(mockBtn, place);
+                    cb.add_style_class_name('hippocrene-joined');
+                    cb.set_style('background-color: rgba(24, 18, 22, 0.92); border-radius: 20px; border: 1px solid rgba(255, 255, 255, 0.12);');
+                    await sleep(400);
+                    dm.menu.open(true);
+                    await sleep(1500);
+                    const ej = await this.shot('calendar-joined', dm.menu.box);
+                    ej.box = rect(dm.menu.box);
+                    ej.activeButton = this.measureActivePanelButton(dm);
+                    this.metrics.activeButtons['calendar-joined'] = ej.activeButton;
+                    const jCbBox = rect(cb);
+                    const jClockBox = rect(dm);
+                    const jScroll = measureScrollMetrics(dm);
+                    joinedMetrics = {
+                        box: ej.box,
+                        centerBox: jCbBox,
+                        clockBox: jClockBox,
+                        centerDeltaPx: ej.box && jCbBox
+                            ? Math.round(((ej.box.x + ej.box.w / 2) - (jCbBox.x + jCbBox.w / 2)) * 10) / 10
+                            : null,
+                        clockDeltaPx: ej.box && jClockBox
+                            ? Math.round(((ej.box.x + ej.box.w / 2) - (jClockBox.x + jClockBox.w / 2)) * 10) / 10
+                            : null,
+                        notchGap: ej.box && jCbBox ? ej.box.y - (jCbBox.y + jCbBox.h) : null,
+                        anchoredToCenter: dm.menu._boxPointer?._sourceActor === cb,
+                        ...jScroll,
+                    };
+                    dm.menu.close(false);
+                    await sleep(400);
+                } finally {
+                    cb.remove_style_class_name('hippocrene-joined');
+                    cb.set_style(prevStyle ?? null);
+                    mockBtn.destroy();
+                    await sleep(400);
+                }
+
+                // Verify clean anchor restoration after Hippocrene unjoins.
+                dm.menu.open(false);
+                await sleep(500);
+                const rBox = rect(dm.menu.box);
+                const rCbBox = rect(cb);
+                if (joinedMetrics) {
+                    joinedMetrics.restoredAnchor = dm.menu._boxPointer?._sourceActor === dm;
+                    joinedMetrics.restoredCenterDeltaPx = rBox && rCbBox
+                        ? Math.round(((rBox.x + rBox.w / 2) - (rCbBox.x + rCbBox.w / 2)) * 10) / 10
+                        : null;
+                    this.metrics.calJoinedLayout = joinedMetrics;
+                }
                 dm.menu.close(false);
                 await sleep(600);
             } finally {

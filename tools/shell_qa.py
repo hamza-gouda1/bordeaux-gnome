@@ -1021,7 +1021,7 @@ def check_pixel_sanity(variant, out, metrics):
                 surface_box = nb_metrics["box"]
 
             check_surface_names = {
-                "quick-settings", "calendar", "scheme-dark", "scheme-light",
+                "quick-settings", "calendar", "calendar-joined", "scheme-dark", "scheme-light",
                 "dock-hover", "dock-autohide-reveal", "osd-volume", "osd-brightness", "notification-banner",
                 "alt-tab", "end-session", "run-dialog", "lock", "unlock",
             }
@@ -1040,13 +1040,73 @@ def check_pixel_sanity(variant, out, metrics):
                     bad.append(f"{variant}: {name}: clipped blank surface inside {surface_box}")
                 elif surf_stats["lumaRange"] < 0.02:
                     bad.append(f"{variant}: {name}: flat unrendered surface inside {surface_box}")
-                if name in ("quick-settings", "calendar", "scheme-dark", "scheme-light"):
+                if name in ("quick-settings", "calendar", "calendar-joined", "scheme-dark", "scheme-light"):
                     contrast_stats = analyze_popover_contrast(crop_pixels)
                     if contrast_stats["bestContrast"] < 4.5:
                         bad.append(
                             f"{variant}: {name}: unreadable popover contrast {contrast_stats['bestContrast']:.2f}:1 (< 4.5:1)"
                         )
                     notes.append(f"{variant}: {name} popover contrast {contrast_stats['bestContrast']:.2f}:1")
+    return bad, notes
+
+
+def check_calendar_layout(variant, m):
+    """Verify scrollable notification gutter, slim scrollbar, indicator dot, and joined centering."""
+    bad, notes = [], []
+    cl = m.get("calLayout")
+    if cl:
+        cd = cl.get("centerDeltaPx")
+        if cd is not None and abs(cd) > 2:
+            bad.append(f"{variant}: calendar popover is {cd}px off _centerBox center")
+        cards = cl.get("cardCount")
+        if cards is not None and cards < 6:
+            bad.append(f"{variant}: calendar notifications has only {cards} cards (< 6)")
+        if "vscrollVisible" in cl and not cl.get("vscrollVisible"):
+            bad.append(f"{variant}: calendar notification vertical scrollbar is not visible")
+        vs = cl.get("vscroll")
+        if vs and (vs.get("w") or 0) > 12:
+            bad.append(f"{variant}: calendar vertical scrollbar is {vs.get('w')}px wide (> 12px)")
+        overlap = cl.get("cardScrollbarOverlapPx")
+        if overlap is not None and overlap > 0:
+            bad.append(f"{variant}: notification card overlaps scrollbar by {overlap}px")
+        min_gap = cl.get("minCardScrollbarGapPx")
+        if min_gap is not None and min_gap < 4:
+            bad.append(f"{variant}: notification card scrollbar gap is {min_gap}px (< 4px)")
+        ctrl_ov = cl.get("controlsOverlapPx")
+        if ctrl_ov is not None and ctrl_ov > 0:
+            bad.append(f"{variant}: notification scroll view overlaps controls by {ctrl_ov}px")
+        ind = cl.get("indicatorBox")
+        if ind and ((ind.get("w") or 0) > 16 or (ind.get("h") or 0) > 16):
+            bad.append(f"{variant}: messages indicator dot oversized: {ind.get('w')}x{ind.get('h')}px (> 16px)")
+        notes.append(
+            f"{variant}: calLayout cards={cards} vscroll={vs.get('w') if vs else None}px "
+            f"gap={min_gap}px overlap={overlap}px ctrlOv={ctrl_ov}px centerDelta={cd}px ind={ind}"
+        )
+    jl = m.get("calJoinedLayout")
+    if jl:
+        if not jl.get("anchoredToCenter"):
+            bad.append(f"{variant}: joined calendar popover is not anchored to _centerBox")
+        jcd = jl.get("centerDeltaPx")
+        if jcd is not None and abs(jcd) > 2:
+            bad.append(f"{variant}: joined calendar popover is {jcd}px off _centerBox center")
+        jclk = jl.get("clockDeltaPx")
+        if jclk is not None and abs(jclk) < 40:
+            bad.append(f"{variant}: joined calendar popover stayed near left-half clock (clockDelta={jclk}px)")
+        jgap = jl.get("notchGap")
+        if jgap is not None and not (10 <= jgap <= 14):
+            bad.append(f"{variant}: joined calendar sits {jgap}px below center notch (want 10-14px)")
+        jov = jl.get("cardScrollbarOverlapPx")
+        if jov is not None and jov > 0:
+            bad.append(f"{variant}: joined calendar card overlaps scrollbar by {jov}px")
+        if "restoredAnchor" in jl and not jl.get("restoredAnchor"):
+            bad.append(f"{variant}: calendar popover anchor did not restore to dateMenu after unjoin")
+        rcd = jl.get("restoredCenterDeltaPx")
+        if rcd is not None and abs(rcd) > 2:
+            bad.append(f"{variant}: unjoined calendar popover is {rcd}px off _centerBox center after restore")
+        notes.append(
+            f"{variant}: calJoinedLayout centerDelta={jcd}px clockDelta={jclk}px "
+            f"notchGap={jgap}px anchored={jl.get('anchoredToCenter')} restored={jl.get('restoredAnchor')}"
+        )
     return bad, notes
 
 
@@ -1161,6 +1221,9 @@ def check(variant, out):
     cal_cards = m.get("calLiquidCards")
     if cal_cards is not None and cal_cards < 2:
         bad.append(f"{variant}: Calendar has only {cal_cards} liquid cards (< 2)")
+    cal_bad, cal_notes = check_calendar_layout(variant, m)
+    bad += cal_bad
+    notes += cal_notes
     osd = m.get("osd")
     if osd:
         for kind in ("volume", "brightness"):

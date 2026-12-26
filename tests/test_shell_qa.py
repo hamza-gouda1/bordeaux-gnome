@@ -311,6 +311,91 @@ class ShellQARunnerTests(unittest.TestCase):
             self.assertIn("lacks SlabLiquidEffect attachment", joined)
             self.assertIn("liquid pill disappeared", joined)
 
+    def test_calendar_layout_and_joined_notch_guards(self):
+        good_cal = {
+            "centerDeltaPx": 0.0,
+            "cardCount": 10,
+            "vscrollVisible": True,
+            "vscroll": {"x": 890, "y": 80, "w": 10, "h": 600},
+            "cardScrollbarOverlapPx": 0,
+            "minCardScrollbarGapPx": 8,
+            "controlsOverlapPx": 0,
+            "indicatorBox": {"x": 990, "y": 21, "w": 14, "h": 14},
+        }
+        good_joined = {
+            "anchoredToCenter": True,
+            "centerDeltaPx": 0.0,
+            "clockDeltaPx": 105.0,
+            "notchGap": 12,
+            "cardScrollbarOverlapPx": 0,
+            "restoredAnchor": True,
+            "restoredCenterDeltaPx": 0.0,
+        }
+        bad, notes = shell_qa.check_calendar_layout("Bordeaux", {
+            "calLayout": good_cal,
+            "calJoinedLayout": good_joined,
+        })
+        self.assertEqual(bad, [], f"unexpected failures: {bad}")
+        self.assertEqual(len(notes), 2)
+
+        bad_cal = {
+            "centerDeltaPx": 0.0,
+            "cardCount": 10,
+            "vscrollVisible": True,
+            "vscroll": {"x": 890, "y": 80, "w": 18, "h": 600},
+            "cardScrollbarOverlapPx": 6,
+            "minCardScrollbarGapPx": -6,
+            "controlsOverlapPx": 4,
+            "indicatorBox": {"x": 990, "y": 17, "w": 22, "h": 22},
+        }
+        bad_joined = {
+            "anchoredToCenter": False,
+            "centerDeltaPx": -95.0,
+            "clockDeltaPx": 0.0,
+            "notchGap": 6,
+            "cardScrollbarOverlapPx": 6,
+            "restoredAnchor": False,
+            "restoredCenterDeltaPx": -12.0,
+        }
+        bad, _ = shell_qa.check_calendar_layout("Merlot-Day", {
+            "calLayout": bad_cal,
+            "calJoinedLayout": bad_joined,
+        })
+        joined = "\n".join(bad)
+        self.assertIn("vertical scrollbar is 18px wide", joined)
+        self.assertIn("overlaps scrollbar by 6px", joined)
+        self.assertIn("scrollbar gap is -6px", joined)
+        self.assertIn("overlaps controls by 4px", joined)
+        self.assertIn("indicator dot oversized: 22x22px", joined)
+        self.assertIn("not anchored to _centerBox", joined)
+        self.assertIn("-95.0px off _centerBox center", joined)
+        self.assertIn("stayed near left-half clock", joined)
+        self.assertIn("6px below center notch", joined)
+        self.assertIn("did not restore to dateMenu", joined)
+
+        # Joined active clock pill must fail if high-chroma red oval leaks back in.
+        panel_box = {"x": 0, "y": 0, "w": 400, "h": 56}
+        island_box = {"x": 80, "y": 8, "w": 240, "h": 40}
+        btn_box = {"x": 88, "y": 13, "w": 110, "h": 30}
+        cal_box = {"x": 80, "y": 60, "w": 240, "h": 180}
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            _write_scene_png(out / "calendar-joined.png", popover=cal_box, button=btn_box, button_fill=(158, 42, 71))
+            metrics = {
+                "scenes": [{"name": "calendar-joined", "labels": {"cut": [], "minPx": 16.0}, "box": cal_box}],
+                "activeButtons": {
+                    "calendar-joined": {
+                        "panelBox": panel_box,
+                        "islandBox": island_box,
+                        "buttonBox": btn_box,
+                    }
+                },
+            }
+            (out / "metrics.json").write_text(json.dumps(metrics))
+            (out / "DONE").write_text("ok")
+            bad, _ = shell_qa.check("Bordeaux", out)
+            self.assertTrue(any("high-chroma red pill" in f for f in bad), f"expected red pill failure: {bad}")
+
 
 if __name__ == "__main__":
     unittest.main()
