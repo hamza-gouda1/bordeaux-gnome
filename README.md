@@ -152,7 +152,7 @@ Download from [Releases](https://github.com/hamza-gouda1/bordeaux-gnome/releases
 
 ```bash
 sha256sum -c SHA256SUMS
-tar -xzf bordeaux-gnome-0.4.2.tar.gz && cd bordeaux-gnome-0.4.2
+tar -xzf bordeaux-gnome-0.4.6.tar.gz && cd bordeaux-gnome-0.4.6
 ```
 
 ## Packaging & Distribution
@@ -196,7 +196,7 @@ sudo ./install-boot.sh --remove
 
 ## Documentation & Verification
 
-- [`CHANGELOG.md`](CHANGELOG.md) — Release history from `v0.2.0` through `v0.4.2`.
+- [`CHANGELOG.md`](CHANGELOG.md) — Release history from `v0.2.0` through `v0.4.6`.
 - [`docs/RELEASE_CHECKS.md`](docs/RELEASE_CHECKS.md) — Detailed test, contrast, binary size, and headless QA verification record.
 - [`docs/BRAND_PALETTE.md`](docs/BRAND_PALETTE.md) — Shared palette synchronization contract (`tokens/tokens.toml` & `sync_tuf_palette.py`).
 - [`extensions/bordeaux-aura@hamza-gouda/README.md`](extensions/bordeaux-aura@hamza-gouda/README.md) & [`extensions/focus-keys@hamza-gouda/README.md`](extensions/focus-keys@hamza-gouda/README.md) — Extension architecture, GSettings keys, and session-mode privacy boundaries.
