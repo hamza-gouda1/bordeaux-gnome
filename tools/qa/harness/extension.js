@@ -622,7 +622,7 @@ export default class QaHarness {
                 ['System Monitor', 'org.gnome.SystemMonitor', 'Backup complete', 'Snapshot saved to cellar archive'],
                 ['Clocks', 'org.gnome.clocks', 'Timer finished', 'Decanter rest timer ended'],
                 ['Disks', 'org.gnome.DiskUtility', 'Drive check passed', 'NVMe smart status healthy'],
-                ['Software', 'org.gnome.Software', 'Updates ready', '3 packages queued for review'],
+                ['Software', 'org.gnome.Software', 'Updates queued', '3 packages waiting for review'],
                 ['Logs', 'org.gnome.Logs', 'Session clean', 'No critical errors recorded'],
                 ['Calculator', 'org.gnome.Calculator', 'History saved', 'Cellar inventory totals updated'],
                 ['Text Editor', 'org.gnome.TextEditor', 'Notes synced', 'Tasting notes written to disk'],
