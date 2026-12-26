@@ -2432,9 +2432,10 @@ export class LiquidManager {
                 if (menu.box === dmBox && this._hippocreneJoined)
                     continue;
                 this._fallbackMenus.delete(menu);
-                if (!notchMenus.has(menu))
+                if (!notchMenus.has(menu)) {
                     this._restoreDateMenuAnchor(menu);
-        this._detachMenuHost(menu);
+                    this._detachMenuHost(menu);
+                }
             }
             for (const box of [...this._fallbackBoxes]) {
                 if (box === dmBox && this._hippocreneJoined)
@@ -2776,9 +2777,10 @@ export class LiquidManager {
         this._fallbackMenus.clear();
         for (const actor of [...this._slabs.keys()])
             this._detachSlab(actor);
-        for (const menu of [...this._menuHosts.keys()])
+        for (const menu of [...this._menuHosts.keys()]) {
             this._restoreDateMenuAnchor(menu);
-        this._detachMenuHost(menu);
+            this._detachMenuHost(menu);
+        }
     }
 
     // ---- BEFORE_REDRAW geometry sync ------------------------------------

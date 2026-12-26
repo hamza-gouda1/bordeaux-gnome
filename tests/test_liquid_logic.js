@@ -596,6 +596,10 @@ import {LIQUID_DECLARATIONS, LIQUID_FRAGMENT} from '../extensions/bordeaux-aura@
         ok(notchSrc.includes(sym), `liquidNotch.js wires ${sym}`);
     ok(notchSrc.includes('_removeNotch(align, true)') && notchSrc.includes('if (!fromDestroy)'),
         'liquidNotch.js guards _removeNotch when called from anchor destroy');
+    ok(!notchSrc.includes('        this._detachMenuHost(menu);\n            }'),
+        'liquidNotch.js keeps _detachMenuHost inside the _enableSlabs if-block');
+    ok(notchSrc.includes('for (const menu of [...this._menuHosts.keys()]) {\n            this._restoreDateMenuAnchor(menu);\n            this._detachMenuHost(menu);\n        }'),
+        'liquidNotch.js keeps _detachMenuHost inside the _clearSlabs loop');
     const [, cssBytes] = Gio.File.new_for_path('extensions/bordeaux-aura@hamza-gouda/stylesheet.css').load_contents(null);
     const extCss = new TextDecoder().decode(cssBytes);
     ok(extCss.includes('.bordeaux-joined-center-menu') && extCss.includes('-boxpointer-gap: 4px'),
