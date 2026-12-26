@@ -1789,7 +1789,7 @@ export class LiquidManager {
             }
             return Clutter.EVENT_PROPAGATE;
         }));
-        rec.ids.push(anchor.connect('destroy', () => this._removeNotch(align)));
+        rec.ids.push(anchor.connect('destroy', () => this._removeNotch(align, true)));
 
         this._notches.set(align, rec);
     }
@@ -2181,8 +2181,7 @@ export class LiquidManager {
 
     _attachFallback(menu, cfg, pal) {
         if (!this._slabs.has(menu.box) && !this._attachSlab(menu.box, cfg, pal, 22)) {
-            this._restoreDateMenuAnchor(menu);
-        this._detachMenuHost(menu);
+            this._detachMenuHost(menu);
             return false;
         }
         this._attachMenuHost(menu);
@@ -2245,7 +2244,7 @@ export class LiquidManager {
             border.visible = saved.borderOrig;
     }
 
-    _removeNotch(align) {
+    _removeNotch(align, fromDestroy = false) {
         const rec = this._notches.get(align);
         if (!rec)
             return;
@@ -2257,14 +2256,27 @@ export class LiquidManager {
         }
         rec.lastRect = null;
         this._cancelCloseLater(rec);
-        for (const id of rec.ids)
-            safeDisconnect(rec.anchor, id);
-        if (!(align === 'center' && this._hippocreneJoined) &&
-            rec.anchor?.has_style_class_name?.('bordeaux-liquid-notch'))
-            rec.anchor.remove_style_class_name('bordeaux-liquid-notch');
-        rec.anchor?.remove_style_class_name?.('bordeaux-liquid-light');
+        if (!fromDestroy) {
+            for (const id of rec.ids)
+                safeDisconnect(rec.anchor, id);
+            try {
+                if (!(align === 'center' && this._hippocreneJoined) &&
+                    rec.anchor?.has_style_class_name?.('bordeaux-liquid-notch'))
+                    rec.anchor.remove_style_class_name('bordeaux-liquid-notch');
+                rec.anchor?.remove_style_class_name?.('bordeaux-liquid-light');
+            } catch {
+                // Anchor already disposed.
+            }
+        }
+        rec.ids.length = 0;
         rec.surface.destroy();
-        rec.holder?.destroy();
+        if (!fromDestroy) {
+            try {
+                rec.holder?.destroy();
+            } catch {
+                // Holder already destroyed with anchor.
+            }
+        }
         this._syncPanelRedirect();
     }
 
