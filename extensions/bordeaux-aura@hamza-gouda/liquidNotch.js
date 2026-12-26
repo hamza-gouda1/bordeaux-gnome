@@ -34,6 +34,7 @@ import {
     normalizeNotchRect,
     parseLiquidPalette,
     pourTimingsForProfile,
+    resolveCenterMenuAnchor,
     selectMonitorForRect,
     shouldSkipDrop,
     shouldYieldCenterNotch,
@@ -1419,6 +1420,7 @@ export class LiquidManager {
         this._hippocreneJoined = false;
         this._isLight = false;
         this._menuHosts = new Map();
+        this._reanchoredMenus = new Map();
         this._fallbackBoxes = new Set();
         this._fallbackMenus = new Set();
         this._switcherHooks = new Map();
@@ -1751,9 +1753,18 @@ export class LiquidManager {
 
         rec.ids.push(anchor.connect('notify::allocation', () => {
             if (anchor.mapped && anchor.has_allocation()) {
+                const prevRect = rec.lastRect;
                 const measured = measureStageRect(anchor);
-                if (measured)
+                if (measured) {
                     rec.lastRect = measured;
+                    if (align === 'center' && this._hippocreneJoined &&
+                        rec.activeMenu?.isOpen && this._isDateMenu(rec.activeMenu) &&
+                        (!prevRect ||
+                         Math.abs(measured.x - prevRect.x) > 0.5 ||
+                         Math.abs(measured.width - prevRect.width) > 0.5)) {
+                        rec.activeMenu._boxPointer?.queue_relayout?.();
+                    }
+                }
             }
             this._queueSync();
         }));
@@ -1774,6 +1785,80 @@ export class LiquidManager {
         rec.ids.push(anchor.connect('destroy', () => this._removeNotch(align)));
 
         this._notches.set(align, rec);
+    }
+
+    _isDateMenu(menu) {
+        return Boolean(menu && menu === Main.panel?.statusArea?.dateMenu?.menu);
+    }
+
+    _syncDateMenuAnchor(menu) {
+        if (!this._isDateMenu(menu))
+            return;
+        const bp = menu._boxPointer;
+        if (!bp || typeof bp.setPosition !== 'function')
+            return;
+        const saved = this._reanchoredMenus.get(menu) ?? null;
+        const target = resolveCenterMenuAnchor({
+            isDateMenu: true,
+            hippocreneJoined: this._hippocreneJoined,
+            sourceActor: saved?.origSourceActor ?? menu.sourceActor,
+            centerBox: Main.panel?._centerBox ?? null,
+            origArrowAlignment: saved?.origArrowAlignment ?? menu._arrowAlignment ?? bp._arrowAlignment ?? 0.5,
+            origSourceAlignment: saved?.origSourceAlignment ?? bp._sourceAlignment ?? 0.5,
+        });
+        if (target.joined) {
+            if (!saved) {
+                const rec = {
+                    bp,
+                    origSourceActor: bp._sourceActor ?? menu.sourceActor ?? null,
+                    origArrowAlignment: Number.isFinite(bp._arrowAlignment)
+                        ? bp._arrowAlignment
+                        : (Number.isFinite(menu._arrowAlignment) ? menu._arrowAlignment : 0.5),
+                    origSourceAlignment: Number.isFinite(bp._sourceAlignment) ? bp._sourceAlignment : 0.5,
+                    dead: false,
+                    destroyId: 0,
+                };
+                if (typeof bp.connect === 'function') {
+                    rec.destroyId = bp.connect('destroy', () => {
+                        rec.dead = true;
+                        rec.destroyId = 0;
+                        if (this._reanchoredMenus.get(menu) === rec)
+                            this._reanchoredMenus.delete(menu);
+                    });
+                }
+                this._reanchoredMenus.set(menu, rec);
+            }
+            if (!bp.has_style_class_name?.('bordeaux-joined-center-menu'))
+                bp.add_style_class_name?.('bordeaux-joined-center-menu');
+            if (typeof bp.setSourceAlignment === 'function' &&
+                bp._sourceAlignment !== target.sourceAlignment)
+                bp.setSourceAlignment(target.sourceAlignment);
+            if (bp._sourceActor !== target.anchor || bp._arrowAlignment !== target.arrowAlignment)
+                bp.setPosition(target.anchor, target.arrowAlignment);
+        } else if (saved) {
+            this._restoreDateMenuAnchor(menu);
+        }
+    }
+
+    _restoreDateMenuAnchor(menu) {
+        const rec = this._reanchoredMenus.get(menu);
+        if (!rec)
+            return;
+        this._reanchoredMenus.delete(menu);
+        if (!rec.dead && rec.bp) {
+            safeDisconnect(rec.bp, rec.destroyId);
+            rec.destroyId = 0;
+            try {
+                rec.bp.remove_style_class_name?.('bordeaux-joined-center-menu');
+                if (typeof rec.bp.setSourceAlignment === 'function' &&
+                    Number.isFinite(rec.origSourceAlignment))
+                    rec.bp.setSourceAlignment(rec.origSourceAlignment);
+                if (rec.origSourceActor && typeof rec.bp.setPosition === 'function')
+                    rec.bp.setPosition(rec.origSourceActor, rec.origArrowAlignment);
+            } catch {
+                // BoxPointer or source actor already disposed.
+            }
+        }
     }
 
     _isHippocreneMenu(menu) {
@@ -1959,6 +2044,7 @@ export class LiquidManager {
             rec.surface.close();
             rec.surface.setHighlight(entry.align === 'left' && Main.overview?.visible ? 1.0 : 0.0);
         }
+        this._restoreDateMenuAnchor(menu);
         this._detachMenuHost(menu);
         if (!entry.dead.has(menu.box) && this._fallbackBoxes.has(menu.box))
             this._detachSlab(menu.box);
@@ -1976,6 +2062,8 @@ export class LiquidManager {
         const bodyOnly = align === 'center' && this._hippocreneJoined;
 
         if (isOpen) {
+            if (this._isDateMenu(menu))
+                this._syncDateMenuAnchor(menu);
             if (rec) {
                 if (this._fallbackBoxes.has(menu.box)) {
                     this._detachSlab(menu.box);
@@ -2034,7 +2122,8 @@ export class LiquidManager {
 
     _attachFallback(menu, cfg, pal) {
         if (!this._slabs.has(menu.box) && !this._attachSlab(menu.box, cfg, pal, 22)) {
-            this._detachMenuHost(menu);
+            this._restoreDateMenuAnchor(menu);
+        this._detachMenuHost(menu);
             return false;
         }
         this._attachMenuHost(menu);
@@ -2121,11 +2210,14 @@ export class LiquidManager {
     }
 
     _clearNotches() {
+        for (const menu of [...this._reanchoredMenus.keys()])
+            this._restoreDateMenuAnchor(menu);
         this._unhookPanelMenuManager();
         for (const align of [...this._notches.keys()])
             this._removeNotch(align);
         safeDisconnect(Main.panel?._centerBox, this._centerClassId);
         this._centerClassId = 0;
+        this._hippocreneJoined = false;
         safeDisconnect(Main.overview, this._overviewShowId);
         safeDisconnect(Main.overview, this._overviewHideId);
         this._overviewShowId = 0;
@@ -2143,6 +2235,12 @@ export class LiquidManager {
         this._hippocreneJoined = joined;
         const center = this._notches.get('center');
         const dmMenu = center?.activeMenu ?? Main.panel?.statusArea?.dateMenu?.menu;
+        if (dmMenu) {
+            if (joined)
+                this._syncDateMenuAnchor(dmMenu);
+            else
+                this._restoreDateMenuAnchor(dmMenu);
+        }
         if (center) {
             if (joined) {
                 if (center.anchor?.has_style_class_name?.('bordeaux-liquid-notch'))
@@ -2264,7 +2362,8 @@ export class LiquidManager {
                     continue;
                 this._fallbackMenus.delete(menu);
                 if (!notchMenus.has(menu))
-                    this._detachMenuHost(menu);
+                    this._restoreDateMenuAnchor(menu);
+        this._detachMenuHost(menu);
             }
             for (const box of [...this._fallbackBoxes]) {
                 if (box === dmBox && this._hippocreneJoined)
@@ -2607,7 +2706,8 @@ export class LiquidManager {
         for (const actor of [...this._slabs.keys()])
             this._detachSlab(actor);
         for (const menu of [...this._menuHosts.keys()])
-            this._detachMenuHost(menu);
+            this._restoreDateMenuAnchor(menu);
+        this._detachMenuHost(menu);
     }
 
     // ---- BEFORE_REDRAW geometry sync ------------------------------------
@@ -2698,6 +2798,8 @@ export class LiquidManager {
 
             const menu = rec.activeMenu;
             if (menu?.isOpen) {
+                if (this._isDateMenu(menu))
+                    this._syncDateMenuAnchor(menu);
                 rec.surface.setHighlight(bodyOnly ? 0 : 1.0);
                 const bodyRect = menu.box?.mapped ? measureStageRect(menu.box) : null;
                 if (bodyRect) {

@@ -32,6 +32,7 @@ import {
     normalizeNotchRect,
     parseLiquidPalette,
     pourTimingsForProfile,
+    resolveCenterMenuAnchor,
     selectMonitorForRect,
     shouldSkipDrop,
     shouldYieldCenterNotch,
@@ -525,6 +526,78 @@ import {LIQUID_DECLARATIONS, LIQUID_FRAGMENT} from '../extensions/bordeaux-aura@
         'liquidNotch.js registers u_body_only uniform and setBodyOnly helper');
     ok(!notchSrc.includes('anyMonitorIntersects'),
         'liquidNotch.js does not manually cull off-monitor slabs inside offscreen FBO builds');
+}
+
+// --- resolveCenterMenuAnchor (recenter Calendar popover when Hippocrene is joined)
+{
+    const clockBtn = {id: 'dateMenu'};
+    const centerBox = {id: 'centerBox'};
+
+    const joined = resolveCenterMenuAnchor({
+        isDateMenu: true,
+        hippocreneJoined: true,
+        sourceActor: clockBtn,
+        centerBox,
+        origArrowAlignment: 0.25,
+        origSourceAlignment: 0.75,
+    });
+    ok(joined.anchor === centerBox && joined.joined === true,
+        'resolveCenterMenuAnchor switches anchor to centerBox when Hippocrene is joined');
+    eq([joined.arrowAlignment, joined.sourceAlignment], [0.5, 0.5],
+        'resolveCenterMenuAnchor centers both arrow and source alignments on centerBox');
+
+    const unjoined = resolveCenterMenuAnchor({
+        isDateMenu: true,
+        hippocreneJoined: false,
+        sourceActor: clockBtn,
+        centerBox,
+        origArrowAlignment: 0.25,
+        origSourceAlignment: 0.75,
+    });
+    ok(unjoined.anchor === clockBtn && unjoined.joined === false,
+        'resolveCenterMenuAnchor restores clock button when unjoined');
+    eq([unjoined.arrowAlignment, unjoined.sourceAlignment], [0.25, 0.75],
+        'resolveCenterMenuAnchor preserves original alignments when unjoined');
+
+    const otherMenu = resolveCenterMenuAnchor({
+        isDateMenu: false,
+        hippocreneJoined: true,
+        sourceActor: clockBtn,
+        centerBox,
+        origArrowAlignment: 0.8,
+        origSourceAlignment: 0.2,
+    });
+    ok(otherMenu.anchor === clockBtn && otherMenu.joined === false,
+        'resolveCenterMenuAnchor ignores non-dateMenu popovers');
+
+    const missingCenter = resolveCenterMenuAnchor({
+        isDateMenu: true,
+        hippocreneJoined: true,
+        sourceActor: clockBtn,
+        centerBox: null,
+    });
+    ok(missingCenter.anchor === clockBtn && missingCenter.joined === false,
+        'resolveCenterMenuAnchor falls back to sourceActor if centerBox is unavailable');
+
+    const clamped = resolveCenterMenuAnchor({
+        isDateMenu: true,
+        hippocreneJoined: false,
+        sourceActor: clockBtn,
+        centerBox,
+        origArrowAlignment: 2.0,
+        origSourceAlignment: Number.NaN,
+    });
+    eq([clamped.arrowAlignment, clamped.sourceAlignment], [1, 0.5],
+        'resolveCenterMenuAnchor clamps out-of-range and non-finite alignments');
+
+    const [, bytes] = Gio.File.new_for_path('extensions/bordeaux-aura@hamza-gouda/liquidNotch.js').load_contents(null);
+    const notchSrc = new TextDecoder().decode(bytes);
+    for (const sym of ['resolveCenterMenuAnchor', '_syncDateMenuAnchor', '_restoreDateMenuAnchor', 'bordeaux-joined-center-menu'])
+        ok(notchSrc.includes(sym), `liquidNotch.js wires ${sym}`);
+    const [, cssBytes] = Gio.File.new_for_path('extensions/bordeaux-aura@hamza-gouda/stylesheet.css').load_contents(null);
+    const extCss = new TextDecoder().decode(cssBytes);
+    ok(extCss.includes('.bordeaux-joined-center-menu') && extCss.includes('-boxpointer-gap: 4px'),
+        'stylesheet.css sets -boxpointer-gap: 4px for joined center popover');
 }
 
 print(`${passed} passed, ${failed} failed`);

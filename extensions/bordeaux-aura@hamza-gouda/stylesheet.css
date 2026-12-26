@@ -147,6 +147,11 @@
     -arrow-base: 0 !important;
 }
 
+.popup-menu-boxpointer.bordeaux-joined-center-menu,
+.bordeaux-joined-center-menu {
+    -boxpointer-gap: 4px !important;
+}
+
 /* ---- Inner liquid cards: prevent foreign theme fill, preserve split-arrow & focus ---- */
 
 .bordeaux-liquid-card,

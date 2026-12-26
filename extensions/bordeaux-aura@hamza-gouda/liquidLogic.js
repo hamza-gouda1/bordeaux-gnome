@@ -707,3 +707,34 @@ export function shouldYieldCenterNotch(styleClasses) {
     }
     return false;
 }
+
+/**
+ * Resolves the BoxPointer anchor and alignments for the center Date/Calendar
+ * menu so it stays centered on the combined center notch while Hippocrene is
+ * joined, and returns cleanly to its original source actor and alignments otherwise.
+ */
+export function resolveCenterMenuAnchor({
+    isDateMenu = false,
+    hippocreneJoined = false,
+    sourceActor = null,
+    centerBox = null,
+    origArrowAlignment = 0.5,
+    origSourceAlignment = 0.5,
+} = {}) {
+    if (isDateMenu && hippocreneJoined && centerBox) {
+        return {
+            anchor: centerBox,
+            arrowAlignment: 0.5,
+            sourceAlignment: 0.5,
+            joined: true,
+        };
+    }
+    const arrow = Number.isFinite(origArrowAlignment) ? clamp(origArrowAlignment, 0, 1) : 0.5;
+    const source = Number.isFinite(origSourceAlignment) ? clamp(origSourceAlignment, 0, 1) : 0.5;
+    return {
+        anchor: sourceActor,
+        arrowAlignment: arrow,
+        sourceAlignment: source,
+        joined: false,
+    };
+}
