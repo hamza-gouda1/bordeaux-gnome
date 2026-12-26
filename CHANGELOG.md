@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [0.4.7] - 2026-12-27
+
+### Added
+- **Scrollable notifications & joined-notch calendar QA (`tools/qa/harness/extension.js`, `tools/shell_qa.py`, `tests/test_shell_qa.py`)**: Expanded the headless calendar scene to 10 notifications so the vertical scrollbar is always exercised, added `calLayout` and `calJoinedLayout` checks verifying popover centering relative to `_centerBox`, scrollbar/card non-overlap, controls separation, 14×14 px indicator sizing, and anchor restoration on unjoin, and renamed a mock notification title (`Updates ready` → `Updates queued`) to avoid false-positive `focus-keys` matches.
+
+### Changed
+- **Scrollbars, notification spacing & clock indicator (`tokens/tokens.toml`, `templates/gnome-shell.css.tmpl`, `themes/*/gnome-shell/gnome-shell.css`, `extensions/bordeaux-aura@hamza-gouda/stylesheet.css`, `tests/test_shell_css.py`)**: Refined scrollbars to slim 10 px wine-tinted glass with transparent troughs (`399/399` WCAG contrast pairs passing), restored a symmetrical gutter between notification cards and the vertical scrollbar plus vertical separation above `.message-list-controls`, softened the active clock pill inside joined notches (eliminating the red bordered inner capsule), and sized `StIcon.messages-indicator` to 14 px.
+- **Release metadata & docs (`README.md`, `CHANGELOG.md`, `docs/RELEASE_CHECKS.md`, manifests)**: Bumped `bordeaux-aura` to version `13` (`0.4.7`), `focus-keys` to version `11` (`0.4.7`), and Studio/packaging manifests to `0.4.7`, synced stale tarball examples and changelog compare links, and updated verification counts.
+
+### Fixed
+- **Calendar popover centering under joined center notches (`bordeaux-aura` `liquidLogic.js`, `liquidNotch.js`, `stylesheet.css`, `tests/test_liquid_logic.js`)**: Re-anchored `dateMenu.menu` to `Main.panel._centerBox` (`0.5` alignment) while Hippocrene is joined, tracked `_centerBox` relayout geometry, restored the original anchor on unjoin/disable, guarded `_removeNotch` teardown and `_attachFallback`, and properly braced `_detachMenuHost` loops in `_enableSlabs` and `_clearSlabs`.
+- **Oversized unread indicator dot (`bordeaux-aura` `liquidNotch.js`, `tests/test_liquid_logic.js`)**: Reset `dateMenu._indicator` icon size to `-1` via `_syncIndicatorSize()` (and restored on destroy) so theme CSS `14px` sizing applies cleanly even when extensions override `set_icon_size(22)`.
+
 ## [0.4.6] - 2026-12-25
 
 ### Added
@@ -271,7 +284,8 @@ Dock and performance pass:
 - `tools/check_contrast.py`: WCAG check of every color pair, read from the
   CSS; runs in CI with shellcheck and an install/uninstall test.
 
-[Unreleased]: https://github.com/hamza-gouda1/bordeaux-gnome/compare/v0.4.6...HEAD
+[Unreleased]: https://github.com/hamza-gouda1/bordeaux-gnome/compare/v0.4.7...HEAD
+[0.4.7]: https://github.com/hamza-gouda1/bordeaux-gnome/compare/v0.4.6...v0.4.7
 [0.4.6]: https://github.com/hamza-gouda1/bordeaux-gnome/compare/v0.4.5...v0.4.6
 [0.4.5]: https://github.com/hamza-gouda1/bordeaux-gnome/compare/v0.4.4...v0.4.5
 [0.4.4]: https://github.com/hamza-gouda1/bordeaux-gnome/compare/v0.4.3...v0.4.4

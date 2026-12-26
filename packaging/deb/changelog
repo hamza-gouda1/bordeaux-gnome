@@ -1,3 +1,9 @@
+bordeaux-gnome (0.4.7-1) unstable; urgency=medium
+
+  * Recenter the calendar and notification popover under joined Hippocrene center notches, refine scrollbars to slim wine-tinted glass, restore notification scrollbar gutter and controls spacing, soften the active clock pill inside joined notches and size the unread indicator dot to 14 px, guard anchor teardown paths, and add scrollable notification and joined-notch headless QA checks.
+
+ -- Hamza Gouda <hraafat357@gmail.com>  Sun, 27 Dec 2026 00:38:00 +0200
+
 bordeaux-gnome (0.4.6-1) unstable; urgency=medium
 
   * Fix disappearing autohide dock liquid pill inside offscreen-redirected FBOs, pour clock menu liquid beneath joined Hippocrene notches, add autohide dock offscreen-FBO QA regression test, fix Blur my Shell repeat-install pipeline idempotency, and refresh yanked serde 1.0.229 to 1.0.230.
