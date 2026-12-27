@@ -63,7 +63,7 @@ StIcon {
     border-radius: ${r-island};
     box-shadow: ${elev-1};
     margin: ${island-mt} 0;
-    padding: 0 ${sp-1};
+    padding: 0 10px;
 }
 
 #panelLeft {
@@ -192,7 +192,7 @@ StIcon {
     font-weight: ${fw-semibold};
     font-size: ${fs-clock};
     color: ${fg-0};
-    padding: 0 ${sp-4};
+    padding: 0 ${sp-3};
     border-radius: ${r-pill} !important;
     box-shadow: none !important;
 }
@@ -1127,8 +1127,9 @@ StScrollView.vfade {
     margin: 0;
 }
 
-/* Equal left/right margins on .left keep icons centred on the slab; padding 0 sp-2
-   matches the 11px gap on all four sides at 48px icons. */
+/* Equal left/right margins on .left keep icons centred on the slab; padding 0 sp-3
+   plus 7px end padding on #dashtodockDashContainer keeps a 15px gap on all four
+   sides at 48px icons so edge hover pills clear the curved endcaps cleanly. */
 #dashtodockContainer.left #dash .dash-background,
 #dashtodockContainer.right #dash .dash-background {
     background-color: transparent !important;
@@ -1142,7 +1143,14 @@ StScrollView.vfade {
     margin-bottom: 0 !important;
     margin-left: ${sp-4} !important;
     margin-right: ${sp-4} !important;
-    padding: 0 ${sp-2} !important;
+    padding: 0 ${sp-3} !important;
+}
+
+#dashtodockContainer.left #dash #dashtodockDashContainer,
+#dashtodockContainer.right #dash #dashtodockDashContainer,
+#dashtodockContainer.left.shrink #dash #dashtodockDashContainer,
+#dashtodockContainer.right.shrink #dash #dashtodockDashContainer {
+    padding: 7px 0 !important;
 }
 
 #dashtodockContainer.bottom #dash .dash-background,
@@ -1158,7 +1166,14 @@ StScrollView.vfade {
     margin-right: 0 !important;
     margin-top: ${sp-4} !important;
     margin-bottom: ${sp-4} !important;
-    padding: ${sp-2} 0 !important;
+    padding: ${sp-3} 0 !important;
+}
+
+#dashtodockContainer.bottom #dash #dashtodockDashContainer,
+#dashtodockContainer.top #dash #dashtodockDashContainer,
+#dashtodockContainer.bottom.shrink #dash #dashtodockDashContainer,
+#dashtodockContainer.top.shrink #dash #dashtodockDashContainer {
+    padding: 0 7px !important;
 }
 
 #dashtodockContainer.left.extended #dash .dash-background,
@@ -1181,7 +1196,7 @@ StScrollView.vfade {
     margin: 2px 2px !important;
     min-width: 0 !important;
     max-width: 9999px !important;
-    border-radius: ${r-xl} !important;
+    border-radius: ${r-lg} !important;
     border: none !important;
     background-color: transparent !important;
     box-shadow: none !important;
@@ -1195,18 +1210,17 @@ StScrollView.vfade {
     margin: 0 !important;
     min-width: 0 !important;
     max-width: 9999px !important;
-    border-radius: ${r-xl} !important;
+    border-radius: ${r-lg} !important;
     border: none !important;
     box-shadow: none !important;
 }
 
 #dashtodockContainer .dash-item-container .app-well-app:hover .overview-icon,
 #dashtodockContainer .dash-item-container .show-apps:hover .overview-icon,
-#dashtodockContainer .dash-item-container .overview-tile:hover .overview-icon,
-#dashtodockContainer .dash-item-container .overview-tile:hover {
+#dashtodockContainer .dash-item-container .overview-tile:hover .overview-icon {
     background-color: ${hover} !important;
     border: none !important;
-    border-radius: ${r-xl} !important;
+    border-radius: ${r-lg} !important;
     box-shadow: none !important;
 }
 
@@ -1656,14 +1670,14 @@ StScrollView.vfade {
     border: 1px solid ${border};
     border-radius: ${r-slab};
     box-shadow: ${elev-4};
-    padding: ${sp-3};
+    padding: ${sp-4};
 }
 
 .switcher-list .item-box {
     background-color: transparent;
     color: ${fg-0};
     border: 1px solid transparent;
-    border-radius: ${r-lg};
+    border-radius: ${r-md};
 }
 
 .switcher-list .item-box:hover {

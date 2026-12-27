@@ -108,8 +108,23 @@ def layout_checks(name, css):
     if (px(decls_for(css, ".popup-menu-boxpointer").get("-arrow-rise")) or 0) <= 0:
         bad.append(f"{name}: -arrow-rise 0 puts popups flush against the screen edge")
     pad = decls_for(css, "#dashtodockContainer.left #dash .dash-background").get("padding", "").split()
-    if len(pad) != 2 or pad[0] != "0" or (px(pad[1]) or 0) <= 0:
-        bad.append(f"{name}: dock slab padding must be '0 <side>' for equal gaps, is {pad}")
+    if len(pad) != 2 or pad[0] != "0" or (px(pad[1]) or 0) < 12:
+        bad.append(f"{name}: dock slab padding must be '0 >=12px' for equal edge clearance, is {pad}")
+    v_end = decls_for(css, "#dashtodockContainer.left #dash #dashtodockDashContainer").get("padding", "").split()
+    if v_end != ["7px", "0"]:
+        bad.append(f"{name}: vertical dock container end padding must be '7px 0', is {v_end}")
+    h_end = decls_for(css, "#dashtodockContainer.bottom #dash #dashtodockDashContainer").get("padding", "").split()
+    if h_end != ["0", "7px"]:
+        bad.append(f"{name}: horizontal dock container end padding must be '0 7px', is {h_end}")
+    if "background-color" in decls_for(css, "#dashtodockContainer .dash-item-container .overview-tile:hover"):
+        bad.append(f"{name}: .overview-tile:hover must not double-paint a background outside .overview-icon")
+    for sel in ("#panelLeft", "#panelCenter", "#panelRight"):
+        pp = decls_for(css, sel).get("padding", "").split()
+        if len(pp) != 2 or (px(pp[1]) or 0) < 10:
+            bad.append(f"{name}: {sel} horizontal padding must be >= 10px for notch end clearance, got {pp}")
+    sw_pad = decls_for(css, ".switcher-list").get("padding", "")
+    if (px(sw_pad) or 0) < 16:
+        bad.append(f"{name}: .switcher-list padding must be >= 16px, got {sw_pad!r}")
     for sel in (".message .message-header .message-source-title", ".datemenu-today-button .day-label"):
         if "letter-spacing" in decls_for(css, sel):
             bad.append(f"{name}: {sel} has letter-spacing (St ellipsizes its last letter)")
@@ -166,6 +181,8 @@ def structure_checks(name, css):
             bad.append(f"{name}: monitor identifier {property_name} lost its accent/slab styling")
     if decls_for(css, ".osd-window").get("border-radius") != toks["r-xl"]:
         bad.append(f"{name}: .osd-window must use uniform {toks['r-xl']} rounded corners")
+    if decls_for(css, "#dashtodockContainer .dash-item-container .overview-icon").get("border-radius") != toks["r-lg"]:
+        bad.append(f"{name}: dock .overview-icon must use concentric {toks['r-lg']} border-radius")
     if len(toks["r-slab"].split()) != 1:
         bad.append(f"{name}: r-slab token must be uniform, got {toks['r-slab']!r}")
     for selector in (".popup-menu-content", ".quick-settings", ".switcher-list",
