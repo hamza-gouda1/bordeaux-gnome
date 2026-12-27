@@ -396,6 +396,66 @@ class ShellQARunnerTests(unittest.TestCase):
             bad, _ = shell_qa.check("Bordeaux", out)
             self.assertTrue(any("high-chroma red pill" in f for f in bad), f"expected red pill failure: {bad}")
 
+    def test_edge_clearance_guards(self):
+        good_metrics = {
+            "dock": {
+                "background": {"x": 16, "y": 305, "w": 78, "h": 645},
+                "margins": {"left": 15, "right": 15, "top": 15, "bottom": 15},
+                "aura": [
+                    {"box": {"x": 36, "y": 325, "w": 37, "h": 37}, "haloPx": 11},
+                    {"box": {"x": 36, "y": 830, "w": 37, "h": 37}, "haloPx": 11},
+                ],
+            },
+            "panel": {
+                "islands": {
+                    "left": {"x": 16, "y": 8, "w": 79, "h": 40},
+                    "center": {"x": 855, "y": 8, "w": 211, "h": 40},
+                    "right": {"x": 1732, "y": 8, "w": 172, "h": 40},
+                },
+                "boxes": {
+                    "left": [
+                        {"cls": "", "box": {"x": 27, "y": 9, "w": 0, "h": 38}},
+                        {"cls": "panel-button", "box": {"x": 29, "y": 13, "w": 53, "h": 30}},
+                    ],
+                    "center": [
+                        {"cls": "panel-button clock-display", "box": {"x": 868, "y": 13, "w": 185, "h": 30}},
+                    ],
+                    "right": [
+                        {"cls": "panel-button", "box": {"x": 1745, "y": 13, "w": 146, "h": 30}},
+                    ],
+                },
+            },
+        }
+        bad, notes = shell_qa.check_edge_clearance("Bordeaux", good_metrics)
+        self.assertEqual(bad, [], f"unexpected failures: {bad}")
+        self.assertEqual(len(notes), 2)
+
+        bad_metrics = {
+            "dock": {
+                "background": {"x": 16, "y": 309, "w": 70, "h": 637},
+                "margins": {"left": 11, "right": 11, "top": 11, "bottom": 11},
+                "aura": [
+                    {"box": {"x": 30, "y": 325, "w": 41, "h": 41}, "haloPx": 13},
+                ],
+            },
+            "panel": {
+                "islands": {
+                    "left": {"x": 16, "y": 8, "w": 67, "h": 40},
+                },
+                "boxes": {
+                    "left": [
+                        {"cls": "panel-button", "box": {"x": 23, "y": 13, "w": 53, "h": 30}},
+                    ],
+                },
+            },
+        }
+        bad, _ = shell_qa.check_edge_clearance("Merlot-Day", bad_metrics)
+        joined = "\n".join(bad)
+        self.assertIn("dock edge margin too tight", joined)
+        self.assertIn("dock aura[0] clearance 1px inside rim", joined)
+        self.assertIn("panel left left edge button gap 7px", joined)
+        self.assertIn("panel left right edge button gap 7px", joined)
+
 
 if __name__ == "__main__":
     unittest.main()

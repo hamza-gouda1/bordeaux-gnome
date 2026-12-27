@@ -1050,6 +1050,67 @@ def check_pixel_sanity(variant, out, metrics):
     return bad, notes
 
 
+def check_edge_clearance(variant, m):
+    """Verify dock margins, dock aura bounds, and top-bar island outer button clearances."""
+    bad, notes = [], []
+    d = m.get("dock")
+    if d and d.get("margins"):
+        mg = d["margins"]
+        if min(mg.values()) < 14:
+            bad.append(f"{variant}: dock edge margin too tight: {mg} (want >= 14px)")
+        bg = d.get("background")
+        if bg and d.get("aura"):
+            min_aura_gap = None
+            for idx, entry in enumerate(d["aura"]):
+                if not entry or not entry.get("box"):
+                    continue
+                ab = entry["box"]
+                if None in (ab.get("x"), ab.get("y"), ab.get("w"), ab.get("h")):
+                    continue
+                halo = entry.get("haloPx") or 0
+                gaps = {
+                    "left": (ab["x"] - halo) - bg["x"],
+                    "right": (bg["x"] + bg["w"]) - (ab["x"] + ab["w"] + halo),
+                    "top": (ab["y"] - halo) - bg["y"],
+                    "bottom": (bg["y"] + bg["h"]) - (ab["y"] + ab["h"] + halo),
+                }
+                worst = min(gaps.values())
+                if min_aura_gap is None or worst < min_aura_gap:
+                    min_aura_gap = worst
+                if worst < 8:
+                    bad.append(f"{variant}: dock aura[{idx}] clearance {worst}px inside rim (< 8px): {gaps}")
+            if min_aura_gap is not None:
+                notes.append(f"{variant}: dock min aura clearance={min_aura_gap}px margins={mg}")
+    p = m.get("panel")
+    if p and p.get("islands") and p.get("boxes"):
+        panel_gaps = {}
+        for side in ("left", "center", "right"):
+            island = p["islands"].get(side)
+            if not island or (island.get("w") or 0) <= 0:
+                continue
+            btns = [
+                b["box"] for b in p["boxes"].get(side, [])
+                if "panel-button" in b.get("cls", "")
+                and b.get("box")
+                and None not in (b["box"].get("x"), b["box"].get("y"), b["box"].get("w"), b["box"].get("h"))
+                and b["box"]["w"] > 0 and b["box"]["h"] > 0
+            ]
+            if not btns:
+                continue
+            first = min(btns, key=lambda r: r["x"])
+            last = max(btns, key=lambda r: r["x"] + r["w"])
+            left_gap = first["x"] - island["x"]
+            right_gap = (island["x"] + island["w"]) - (last["x"] + last["w"])
+            panel_gaps[side] = (left_gap, right_gap)
+            if left_gap < 11:
+                bad.append(f"{variant}: panel {side} left edge button gap {left_gap}px (< 11px)")
+            if right_gap < 11:
+                bad.append(f"{variant}: panel {side} right edge button gap {right_gap}px (< 11px)")
+        if panel_gaps:
+            notes.append(f"{variant}: panel edge button gaps={panel_gaps}")
+    return bad, notes
+
+
 def check_calendar_layout(variant, m):
     """Verify scrollable notification gutter, slim scrollbar, indicator dot, and joined centering."""
     bad, notes = [], []
@@ -1224,6 +1285,9 @@ def check(variant, out):
     cal_bad, cal_notes = check_calendar_layout(variant, m)
     bad += cal_bad
     notes += cal_notes
+    edge_bad, edge_notes = check_edge_clearance(variant, m)
+    bad += edge_bad
+    notes += edge_notes
     osd = m.get("osd")
     if osd:
         for kind in ("volume", "brightness"):

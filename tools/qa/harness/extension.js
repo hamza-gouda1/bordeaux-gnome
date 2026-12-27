@@ -255,7 +255,13 @@ export default class QaHarness {
         }
         out.aura = items.map(i => {
             const g = i.get_children().find(c => c.name === 'bordeaux-aura');
-            return g ? {box: rect(g), opacity: g.opacity, style: g.get_style()} : null;
+            const eff = g?.get_effects?.().find(e => Number.isFinite(e._halo));
+            return g ? {
+                box: rect(g),
+                opacity: g.opacity,
+                style: g.get_style(),
+                haloPx: eff ? eff._halo : 0,
+            } : null;
         });
         return out;
     }
@@ -344,6 +350,27 @@ export default class QaHarness {
                 ? Main.uiGroup.get_children().find(c => c.has_style_class_name?.('dash-label') && c.visible)
                 : null;
             e.tooltip = label ? {box: rect(label), px: fontPx(label)} : null;
+            if (dock.dash._showAppsIcon) {
+                const sr = rect(dock.dash._showAppsIcon.icon ?? dock.dash._showAppsIcon);
+                if (sr) {
+                    await this.moveTo(sr.x + sr.w / 2, sr.y + sr.h / 2, 10);
+                    await sleep(900);
+                    await this.shot('dock-hover-bottom', dock);
+                }
+            }
+            const leftBtn = Main.panel._leftBox?.get_children?.()
+                .map(c => c.child ?? c)
+                .find(b => b?.visible && b?.has_style_class_name?.('panel-button'));
+            if (leftBtn) {
+                const lr = rect(leftBtn);
+                if (lr) {
+                    await this.moveTo(lr.x + lr.w / 2, lr.y + lr.h / 2, 10);
+                    await sleep(700);
+                    await this.shot('panel-edge-hover', Main.panel);
+                }
+            }
+            await this.moveTo(r.x + r.w / 2, r.y + r.h / 2, 6);
+            await sleep(400);
             target.child.popupMenu();
             await sleep(900);
             await this.shot('dock-menu', target.child._menu?.actor);
@@ -1573,14 +1600,16 @@ export default class QaHarness {
         const p = Main.panel;
         const clock = p.statusArea.dateMenu._clockDisplay;
         const boxes = {};
+        const islands = {};
         for (const [k, box] of [['left', p._leftBox], ['center', p._centerBox], ['right', p._rightBox]]) {
+            islands[k] = rect(box);
             boxes[k] = box.get_children().filter(c => c.visible).map(c => {
                 const btn = c.child ?? c;
                 return {cls: btn.get_style_class_name?.() ?? '', box: rect(btn),
                     radius: btn.get_theme_node?.().get_border_radius(St.Corner.TOPLEFT)};
             });
         }
-        return {height: p.height, clockPx: fontPx(clock), clockBox: rect(clock), boxes, labels: labels(p)};
+        return {height: p.height, clockPx: fontPx(clock), clockBox: rect(clock), islands, boxes, labels: labels(p)};
     }
 
     async liquidMotion() {
