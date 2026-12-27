@@ -28,6 +28,11 @@
   </provides>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.4.8" date="2026-12-27">
+      <description>
+        <p>Widened the dock to 78 px with true cylindrical semicircular endcaps (r-dock 9999 px, 15 px margins on all four sides, and soft r-xl hover pills), increased top-bar island horizontal clearance to 13 px and Alt-Tab padding to 16 px, centered and tightened dock and switcher icon aura metrics (zero downward drift), and added headless edge-clearance QA checks across all three variants.</p>
+      </description>
+    </release>
     <release version="0.4.7" date="2026-12-27">
       <description>
         <p>Recentered the calendar and notification popover beneath joined Hippocrene center notches, refined scrollbars to slim wine-tinted glass, restored notification scrollbar gutters and bottom controls spacing, softened the active clock pill inside joined center notches with a 14 px unread indicator dot, hardened anchor teardown paths, and expanded headless QA to cover 10-card scrollable notifications and joined-notch calendar centering across all three variants.</p>

@@ -1,5 +1,5 @@
 Name:           bordeaux-gnome
-Version:        0.4.7
+Version:        0.4.8
 Release:        1%{?dist}
 Summary:        Burgundy design system for GNOME with GLSL liquid optics and Atelier Studio
 
@@ -117,6 +117,9 @@ appstreamcli validate --no-net %{buildroot}%{_datadir}/metainfo/io.github.hamzag
 %{_datadir}/bordeaux-gnome
 
 %changelog
+* Sun Dec 27 2026 Hamza Gouda <hraafat357@gmail.com> - 0.4.8-1
+- Make the wider 78 px dock a true cylindrical pill with 15 px 4-sided margins and soft r-xl hover pills, widen top-bar island and Alt-Tab edge clearance, center and tighten icon aura metrics, and add headless edge-clearance QA checks
+
 * Sun Dec 27 2026 Hamza Gouda <hraafat357@gmail.com> - 0.4.7-1
 - Recenter calendar popover under joined center notches, refine scrollbars to slim wine-tinted glass, add notification scrollbar gutter and controls spacing, soften active clock pill and 14 px notification dot, guard anchor teardown, and add scrollable/joined calendar QA checks
 

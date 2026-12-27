@@ -1,3 +1,9 @@
+bordeaux-gnome (0.4.8-1) unstable; urgency=medium
+
+  * Restore a true cylindrical dock pill (78 px width, r-dock 9999 px, 15 px margins on all four sides, soft r-xl hover pills), add 13 px horizontal clearance on top-bar islands and 16 px Alt-Tab padding, center and tighten icon aura metrics (computeIconAuraMetrics) across dock and switcher surfaces, and add headless edge-clearance QA checks.
+
+ -- Hamza Gouda <hraafat357@gmail.com>  Sun, 27 Dec 2026 22:04:00 +0200
+
 bordeaux-gnome (0.4.7-1) unstable; urgency=medium
 
   * Recenter the calendar and notification popover under joined Hippocrene center notches, refine scrollbars to slim wine-tinted glass, restore notification scrollbar gutter and controls spacing, soften the active clock pill inside joined notches and size the unread indicator dot to 14 px, guard anchor teardown paths, and add scrollable notification and joined-notch headless QA checks.

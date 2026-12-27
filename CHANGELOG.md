@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [0.4.8] - 2026-12-27
+
+### Added
+- **Edge-clearance headless QA (`tools/qa/harness/extension.js`, `tools/shell_qa.py`, `tests/test_shell_qa.py`)**: Added `dock-hover-bottom` and `panel-edge-hover` captures, recorded `haloPx` and top-bar island bounds in `metrics.json`, and added `check_edge_clearance` verifying dock margins (`>= 14px`), painted aura clearance (`>= 8px`), and top-bar outer button gaps (`>= 11px`).
+
+### Changed
+- **Concentric edge clearance & cylindrical dock pill (`tokens/tokens.toml`, `templates/gnome-shell.css.tmpl`, `themes/*/gnome-shell/gnome-shell.css`, `extensions/bordeaux-aura@hamza-gouda/liquidNotch.js`, `tests/test_shell_css.py`)**: Widened the dock to `78px` with `15px` margins on all four sides (`padding: 0 12px` / `12px 0` plus `7px` `#dashtodockDashContainer` end padding across all orientations and `.shrink`), changed `r-dock` to `9999px` (fallback `999` in `_syncDockSlabs`) for exact semicircular endcaps matching edge `48×48` icon centers, restored soft `r-xl` (`22px`) dock hover pills while removing the duplicate outer `.overview-tile:hover` fill, widened top-bar island padding to `0 10px` (`clock-display` `0 12px`) for `13px` outer button clearance, and bumped `.switcher-list` padding to `16px` with `r-md` item boxes.
+- **Release metadata (`README.md`, `CHANGELOG.md`, `docs/RELEASE_CHECKS.md`, manifests)**: Bumped `bordeaux-aura` to version `14` (`0.4.8`), `focus-keys` to version `12` (`0.4.8`), and Studio/packaging manifests to `0.4.8`.
+
+### Fixed
+- **Centered, rim-safe icon aura sizing (`bordeaux-aura` `liquidLogic.js`, `extension.js`, `surfaces.js`, `tests/test_liquid_logic.js`)**: Added `computeIconAuraMetrics` to center dock and switcher radial SDF auras (`translationY: 0`, removing `+2px` downward drift) and tighten total glow diameter (`37px` + `11px` halo inside the `78px` dock; `0.80×` / `0.22×` on Alt-Tab switchers).
+
 ## [0.4.7] - 2026-12-27
 
 ### Added
@@ -284,7 +296,8 @@ Dock and performance pass:
 - `tools/check_contrast.py`: WCAG check of every color pair, read from the
   CSS; runs in CI with shellcheck and an install/uninstall test.
 
-[Unreleased]: https://github.com/hamza-gouda1/bordeaux-gnome/compare/v0.4.7...HEAD
+[Unreleased]: https://github.com/hamza-gouda1/bordeaux-gnome/compare/v0.4.8...HEAD
+[0.4.8]: https://github.com/hamza-gouda1/bordeaux-gnome/compare/v0.4.7...v0.4.8
 [0.4.7]: https://github.com/hamza-gouda1/bordeaux-gnome/compare/v0.4.6...v0.4.7
 [0.4.6]: https://github.com/hamza-gouda1/bordeaux-gnome/compare/v0.4.5...v0.4.6
 [0.4.5]: https://github.com/hamza-gouda1/bordeaux-gnome/compare/v0.4.4...v0.4.5
