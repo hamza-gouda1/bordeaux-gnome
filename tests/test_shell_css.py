@@ -181,8 +181,10 @@ def structure_checks(name, css):
             bad.append(f"{name}: monitor identifier {property_name} lost its accent/slab styling")
     if decls_for(css, ".osd-window").get("border-radius") != toks["r-xl"]:
         bad.append(f"{name}: .osd-window must use uniform {toks['r-xl']} rounded corners")
-    if decls_for(css, "#dashtodockContainer .dash-item-container .overview-icon").get("border-radius") != toks["r-lg"]:
-        bad.append(f"{name}: dock .overview-icon must use concentric {toks['r-lg']} border-radius")
+    if decls_for(css, "#dashtodockContainer.left #dash .dash-background").get("border-radius") != toks["r-pill"]:
+        bad.append(f"{name}: dock slab must use cylindrical {toks['r-pill']} border-radius")
+    if decls_for(css, "#dashtodockContainer .dash-item-container .overview-icon").get("border-radius") != toks["r-xl"]:
+        bad.append(f"{name}: dock .overview-icon must use soft {toks['r-xl']} border-radius")
     if len(toks["r-slab"].split()) != 1:
         bad.append(f"{name}: r-slab token must be uniform, got {toks['r-slab']!r}")
     for selector in (".popup-menu-content", ".quick-settings", ".switcher-list",

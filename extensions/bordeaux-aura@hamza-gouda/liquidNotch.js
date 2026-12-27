@@ -2501,7 +2501,7 @@ export class LiquidManager {
 
     _syncDockSlabs(cfg, pal) {
         for (const bg of this._docks)
-            this._attachSlab(bg, cfg, pal, 30);
+            this._attachSlab(bg, cfg, pal, 999);
     }
 
     _syncSearchSlab(cfg, pal) {

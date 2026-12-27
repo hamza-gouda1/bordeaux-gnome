@@ -1139,7 +1139,7 @@ StScrollView.vfade {
     background-gradient-end: #241D20 !important;
     border: 1px solid #42353B !important;
     box-shadow: inset 0 1px 0 rgba(255, 240, 232, 0.11) !important;
-    border-radius: 30px !important;
+    border-radius: 9999px !important;
     margin-top: 0 !important;
     margin-bottom: 0 !important;
     margin-left: 16px !important;
@@ -1162,7 +1162,7 @@ StScrollView.vfade {
     background-gradient-end: #241D20 !important;
     border: 1px solid #42353B !important;
     box-shadow: inset 0 1px 0 rgba(255, 240, 232, 0.11) !important;
-    border-radius: 30px !important;
+    border-radius: 9999px !important;
     margin-left: 0 !important;
     margin-right: 0 !important;
     margin-top: 16px !important;
@@ -1181,7 +1181,7 @@ StScrollView.vfade {
 #dashtodockContainer.right.extended #dash .dash-background,
 #dashtodockContainer.bottom.extended #dash .dash-background,
 #dashtodockContainer.top.extended #dash .dash-background {
-    border-radius: 30px !important;
+    border-radius: 9999px !important;
 }
 
 #dashtodockContainer .dash-item-container {
@@ -1197,7 +1197,7 @@ StScrollView.vfade {
     margin: 2px 2px !important;
     min-width: 0 !important;
     max-width: 9999px !important;
-    border-radius: 16px !important;
+    border-radius: 22px !important;
     border: none !important;
     background-color: transparent !important;
     box-shadow: none !important;
@@ -1211,7 +1211,7 @@ StScrollView.vfade {
     margin: 0 !important;
     min-width: 0 !important;
     max-width: 9999px !important;
-    border-radius: 16px !important;
+    border-radius: 22px !important;
     border: none !important;
     box-shadow: none !important;
 }
@@ -1221,7 +1221,7 @@ StScrollView.vfade {
 #dashtodockContainer .dash-item-container .overview-tile:hover .overview-icon {
     background-color: rgba(243, 236, 238, 0.05) !important;
     border: none !important;
-    border-radius: 16px !important;
+    border-radius: 22px !important;
     box-shadow: none !important;
 }
 
