@@ -21,7 +21,7 @@ import {AuraGlowEffect, releaseAuraPipeline} from './auraShader.js';
 import {ThemeFollower, pickVariant} from './follow.js';
 import {hasOverviewWallpaper, needsLabelBacking} from './overview.js';
 import {SettingsWriter, applyVariant, loadDocs} from './followApply.js';
-import {parseLiquidPalette} from './liquidLogic.js';
+import {computeIconAuraMetrics, parseLiquidPalette} from './liquidLogic.js';
 import {LiquidManager} from './liquidNotch.js';
 import {MotionEngine} from './motion.js';
 import {clutterModeFor, motionTimings} from './motionLogic.js';
@@ -913,12 +913,11 @@ export default class BordeauxAuraExtension extends Extension {
         rec.peak = Colour.stateAlpha(aura.alpha, {
             ...this._stateCfg(), onlyOnHover: false, hover: true, focused: true,
         });
+        const m = computeIconAuraMetrics(size, sf, 'dock');
         if (cfg.shaderAura) {
-            const d = Math.max(8, Math.round(pxSize * 0.85));
-            const halo = Math.min(Math.round(14 * sf), Math.round(pxSize * 0.28 * k));
             rec.glow.set_style(null);
-            rec.glow.set_size(d, d);
-            rec.glow.translation_y = Math.round(2 * k);
+            rec.glow.set_size(m.diameter, m.diameter);
+            rec.glow.translation_y = m.translationY;
             if (!rec.auraEffect) {
                 rec.auraEffect = new AuraGlowEffect({paintActor: false});
                 rec.glow.add_effect(rec.auraEffect);
@@ -929,7 +928,7 @@ export default class BordeauxAuraExtension extends Extension {
                 b: aura.b,
                 alpha: rec.peak,
                 spread: Math.min(1, cfg.blur / 48),
-                halo,
+                halo: m.halo,
             });
             return;
         }
@@ -939,13 +938,12 @@ export default class BordeauxAuraExtension extends Extension {
                 rec.glow.remove_effect(rec.auraEffect);
             rec.auraEffect = null;
         }
-        const d = Math.max(4, Math.round(pxSize * 0.55));
         const rgba = `rgba(${aura.r},${aura.g},${aura.b},${rec.peak.toFixed(3)})`;
-        rec.glow.set_size(d, d);
-        rec.glow.translation_y = Math.round(2 * k);
+        rec.glow.set_size(m.fallbackDiameter, m.fallbackDiameter);
+        rec.glow.translation_y = m.translationY;
         rec.glow.set_style(
-            `background-color: ${rgba}; border-radius: ${Math.ceil(d / 2)}px;` +
-            ` box-shadow: 0 0 ${Math.round(cfg.blur * k)}px ${Math.round(12 * k)}px ${rgba};`);
+            `background-color: ${rgba}; border-radius: ${Math.ceil(m.fallbackDiameter / 2)}px;` +
+            ` box-shadow: 0 0 ${Math.round(cfg.blur * k)}px ${m.fallbackSpread}px ${rgba};`);
     }
 
     _stateCfg() {

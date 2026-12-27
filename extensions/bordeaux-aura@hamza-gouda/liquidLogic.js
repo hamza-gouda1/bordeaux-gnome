@@ -738,3 +738,39 @@ export function resolveCenterMenuAnchor({
         joined: false,
     };
 }
+
+/**
+ * Pure sizing helper for radial SDF icon auras so glows remain centered and
+ * clear rounded container rims on docks and switcher slabs across HiDPI scales.
+ */
+export function computeIconAuraMetrics(iconSize, scaleFactor = 1, surface = 'dock') {
+    const sf = Number.isFinite(scaleFactor) && scaleFactor > 0 ? scaleFactor : 1;
+    const size = Number.isFinite(iconSize) && iconSize > 0 ? iconSize : 48;
+    const pxSize = size * sf;
+    const k = pxSize / 48;
+    if (surface === 'switcher-app' || surface === 'switcher-window') {
+        return {
+            diameter: Math.max(12, Math.round(pxSize * 0.80)),
+            halo: Math.round(pxSize * 0.22),
+            translationY: 0,
+            fallbackDiameter: Math.max(8, Math.round(pxSize * 0.56)),
+            fallbackSpread: Math.round(10 * sf),
+        };
+    }
+    if (surface === 'grid') {
+        return {
+            diameter: Math.max(12, Math.round(pxSize * 0.85)),
+            halo: Math.round(pxSize * 0.34),
+            translationY: 0,
+            fallbackDiameter: Math.max(8, Math.round(pxSize * 0.56)),
+            fallbackSpread: Math.round(12 * k),
+        };
+    }
+    return {
+        diameter: Math.max(8, Math.round(pxSize * 0.78)),
+        halo: Math.min(Math.round(11 * sf), Math.round(pxSize * 0.23 * k)),
+        translationY: 0,
+        fallbackDiameter: Math.max(4, Math.round(pxSize * 0.52)),
+        fallbackSpread: Math.round(9 * k),
+    };
+}

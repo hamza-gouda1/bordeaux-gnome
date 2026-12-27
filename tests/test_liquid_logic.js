@@ -25,6 +25,7 @@ import {
     anyMonitorIntersects,
     clamp,
     computeBufferBounds,
+    computeIconAuraMetrics,
     computePourSeed,
     computeRetractRect,
     foldTime,
@@ -604,6 +605,32 @@ import {LIQUID_DECLARATIONS, LIQUID_FRAGMENT} from '../extensions/bordeaux-aura@
     const extCss = new TextDecoder().decode(cssBytes);
     ok(extCss.includes('.bordeaux-joined-center-menu') && extCss.includes('-boxpointer-gap: 4px'),
         'stylesheet.css sets -boxpointer-gap: 4px for joined center popover');
+}
+
+// --- computeIconAuraMetrics (centered, rim-safe aura sizing)
+{
+    const dock1x = computeIconAuraMetrics(48, 1, 'dock');
+    ok(dock1x.diameter + 2 * dock1x.halo <= 60,
+        `dock 1x aura total (${dock1x.diameter + 2 * dock1x.halo}px) stays <= 60px inside 78px slab`);
+    eq([dock1x.diameter, dock1x.halo, dock1x.translationY, dock1x.fallbackDiameter, dock1x.fallbackSpread],
+        [37, 11, 0, 25, 9],
+        'dock 1x aura metrics are centered with zero downward drift');
+
+    const dock2x = computeIconAuraMetrics(48, 2, 'dock');
+    ok(dock2x.diameter + 2 * dock2x.halo <= 120,
+        `dock 2x aura total (${dock2x.diameter + 2 * dock2x.halo}px) stays <= 120px at HiDPI`);
+    eq(dock2x.translationY, 0, 'dock 2x aura keeps zero vertical drift');
+
+    const swApp = computeIconAuraMetrics(64, 1, 'switcher-app');
+    const swWin = computeIconAuraMetrics(64, 1, 'switcher-window');
+    eq([swApp.diameter, swApp.halo, swApp.translationY], [51, 14, 0],
+        'switcher-app aura metrics keep compact rim-safe halo');
+    eq([swWin.diameter, swWin.halo, swWin.translationY], [51, 14, 0],
+        'switcher-window aura metrics match switcher-app sizing');
+
+    const grid = computeIconAuraMetrics(96, 1, 'grid');
+    eq([grid.diameter, grid.halo, grid.translationY], [82, 33, 0],
+        'grid aura metrics preserve app-grid halo sizing with zero drift');
 }
 
 print(`${passed} passed, ${failed} failed`);

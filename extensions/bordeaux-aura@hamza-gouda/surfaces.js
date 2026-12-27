@@ -14,6 +14,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 import * as Colour from './colour.js';
 import {AuraGlowEffect} from './auraShader.js';
+import {computeIconAuraMetrics} from './liquidLogic.js';
 import {clutterModeFor, motionTimings} from './motionLogic.js';
 
 const EASE_MS = 200;
@@ -280,10 +281,10 @@ export class SurfaceAura {
             hover: true,
             focused: true,
         });
+        const m = computeIconAuraMetrics(size, sf, 'grid');
         if (cfg.shaderAura) {
-            const d = Math.max(12, Math.round(pxSize * 0.85));
             rec.glow.set_style(null);
-            rec.glow.set_size(d, d);
+            rec.glow.set_size(m.diameter, m.diameter);
             if (!rec.auraEffect) {
                 rec.auraEffect = new AuraGlowEffect({paintActor: false});
                 rec.glow.add_effect(rec.auraEffect);
@@ -294,7 +295,7 @@ export class SurfaceAura {
                 b: aura.b,
                 alpha: rec.peak,
                 spread: Math.min(1, ((cfg.blur ?? 22) * 1.15) / 48),
-                halo: Math.round(pxSize * 0.34),
+                halo: m.halo,
             });
             return;
         }
@@ -304,12 +305,11 @@ export class SurfaceAura {
                 rec.glow.remove_effect(rec.auraEffect);
             rec.auraEffect = null;
         }
-        const d = Math.max(8, Math.round(pxSize * 0.56));
         const rgba = `rgba(${aura.r},${aura.g},${aura.b},${rec.peak.toFixed(3)})`;
-        rec.glow.set_size(d, d);
+        rec.glow.set_size(m.fallbackDiameter, m.fallbackDiameter);
         rec.glow.set_style(
-            `background-color: ${rgba}; border-radius: ${Math.ceil(d / 2)}px;` +
-            ` box-shadow: 0 0 ${Math.round(cfg.blur * k)}px ${Math.round(12 * k)}px ${rgba};`);
+            `background-color: ${rgba}; border-radius: ${Math.ceil(m.fallbackDiameter / 2)}px;` +
+            ` box-shadow: 0 0 ${Math.round(cfg.blur * k)}px ${m.fallbackSpread}px ${rgba};`);
     }
 
     _updateGridState(rec, animate) {
@@ -509,7 +509,7 @@ export class SurfaceAura {
         const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
         const rgba = `rgba(${aura.r},${aura.g},${aura.b},${alpha.toFixed(3)})`;
         if (rec.mode === 'app') {
-            const pxSize = (rec.inner._size || 64) * sf;
+            const m = computeIconAuraMetrics(rec.inner._size || 64, sf, 'switcher-app');
             if (cfg.shaderAura) {
                 rec.inner._iconBin.set_style(null);
                 if (!rec.auraEffect) {
@@ -522,7 +522,7 @@ export class SurfaceAura {
                     b: aura.b,
                     alpha: alpha <= 0.01 ? 0 : alpha,
                     spread: Math.min(1, ((cfg.blur ?? 22) * (selected ? 1.25 : 0.9)) / 48),
-                    halo: Math.round(pxSize * 0.28),
+                    halo: m.halo,
                 });
                 return;
             }
@@ -542,11 +542,10 @@ export class SurfaceAura {
             }
             return;
         }
-        const size = (rec.inner._size || 64) * sf;
+        const m = computeIconAuraMetrics(rec.inner._size || 64, sf, 'switcher-window');
         if (cfg.shaderAura) {
-            const d = Math.max(12, Math.round(size * 0.85));
             rec.glow.set_style(null);
-            rec.glow.set_size(d, d);
+            rec.glow.set_size(m.diameter, m.diameter);
             if (!rec.auraEffect) {
                 rec.auraEffect = new AuraGlowEffect({paintActor: false});
                 rec.glow.add_effect(rec.auraEffect);
@@ -557,7 +556,7 @@ export class SurfaceAura {
                 b: aura.b,
                 alpha,
                 spread: Math.min(1, ((cfg.blur ?? 22) * 1.15) / 48),
-                halo: Math.round(size * 0.30),
+                halo: m.halo,
             });
             rec.glow.opacity = selected ? 255 : 155;
             return;
@@ -568,11 +567,10 @@ export class SurfaceAura {
                 rec.glow.remove_effect(rec.auraEffect);
             rec.auraEffect = null;
         }
-        const d = Math.max(8, Math.round(size * 0.56));
-        rec.glow.set_size(d, d);
+        rec.glow.set_size(m.fallbackDiameter, m.fallbackDiameter);
         rec.glow.set_style(
-            `background-color: ${rgba}; border-radius: ${Math.ceil(d / 2)}px;` +
-            ` box-shadow: 0 0 ${Math.round(cfg.blur * sf * 1.2)}px ${Math.round(10 * sf)}px ${rgba};`);
+            `background-color: ${rgba}; border-radius: ${Math.ceil(m.fallbackDiameter / 2)}px;` +
+            ` box-shadow: 0 0 ${Math.round(cfg.blur * sf * 1.2)}px ${m.fallbackSpread}px ${rgba};`);
         rec.glow.opacity = selected ? 255 : 140;
     }
 
