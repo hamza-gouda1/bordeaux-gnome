@@ -21,6 +21,7 @@ import {
     bevelSpec,
     clampOverampVolume,
     formatPercent,
+    resolveSliderReadout,
     shouldShowOsdPercent,
     slabInset,
     snapBrightnessPercent,
@@ -129,6 +130,74 @@ eq(snapVolumeToStep(100024, 65536, 5, 150), 98304, 'clamps over-amplified stream
 eq(snapVolumeToStep(65520, 65536, 5, 150), null, '99.98% stays untouched (already on 100% step)');
 eq(snapVolumeToStep(Math.round(0.67 * 65536), 65536, 5, 150), Math.round(0.65 * 65536),
     'snaps off-grid 67% volume cleanly onto 65%');
+
+// --- slider readout resolution (no release flick, preserves hardware Fn-key quantization)
+{
+    let r = resolveSliderReadout(null, {value: 0.49, nowMs: 100});
+    eq(r.text, '50%', 'initial/hardware 49% snaps to 50%');
+    eq(r.state.manualExact, false, 'initial/hardware readout stays non-manual');
+    r = resolveSliderReadout(r.state, {value: 0.44, nowMs: 200});
+    eq(r.text, '45%', 'hardware 44% snaps to 45%');
+
+    // Drag 40% -> 42%, release, D-Bus echo 42%
+    r = resolveSliderReadout(r.state, {value: 0.40, isDragging: true, nowMs: 1000});
+    eq(r.text, '40%', 'drag start shows exact 40%');
+    r = resolveSliderReadout(r.state, {value: 0.42, isDragging: true, nowMs: 1050});
+    eq(r.text, '42%', 'drag move shows exact 42%');
+    r = resolveSliderReadout(r.state, {value: 0.42, isDragging: false, userInput: true, nowMs: 1100});
+    eq(r.text, '42%', 'drag release keeps exact 42%');
+    r = resolveSliderReadout(r.state, {value: 0.42, nowMs: 1150});
+    eq(r.text, '42%', 'D-Bus echo keeps exact 42%');
+
+    // Drag 40% -> 49%, release, D-Bus echo 49% (must never flick to 50%)
+    r = resolveSliderReadout(r.state, {value: 0.49, isDragging: true, nowMs: 2000});
+    eq(r.text, '49%', 'drag to 49% shows exact 49%');
+    r = resolveSliderReadout(r.state, {value: 0.49, isDragging: false, userInput: true, nowMs: 2050});
+    eq(r.text, '49%', 'release at 49% stays 49% instead of flicking to 50%');
+    r = resolveSliderReadout(r.state, {value: 0.49, nowMs: 2120});
+    eq(r.text, '49%', 'D-Bus echo at 49% stays 49%');
+
+    // D-Bus int32 truncation echo within echo window (49.8% -> 49%)
+    r = resolveSliderReadout(null, {value: 0.498, isDragging: false, userInput: true, nowMs: 3000});
+    eq(r.text, '50%', 'rounded 49.8% release shows 50%');
+    r = resolveSliderReadout(r.state, {value: 0.49, nowMs: 3030});
+    eq(r.text, '49%', 'truncated int32 echo 49% stays exact inside echo window');
+    eq(r.state.manualExact, true, 'truncated echo stays in manual exact mode');
+
+    // Scroll/keyboard stepping 47 -> 49 -> 51 -> 53
+    r = resolveSliderReadout(null, {value: 0.47, userInput: true, nowMs: 4000});
+    eq(r.text, '47%', 'scroll step 47% exact');
+    r = resolveSliderReadout(r.state, {value: 0.49, userInput: true, nowMs: 4100});
+    eq(r.text, '49%', 'scroll step 49% exact');
+    r = resolveSliderReadout(r.state, {value: 0.51, userInput: true, nowMs: 4200});
+    eq(r.text, '51%', 'scroll step 51% exact');
+    r = resolveSliderReadout(r.state, {value: 0.53, userInput: true, nowMs: 4300});
+    eq(r.text, '53%', 'scroll step 53% exact');
+
+    // External Fn-key step after manual drag resets back to hardware 5% quantization
+    r = resolveSliderReadout(null, {value: 0.49, userInput: true, nowMs: 5000});
+    eq(r.text, '49%', 'manual 49% exact before external step');
+    r = resolveSliderReadout(r.state, {value: 0.44, nowMs: 7000});
+    eq(r.text, '45%', 'external 44% after manual 49% snaps to 45%');
+    eq(r.state.manualExact, false, 'external step clears manualExact');
+    r = resolveSliderReadout(r.state, {value: 0.39, nowMs: 7200});
+    eq(r.text, '40%', 'subsequent external 39% snaps to 40%');
+
+    // Unchanged value after echo window stays exact; external +-1% after window snaps
+    r = resolveSliderReadout(null, {value: 0.49, userInput: true, nowMs: 8000});
+    r = resolveSliderReadout(r.state, {value: 0.49, nowMs: 13000});
+    eq(r.text, '49%', 'unchanged manual 49% stays exact after echo window');
+    r = resolveSliderReadout(null, {value: 0.50, userInput: true, nowMs: 14000});
+    r = resolveSliderReadout(r.state, {value: 0.49, nowMs: 19000});
+    eq(r.text, '50%', 'external -1% change after echo window snaps back to 50%');
+    eq(r.state.manualExact, false, 'external -1% change clears manualExact');
+
+    // Bounds and invalid inputs
+    eq(resolveSliderReadout(null, {value: 0, userInput: true}).text, '0%', 'zero slider readout');
+    eq(resolveSliderReadout(null, {value: -0.1, userInput: true}).text, '0%', 'negative clamped to 0%');
+    eq(resolveSliderReadout(null, {value: NaN, userInput: true}).text, '0%', 'NaN clamped to 0%');
+    eq(resolveSliderReadout(null, {value: 1.526245, userInput: true}).text, '150%', 'overamp clamped to 150%');
+}
 
 const darkBevel = bevelSpec(false, 22);
 const lightBevel = bevelSpec(true, 22);
@@ -251,8 +320,19 @@ eq(lockStylesheetPaths('/themes', 'Merlot-Day', true),
     const root = GLib.path_get_dirname(GLib.path_get_dirname(GLib.filename_from_uri(import.meta.url)[0]));
     const readSrc = rel => new TextDecoder().decode(GLib.file_get_contents(`${root}/${rel}`)[1]);
     const extSrc = readSrc('extensions/bordeaux-aura@hamza-gouda/extension.js');
+    const chromeSrc = readSrc('extensions/bordeaux-aura@hamza-gouda/chrome.js');
     const notchSrc = readSrc('extensions/bordeaux-aura@hamza-gouda/liquidNotch.js');
     const prefsSrc = readSrc('extensions/bordeaux-aura@hamza-gouda/prefs.js');
+
+    ok(!chromeSrc.includes('item._proxy.Brightness =') &&
+       !chromeSrc.includes('globalScale.value =') &&
+       !chromeSrc.includes('snapBrightnessPercent(') &&
+       chromeSrc.includes('resolveSliderReadout') &&
+       chromeSrc.includes("'scroll-event'") &&
+       chromeSrc.includes("'key-press-event'") &&
+       chromeSrc.includes('safeDisconnect(rec.slider, rec.scrollId)') &&
+       chromeSrc.includes('safeDisconnect(rec.slider, rec.keyPressId)'),
+        'chrome.js avoids competing brightness write-backs and manages scroll/key readout listeners');
 
     ok(extSrc.includes('_panelWatchIds') && extSrc.includes('_unwatchPanel()'),
         'extension.js tracks and cleans up panel watchers');

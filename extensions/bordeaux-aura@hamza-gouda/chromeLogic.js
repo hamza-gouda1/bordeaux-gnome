@@ -56,6 +56,8 @@ export function snapBrightnessPercent(currentPct, prevPct = null, step = 5) {
     return Math.min(100, Math.max(0, nearest));
 }
 
+export const DEFAULT_SLIDER_ECHO_WINDOW_MS = 600;
+
 export function formatPercent(value, opts = null) {
     const n = Number(value);
     if (!Number.isFinite(n) || n <= 0)
@@ -67,6 +69,53 @@ export function formatPercent(value, opts = null) {
     const raw = Math.max(0, Math.min(maxPercent, Math.round(n * 100)));
     const pct = snapStep > 1 && tolerance > 0 ? snapNearStep(raw, snapStep, tolerance) : raw;
     return `${pct}%`;
+}
+
+/**
+ * Resolve a Quick Settings slider readout label without flicking on release.
+ *
+ * Manual interaction (drag, scroll, keyboard) keeps exact 1% formatting until an
+ * external/hardware update arrives outside the short D-Bus echo window, so
+ * span-99 backlight Fn-key steps (e.g. 49/51/44) still display clean 5% steps.
+ */
+export function resolveSliderReadout(prevState, {
+    value,
+    isDragging = false,
+    userInput = false,
+    nowMs = 0,
+    echoWindowMs = DEFAULT_SLIDER_ECHO_WINDOW_MS,
+    maxPercent = 150,
+} = {}) {
+    const n = Number(value);
+    const rawPct = Number.isFinite(n) && n > 0
+        ? Math.max(0, Math.min(maxPercent, Math.round(n * 100)))
+        : 0;
+    const now = Number.isFinite(nowMs) ? nowMs : 0;
+
+    if (isDragging || userInput) {
+        return {
+            text: formatPercent(value, {maxPercent, snapStep: 0}),
+            state: {manualExact: true, manualPct: rawPct, manualAtMs: now},
+        };
+    }
+
+    if (prevState?.manualExact && Number.isFinite(prevState.manualPct)) {
+        const prevAt = Number.isFinite(prevState.manualAtMs) ? prevState.manualAtMs : -Infinity;
+        const unchanged = rawPct === prevState.manualPct;
+        const withinEcho = Math.abs(rawPct - prevState.manualPct) <= 1 &&
+            now >= prevAt && (now - prevAt) <= echoWindowMs;
+        if (unchanged || withinEcho) {
+            return {
+                text: formatPercent(value, {maxPercent, snapStep: 0}),
+                state: {manualExact: true, manualPct: rawPct, manualAtMs: prevAt},
+            };
+        }
+    }
+
+    return {
+        text: formatPercent(value, {maxPercent}),
+        state: {manualExact: false, manualPct: null, manualAtMs: -Infinity},
+    };
 }
 
 const CONTINUOUS_OSD_ICON_RE =
