@@ -18,6 +18,8 @@ import Shell from 'gi://Shell';
 import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
+import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {WindowPreview} from 'resource:///org/gnome/shell/ui/windowPreview.js';
 import * as AltTab from 'resource:///org/gnome/shell/ui/altTab.js';
 import * as WorkspaceSwitcherPopup from 'resource:///org/gnome/shell/ui/workspaceSwitcherPopup.js';
@@ -480,6 +482,200 @@ export default class QaHarness {
                     hasDashHook: Boolean(dock?.dash && aura?._dashes?.has(dock.dash)),
                     iconAuraCount: aura?._icons?.size ?? 0,
                 };
+            }
+        });
+
+        await this.scene('left-menu-dock', async () => {
+            const liveDock = (await this.dock()) ?? dock;
+            if (!liveDock)
+                throw new Error('no dock');
+            const aura = Main.extensionManager.lookup(AURA_UUID)?.stateObj;
+            const leftRec = aura?._liquid?._notches?.get('left') ?? null;
+
+            const directUiChild = actor => {
+                for (let a = actor; a; a = a.get_parent?.()) {
+                    if (a.get_parent?.() === Main.uiGroup)
+                        return a;
+                }
+                return null;
+            };
+            const uiOrder = (menuActor = null, extra = null) => {
+                const children = Main.uiGroup.get_children();
+                const dockTop = directUiChild(liveDock);
+                const menuTop = menuActor ? directUiChild(menuActor) : null;
+                const extraTop = extra ? directUiChild(extra) : null;
+                return {
+                    dockIdx: dockTop ? children.indexOf(dockTop) : -1,
+                    panelIdx: children.indexOf(Main.layoutManager.panelBox),
+                    menuIdx: menuTop ? children.indexOf(menuTop) : -1,
+                    topWindowGroupIdx: children.indexOf(global.top_window_group),
+                    modalDialogGroupIdx: children.indexOf(Main.layoutManager.modalDialogGroup),
+                    screenshotUIGroupIdx: children.indexOf(Main.layoutManager.screenshotUIGroup),
+                    keyboardBoxIdx: children.indexOf(Main.layoutManager.keyboardBox),
+                    screenShieldGroupIdx: children.indexOf(Main.layoutManager.screenShieldGroup),
+                    extraIdx: extraTop ? children.indexOf(extraTop) : -1,
+                };
+            };
+            const waitIdle = async (cond, timeoutMs = 2500) => {
+                const deadline = GLib.get_monotonic_time() + timeoutMs * 1000;
+                while (GLib.get_monotonic_time() < deadline) {
+                    if (cond())
+                        return true;
+                    await sleep(100);
+                }
+                return cond();
+            };
+            const intersect = (a, b) => {
+                if (!a || !b)
+                    return null;
+                const x1 = Math.max(a.x, b.x);
+                const y1 = Math.max(a.y, b.y);
+                const x2 = Math.min(a.x + a.w, b.x + b.w);
+                const y2 = Math.min(a.y + a.h, b.y + b.h);
+                if (x2 <= x1 || y2 <= y1)
+                    return null;
+                return {x: Math.round(x1), y: Math.round(y1), w: Math.round(x2 - x1), h: Math.round(y2 - y1)};
+            };
+
+            const btn = new PanelMenu.Button(0.0, 'BordeauxQaLeftMenu', false);
+            btn.add_child(new St.Label({
+                text: 'QA Left',
+                y_align: Clutter.ActorAlign.CENTER,
+            }));
+            // Align menu's left edge with the button's left edge so it directly covers
+            // the left Ubuntu Dock icons (matching real top-left panel popovers like Espial).
+            btn.menu._boxPointer?.setSourceAlignment?.(0.0);
+            const content = new St.BoxLayout({
+                vertical: true,
+                width: 380,
+                style: 'padding: 0;',
+            });
+            content.add_child(new St.Label({
+                text: 'Left Notch Stack Test',
+                style: 'font-size: 16px; font-weight: 600; padding: 16px 16px 12px 16px;',
+            }));
+            // Transparent interior overlapping the left Ubuntu Dock icons so pixel occlusion
+            // compares unobstructed poured glass over the dock against clean glass beside it.
+            const glassProbe = new St.Widget({
+                x_expand: true,
+                height: 720,
+            });
+            content.add_child(glassProbe);
+            content.add_child(new St.Label({
+                text: 'Bottom edge anchor',
+                style: 'font-size: 14px; padding: 12px 16px 16px 16px;',
+            }));
+            const item = new PopupMenu.PopupBaseMenuItem({reactive: false, can_focus: false});
+            item.actor.style = 'padding: 0; background-color: transparent;';
+            item.add_child(content);
+            btn.menu.addMenuItem(item);
+
+            try {
+                Main.panel.addToStatusArea('bxqa-left-menu', btn, 0, 'left');
+                if (Main.panel._leftBox && btn.menu._boxPointer) {
+                    btn.menu._boxPointer.setSourceAlignment?.(0.0);
+                    btn.menu._boxPointer.setPosition?.(Main.panel._leftBox, 0.0);
+                }
+                Main.overview.show();
+                await sleep(1800);
+                liveDock._show();
+                await sleep(400);
+                await waitIdle(() => !leftRec?.surface?.hasPourBody, 2000);
+
+                const beforeOpen = uiOrder(btn.menu.actor);
+                const dockBg = rect(liveDock.dash._background);
+                const dockIcons = this.dockItems(liveDock)
+                    .map(i => rect(i.child.icon._iconBin ?? i.child.icon))
+                    .filter(Boolean);
+
+                btn.menu.open(true);
+                await sleep(1500);
+
+                const whileOpen = uiOrder(btn.menu.actor);
+                const menuBox = rect(btn.menu.box);
+                const probeBox = rect(glassProbe);
+                let iconUnion = null;
+                let overlappedIconCount = 0;
+                for (const ir of dockIcons) {
+                    const hit = intersect(ir, probeBox);
+                    if (!hit)
+                        continue;
+                    overlappedIconCount++;
+                    iconUnion = iconUnion ? {
+                        x1: Math.min(iconUnion.x1, ir.x),
+                        y1: Math.min(iconUnion.y1, ir.y),
+                        x2: Math.max(iconUnion.x2, ir.x + ir.w),
+                        y2: Math.max(iconUnion.y2, ir.y + ir.h),
+                    } : {x1: ir.x, y1: ir.y, x2: ir.x + ir.w, y2: ir.y + ir.h};
+                }
+                const iconUnionRect = iconUnion ? {
+                    x: iconUnion.x1,
+                    y: iconUnion.y1,
+                    w: iconUnion.x2 - iconUnion.x1,
+                    h: iconUnion.y2 - iconUnion.y1,
+                } : null;
+                const insetMenu = menuBox ? {
+                    x: menuBox.x + 10,
+                    y: menuBox.y + 10,
+                    w: Math.max(0, menuBox.w - 20),
+                    h: Math.max(0, menuBox.h - 20),
+                } : null;
+                const overlapBox = intersect(intersect(insetMenu, probeBox), iconUnionRect);
+                let cleanBox = null;
+                if (overlapBox && insetMenu && dockBg) {
+                    const minX = insetMenu.x;
+                    const maxX = insetMenu.x + insetMenu.w - overlapBox.w;
+                    const wantX = Math.max(dockBg.x + dockBg.w + 40, insetMenu.x + 120);
+                    const cx = Math.max(minX, Math.min(maxX, wantX));
+                    cleanBox = {x: Math.round(cx), y: overlapBox.y, w: overlapBox.w, h: overlapBox.h};
+                }
+
+                const shotEntry = await this.shot('left-menu-dock', btn.menu.box);
+                shotEntry.box = menuBox;
+
+                const dummyChrome = new St.Widget({name: 'bxqa-dummy-chrome', width: 1, height: 1});
+                let midPourChrome = null;
+                try {
+                    Main.layoutManager.addChrome(dummyChrome);
+                    await sleep(250);
+                    midPourChrome = uiOrder(btn.menu.actor, dummyChrome);
+                } finally {
+                    Main.layoutManager.removeChrome(dummyChrome);
+                    dummyChrome.destroy();
+                }
+
+                btn.menu.close(true);
+                await waitIdle(() => !btn.menu.isOpen && !leftRec?.surface?.hasPourBody, 2500);
+                await sleep(200);
+
+                const afterClose = uiOrder(btn.menu.actor);
+                const panelRaisedAfterClose = Boolean(aura?._liquid?._panelRaised);
+
+                this.metrics.leftMenuDock = {
+                    overviewVisible: Boolean(Main.overview?.visible),
+                    dockVisible: Boolean(liveDock.visible && dockBg && dockBg.x >= 0 && dockBg.w > 0),
+                    bpLiquid: Boolean(btn.menu._boxPointer?.has_style_class_name?.('bordeaux-liquid-menu')),
+                    hasLiquidHost: Boolean(btn.menu.box?.has_style_class_name?.('bordeaux-liquid-host')),
+                    dockBg,
+                    menuBox,
+                    probeBox,
+                    overlapBox,
+                    cleanBox,
+                    overlappedIconCount,
+                    beforeOpen,
+                    whileOpen,
+                    midPourChrome,
+                    afterClose,
+                    panelRaisedAfterClose,
+                };
+            } finally {
+                try {
+                    btn.menu?.close(false);
+                } catch {}
+                btn.destroy();
+                delete Main.panel.statusArea['bxqa-left-menu'];
+                Main.overview.hide();
+                await sleep(1200);
             }
         });
 

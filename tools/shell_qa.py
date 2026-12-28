@@ -53,7 +53,7 @@ VARIANTS = {
     "Oxblood-Noir": ("prefer-dark", "Yaru-dark", "Bordeaux-Folders"),
     "Merlot-Day": ("prefer-light", "Yaru", "Bordeaux-Folders-Light"),
 }
-SCENES = ["desktop", "dock", "aura-cpu", "quick-settings", "liquid-motion", "notifications", "osd", "overview",
+SCENES = ["desktop", "dock", "left-menu-dock", "aura-cpu", "quick-settings", "liquid-motion", "notifications", "osd", "overview",
           "alt-tab", "workspace-switcher", "run-dialog", "end-session", "profile-osd", "focus-keys", "show-desktop", "gesture-drag", "color-scheme", "lock"]
 TUF_SCENES = {"profile-osd", "gesture-drag"}
 FAVOURITES = ["org.gnome.Nautilus.desktop", "org.gnome.Terminal.desktop", "org.gnome.TextEditor.desktop",
@@ -973,6 +973,164 @@ def check_dock_autohide_slab(variant, out, metrics):
     return bad, notes
 
 
+def analyze_menu_dock_occlusion(overlap_pixels, clean_pixels):
+    """Compare poured menu glass pixels over the dock against clean glass beside it."""
+    overlap = list(overlap_pixels)
+    clean = list(clean_pixels)
+    if not overlap or not clean:
+        return {
+            "count": 0,
+            "cleanCount": len(clean),
+            "cleanMedianRgb": None,
+            "meanRgbDist": 0.0,
+            "p98RgbDist": 0.0,
+            "bleedFraction": 0.0,
+            "overlapLumaRange": 0.0,
+        }
+    clean_median = [int(round(_quantile(sorted(p[c] for p in clean), 0.50))) for c in range(3)]
+    mr, mg, mb = clean_median
+    dists = []
+    lumas = []
+    bleed_hits = 0
+    for r, g, b in overlap:
+        dist = ((r - mr) ** 2 + (g - mg) ** 2 + (b - mb) ** 2) ** 0.5
+        dists.append(dist)
+        if dist >= 28.0:
+            bleed_hits += 1
+        lumas.append(_wcag_luminance((r, g, b)))
+    dists.sort()
+    lumas.sort()
+    n = len(overlap)
+    return {
+        "count": n,
+        "cleanCount": len(clean),
+        "cleanMedianRgb": clean_median,
+        "meanRgbDist": sum(dists) / n,
+        "p98RgbDist": _quantile(dists, 0.98),
+        "bleedFraction": bleed_hits / n,
+        "overlapLumaRange": _quantile(lumas, 0.98) - _quantile(lumas, 0.02),
+    }
+
+
+def check_left_menu_dock_stacking(variant, out, metrics):
+    """Verify a poured left panel menu occludes Ubuntu Dock without z-order sandwich."""
+    info = metrics.get("leftMenuDock")
+    if info is None:
+        return [], []
+    bad, notes = [], []
+    if not info.get("overviewVisible"):
+        bad.append(f"{variant}: left-menu-dock overview was not visible")
+    if not info.get("dockVisible"):
+        bad.append(f"{variant}: left-menu-dock dock was not visible: {info.get('dockBg')}")
+    if not info.get("bpLiquid"):
+        bad.append(f"{variant}: left-menu-dock BoxPointer lacks bordeaux-liquid-menu class")
+    if not info.get("hasLiquidHost"):
+        bad.append(f"{variant}: left-menu-dock box lacks bordeaux-liquid-host class")
+    if (info.get("overlappedIconCount") or 0) < 2:
+        bad.append(f"{variant}: left-menu-dock overlaps only {info.get('overlappedIconCount')} dock icons (< 2)")
+
+    overlap_box = info.get("overlapBox")
+    clean_box = info.get("cleanBox")
+    if not overlap_box or overlap_box.get("w", 0) < 24 or overlap_box.get("h", 0) < 120:
+        bad.append(f"{variant}: left-menu-dock overlapBox too small or missing: {overlap_box}")
+    if not clean_box or clean_box.get("w", 0) < 24 or clean_box.get("h", 0) < 120:
+        bad.append(f"{variant}: left-menu-dock cleanBox too small or missing: {clean_box}")
+
+    before = info.get("beforeOpen") or {}
+    if not before:
+        bad.append(f"{variant}: left-menu-dock missing beforeOpen uiGroup indices")
+    else:
+        bp, bd = before.get("panelIdx", -1), before.get("dockIdx", -1)
+        if not (bp >= 0 and bd >= 0 and bp < bd):
+            bad.append(f"{variant}: left-menu-dock unexpected pre-open order: panelBox ({bp}) vs dock ({bd})")
+
+    opened = info.get("whileOpen") or {}
+    od = opened.get("dockIdx", -1)
+    op = opened.get("panelIdx", -1)
+    om = opened.get("menuIdx", -1)
+    ot = opened.get("topWindowGroupIdx", -1)
+    if od < 0 or op < 0 or om < 0:
+        bad.append(f"{variant}: left-menu-dock missing whileOpen uiGroup indices: {opened}")
+    else:
+        if not (od < op):
+            bad.append(f"{variant}: left-menu-dock z-order sandwich while open: panelBox ({op}) <= dock ({od})")
+        if not (op < om):
+            bad.append(f"{variant}: left-menu-dock panelBox ({op}) painted above menu.actor ({om})")
+        if ot < 0 or not (op < ot):
+            bad.append(f"{variant}: left-menu-dock panelBox ({op}) not below top_window_group ({ot})")
+        for key in ("modalDialogGroupIdx", "screenshotUIGroupIdx", "keyboardBoxIdx"):
+            idx = opened.get(key, -1)
+            if idx >= 0 and not (op < idx):
+                bad.append(f"{variant}: left-menu-dock panelBox ({op}) not below {key} ({idx})")
+
+    mid = info.get("midPourChrome") or {}
+    if not mid:
+        bad.append(f"{variant}: left-menu-dock missing midPourChrome uiGroup indices")
+    else:
+        md = mid.get("dockIdx", -1)
+        me = mid.get("extraIdx", -1)
+        mp = mid.get("panelIdx", -1)
+        mm = mid.get("menuIdx", -1)
+        mt = mid.get("topWindowGroupIdx", -1)
+        if not (md >= 0 and me >= 0 and mp > md and mp > me and mp < mm and (mt < 0 or mp < mt)):
+            bad.append(f"{variant}: left-menu-dock mid-pour chrome broke stacking: {mid}")
+        for key in ("modalDialogGroupIdx", "screenshotUIGroupIdx", "keyboardBoxIdx"):
+            idx = mid.get(key, -1)
+            if idx >= 0 and not (mp < idx):
+                bad.append(f"{variant}: left-menu-dock mid-pour panelBox ({mp}) not below {key} ({idx})")
+
+    after = info.get("afterClose") or {}
+    ap, ad = after.get("panelIdx", -1), after.get("dockIdx", -1)
+    if not (ap >= 0 and ad >= 0 and ap < ad):
+        bad.append(f"{variant}: left-menu-dock failed to restore panelBox ({ap}) below dock ({ad}) after close")
+    if info.get("panelRaisedAfterClose"):
+        bad.append(f"{variant}: left-menu-dock left _panelRaised=true after close")
+
+    shot = out / "left-menu-dock.png"
+    stats = None
+    if (overlap_box and clean_box and
+            overlap_box.get("w", 0) >= 24 and overlap_box.get("h", 0) >= 120 and
+            clean_box.get("w", 0) >= 24 and clean_box.get("h", 0) >= 120):
+        if not shot.is_file():
+            bad.append(f"{variant}: left-menu-dock.png missing")
+        else:
+            from PIL import Image
+
+            with Image.open(shot) as image:
+                rgb = image.convert("RGB")
+                ov_crop = _clamp_box(overlap_box, rgb.width, rgb.height, inset=0)
+                cl_crop = _clamp_box(clean_box, rgb.width, rgb.height, inset=0)
+                stats = analyze_menu_dock_occlusion(
+                    _image_rgb_pixels(rgb.crop(ov_crop)),
+                    _image_rgb_pixels(rgb.crop(cl_crop)),
+                )
+            info["pixelStats"] = stats
+            if stats["count"] < 200:
+                bad.append(f"{variant}: left-menu-dock occlusion sample too small (n={stats['count']})")
+            elif (stats["bleedFraction"] > 0.02 or stats["meanRgbDist"] > 15.0 or
+                  stats["p98RgbDist"] > 30.0 or stats["overlapLumaRange"] > 0.08):
+                bad.append(
+                    f"{variant}: left-menu-dock dock icons bleed through poured menu glass "
+                    f"(bleedFrac={stats['bleedFraction']:.3f}, meanRgbDist={stats['meanRgbDist']:.1f}, "
+                    f"p98RgbDist={stats['p98RgbDist']:.1f}, lumaRange={stats['overlapLumaRange']:.3f}, "
+                    f"cleanMedian={stats['cleanMedianRgb']}, n={stats['count']})"
+                )
+
+    note = (
+        f"{variant}: left-menu-dock order "
+        f"before(p={before.get('panelIdx')},d={before.get('dockIdx')}) "
+        f"open(d={od},p={op},m={om},t={ot}) "
+        f"close(p={ap},d={ad})"
+    )
+    if stats:
+        note += (
+            f" bleedFrac={stats['bleedFraction']:.3f} meanRgbDist={stats['meanRgbDist']:.1f} "
+            f"p98RgbDist={stats['p98RgbDist']:.1f} lumaRange={stats['overlapLumaRange']:.3f}"
+        )
+    notes.append(note)
+    return bad, notes
+
+
 def check_pixel_sanity(variant, out, metrics):
     """Check captured PNG frames and popovers for clipping, blankness, and contrast."""
     bad, notes = [], []
@@ -1311,6 +1469,9 @@ def check(variant, out):
     autohide_bad, autohide_notes = check_dock_autohide_slab(variant, out, m)
     bad += autohide_bad
     notes += autohide_notes
+    menu_dock_bad, menu_dock_notes = check_left_menu_dock_stacking(variant, out, m)
+    bad += menu_dock_bad
+    notes += menu_dock_notes
     pill_bad, pill_notes = check_top_bar_active_buttons(variant, out, m)
     bad += pill_bad
     notes += pill_notes

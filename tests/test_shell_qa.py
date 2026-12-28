@@ -456,6 +456,140 @@ class ShellQARunnerTests(unittest.TestCase):
         self.assertIn("panel left left edge button gap 7px", joined)
         self.assertIn("panel left right edge button gap 7px", joined)
 
+    def test_left_menu_dock_stacking_and_occlusion_guards(self):
+        # Clean uniform glass passes on both dark and light variants.
+        for base in ((28, 18, 22), (244, 236, 228)):
+            clean = [base] * 250
+            stats = shell_qa.analyze_menu_dock_occlusion(clean, clean)
+            self.assertEqual(stats["bleedFraction"], 0.0)
+            self.assertLess(stats["meanRgbDist"], 15.0)
+            self.assertLess(stats["p98RgbDist"], 30.0)
+            self.assertLess(stats["overlapLumaRange"], 0.08)
+
+        # Bright dock icons bleeding through dark or light glass fail.
+        dark_bleed = shell_qa.analyze_menu_dock_occlusion(
+            [(28, 18, 22)] * 160 + [(235, 110, 40)] * 60 + [(40, 210, 90)] * 30,
+            [(28, 18, 22)] * 250,
+        )
+        self.assertGreater(dark_bleed["bleedFraction"], 0.02)
+        self.assertGreater(dark_bleed["p98RgbDist"], 30.0)
+        light_bleed = shell_qa.analyze_menu_dock_occlusion(
+            [(244, 236, 228)] * 160 + [(30, 140, 50)] * 60 + [(220, 70, 30)] * 30,
+            [(244, 236, 228)] * 250,
+        )
+        self.assertGreater(light_bleed["bleedFraction"], 0.02)
+        self.assertGreater(light_bleed["meanRgbDist"], 15.0)
+
+        def base_metrics():
+            return {
+                "scenes": [{"name": "left-menu-dock", "labels": {"cut": [], "minPx": 16.0},
+                            "box": {"x": 16, "y": 68, "w": 380, "h": 420}}],
+                "leftMenuDock": {
+                    "overviewVisible": True,
+                    "dockVisible": True,
+                    "bpLiquid": True,
+                    "hasLiquidHost": True,
+                    "dockBg": {"x": 16, "y": 140, "w": 78, "h": 320},
+                    "menuBox": {"x": 16, "y": 68, "w": 380, "h": 420},
+                    "probeBox": {"x": 32, "y": 100, "w": 348, "h": 350},
+                    "overlapBox": {"x": 34, "y": 150, "w": 44, "h": 200},
+                    "cleanBox": {"x": 160, "y": 150, "w": 44, "h": 200},
+                    "overlappedIconCount": 3,
+                    "beforeOpen": {"dockIdx": 4, "panelIdx": 3, "menuIdx": 9, "topWindowGroupIdx": 5,
+                                   "modalDialogGroupIdx": 6, "screenshotUIGroupIdx": 8, "keyboardBoxIdx": 7},
+                    "whileOpen": {"dockIdx": 3, "panelIdx": 4, "menuIdx": 9, "topWindowGroupIdx": 5,
+                                  "modalDialogGroupIdx": 6, "screenshotUIGroupIdx": 8, "keyboardBoxIdx": 7},
+                    "midPourChrome": {"dockIdx": 3, "extraIdx": 4, "panelIdx": 5, "menuIdx": 10,
+                                      "topWindowGroupIdx": 6, "modalDialogGroupIdx": 7,
+                                      "screenshotUIGroupIdx": 9, "keyboardBoxIdx": 8},
+                    "afterClose": {"dockIdx": 4, "panelIdx": 3, "menuIdx": 9, "topWindowGroupIdx": 5},
+                    "panelRaisedAfterClose": False,
+                },
+            }
+
+        for variant, glass_rgb, icon_rgb in (
+            ("Bordeaux", (28, 18, 22), (240, 120, 40)),
+            ("Merlot-Day", (244, 236, 228), (30, 150, 60)),
+        ):
+            # Passing case: clean glass + valid stacking order.
+            with tempfile.TemporaryDirectory() as tmp:
+                out = Path(tmp)
+                _write_scene_png(out / "left-menu-dock.png", size=(420, 520), bg=glass_rgb,
+                                 popover={"x": 16, "y": 68, "w": 380, "h": 420})
+                im = Image.open(out / "left-menu-dock.png").convert("RGB")
+                draw = ImageDraw.Draw(im)
+                draw.rectangle((16, 68, 396, 488), fill=glass_rgb)
+                header_ink = (243, 236, 238) if variant == "Bordeaux" else (43, 26, 30)
+                draw.rectangle((32, 82, 220, 102), fill=header_ink)
+                draw.rectangle((32, 462, 180, 476), fill=header_ink)
+                im.save(out / "left-menu-dock.png")
+                (out / "metrics.json").write_text(json.dumps(base_metrics()))
+                (out / "DONE").write_text("ok")
+                bad, _ = shell_qa.check(variant, out)
+                self.assertEqual(bad, [], f"unexpected failures for {variant}: {bad}")
+
+            # Failing case: dock bleed + bad z-order across all transitions.
+            with tempfile.TemporaryDirectory() as tmp:
+                out = Path(tmp)
+                im = Image.new("RGB", (420, 520), (16, 12, 14) if variant == "Bordeaux" else (225, 215, 205))
+                draw = ImageDraw.Draw(im)
+                draw.rectangle((16, 68, 396, 488), fill=glass_rgb)
+                draw.rectangle((34, 180, 78, 240), fill=icon_rgb)
+                im.save(out / "left-menu-dock.png")
+                m = base_metrics()
+                m["leftMenuDock"]["whileOpen"]["dockIdx"] = 4
+                m["leftMenuDock"]["whileOpen"]["panelIdx"] = 3
+                m["leftMenuDock"]["midPourChrome"]["extraIdx"] = 6
+                m["leftMenuDock"]["afterClose"]["panelIdx"] = 4
+                m["leftMenuDock"]["afterClose"]["dockIdx"] = 3
+                m["leftMenuDock"]["panelRaisedAfterClose"] = True
+                (out / "metrics.json").write_text(json.dumps(m))
+                (out / "DONE").write_text("ok")
+                bad, _ = shell_qa.check(variant, out)
+                joined = "\n".join(bad)
+                self.assertIn("z-order sandwich while open", joined)
+                self.assertIn("mid-pour chrome broke stacking", joined)
+                self.assertIn("failed to restore panelBox", joined)
+                self.assertIn("left _panelRaised=true after close", joined)
+                self.assertIn("dock icons bleed through poured menu glass", joined)
+
+        # Panel above menu.actor / top_window_group / modalDialogGroup must also fail.
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            im = Image.new("RGB", (420, 520), (28, 18, 22))
+            draw = ImageDraw.Draw(im)
+            draw.rectangle((0, 0, 420, 56), fill=(18, 12, 16))
+            im.save(out / "left-menu-dock.png")
+            m = base_metrics()
+            m["leftMenuDock"]["whileOpen"].update({
+                "dockIdx": 3, "panelIdx": 7, "menuIdx": 6,
+                "topWindowGroupIdx": 5, "modalDialogGroupIdx": 6,
+            })
+            (out / "metrics.json").write_text(json.dumps(m))
+            (out / "DONE").write_text("ok")
+            bad, _ = shell_qa.check("Bordeaux", out)
+            joined = "\n".join(bad)
+            self.assertIn("painted above menu.actor", joined)
+            self.assertIn("not below top_window_group", joined)
+            self.assertIn("not below modalDialogGroupIdx", joined)
+
+        # Missing beforeOpen / midPourChrome snapshots must fail instead of passing silently.
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            im = Image.new("RGB", (420, 520), (28, 18, 22))
+            draw = ImageDraw.Draw(im)
+            draw.rectangle((0, 0, 420, 56), fill=(18, 12, 16))
+            im.save(out / "left-menu-dock.png")
+            m = base_metrics()
+            m["leftMenuDock"]["beforeOpen"] = None
+            m["leftMenuDock"]["midPourChrome"] = None
+            (out / "metrics.json").write_text(json.dumps(m))
+            (out / "DONE").write_text("ok")
+            bad, _ = shell_qa.check("Bordeaux", out)
+            joined = "\n".join(bad)
+            self.assertIn("missing beforeOpen uiGroup indices", joined)
+            self.assertIn("missing midPourChrome uiGroup indices", joined)
+
 
 if __name__ == "__main__":
     unittest.main()
