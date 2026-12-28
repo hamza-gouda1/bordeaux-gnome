@@ -34,6 +34,7 @@ import {
     parseLiquidPalette,
     pourTimingsForProfile,
     resolveCenterMenuAnchor,
+    resolvePourPanelStacking,
     selectMonitorForRect,
     shouldSkipDrop,
     shouldYieldCenterNotch,
@@ -631,6 +632,203 @@ import {LIQUID_DECLARATIONS, LIQUID_FRAGMENT} from '../extensions/bordeaux-aura@
     const grid = computeIconAuraMetrics(96, 1, 'grid');
     eq([grid.diameter, grid.halo, grid.translationY], [82, 33, 0],
         'grid aura metrics preserve app-grid halo sizing with zero drift');
+}
+
+// --- resolvePourPanelStacking (raise panelBox above dock during pours, restore cleanly)
+{
+    const winGrp = {id: 'window_group'};
+    const overview = {id: 'overviewGroup'};
+    const shield = {id: 'screenShieldGroup'};
+    const panelBox = {id: 'panelBox'};
+    const dock = {id: 'dashtodockContainer'};
+    const dock2 = {id: 'dashtodockContainer2'};
+    const topWin = {id: 'top_window_group'};
+    const modal = {id: 'modalDialogGroup'};
+    const kbd = {id: 'keyboardBox'};
+    const shot = {id: 'screenshotUIGroup'};
+    const menuA = {id: 'menuA'};
+    const menuB = {id: 'menuB'};
+
+    // Standard GNOME Shell 46 stack: raise panelBox below topWindowGroup and save neighbors.
+    const stdChildren = [winGrp, overview, shield, panelBox, dock, topWin, modal, kbd, shot, menuA];
+    const raisePlan = resolvePourPanelStacking({
+        children: stdChildren,
+        panelBox,
+        topWindowGroup: topWin,
+        modalDialogGroup: modal,
+        screenshotUIGroup: shot,
+        keyboardBox: kbd,
+        screenShieldGroup: shield,
+        openMenuActors: [menuA],
+        wantRaised: true,
+        isRaised: false,
+    });
+    ok(raisePlan.action === 'below' && raisePlan.sibling === topWin && raisePlan.ceiling === topWin,
+        'raises panelBox immediately below top_window_group when open menu sits above it');
+    ok(raisePlan.saveAboveSibling === dock && raisePlan.saveBelowSibling === shield,
+        'saves immediate pre-pour above and below siblings on initial raise');
+
+    // Already immediately below ceiling -> noop.
+    const alreadyRaised = resolvePourPanelStacking({
+        children: [winGrp, overview, shield, dock, panelBox, topWin, modal, kbd, shot, menuA],
+        panelBox,
+        topWindowGroup: topWin,
+        modalDialogGroup: modal,
+        screenshotUIGroup: shot,
+        keyboardBox: kbd,
+        screenShieldGroup: shield,
+        openMenuActors: [menuA],
+        wantRaised: true,
+        isRaised: true,
+    });
+    ok(alreadyRaised.action === 'noop' && alreadyRaised.ceiling === topWin,
+        'no-ops when panelBox is already directly below ceiling');
+
+    // Mid-pour chrome recreation (new dock inserted above panelBox) re-raises without overwriting saved siblings.
+    const reRaise = resolvePourPanelStacking({
+        children: [winGrp, overview, shield, panelBox, dock2, topWin, modal, kbd, shot, menuA],
+        panelBox,
+        topWindowGroup: topWin,
+        modalDialogGroup: modal,
+        screenshotUIGroup: shot,
+        keyboardBox: kbd,
+        screenShieldGroup: shield,
+        openMenuActors: [menuA],
+        wantRaised: true,
+        isRaised: true,
+        savedAboveSibling: dock,
+        savedBelowSibling: shield,
+    });
+    ok(reRaise.action === 'below' && reRaise.sibling === topWin &&
+        reRaise.saveAboveSibling === null && reRaise.saveBelowSibling === null,
+    're-raises above recreated dock chrome without clobbering saved siblings');
+
+    // Open poured menu actor below topWindowGroup becomes the ceiling (lowest among multiple open menus).
+    const menuBelowTop = resolvePourPanelStacking({
+        children: [winGrp, overview, shield, panelBox, dock, menuB, menuA, topWin, modal, kbd, shot],
+        panelBox,
+        topWindowGroup: topWin,
+        modalDialogGroup: modal,
+        screenshotUIGroup: shot,
+        keyboardBox: kbd,
+        screenShieldGroup: shield,
+        openMenuActors: [menuA, menuB],
+        wantRaised: true,
+        isRaised: false,
+    });
+    ok(menuBelowTop.action === 'below' && menuBelowTop.sibling === menuB && menuBelowTop.ceiling === menuB,
+        'uses lowest open poured menu actor when any sits below top_window_group');
+
+    // Respects modalDialogGroup / screenshotUIGroup / keyboardBox even if lower than topWindowGroup or topWindowGroup missing.
+    const modalLower = resolvePourPanelStacking({
+        children: [winGrp, overview, shield, panelBox, dock, modal, kbd, shot, topWin, menuA],
+        panelBox,
+        topWindowGroup: topWin,
+        modalDialogGroup: modal,
+        screenshotUIGroup: shot,
+        keyboardBox: kbd,
+        screenShieldGroup: shield,
+        openMenuActors: [menuA],
+        wantRaised: true,
+        isRaised: false,
+    });
+    ok(modalLower.action === 'below' && modalLower.sibling === modal,
+        'stays strictly below modalDialogGroup if lower than top_window_group');
+
+    const noTopWin = resolvePourPanelStacking({
+        children: [winGrp, overview, shield, panelBox, dock, shot, kbd],
+        panelBox,
+        topWindowGroup: null,
+        modalDialogGroup: null,
+        screenshotUIGroup: shot,
+        keyboardBox: kbd,
+        screenShieldGroup: shield,
+        openMenuActors: [],
+        wantRaised: true,
+        isRaised: false,
+    });
+    ok(noTopWin.action === 'below' && noTopWin.sibling === shot,
+        'stays strictly below screenshotUIGroup/keyboardBox when top_window_group is absent');
+
+    // Restore back below savedAboveSibling.
+    const restoreNormal = resolvePourPanelStacking({
+        children: [winGrp, overview, shield, dock, panelBox, topWin, modal, kbd, shot],
+        panelBox,
+        topWindowGroup: topWin,
+        modalDialogGroup: modal,
+        screenshotUIGroup: shot,
+        keyboardBox: kbd,
+        screenShieldGroup: shield,
+        wantRaised: false,
+        isRaised: true,
+        savedAboveSibling: dock,
+        savedBelowSibling: shield,
+    });
+    ok(restoreNormal.action === 'below' && restoreNormal.sibling === dock,
+        'restores panelBox immediately below savedAboveSibling');
+
+    // Saved above sibling disposed -> falls back above savedBelowSibling (or screenShieldGroup).
+    const restoreFallbackBelow = resolvePourPanelStacking({
+        children: [winGrp, overview, shield, dock2, panelBox, topWin],
+        panelBox,
+        topWindowGroup: topWin,
+        screenShieldGroup: shield,
+        wantRaised: false,
+        isRaised: true,
+        savedAboveSibling: dock,
+        savedBelowSibling: null,
+    });
+    ok(restoreFallbackBelow.action === 'above' && restoreFallbackBelow.sibling === shield,
+        'falls back immediately above screenShieldGroup when savedAboveSibling is missing');
+
+    // Both saved siblings missing -> still restores above screenShieldGroup.
+    const restoreBothMissing = resolvePourPanelStacking({
+        children: [winGrp, overview, shield, dock2, panelBox, topWin],
+        panelBox,
+        topWindowGroup: topWin,
+        screenShieldGroup: shield,
+        wantRaised: false,
+        isRaised: true,
+        savedAboveSibling: {id: 'gone1'},
+        savedBelowSibling: {id: 'gone2'},
+    });
+    ok(restoreBothMissing.action === 'above' && restoreBothMissing.sibling === shield,
+        'falls back above screenShieldGroup when both saved siblings are disposed');
+
+    // Saved above sibling moved above top_window_group -> ignored, falls back safely below limit.
+    const restoreMovedAbove = resolvePourPanelStacking({
+        children: [winGrp, overview, shield, dock2, panelBox, topWin, dock],
+        panelBox,
+        topWindowGroup: topWin,
+        screenShieldGroup: shield,
+        wantRaised: false,
+        isRaised: true,
+        savedAboveSibling: dock,
+        savedBelowSibling: null,
+    });
+    ok(restoreMovedAbove.action === 'above' && restoreMovedAbove.sibling === shield,
+        'ignores savedAboveSibling that moved above top_window_group');
+
+    // Already in restored position -> noop.
+    const restoreNoop = resolvePourPanelStacking({
+        children: [winGrp, overview, shield, panelBox, dock, topWin],
+        panelBox,
+        topWindowGroup: topWin,
+        screenShieldGroup: shield,
+        wantRaised: false,
+        isRaised: true,
+        savedAboveSibling: dock,
+        savedBelowSibling: shield,
+    });
+    ok(restoreNoop.action === 'noop', 'restore no-ops when panelBox is already back below savedAboveSibling');
+
+    // Degenerate inputs.
+    ok(resolvePourPanelStacking({children: [], panelBox}).action === 'noop',
+        'handles empty uiGroup children safely');
+    ok(resolvePourPanelStacking({children: stdChildren, panelBox: null, wantRaised: true}).action === 'noop',
+        'handles missing panelBox safely');
+    ok(resolvePourPanelStacking({children: stdChildren, panelBox, wantRaised: false, isRaised: false}).action === 'noop',
+        'no-ops when neither wanted nor raised');
 }
 
 print(`${passed} passed, ${failed} failed`);

@@ -740,6 +740,149 @@ export function resolveCenterMenuAnchor({
 }
 
 /**
+ * Computes how `Main.layoutManager.panelBox` should be ordered within
+ * `Main.uiGroup` so poured liquid glass backdrops paint above
+ * `#dashtodockContainer` and other `addChrome()` actors while staying strictly
+ * below open poured menus, `global.top_window_group`, `modalDialogGroup`,
+ * `screenshotUIGroup`, and `keyboardBox`. Also resolves clean restoration
+ * back to the pre-pour sibling (or immediately above `screenShieldGroup` when
+ * the saved sibling is missing/disposed).
+ */
+export function resolvePourPanelStacking({
+    children = [],
+    panelBox = null,
+    topWindowGroup = null,
+    modalDialogGroup = null,
+    screenshotUIGroup = null,
+    keyboardBox = null,
+    screenShieldGroup = null,
+    openMenuActors = [],
+    wantRaised = false,
+    isRaised = false,
+    savedAboveSibling = null,
+    savedBelowSibling = null,
+} = {}) {
+    const noop = (ceiling = null) => ({
+        action: 'noop',
+        sibling: null,
+        ceiling,
+        saveAboveSibling: null,
+        saveBelowSibling: null,
+    });
+    if (!Array.isArray(children) || !panelBox)
+        return noop();
+    const panelIdx = children.indexOf(panelBox);
+    if (panelIdx === -1)
+        return noop();
+
+    let limitIdx = children.length;
+    let limitActor = null;
+    for (const guard of [topWindowGroup, modalDialogGroup, screenshotUIGroup, keyboardBox]) {
+        if (!guard || guard === panelBox)
+            continue;
+        const idx = children.indexOf(guard);
+        if (idx !== -1 && idx < limitIdx) {
+            limitIdx = idx;
+            limitActor = guard;
+        }
+    }
+
+    let ceilingIdx = limitIdx;
+    let ceiling = limitActor;
+    if (openMenuActors && typeof openMenuActors[Symbol.iterator] === 'function') {
+        for (const menuActor of openMenuActors) {
+            if (!menuActor || menuActor === panelBox)
+                continue;
+            const idx = children.indexOf(menuActor);
+            if (idx !== -1 && idx < ceilingIdx) {
+                ceilingIdx = idx;
+                ceiling = menuActor;
+            }
+        }
+    }
+
+    if (wantRaised) {
+        if (!ceiling)
+            return noop(null);
+        if (panelIdx === ceilingIdx - 1)
+            return noop(ceiling);
+        const saveAboveSibling = !isRaised && panelIdx + 1 < children.length
+            ? children[panelIdx + 1]
+            : null;
+        const saveBelowSibling = !isRaised && panelIdx > 0
+            ? children[panelIdx - 1]
+            : null;
+        return {
+            action: 'below',
+            sibling: ceiling,
+            ceiling,
+            saveAboveSibling,
+            saveBelowSibling,
+        };
+    }
+
+    if (!isRaised)
+        return noop(ceiling);
+
+    if (savedAboveSibling && savedAboveSibling !== panelBox) {
+        const aboveIdx = children.indexOf(savedAboveSibling);
+        if (aboveIdx !== -1 && aboveIdx <= limitIdx) {
+            if (panelIdx === aboveIdx - 1)
+                return noop(ceiling);
+            return {
+                action: 'below',
+                sibling: savedAboveSibling,
+                ceiling,
+                saveAboveSibling: null,
+                saveBelowSibling: null,
+            };
+        }
+    }
+
+    if (savedBelowSibling && savedBelowSibling !== panelBox) {
+        const belowIdx = children.indexOf(savedBelowSibling);
+        if (belowIdx !== -1 && belowIdx < limitIdx) {
+            if (panelIdx === belowIdx + 1)
+                return noop(ceiling);
+            return {
+                action: 'above',
+                sibling: savedBelowSibling,
+                ceiling,
+                saveAboveSibling: null,
+                saveBelowSibling: null,
+            };
+        }
+    }
+
+    if (screenShieldGroup && screenShieldGroup !== panelBox) {
+        const shieldIdx = children.indexOf(screenShieldGroup);
+        if (shieldIdx !== -1 && shieldIdx < limitIdx) {
+            if (panelIdx === shieldIdx + 1)
+                return noop(ceiling);
+            return {
+                action: 'above',
+                sibling: screenShieldGroup,
+                ceiling,
+                saveAboveSibling: null,
+                saveBelowSibling: null,
+            };
+        }
+    }
+
+    if (limitActor && panelIdx > limitIdx) {
+        return {
+            action: 'below',
+            sibling: limitActor,
+            ceiling,
+            saveAboveSibling: null,
+            saveBelowSibling: null,
+        };
+    }
+
+    return noop(ceiling);
+}
+
+/**
  * Pure sizing helper for radial SDF icon auras so glows remain centered and
  * clear rounded container rims on docks and switcher slabs across HiDPI scales.
  */
