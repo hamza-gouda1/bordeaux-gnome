@@ -35,6 +35,7 @@ import {
     parseLiquidPalette,
     pourTimingsForProfile,
     resolveCenterMenuAnchor,
+    resolvePourPanelStacking,
     selectMonitorForRect,
     shouldSkipDrop,
     shouldYieldCenterNotch,
@@ -876,9 +877,13 @@ class NotchLiquidSurface {
         return this._card !== null;
     }
 
-    get isActivePour() {
+    get hasPourBody() {
         const tm = this._timings();
-        return this._card !== null || this._since < tm.pourSeconds || !this._body.settled || this._waves.active;
+        return this._card !== null || this._since < tm.pourSeconds || !this._body.settled;
+    }
+
+    get isActivePour() {
+        return this.hasPourBody || this._waves.active;
     }
 
     setOrigin(x, y) {
@@ -1189,14 +1194,25 @@ class NotchLiquidSurface {
         if (this._gone || !this._timeline || !this.actor)
             return;
         if (!this.actor.mapped) {
+            const wasActive = this.isActivePour;
+            const wasPour = this.hasPourBody;
             this._rest(firingTimerId);
+            if (!this._card && (wasPour || this._waves.active)) {
+                this._jump();
+                if ((wasActive && !this.isActivePour) || (wasPour && !this.hasPourBody))
+                    this._onStateChange?.();
+            }
             return;
         }
         if (!this._animated) {
+            const wasActive = this.isActivePour;
+            const wasPour = this.hasPourBody;
             this._rest(firingTimerId);
             this._snapPalette();
             this._highlight = this._highlightGoal;
             this._jump();
+            if ((wasActive && !this.isActivePour) || (wasPour && !this.hasPourBody))
+                this._onStateChange?.();
             return;
         }
         if (this._isStill()) {
@@ -1267,6 +1283,9 @@ class NotchLiquidSurface {
     }
 
     _advance(dt) {
+        const wasActivePour = this.isActivePour;
+        const wasPourBody = this.hasPourBody;
+        let notified = false;
         const tm = this._timings();
         this._since += dt;
         this._aim();
@@ -1306,8 +1325,11 @@ class NotchLiquidSurface {
             this._retractSource = null;
             this._resetBody();
             this._resize();
+            notified = true;
             this._onStateChange?.();
         }
+        if (!notified && ((wasActivePour && !this.isActivePour) || (wasPourBody && !this.hasPourBody)))
+            this._onStateChange?.();
     }
 
     _easePalette(dt) {
@@ -1408,6 +1430,10 @@ export class LiquidManager {
         this._panelRedirectOrig = null;
         this._panelDirectActive = false;
         this._panelRedirectId = 0;
+        this._panelRaised = false;
+        this._panelSavedAbove = null;
+        this._panelSavedBelow = null;
+        this._stackingUiGroupId = 0;
         this._overviewShowId = 0;
         this._overviewHideId = 0;
         this._wsId = 0;
@@ -1620,6 +1646,8 @@ export class LiquidManager {
         const cfg = this._getCfg?.() ?? {};
         if (cfg.enabled && cfg.liquidSurfaces)
             this._syncDockSlabs(cfg, this._getPalette?.() ?? 'Bordeaux');
+        if (this._panelRaised || this._hasActivePour())
+            this._queueSync();
     }
 
     pulseOsd(osd) {
@@ -1678,6 +1706,14 @@ export class LiquidManager {
             });
         }
 
+        if (!this._stackingUiGroupId && Main.uiGroup) {
+            this._stackingUiGroupId = Main.uiGroup.connect('child-added', (_g, child) => {
+                if (child !== Main.layoutManager?.panelBox &&
+                    (this._panelRaised || this._hasActivePour()))
+                    this._queueSync();
+            });
+        }
+
         const intensity = (cfg.liquidIntensity ?? 70) / 100;
         for (const rec of this._notches.values()) {
             rec.surface.setProfile(cfg.animationProfile);
@@ -1687,6 +1723,7 @@ export class LiquidManager {
             rec.surface.setPalette(pal, false);
         }
         this._syncPanelRedirect();
+        this._syncPanelStacking();
     }
 
     _positionHolder(align, anchor, holder) {
@@ -1705,6 +1742,7 @@ export class LiquidManager {
             !rec.activeMenu?.isOpen && !rec.surface.isActivePour)
             rec.holder.visible = false;
         this._syncPanelRedirect();
+        this._syncPanelStacking();
     }
 
     _ensureNotch(align, anchor, cfg, pal) {
@@ -2102,6 +2140,7 @@ export class LiquidManager {
             rec.activeMenu = null;
             rec.surface.close();
             rec.surface.setHighlight(entry.align === 'left' && Main.overview?.visible ? 1.0 : 0.0);
+            this._syncPanelStacking();
         }
         this._restoreDateMenuAnchor(menu);
         this._detachMenuHost(menu);
@@ -2145,6 +2184,7 @@ export class LiquidManager {
                             rec.surface.ripple(r.x + r.width * 0.5, r.y + r.height * 0.5, 0.5);
                     }
                 }
+                this._syncPanelStacking();
                 this._queueSync();
             } else if (bodyOnly) {
                 this._attachFallback(menu, this._getCfg?.() ?? {}, this._getPalette?.() ?? 'Bordeaux');
@@ -2159,6 +2199,7 @@ export class LiquidManager {
                         rec.surface.close();
                         rec.surface.setHighlight(
                             !bodyOnly && align === 'left' && Main.overview?.visible ? 1.0 : 0.0);
+                        this._syncPanelStacking();
                     }
                     return GLib.SOURCE_REMOVE;
                 });
@@ -2278,6 +2319,7 @@ export class LiquidManager {
             }
         }
         this._syncPanelRedirect();
+        this._syncPanelStacking();
     }
 
     _clearNotches() {
@@ -2289,6 +2331,8 @@ export class LiquidManager {
         safeDisconnect(Main.panel?._centerBox, this._centerClassId);
         this._centerClassId = 0;
         this._hippocreneJoined = false;
+        safeDisconnect(Main.uiGroup, this._stackingUiGroupId);
+        this._stackingUiGroupId = 0;
         safeDisconnect(Main.overview, this._overviewShowId);
         safeDisconnect(Main.overview, this._overviewHideId);
         this._overviewShowId = 0;
@@ -2296,6 +2340,7 @@ export class LiquidManager {
         safeDisconnect(global.workspace_manager, this._wsId);
         this._wsId = 0;
         this._restorePanelRedirect();
+        this._restorePanelStacking();
     }
 
     _checkHippocrene() {
@@ -2355,6 +2400,169 @@ export class LiquidManager {
             }
         }
         this._syncPanelRedirect();
+        this._syncPanelStacking();
+    }
+
+    _hasActivePour() {
+        for (const rec of this._notches.values()) {
+            if (rec.activeMenu?.isOpen || rec.surface.hasPourBody)
+                return true;
+        }
+        return false;
+    }
+
+    _uiGroupChild(actor, uiGroup) {
+        for (let a = actor; a; a = a.get_parent?.()) {
+            if (a.get_parent?.() === uiGroup)
+                return a;
+        }
+        return null;
+    }
+
+    _savePanelSibling(actor) {
+        if (!actor)
+            return null;
+        const rec = {actor, dead: false, destroyId: 0};
+        if (typeof actor.connect === 'function') {
+            rec.destroyId = actor.connect('destroy', () => {
+                rec.dead = true;
+                rec.destroyId = 0;
+            });
+        }
+        return rec;
+    }
+
+    _clearSavedPanelSiblings() {
+        for (const rec of [this._panelSavedAbove, this._panelSavedBelow]) {
+            if (rec && !rec.dead && rec.destroyId)
+                safeDisconnect(rec.actor, rec.destroyId);
+        }
+        this._panelSavedAbove = null;
+        this._panelSavedBelow = null;
+    }
+
+    _applyPanelStackingAction(uiGroup, panelBox, plan) {
+        if (!plan || plan.action === 'noop' || !plan.sibling)
+            return false;
+        if (panelBox.get_parent?.() !== uiGroup || plan.sibling.get_parent?.() !== uiGroup)
+            return false;
+        try {
+            if (plan.action === 'below')
+                uiGroup.set_child_below_sibling(panelBox, plan.sibling);
+            else if (plan.action === 'above')
+                uiGroup.set_child_above_sibling(panelBox, plan.sibling);
+            else
+                return false;
+            return true;
+        } catch {
+            // Sibling or panelBox removed concurrently.
+            return false;
+        }
+    }
+
+    _collectOpenMenuUiActors(uiGroup) {
+        const actors = new Set();
+        const addMenu = (menu, dead = null) => {
+            if (!menu || dead?.has(menu))
+                return;
+            for (const candidate of [menu.actor, menu._boxPointer]) {
+                if (!candidate || dead?.has(candidate))
+                    continue;
+                if (menu.isOpen || candidate.visible) {
+                    const top = this._uiGroupChild(candidate, uiGroup);
+                    if (top)
+                        actors.add(top);
+                }
+            }
+        };
+        for (const rec of this._notches.values()) {
+            const entry = rec.activeMenu ? this._panelMenus.get(rec.activeMenu) : null;
+            addMenu(rec.activeMenu, entry?.dead ?? null);
+        }
+        for (const entry of this._panelMenus.values())
+            addMenu(entry.menu, entry.dead);
+        return [...actors];
+    }
+
+    _syncPanelStacking() {
+        const wantRaised = Boolean(this._enabled && this._hasActivePour());
+        if (!wantRaised && !this._panelRaised)
+            return;
+        const uiGroup = Main.uiGroup;
+        const lm = Main.layoutManager;
+        const panelBox = lm?.panelBox;
+        if (!uiGroup || !panelBox) {
+            if (!wantRaised) {
+                this._panelRaised = false;
+                this._clearSavedPanelSiblings();
+            }
+            return;
+        }
+        const plan = resolvePourPanelStacking({
+            children: uiGroup.get_children?.() ?? [],
+            panelBox,
+            topWindowGroup: global.top_window_group ?? null,
+            modalDialogGroup: lm.modalDialogGroup ?? null,
+            screenshotUIGroup: lm.screenshotUIGroup ?? null,
+            keyboardBox: lm.keyboardBox ?? null,
+            screenShieldGroup: lm.screenShieldGroup ?? null,
+            openMenuActors: wantRaised ? this._collectOpenMenuUiActors(uiGroup) : [],
+            wantRaised,
+            isRaised: this._panelRaised,
+            savedAboveSibling: this._panelSavedAbove && !this._panelSavedAbove.dead
+                ? this._panelSavedAbove.actor
+                : null,
+            savedBelowSibling: this._panelSavedBelow && !this._panelSavedBelow.dead
+                ? this._panelSavedBelow.actor
+                : null,
+        });
+        if (wantRaised) {
+            if (plan.action !== 'noop') {
+                const moved = this._applyPanelStackingAction(uiGroup, panelBox, plan);
+                if (moved && !this._panelRaised) {
+                    this._clearSavedPanelSiblings();
+                    this._panelSavedAbove = this._savePanelSibling(plan.saveAboveSibling);
+                    this._panelSavedBelow = this._savePanelSibling(plan.saveBelowSibling);
+                    this._panelRaised = true;
+                }
+            }
+        } else {
+            this._applyPanelStackingAction(uiGroup, panelBox, plan);
+            this._panelRaised = false;
+            this._clearSavedPanelSiblings();
+        }
+    }
+
+    _restorePanelStacking() {
+        if (!this._panelRaised) {
+            this._clearSavedPanelSiblings();
+            return;
+        }
+        const uiGroup = Main.uiGroup;
+        const lm = Main.layoutManager;
+        const panelBox = lm?.panelBox;
+        if (uiGroup && panelBox) {
+            const plan = resolvePourPanelStacking({
+                children: uiGroup.get_children?.() ?? [],
+                panelBox,
+                topWindowGroup: global.top_window_group ?? null,
+                modalDialogGroup: lm.modalDialogGroup ?? null,
+                screenshotUIGroup: lm.screenshotUIGroup ?? null,
+                keyboardBox: lm.keyboardBox ?? null,
+                screenShieldGroup: lm.screenShieldGroup ?? null,
+                wantRaised: false,
+                isRaised: true,
+                savedAboveSibling: this._panelSavedAbove && !this._panelSavedAbove.dead
+                    ? this._panelSavedAbove.actor
+                    : null,
+                savedBelowSibling: this._panelSavedBelow && !this._panelSavedBelow.dead
+                    ? this._panelSavedBelow.actor
+                    : null,
+            });
+            this._applyPanelStackingAction(uiGroup, panelBox, plan);
+        }
+        this._panelRaised = false;
+        this._clearSavedPanelSiblings();
     }
 
     _ensurePanelRedirect() {
@@ -2888,6 +3096,7 @@ export class LiquidManager {
                 rec.surface.setHighlight(!bodyOnly && rec.align === 'left' && Main.overview?.visible ? 1.0 : 0.0);
             }
         }
+        this._syncPanelStacking();
     }
 
     destroy() {

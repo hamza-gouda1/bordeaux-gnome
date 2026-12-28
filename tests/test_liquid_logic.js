@@ -829,6 +829,19 @@ import {LIQUID_DECLARATIONS, LIQUID_FRAGMENT} from '../extensions/bordeaux-aura@
         'handles missing panelBox safely');
     ok(resolvePourPanelStacking({children: stdChildren, panelBox, wantRaised: false, isRaised: false}).action === 'noop',
         'no-ops when neither wanted nor raised');
+
+    const [, bytes] = Gio.File.new_for_path('extensions/bordeaux-aura@hamza-gouda/liquidNotch.js').load_contents(null);
+    const notchSrc = new TextDecoder().decode(bytes);
+    for (const sym of ['resolvePourPanelStacking', '_syncPanelStacking', '_restorePanelStacking', '_hasActivePour', 'hasPourBody'])
+        ok(notchSrc.includes(sym), `liquidNotch.js wires ${sym}`);
+    ok(notchSrc.includes('rec.activeMenu?.isOpen || rec.surface.hasPourBody'),
+        '_hasActivePour() excludes closed-notch ripples so unrelated ripples never raise panelBox');
+    ok(notchSrc.includes('this._restorePanelRedirect();\n        this._restorePanelStacking();'),
+        'liquidNotch.js restores panel stacking in _clearNotches()');
+    ok(notchSrc.includes('if (!notified && ((wasActivePour && !this.isActivePour) || (wasPourBody && !this.hasPourBody)))'),
+        'NotchLiquidSurface._advance notifies when pour body or wave settles under ambient mode');
+    ok(notchSrc.includes('if ((wasActive && !this.isActivePour) || (wasPour && !this.hasPourBody))'),
+        'NotchLiquidSurface._wake notifies when unmapped or animations disabled mid-pour');
 }
 
 print(`${passed} passed, ${failed} failed`);
