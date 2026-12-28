@@ -790,6 +790,94 @@ export default class QaHarness {
                 rightEdgeDelta: panelRight && qsBox
                     ? (qsBox.x + qsBox.w) - (panelRight.x + panelRight.w) : null,
             };
+            // Exercise the real Quick Settings brightness slider via virtual pointer
+            // drag and wheel scroll to catch competing D-Bus snap-back and label flick.
+            const briItem = qs.menu._grid.get_children().find(c =>
+                c._proxy?.g_interface_name === 'org.gnome.SettingsDaemon.Power.Screen' && c.slider);
+            if (!briItem) {
+                this.metrics.qsBrightnessSlider = {found: false, hasLabel: false};
+            } else {
+                const briLabel = [...walk(briItem)].find(a =>
+                    a.has_style_class_name?.('bordeaux-slider-value')) ?? null;
+                const origBrightness = briItem._proxy.Brightness;
+                const [sx, sy] = briItem.slider.get_transformed_position();
+                const [, sh] = briItem.slider.get_transformed_size();
+                const handleR = briItem.slider._handleRadius ?? 7;
+                const barW = briItem.slider._barLevelWidth ?? briItem.slider.width;
+                const xFor = frac => sx + handleR + frac * (barW - 2 * handleR);
+                const yMid = sy + sh / 2;
+                const dragSlider = async (fromFrac, toFrac) => {
+                    await this.moveTo(xFor(fromFrac), yMid, 4);
+                    this.pointer.notify_button(GLib.get_monotonic_time(),
+                        Clutter.BUTTON_PRIMARY, Clutter.ButtonState.PRESSED);
+                    await sleep(40);
+                    await this.moveTo(xFor(toFrac), yMid, 6);
+                    await sleep(80);
+                    const duringDragPct = Math.round(briItem.slider.value * 100);
+                    const duringDragLabel = briLabel?.text ?? null;
+                    this.pointer.notify_button(GLib.get_monotonic_time(),
+                        Clutter.BUTTON_PRIMARY, Clutter.ButtonState.RELEASED);
+                    await sleep(350);
+                    return {
+                        duringDragPct,
+                        duringDragLabel,
+                        afterReleasePct: Math.round(briItem.slider.value * 100),
+                        afterReleaseProxy: briItem._proxy.Brightness,
+                        afterReleaseLabel: briLabel?.text ?? null,
+                    };
+                };
+                try {
+                    briItem._proxy.Brightness = 40;
+                    await sleep(300);
+                    const drag42 = await dragSlider(0.403, 0.423);
+
+                    briItem._proxy.Brightness = 40;
+                    await sleep(300);
+                    await this.moveTo(xFor(0.403), yMid, 4);
+                    await sleep(40);
+                    this.pointer.notify_discrete_scroll(GLib.get_monotonic_time(),
+                        Clutter.ScrollDirection.UP, Clutter.ScrollSource.WHEEL);
+                    await sleep(350);
+                    const scroll40 = {
+                        pct: Math.round(briItem.slider.value * 100),
+                        proxy: briItem._proxy.Brightness,
+                        label: briLabel?.text ?? null,
+                    };
+
+                    const drag49 = await dragSlider(0.423, 0.493);
+
+                    this.pointer.notify_discrete_scroll(GLib.get_monotonic_time(),
+                        Clutter.ScrollDirection.UP, Clutter.ScrollSource.WHEEL);
+                    await sleep(350);
+                    const scroll49 = {
+                        pct: Math.round(briItem.slider.value * 100),
+                        proxy: briItem._proxy.Brightness,
+                        label: briLabel?.text ?? null,
+                    };
+
+                    briItem._proxy.Brightness = 44;
+                    await sleep(350);
+                    const external44 = {
+                        pct: Math.round(briItem.slider.value * 100),
+                        proxy: briItem._proxy.Brightness,
+                        label: briLabel?.text ?? null,
+                    };
+
+                    this.metrics.qsBrightnessSlider = {
+                        found: true,
+                        hasLabel: Boolean(briLabel),
+                        drag42,
+                        scroll40,
+                        drag49,
+                        scroll49,
+                        external44,
+                    };
+                } finally {
+                    briItem._proxy.Brightness = origBrightness;
+                    await sleep(250);
+                    await this.moveTo(1500, 700, 2);
+                }
+            }
             const sysBox = qs._system?._systemItem;
             this.metrics.qsSystem = sysBox ? [...walk(sysBox)].filter(a => a.get_style_class_name?.())
                 .map(a => ({cls: a.get_style_class_name(), box: rect(a)})) : null;

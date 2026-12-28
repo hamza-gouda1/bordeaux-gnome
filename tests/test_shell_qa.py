@@ -590,6 +590,43 @@ class ShellQARunnerTests(unittest.TestCase):
             self.assertIn("missing beforeOpen uiGroup indices", joined)
             self.assertIn("missing midPourChrome uiGroup indices", joined)
 
+    def test_brightness_slider_snap_and_readout_guards(self):
+        good = {
+            "found": True,
+            "hasLabel": True,
+            "drag42": {
+                "duringDragPct": 42, "duringDragLabel": "42%",
+                "afterReleasePct": 42, "afterReleaseProxy": 42, "afterReleaseLabel": "42%",
+            },
+            "scroll40": {"pct": 42, "proxy": 42, "label": "42%"},
+            "drag49": {
+                "duringDragPct": 49, "duringDragLabel": "49%",
+                "afterReleasePct": 49, "afterReleaseProxy": 49, "afterReleaseLabel": "49%",
+            },
+            "scroll49": {"pct": 51, "proxy": 51, "label": "51%"},
+            "external44": {"pct": 44, "proxy": 44, "label": "45%"},
+        }
+        bad, notes = shell_qa.check_brightness_slider("Bordeaux", {"qsBrightnessSlider": good})
+        self.assertEqual(bad, [], f"unexpected failures: {bad}")
+        self.assertEqual(len(notes), 1)
+
+        def copy_good():
+            return json.loads(json.dumps(good))
+
+        regressed = copy_good()
+        regressed["drag42"].update({"afterReleasePct": 40, "afterReleaseProxy": 40, "afterReleaseLabel": "40%"})
+        regressed["scroll40"].update({"pct": 45, "proxy": 45, "label": "45%"})
+        regressed["drag49"]["afterReleaseLabel"] = "50%"
+        regressed["scroll49"]["label"] = "50%"
+        regressed["external44"]["label"] = "44%"
+        bad, _ = shell_qa.check_brightness_slider("Merlot-Day", {"qsBrightnessSlider": regressed})
+        joined = "\n".join(bad)
+        self.assertIn("drag42 snapped or mismatched", joined)
+        self.assertIn("scroll40 jumped or mismatched", joined)
+        self.assertIn("drag49 flicked or snapped", joined)
+        self.assertIn("scroll49 jumped or froze label", joined)
+        self.assertIn("external44 failed to snap hardware readout", joined)
+
 
 if __name__ == "__main__":
     unittest.main()

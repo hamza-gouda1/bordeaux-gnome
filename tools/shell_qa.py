@@ -1329,6 +1329,74 @@ def check_calendar_layout(variant, m):
     return bad, notes
 
 
+def check_brightness_slider(variant, m):
+    """Verify Quick Settings brightness slider drag, scroll, and hardware readouts."""
+    bad, notes = [], []
+    bs = m.get("qsBrightnessSlider")
+    if bs is None:
+        return bad, notes
+    if not bs.get("found"):
+        return [f"{variant}: brightness slider not found in Quick Settings"], notes
+    if not bs.get("hasLabel"):
+        bad.append(f"{variant}: brightness slider missing bordeaux-slider-value readout label")
+
+    d42 = bs.get("drag42") or {}
+    dur42 = d42.get("duringDragPct")
+    rel42 = d42.get("afterReleasePct")
+    prx42 = d42.get("afterReleaseProxy")
+    lbl42 = d42.get("afterReleaseLabel")
+    if dur42 not in (41, 42, 43):
+        bad.append(f"{variant}: brightness drag42 landed at unexpected duringDragPct={dur42} (want 41..43)")
+    elif rel42 != dur42 or prx42 != rel42 or lbl42 != f"{rel42}%":
+        bad.append(
+            f"{variant}: brightness drag42 snapped or mismatched on release: "
+            f"during={dur42}% ({d42.get('duringDragLabel')}) -> "
+            f"after={rel42}% proxy={prx42} label={lbl42!r}"
+        )
+
+    s40 = bs.get("scroll40") or {}
+    if s40.get("pct") != 42 or s40.get("proxy") != 42 or s40.get("label") != "42%":
+        bad.append(
+            f"{variant}: brightness scroll40 jumped or mismatched: "
+            f"pct={s40.get('pct')} proxy={s40.get('proxy')} label={s40.get('label')!r} (want 42/42/'42%')"
+        )
+
+    d49 = bs.get("drag49") or {}
+    if (d49.get("duringDragPct") != 49 or d49.get("duringDragLabel") != "49%" or
+            d49.get("afterReleasePct") != 49 or d49.get("afterReleaseProxy") != 49 or
+            d49.get("afterReleaseLabel") != "49%"):
+        bad.append(
+            f"{variant}: brightness drag49 flicked or snapped: "
+            f"during={d49.get('duringDragPct')}% ({d49.get('duringDragLabel')!r}) -> "
+            f"after={d49.get('afterReleasePct')}% proxy={d49.get('afterReleaseProxy')} "
+            f"label={d49.get('afterReleaseLabel')!r} (want 49/49/'49%')"
+        )
+
+    s49 = bs.get("scroll49") or {}
+    if s49.get("pct") != 51 or s49.get("proxy") != 51 or s49.get("label") != "51%":
+        bad.append(
+            f"{variant}: brightness scroll49 jumped or froze label: "
+            f"pct={s49.get('pct')} proxy={s49.get('proxy')} label={s49.get('label')!r} (want 51/51/'51%')"
+        )
+
+    ext44 = bs.get("external44") or {}
+    if ext44.get("pct") != 44 or ext44.get("proxy") != 44 or ext44.get("label") != "45%":
+        bad.append(
+            f"{variant}: brightness external44 failed to snap hardware readout: "
+            f"pct={ext44.get('pct')} proxy={ext44.get('proxy')} label={ext44.get('label')!r} (want 44/44/'45%')"
+        )
+
+    notes.append(
+        f"{variant}: qsBrightnessSlider "
+        f"drag42={dur42}->{rel42}%({lbl42}) "
+        f"scroll40={s40.get('pct')}%({s40.get('label')}) "
+        f"drag49={d49.get('duringDragPct')}->{d49.get('afterReleasePct')}%({d49.get('afterReleaseLabel')}) "
+        f"scroll49={s49.get('pct')}%({s49.get('label')}) "
+        f"ext44={ext44.get('pct')}%({ext44.get('label')})"
+    )
+    return bad, notes
+
+
 def check(variant, out):
     """Returns a list of failures from metrics.json and shell.log."""
     bad, notes = [], []
@@ -1443,6 +1511,9 @@ def check(variant, out):
     cal_bad, cal_notes = check_calendar_layout(variant, m)
     bad += cal_bad
     notes += cal_notes
+    bri_bad, bri_notes = check_brightness_slider(variant, m)
+    bad += bri_bad
+    notes += bri_notes
     edge_bad, edge_notes = check_edge_clearance(variant, m)
     bad += edge_bad
     notes += edge_notes
