@@ -116,7 +116,7 @@
     <key name="ceremonial-display" type="b">
       <default>false</default>
       <summary>Ceremonial lock-screen display serif</summary>
-      <description>Use Georgia, or the system serif, for the lock-screen clock only.</description>
+      <description>Use Bitstream Charter, Georgia, or the system serif for the lock-screen clock only.</description>
     </key>
     <key name="liquid-surfaces" type="b">
       <default>true</default>

@@ -12,7 +12,7 @@
 [shared.font]
 font-sans = '"Geist", sans-serif'
 font-mono = '"Geist Mono", monospace'
-font-display = '"Bodoni Moda", "Instrument Serif", Georgia, serif'
+font-display = '"Bitstream Charter", "Iowan Old Style", "Palatino Linotype", Georgia, Cambria, serif'
 fw-regular = "400"
 fw-medium = "500"
 fw-semibold = "600"

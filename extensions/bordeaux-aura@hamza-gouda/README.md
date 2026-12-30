@@ -38,7 +38,7 @@ GNOME Shell 46–49 companion extension for **Bordeaux GNOME** providing direct-
 | `app-grid-aura` | `b` | `true` | Extend icon aura to Overview App Grid icons and folders |
 | `alt-tab-aura` | `b` | `true` | Extend icon aura to Alt-Tab / window switcher popups |
 | `lock-screen-theme` | `b` | `true` | Apply active variant stylesheet in `unlock-dialog` mode |
-| `ceremonial-display` | `b` | `false` | Use Georgia / system serif for the lock-screen clock |
+| `ceremonial-display` | `b` | `false` | Use Bitstream Charter / Georgia / system serif for the lock-screen clock |
 | `liquid-surfaces` | `b` | `true` | Direct-stage GLSL SDF liquid Shell surfaces |
 | `liquid-notches` | `b` | `true` | Liquid top-bar islands and pours |
 | `liquid-pour` | `b` | `true` | Metaball notch-to-popup pour animation |

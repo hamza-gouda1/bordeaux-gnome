@@ -68,7 +68,7 @@ usage: $(basename "$0") [--variant NAME] [--wallpaper] [--dynamic-wallpaper] [--
       --apps           install Atelier themes for Ptyxis, Ghostty, Kitty, Alacritty,
                        GtkSourceView 5, qt6ct, Kvantum, VS Code, Neovim, Tmux,
                        Starship, Bat, Fzf, Firefox, and Chromium
-      --ceremonial-font  show the lock-screen clock in Georgia (or your system serif)
+      --ceremonial-font  show the lock-screen clock in Bitstream Charter (or your system serif)
       --build-studio   compile native Rust bordeaux-studio & bordeaux-ctl before installing
       --terminal-default  make the Bordeaux Terminal profile the default one
       --no-shortcuts   skip the Focus Keys extension (app shortcuts that bring an

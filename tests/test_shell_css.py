@@ -398,6 +398,16 @@ def main():
         for svg in ("toggle-off.svg", "toggle-on.svg", "calendar-today.svg", "checkbox-checked.svg"):
             p = ROOT / "themes" / name / "gnome-shell" / svg
             assert p.is_file() and p.stat().st_size > 0, f"{name}: missing or empty {svg}"
+        ceremonial = (ROOT / "themes" / name / "gnome-shell/lock-ceremonial.css").read_text()
+        assert f"font-family: {toks['font-display']};" in ceremonial, (
+            f"{name}: lock-ceremonial.css does not match tokens font-display"
+        )
+        assert "Bitstream Charter" in ceremonial, (
+            f"{name}: lock-ceremonial.css missing Bitstream Charter display serif"
+        )
+        assert "Bodoni" not in ceremonial and "Instrument Serif" not in ceremonial, (
+            f"{name}: lock-ceremonial.css still references retired display serif"
+        )
     for sheet in sorted((ROOT / "themes").glob("*/gnome-shell/gnome-shell.css")):
         name = sheet.parent.parent.name
         overview = False
