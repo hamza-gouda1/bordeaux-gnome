@@ -214,6 +214,7 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
 
     for item in CURSORS {
         let row = action_row(item.title, Some(item.subtitle));
+        row.add_css_class("atelier-numeric");
         if let Some(samples) = pointer_preview(&ctx, item.id) {
             row.add_prefix(&samples);
         }
@@ -263,6 +264,7 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
 
     for item in ICONS {
         let row = action_row(item.title, Some(item.subtitle));
+        row.add_css_class("atelier-numeric");
         row.add_prefix(&folder_preview_widget(&ctx, item.id));
 
         let badge = gtk4::Label::builder()

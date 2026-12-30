@@ -1,30 +1,96 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Copyright (C) Hamza Gouda */
+/* Taste Blueprint v2.1 — Couture Quiet & Morning/Night Parity (GTK 4.14 safe) */
 
 .atelier-card {
-    background-color: alpha(@card_bg_color, 0.92);
-    border: 1px solid alpha(@borders, 0.75);
-    border-radius: 14px;
+    background-color: alpha(@card_bg_color, 0.96);
+    border: 1px solid alpha(@borders, 0.78);
+    border-radius: 12px;
     padding: 14px;
-    transition: border-color 140ms ease, background-color 140ms ease;
+    box-shadow: inset 0 1px 0 rgba(242, 236, 228, 0.09), 0 1px 2px rgba(0, 0, 0, 0.24);
+    transition: border-color 300ms cubic-bezier(0.22, 1, 0.36, 1),
+                background-color 300ms cubic-bezier(0.22, 1, 0.36, 1),
+                box-shadow 300ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .atelier-card.variant-card {
-    padding: 10px 8px;
+    padding: 10px;
 }
 
 .atelier-card:hover {
-    border-color: alpha(@accent_color, 0.7);
+    border-color: rgba(210, 184, 142, 0.48);
+    background-color: @card_bg_color;
+    box-shadow: inset 0 1px 0 rgba(210, 184, 142, 0.42),
+                inset 0 -2px 0 rgba(210, 184, 142, 0.55),
+                0 2px 6px rgba(0, 0, 0, 0.28);
 }
 
 .atelier-card:focus-visible {
-    outline: 2px solid @accent_color;
+    outline: 2px solid rgba(210, 184, 142, 0.90);
     outline-offset: 2px;
 }
 
 .atelier-card.active {
-    border: 2px solid @accent_bg_color;
+    border: 1px solid @accent_bg_color;
     background-color: alpha(@accent_bg_color, 0.14);
+    box-shadow: inset 0 0 0 1px @accent_bg_color,
+                inset 0 2px 0 rgba(242, 236, 228, 0.12),
+                0 2px 8px rgba(0, 0, 0, 0.26);
+}
+
+.atelier-card.active:hover {
+    border-color: @accent_bg_color;
+    background-color: alpha(@accent_bg_color, 0.18);
+    box-shadow: inset 0 0 0 1px @accent_bg_color,
+                inset 0 2px 0 rgba(210, 184, 142, 0.38),
+                0 2px 8px rgba(0, 0, 0, 0.30);
+}
+
+/* Morning (Merlot-Day) equal craft parity */
+window.atelier-light .atelier-card {
+    background-color: @card_bg_color;
+    border-color: rgba(43, 26, 30, 0.14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.80),
+                0 1px 2px rgba(60, 30, 35, 0.08);
+}
+
+window.atelier-light .atelier-card:hover {
+    border-color: rgba(115, 83, 29, 0.44);
+    background-color: @card_bg_color;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92),
+                inset 0 -2px 0 rgba(115, 83, 29, 0.52),
+                0 2px 6px rgba(60, 30, 35, 0.11);
+}
+
+window.atelier-light .atelier-card:focus-visible {
+    outline-color: #8C6B33;
+}
+
+window.atelier-light .atelier-card.active {
+    border-color: @accent_bg_color;
+    background-color: alpha(@accent_bg_color, 0.08);
+    box-shadow: inset 0 0 0 1px @accent_bg_color,
+                inset 0 2px 0 rgba(255, 255, 255, 0.72),
+                0 2px 6px rgba(60, 30, 35, 0.10);
+}
+
+window.atelier-light .atelier-card.active:hover {
+    border-color: @accent_bg_color;
+    background-color: alpha(@accent_bg_color, 0.11);
+    box-shadow: inset 0 0 0 1px @accent_bg_color,
+                inset 0 2px 0 rgba(115, 83, 29, 0.36),
+                0 2px 6px rgba(60, 30, 35, 0.12);
+}
+
+window.atelier-light .atelier-pill {
+    background-color: alpha(@accent_bg_color, 0.12);
+    border-color: alpha(@accent_bg_color, 0.24);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+window.atelier-light .thumb-frame {
+    border-color: rgba(43, 26, 30, 0.16);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.76);
 }
 
 .swatch-dot {
@@ -37,19 +103,63 @@
 .atelier-pill {
     font-family: "Geist Mono", monospace;
     font-size: 11px;
+    letter-spacing: 0.4px;
     padding: 2px 8px;
     border-radius: 9999px;
     background-color: alpha(@accent_bg_color, 0.18);
+    border: 1px solid alpha(@accent_bg_color, 0.28);
+    box-shadow: inset 0 1px 0 rgba(242, 236, 228, 0.08);
     color: @accent_color;
+    transition: background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+                border-color 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .thumb-frame {
     border-radius: 10px;
-    border: 1px solid alpha(@borders, 0.7);
+    border: 1px solid alpha(@borders, 0.72);
+    box-shadow: inset 0 1px 0 rgba(242, 236, 228, 0.10);
 }
 
 .sidebar-badge {
     font-family: "Geist Mono", monospace;
     font-size: 10px;
     opacity: 0.75;
+}
+
+/* Tabular numeric alignment across sliders, readouts, badges, and subtitles */
+.numeric,
+.atelier-numeric,
+.atelier-numeric .subtitle,
+windowtitle .subtitle,
+scale > value,
+spinbutton > text,
+.atelier-pill,
+.sidebar-badge {
+    font-feature-settings: "tnum";
+    font-variant-numeric: tabular-nums;
+}
+
+scale > value {
+    font-family: "Geist Mono", monospace;
+    min-width: 32px;
+}
+
+spinbutton > text {
+    font-family: "Geist Mono", monospace;
+}
+
+/* 220ms crisp disclosures and navigation transitions */
+.navigation-sidebar row {
+    transition: background-color 220ms cubic-bezier(0.22, 1, 0.36, 1),
+                color 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+row.expander image.expander-row-arrow,
+.disclosure-toggle image {
+    -gtk-icon-transform: rotate(0deg);
+    transition: -gtk-icon-transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.disclosure-toggle:checked image {
+    -gtk-icon-transform: rotate(90deg);
 }

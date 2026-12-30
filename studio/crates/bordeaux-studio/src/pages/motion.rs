@@ -148,6 +148,7 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
         "Snap tiled resize seams",
         Some("Close 1–12 px gaps left between adjacent tiled windows after resizing"),
     );
+    seam_row.add_css_class("atelier-numeric");
     motion_group.add(&thick_row);
     motion_group.add(&profile_row);
     motion_group.add(&motion_preview(&profile_row));
@@ -165,6 +166,7 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
         "Glow intensity",
         Some("38 matches the calibrated Bordeaux design"),
     );
+    intensity_row.add_css_class("atelier-numeric");
     let scale = gtk4::Scale::with_range(gtk4::Orientation::Horizontal, 0.0, 100.0, 1.0);
     scale.set_width_request(210);
     scale.set_draw_value(true);
@@ -179,11 +181,13 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
     hover_boost_row.set_digits(1);
     hover_boost_row.set_title("Hover glow boost");
     hover_boost_row.set_subtitle("Alpha multiplier while the pointer is over an icon");
+    hover_boost_row.add_css_class("atelier-numeric");
 
     let blur_row = adw::SpinRow::with_range(0.0, 48.0, 2.0);
     blur_row.set_use_markup(false);
     blur_row.set_title("Halo blur radius");
     blur_row.set_subtitle("Logical pixels at 48 px icon size");
+    blur_row.add_css_class("atelier-numeric");
 
     let accent_row = action_row(
         "Aura tint accent",
@@ -234,7 +238,7 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
     let lock_row = switch_row("Dynamic lock-screen theme", None);
     let serif_row = switch_row(
         "Ceremonial serif lock clock",
-        Some("Georgia, or your system serif"),
+        Some("Bitstream Charter, Georgia, or your system serif"),
     );
 
     for r in [
@@ -279,6 +283,7 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
         "Liquid optical depth",
         Some("70 balances obsidian wine / frosted porcelain contrast"),
     );
+    liq_intensity_row.add_css_class("atelier-numeric");
     let liq_scale = gtk4::Scale::with_range(gtk4::Orientation::Horizontal, 0.0, 100.0, 5.0);
     liq_scale.set_width_request(210);
     liq_scale.set_draw_value(true);

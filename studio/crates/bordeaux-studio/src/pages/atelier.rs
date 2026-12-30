@@ -96,7 +96,7 @@ fn color_dot(hex: &str) -> gtk4::DrawingArea {
     dot
 }
 
-fn desktop_preview(variant: &VariantCardSpec) -> Option<gtk4::DrawingArea> {
+fn desktop_preview(variant: &VariantCardSpec) -> Option<gtk4::Box> {
     let preview =
         gtk4::gdk_pixbuf::Pixbuf::from_read(std::io::Cursor::new(variant.desktop)).ok()?;
     let area = gtk4::DrawingArea::builder()
@@ -114,7 +114,13 @@ fn desktop_preview(variant: &VariantCardSpec) -> Option<gtk4::DrawingArea> {
         cr.set_source_pixbuf(&preview, 0.0, 0.0);
         let _ = cr.paint();
     });
-    Some(area)
+    let frame = gtk4::Box::builder()
+        .halign(gtk4::Align::Center)
+        .overflow(gtk4::Overflow::Hidden)
+        .css_classes(["thumb-frame"])
+        .build();
+    frame.append(&area);
+    Some(frame)
 }
 
 pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
@@ -331,6 +337,7 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
                 .build();
             for p in list_presets(&ctx_p.paths) {
                 let row = action_row(&p.name, Some(&p.description));
+                row.add_css_class("atelier-numeric");
                 let badge = gtk4::Label::builder()
                     .label(if p.builtin { "BUILTIN" } else { "SAVED" })
                     .css_classes(["atelier-pill"])

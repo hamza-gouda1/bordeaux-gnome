@@ -149,6 +149,16 @@ const SECTIONS: &[NavSection] = &[
     },
 ];
 
+fn sync_color_scheme_class(window: &adw::ApplicationWindow, is_dark: bool) {
+    if is_dark {
+        window.add_css_class("atelier-dark");
+        window.remove_css_class("atelier-light");
+    } else {
+        window.add_css_class("atelier-light");
+        window.remove_css_class("atelier-dark");
+    }
+}
+
 pub fn build_window(app: &adw::Application) -> adw::ApplicationWindow {
     let paths = Paths::discover();
     let gs = SchemaRegistry::new(&paths.extension_dirs());
@@ -157,7 +167,7 @@ pub fn build_window(app: &adw::Application) -> adw::ApplicationWindow {
 
     let stack = gtk4::Stack::builder()
         .transition_type(gtk4::StackTransitionType::Crossfade)
-        .transition_duration(160)
+        .transition_duration(220)
         .build();
     stack.add_named(&pages::atelier::build(ctx.clone()), Some("atelier"));
     stack.add_named(&pages::motion::build(ctx.clone()), Some("motion"));
@@ -216,6 +226,7 @@ pub fn build_window(app: &adw::Application) -> adw::ApplicationWindow {
     let sidebar_header = adw::HeaderBar::new();
     let sidebar_title =
         adw::WindowTitle::new("Bordeaux Studio", concat!("v", env!("CARGO_PKG_VERSION")));
+    sidebar_title.add_css_class("atelier-numeric");
     sidebar_header.set_title_widget(Some(&sidebar_title));
     let sidebar_scroll = gtk4::ScrolledWindow::builder()
         .hscrollbar_policy(gtk4::PolicyType::Never)
@@ -293,6 +304,22 @@ pub fn build_window(app: &adw::Application) -> adw::ApplicationWindow {
     ));
     narrow.add_setter(&split, "collapsed", Some(&true.to_value()));
     window.add_breakpoint(narrow);
+
+    let style_manager = adw::StyleManager::default();
+    sync_color_scheme_class(&window, style_manager.is_dark());
+    let win_weak = window.downgrade();
+    let handler_id = style_manager.connect_dark_notify(move |mgr| {
+        if let Some(win) = win_weak.upgrade() {
+            sync_color_scheme_class(&win, mgr.is_dark());
+        }
+    });
+    let handler_cell = Rc::new(Cell::new(Some(handler_id)));
+    window.connect_destroy(move |_| {
+        if let Some(id) = handler_cell.take() {
+            style_manager.disconnect(id);
+        }
+    });
+
     window
 }
 
@@ -300,6 +327,27 @@ pub fn build_window(app: &adw::Application) -> adw::ApplicationWindow {
 mod tests {
     use super::*;
     use bordeaux_core::gsettings::AURA_SCHEMA;
+
+    #[test]
+    fn studio_css_enforces_taste_v2_guarantees() {
+        let css = crate::STUDIO_CSS;
+        assert!(css.contains("inset 0 1px 0"), "missing specular card rim");
+        assert!(css.contains("220ms"), "missing 220ms crisp transition");
+        assert!(
+            css.contains(r#"font-feature-settings: "tnum""#),
+            "missing tnum font-feature-settings"
+        );
+        assert!(
+            css.contains("font-variant-numeric: tabular-nums"),
+            "missing tabular-nums rule"
+        );
+        assert!(
+            css.contains("window.atelier-light"),
+            "missing Morning/Merlot-Day parity rules"
+        );
+        assert!(!css.contains(":root"), "GTK 4.14 rejects :root");
+        assert!(!css.contains("var("), "GTK 4.14 rejects CSS var()");
+    }
 
     /// Setting a widget runs its notify handler at once. A refresh that still holds the
     /// settings borrow then panics, and release builds abort on panic.

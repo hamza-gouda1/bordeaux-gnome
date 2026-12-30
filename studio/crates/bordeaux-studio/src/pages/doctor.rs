@@ -32,7 +32,9 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
     page.add(&ram_group);
 
     let shell_row = action_row("GNOME Shell", Some("Open this page to measure…"));
+    shell_row.add_css_class("atelier-numeric");
     let studio_row = action_row("Bordeaux Studio", Some("Open this page to measure…"));
+    studio_row.add_css_class("atelier-numeric");
     let refresh_btn = gtk4::Button::builder()
         .icon_name("view-refresh-symbolic")
         .valign(gtk4::Align::Center)
@@ -111,6 +113,7 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
                     }
                     for check in checks {
                         let row = action_row(&check.label, Some(&check.detail));
+                        row.add_css_class("atelier-numeric");
                         let icon_name = if check.ok {
                             "emblem-ok-symbolic"
                         } else if check.critical {

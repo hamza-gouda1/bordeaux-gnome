@@ -191,30 +191,80 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
         .build();
     let apps_action_row = action_row(
         "Terminal, Editor & Qt Themes",
-        Some("Ptyxis, Ghostty, Kitty, Alacritty, GtkSourceView 5, qt6ct, Kvantum, VS Code"),
+        Some("Terminals, editors, Qt/Kvantum, and browsers (15 targets)"),
     );
+    apps_action_row.add_css_class("atelier-numeric");
     apps_action_row.add_suffix(&install_apps_btn);
     apps_group.add(&apps_action_row);
+
+    let apps_status_row = action_row("Cross-app target status", Some("Checking targets…"));
+    apps_status_row.add_css_class("atelier-numeric");
+    let apps_count_pill = gtk4::Label::builder()
+        .label("0/15")
+        .css_classes(["atelier-pill"])
+        .valign(gtk4::Align::Center)
+        .build();
+    let disclosure_btn = gtk4::ToggleButton::builder()
+        .icon_name("pan-end-symbolic")
+        .css_classes(["flat", "circular", "disclosure-toggle"])
+        .valign(gtk4::Align::Center)
+        .tooltip_text("Show installed app targets")
+        .build();
+    disclosure_btn.update_property(&[gtk4::accessible::Property::Label(
+        "Show installed app targets",
+    )]);
+    apps_status_row.add_suffix(&apps_count_pill);
+    apps_status_row.add_suffix(&disclosure_btn);
+    apps_status_row.set_activatable_widget(Some(&disclosure_btn));
+    apps_group.add(&apps_status_row);
 
     let app_rows_box = gtk4::Box::builder()
         .orientation(gtk4::Orientation::Vertical)
         .margin_top(6)
         .build();
-    apps_group.add(&app_rows_box);
+    let app_rows_revealer = gtk4::Revealer::builder()
+        .transition_type(gtk4::RevealerTransitionType::SlideDown)
+        .transition_duration(220)
+        .reveal_child(false)
+        .child(&app_rows_box)
+        .build();
+    disclosure_btn.connect_toggled({
+        let revealer = app_rows_revealer.clone();
+        move |btn| {
+            let expanded = btn.is_active();
+            revealer.set_reveal_child(expanded);
+            let label = if expanded {
+                "Hide installed app targets"
+            } else {
+                "Show installed app targets"
+            };
+            btn.set_tooltip_text(Some(label));
+            btn.update_property(&[gtk4::accessible::Property::Label(label)]);
+        }
+    });
+    apps_group.add(&app_rows_revealer);
 
     let refresh_apps: Rc<dyn Fn()> = {
         let ctx_a = ctx.clone();
         let box_c = app_rows_box.clone();
+        let status_c = apps_status_row.clone();
+        let pill_c = apps_count_pill.clone();
         Rc::new(move || {
             while let Some(ch) = box_c.first_child() {
                 box_c.remove(&ch);
             }
+            let items = cross_app_status(&ctx_a.paths);
+            let total = items.len();
+            let installed = items.iter().filter(|item| item.installed).count();
+            status_c.set_subtitle(&format!("{installed} of {total} installed"));
+            pill_c.set_label(&format!("{installed}/{total}"));
             let boxed = gtk4::ListBox::builder()
                 .selection_mode(gtk4::SelectionMode::None)
                 .css_classes(["boxed-list"])
                 .build();
-            for item in cross_app_status(&ctx_a.paths) {
+            for item in items {
                 let row = action_row(item.name, Some(&item.target));
+                row.add_css_class("atelier-numeric");
                 let badge = gtk4::Label::builder()
                     .label(if item.installed {
                         "INSTALLED"

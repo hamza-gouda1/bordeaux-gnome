@@ -111,14 +111,14 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
                 .max_width_chars(26)
                 .xalign(0.0)
                 .wrap(true)
-                .css_classes(["heading"])
+                .css_classes(["heading", "atelier-numeric"])
                 .build();
             let sub = gtk4::Label::builder()
                 .label(w.subtitle)
                 .max_width_chars(32)
                 .xalign(0.0)
                 .wrap(true)
-                .css_classes(["dim-label", "caption"])
+                .css_classes(["dim-label", "caption", "atelier-numeric"])
                 .build();
             vbox.append(&thumb_holder);
             vbox.append(&title);
