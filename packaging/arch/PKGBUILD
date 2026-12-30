@@ -28,7 +28,7 @@ optdepends=(
   'pipewire: acoustic soundscape preview via pw-play'
 )
 source=("${pkgname}-${pkgver}.tar.gz::${url}/releases/download/v${pkgver}/${pkgname}-${pkgver}.tar.gz")
-sha256sums=('UPDATE_AFTER_V0_4_9_RELEASE')
+sha256sums=('bc3877ff75cd6e819367d3b2557f9ab29135af3fc8ed28b2c5f6002c9d9bb1ad')
 
 build() {
   cd "${pkgname}-${pkgver}"
