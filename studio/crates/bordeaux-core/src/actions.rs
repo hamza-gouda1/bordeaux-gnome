@@ -942,6 +942,35 @@ pub fn probe_ram() -> RamSnapshot {
     }
 }
 
+fn gtk4_settings_prefers_dark(contents: &str) -> bool {
+    let mut in_settings = false;
+    for raw in contents.lines() {
+        let line = raw.trim();
+        if line.is_empty() || line.starts_with('#') || line.starts_with(';') {
+            continue;
+        }
+        if line.starts_with('[') && line.ends_with(']') {
+            in_settings = line.eq_ignore_ascii_case("[Settings]");
+            continue;
+        }
+        if !in_settings {
+            continue;
+        }
+        if let Some((key, value)) = line.split_once('=') {
+            if key
+                .trim()
+                .eq_ignore_ascii_case("gtk-application-prefer-dark-theme")
+            {
+                let val = value.trim();
+                if val == "1" || val.eq_ignore_ascii_case("true") {
+                    return true;
+                }
+            }
+        }
+    }
+    false
+}
+
 pub fn run_doctor(paths: &Paths) -> Vec<DoctorCheck> {
     let mut checks = Vec::new();
     let shell_ver = Command::new("gnome-shell")
@@ -1018,6 +1047,17 @@ pub fn run_doctor(paths: &Paths) -> Vec<DoctorCheck> {
                 } else {
                     "missing (system fallback)".to_string()
                 },
+            });
+        }
+    }
+
+    if let Ok(raw) = fs::read_to_string(paths.config_dir.join("gtk-4.0/settings.ini")) {
+        if gtk4_settings_prefers_dark(&raw) {
+            checks.push(DoctorCheck {
+                ok: false,
+                critical: false,
+                label: "GTK 4 settings.ini".to_string(),
+                detail: "gtk-application-prefer-dark-theme emits Adwaita-WARNING; use gsettings color-scheme / AdwStyleManager".to_string(),
             });
         }
     }
@@ -1135,5 +1175,62 @@ mod tests {
     fn test_paths_extension_dirs_include_xdg_data_dirs() {
         let p = Paths::discover();
         assert!(!p.extension_dirs().is_empty());
+    }
+
+    #[test]
+    fn test_gtk4_settings_prefers_dark() {
+        assert!(gtk4_settings_prefers_dark(
+            "[Settings]\ngtk-application-prefer-dark-theme=1\n"
+        ));
+        assert!(gtk4_settings_prefers_dark(
+            "[Settings]\ngtk-application-prefer-dark-theme = true\n"
+        ));
+        assert!(gtk4_settings_prefers_dark(
+            "[Settings]\ngtk-application-prefer-dark-theme = True\n"
+        ));
+        assert!(!gtk4_settings_prefers_dark(
+            "[Settings]\ngtk-application-prefer-dark-theme=0\n"
+        ));
+        assert!(!gtk4_settings_prefers_dark(
+            "[Settings]\ngtk-application-prefer-dark-theme=false\n"
+        ));
+        assert!(!gtk4_settings_prefers_dark(
+            "[Settings]\n# gtk-application-prefer-dark-theme=1\n"
+        ));
+        assert!(!gtk4_settings_prefers_dark(
+            "[Other]\ngtk-application-prefer-dark-theme=1\n"
+        ));
+        assert!(!gtk4_settings_prefers_dark(
+            "[Settings]\ngtk-theme-name=Yaru-dark\n"
+        ));
+    }
+
+    #[test]
+    fn test_run_doctor_flags_legacy_gtk4_prefer_dark() {
+        let root = std::env::temp_dir().join(format!("bx-doc-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let gtk4 = root.join("config/gtk-4.0");
+        fs::create_dir_all(&gtk4).expect("mkdir gtk-4.0");
+        fs::write(
+            gtk4.join("settings.ini"),
+            "[Settings]\ngtk-application-prefer-dark-theme=1\n",
+        )
+        .expect("write settings.ini");
+        let paths = Paths {
+            repo: None,
+            data_dir: root.join("share"),
+            config_dir: root.join("config"),
+            state_dir: root.join("state"),
+            home_dir: root.clone(),
+        };
+        let checks = run_doctor(&paths);
+        let _ = fs::remove_dir_all(&root);
+        let hit = checks
+            .iter()
+            .find(|c| c.label == "GTK 4 settings.ini")
+            .expect("expected GTK 4 settings.ini warning");
+        assert!(!hit.ok);
+        assert!(!hit.critical);
+        assert!(hit.detail.contains("gtk-application-prefer-dark-theme"));
     }
 }

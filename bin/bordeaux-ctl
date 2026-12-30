@@ -385,8 +385,8 @@ cmd_doctor() {
             printf '  [--] GTK %s user CSS not installed\n' "$v"
         fi
     done
-    if [ -f "$CONF/gtk-4.0/settings.ini" ] && grep -Eq '^[[:space:]]*gtk-application-prefer-dark-theme[[:space:]]*=[[:space:]]*(true|1)[[:space:]]*$' "$CONF/gtk-4.0/settings.ini"; then
-        printf '  [--] legacy gtk-application-prefer-dark-theme=true in %s/gtk-4.0/settings.ini (can override Dark Style)\n' "$CONF"
+    if [ -f "$CONF/gtk-4.0/settings.ini" ] && grep -Eiq '^[[:space:]]*gtk-application-prefer-dark-theme[[:space:]]*=[[:space:]]*(true|1)[[:space:]]*$' "$CONF/gtk-4.0/settings.ini"; then
+        printf '  [--] legacy gtk-application-prefer-dark-theme in %s/gtk-4.0/settings.ini (emits Adwaita-WARNING; prefer gsettings color-scheme)\n' "$CONF"
     fi
     if command -v flatpak >/dev/null 2>&1; then
         fp_show=$(flatpak override --user --show 2>/dev/null || true)
