@@ -1,10 +1,10 @@
 # Release checks
 
-This is the current verification record for `v0.4.8` (cylindrical 78 px dock pill with 15 px 4-sided margins and soft r-xl hover pills, 13 px top-bar island outer button clearance, 16 px Alt-Tab padding, centered/tightened icon aura metrics, and headless edge-clearance QA checks). Run `bash tools/check.sh` and `python3 tools/shell_qa.py --variant all` for live results.
+This is the current verification record for `v0.4.9` (Ubuntu Dock z-order pour stacking fix, Quick Settings brightness slider snap-back and release readout fix, Blur my Shell v81 auto-pipeline and style-override white-wash fix, `Bitstream Charter` ceremonial serif alignment, Taste v2.1 Studio polish with Morning parity, refreshed gallery screenshots and Studio previews, and expanded uninstall assertions). Run `bash tools/check.sh` and `python3 tools/shell_qa.py --variant all` for live results.
 
-Verified on 2026-12-27 on Ubuntu 24.04 (`Python 3.12.3`, `gjs 1.80.2`, `cargo 1.100.1`, `glib-compile-schemas 2.80.0`, `desktop-file-validate 0.27`, `appstreamcli 1.0.2`).
+Verified on 2026-12-30 on Ubuntu 24.04 (`Python 3.12.3`, `gjs 1.80.2`, `cargo 1.100.1`, `glib-compile-schemas 2.80.0`, `desktop-file-validate 0.27`, `appstreamcli 1.0.2`).
 
-- `tools/check.sh`: **31/31** checks pass (including `shell qa runner tests` 12/12, `test_liquid_logic.js` 181/181, `rustfmt`, `rust tests`, `clippy`, and `release archive`).
+- `tools/check.sh`: **31/31** checks pass (including `shell qa runner tests`, `test_liquid_logic.js` **205/205**, `test_atelier_modules.js` **199/199**, `shellcheck`, `packaging manifests`, `rustfmt`, `rust tests`, `clippy`, and `release archive`).
 - Declared contrast checks: **399/399** pairs meet their text (`4.5:1`) or UI (`3.0:1`) threshold, including the wine-tinted scrollbar and notification indicator pairs across all three variants (`tools/check_contrast.py`).
 - Headless GNOME Shell 46 visual & motion QA (`tools/shell_qa.py --variant all`):
   - Full-suite verification on `694e31d` passed all **114/114** motion trace checks (**38/38** per variant across `Bordeaux`, `Oxblood-Noir`, and `Merlot-Day`), **0** idle shader callbacks, and zero offending `shell.log` lines; `calLayout` (`cards=10`, `vscroll=10px`, `gap=20px`, `cardScrollbarOverlapPx=0`, `controlsOverlapPx=0`, `indicatorBox=14×14`, `centerDeltaPx=-0.5px`) and `calJoinedLayout` (`centerDeltaPx=-0.5px`, `clockDeltaPx=106.5px`, `notchGap=12px`, `anchoredToCenter=True`, `restoredAnchor=True`, `restoredCenterDeltaPx=-0.5px`) passed on all three variants.

@@ -1,5 +1,5 @@
 Name:           bordeaux-gnome
-Version:        0.4.8
+Version:        0.4.9
 Release:        1%{?dist}
 Summary:        Burgundy design system for GNOME with GLSL liquid optics and Atelier Studio
 
@@ -117,6 +117,9 @@ appstreamcli validate --no-net %{buildroot}%{_datadir}/metainfo/io.github.hamzag
 %{_datadir}/bordeaux-gnome
 
 %changelog
+* Wed Dec 30 2026 Hamza Gouda <hraafat357@gmail.com> - 0.4.9-1
+- Raise panelBox above Ubuntu Dock during liquid menu pours, fix Quick Settings brightness slider snap-back and release readout flick, disable Blur my Shell v81 auto-pipeline and style overrides, align ceremonial display serif to Bitstream Charter, apply Taste v2.1 Studio polish and Morning parity, and refresh gallery screenshots and Studio previews
+
 * Sun Dec 27 2026 Hamza Gouda <hraafat357@gmail.com> - 0.4.8-1
 - Make the wider 78 px dock a true cylindrical pill with 15 px 4-sided margins and soft r-xl hover pills, widen top-bar island and Alt-Tab edge clearance, center and tighten icon aura metrics, and add headless edge-clearance QA checks
 

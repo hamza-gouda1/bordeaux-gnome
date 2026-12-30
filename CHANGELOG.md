@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+## [0.4.9] - 2026-12-30
+
+### Added
+- **Dock z-order & brightness slider QA (`tools/qa/harness/extension.js`, `tools/shell_qa.py`, `tests/test_shell_qa.py`, `tests/test_liquid_logic.js`)**: Added `left-menu-dock` QA coverage verifying left poured menus occlude Ubuntu Dock, brightness slider drag/scroll/hardware readout regression tests, a `srgbIntensityRatio > 1.0` white-wash guard, and full uninstall reset assertions for all 5 Blur my Shell v81 keys.
+
+### Changed
+- **Taste v2.1 Studio polish & `Bitstream Charter` display serif (`tokens/tokens.toml`, `templates/`, `studio/`, `extensions/bordeaux-aura@hamza-gouda/prefs.js`, `screenshots/`)**: Aligned ceremonial lock-clock display serif to `Bitstream Charter`, added `inset 0 1px 0` specular card rims, `0px`-jump brass hover stitching, `Merlot Day` light-mode parity, `tabular-nums` alignment, and `220ms` disclosures/crossfades across `bordeaux-studio`, and refreshed all 42 gallery screenshots and 3 Studio previews.
+- **Release metadata (`README.md`, `CHANGELOG.md`, `docs/RELEASE_CHECKS.md`, manifests)**: Bumped `bordeaux-aura` to version `15` (`0.4.9`), `focus-keys` to version `13` (`0.4.9`), and Studio/packaging manifests to `0.4.9`.
+
+### Fixed
+- **Liquid menu pour z-order above Ubuntu Dock (`bordeaux-aura` `liquidLogic.js`, `liquidNotch.js`)**: Added `resolvePourPanelStacking()` so active liquid menu pours raise `panelBox` above `#dashtodockContainer` without triggering on unrelated closed-notch ripples, restoring the saved sibling on close/disable.
+- **Quick Settings brightness slider snap-back & readout flick (`bordeaux-aura` `chrome.js`, `chromeLogic.js`)**: Guarded GObject `notify::value` arguments and scoped user-input echo handling so dragging or scrolling the brightness slider does not snap back or flicker.
+- **Blur my Shell v81 white-wash regression (`tools/build.py`, `presets/*.preset`)**: Disabled `pipeline-auto-mode`, `override-overview-component-style`, and `override-background` (5 keys, safely skipped when absent on older schemas) so Blur my Shell v81 no longer bypasses Bordeaux pipelines or white-washes `Merlot Day`.
+
 ## [0.4.8] - 2026-12-27
 
 ### Added
@@ -296,7 +310,8 @@ Dock and performance pass:
 - `tools/check_contrast.py`: WCAG check of every color pair, read from the
   CSS; runs in CI with shellcheck and an install/uninstall test.
 
-[Unreleased]: https://github.com/hamza-gouda1/bordeaux-gnome/compare/v0.4.8...HEAD
+[Unreleased]: https://github.com/hamza-gouda1/bordeaux-gnome/compare/v0.4.9...HEAD
+[0.4.9]: https://github.com/hamza-gouda1/bordeaux-gnome/compare/v0.4.8...v0.4.9
 [0.4.8]: https://github.com/hamza-gouda1/bordeaux-gnome/compare/v0.4.7...v0.4.8
 [0.4.7]: https://github.com/hamza-gouda1/bordeaux-gnome/compare/v0.4.6...v0.4.7
 [0.4.6]: https://github.com/hamza-gouda1/bordeaux-gnome/compare/v0.4.5...v0.4.6
