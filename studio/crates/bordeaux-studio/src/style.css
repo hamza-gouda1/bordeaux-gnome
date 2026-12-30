@@ -25,9 +25,9 @@
                 0 2px 6px rgba(0, 0, 0, 0.28);
 }
 
-.atelier-card:focus-visible {
+.atelier-card:focus:focus-visible {
     outline: 2px solid rgba(210, 184, 142, 0.90);
-    outline-offset: 2px;
+    outline-offset: -2px;
 }
 
 .atelier-card.active {
@@ -62,7 +62,7 @@ window.atelier-light .atelier-card:hover {
                 0 2px 6px rgba(60, 30, 35, 0.11);
 }
 
-window.atelier-light .atelier-card:focus-visible {
+window.atelier-light .atelier-card:focus:focus-visible {
     outline-color: #8C6B33;
 }
 

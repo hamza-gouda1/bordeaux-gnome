@@ -325,14 +325,18 @@ window.maximized {
     border-radius: 0;
 }
 
-/* Gold marks place: hairline focus ring, keyboard only */
-button:focus-visible,
-entry:focus-within,
-row:focus-visible,
-switch:focus-visible,
-checkbutton:focus-visible,
-scale:focus-visible,
-tab:focus-visible {
+/* Gold marks place: hairline focus ring, keyboard only.
+   GTK4 propagates :focus-visible up every ancestor, so interactive leaves must pair
+   :focus:focus-visible. Composite entries keep :focus on their inner text node, so
+   entry:focus-within:focus-visible restricts gold to keyboard focus while pointer
+   clicks fall through to Libadwaita's subtle non-gold entry:focus-within outline. */
+button:focus:focus-visible,
+entry:focus-within:focus-visible,
+row:focus:focus-visible,
+switch:focus:focus-visible,
+checkbutton:focus:focus-visible,
+scale:focus:focus-visible,
+tab:focus:focus-visible {
     outline: 2px solid #D2B88E;
     outline-offset: -2px;
 }

@@ -327,6 +327,17 @@ NO_BARE_RADIUS = ("button", "entry", "textview", ".suggested-action button")
 GTK3_DISABLED = ("button", "button.suggested-action", "button.destructive-action", "entry", "switch")
 
 
+GTK4_FOCUS_SELECTORS = (
+    "button:focus:focus-visible",
+    "entry:focus-within:focus-visible",
+    "row:focus:focus-visible",
+    "switch:focus:focus-visible",
+    "checkbutton:focus:focus-visible",
+    "scale:focus:focus-visible",
+    "tab:focus:focus-visible",
+)
+
+
 def gtk_state_checks(name):
     bad = []
     for ver in ("3", "4"):
@@ -340,6 +351,33 @@ def gtk_state_checks(name):
                     bad.append(f"{name}: gtk-3.0 `{sel}` has no :disabled state, so it looks enabled")
             if "background-color" not in decls_for(css, "button:active"):
                 bad.append(f"{name}: gtk-3.0 buttons have no pressed state")
+        else:
+            for sels, _body in rules(css):
+                for sel in sels:
+                    if re.search(r"(?<!:focus)(?<!:focus-within):focus-visible\b", sel):
+                        bad.append(f"{name}: gtk-4.0 uses bare :focus-visible in `{sel}` (ancestor propagation)")
+                    if re.search(r"\bentry:focus-within(?!:focus-visible)\b", sel):
+                        bad.append(f"{name}: gtk-4.0 uses bare entry:focus-within in `{sel}` (fires on pointer clicks)")
+            for sel in GTK4_FOCUS_SELECTORS:
+                decls = decls_for(css, sel)
+                if "outline" not in decls or decls.get("outline-offset") != "-2px":
+                    bad.append(f"{name}: gtk-4.0 `{sel}` must define outline and outline-offset: -2px, got {decls}")
+    return bad
+
+
+def studio_css_checks():
+    bad = []
+    css = (ROOT / "studio/crates/bordeaux-studio/src/style.css").read_text()
+    for sels, _body in rules(css):
+        for sel in sels:
+            if re.search(r"(?<!:focus)(?<!:focus-within):focus-visible\b", sel):
+                bad.append(f"studio style.css uses bare :focus-visible in `{sel}` (ancestor propagation)")
+    dark = decls_for(css, ".atelier-card:focus:focus-visible")
+    if "outline" not in dark or dark.get("outline-offset") != "-2px":
+        bad.append(f"studio style.css `.atelier-card:focus:focus-visible` must define outline and outline-offset: -2px, got {dark}")
+    light = decls_for(css, "window.atelier-light .atelier-card:focus:focus-visible")
+    if light.get("outline-color") != "#8C6B33":
+        bad.append(f"studio style.css `window.atelier-light .atelier-card:focus:focus-visible` must set outline-color: #8C6B33, got {light}")
     return bad
 
 
@@ -450,6 +488,7 @@ def main():
                 if "*" in selectors and re.search(r"(?:^|;)\s*font-family\s*:", body):
                     bad.append(f"{sheet.relative_to(ROOT)}: universal font-family overrides application fonts")
     bad += preset_checks()
+    bad += studio_css_checks()
     ext_css = (ROOT / "extensions/bordeaux-aura@hamza-gouda/stylesheet.css").read_text()
     for sel, expect_bg in (
         ("#panel .hippocrene-joined .panel-button.clock-display:checked", "rgba(255, 255, 255, 0.11)"),

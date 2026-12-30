@@ -64,7 +64,7 @@ Reference HTML scenes are preserved in `v2-previews/`:
    - Numerals are always Geist Mono with `tnum`.
    - Scale contrast is strong: page title 30/600 at −.025em, QS battery 30 mono, lock clock 86–120 Geist 200 at −.045em.
 6. **Monogram:** a mono "B" (or the user's initial) in a 1px `border` ring. It appears once each in the QS footer and on the lock screen, nowhere else.
-7. **Focus:** a 1px `focus` hairline at a 3px offset plus a 6px `ring-glow` bloom, shown on `:focus-visible` only. This replaces the usual thick ring.
+7. **Focus:** a 1px `focus` hairline at a 3px offset plus a 6px `ring-glow` bloom, shown on keyboard focus only. This replaces the usual thick ring. **GTK4 propagation rule:** GTK4 propagates `GTK_STATE_FLAG_FOCUS_VISIBLE` up every ancestor to `GtkWindow`, so GTK4 CSS must pair `:focus:focus-visible` on interactive leaves (and `:focus-within:focus-visible` on composite `entry` widgets whose inner `text` node holds `:focus`) so parent containers such as `AdwActionRow` never inherit a child's focus ring.
 8. **Bento QS** inside the native 2-column grid:
    - a system card (big mono battery figure plus round actions);
    - one matte card holding both sliders, each with a mono value;

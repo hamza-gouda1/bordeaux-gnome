@@ -347,6 +347,25 @@ mod tests {
         );
         assert!(!css.contains(":root"), "GTK 4.14 rejects :root");
         assert!(!css.contains("var("), "GTK 4.14 rejects CSS var()");
+        assert!(
+            css.contains(".atelier-card:focus:focus-visible"),
+            "missing :focus:focus-visible on .atelier-card"
+        );
+        assert!(
+            css.contains("window.atelier-light .atelier-card:focus:focus-visible"),
+            "missing :focus:focus-visible on light .atelier-card"
+        );
+        assert!(
+            css.contains("outline-offset: -2px"),
+            "missing inset outline-offset: -2px for scroll viewport clipping"
+        );
+        for (idx, _) in css.match_indices(":focus-visible") {
+            let prefix = &css[..idx];
+            assert!(
+                prefix.ends_with(":focus") || prefix.ends_with(":focus-within"),
+                "bare :focus-visible at byte {idx} propagates to GTK4 ancestors"
+            );
+        }
     }
 
     /// Setting a widget runs its notify handler at once. A refresh that still holds the
