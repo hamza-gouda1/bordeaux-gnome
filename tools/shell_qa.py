@@ -124,6 +124,9 @@ def build_keyfile(variant, home, ext_schema_dirs, text_scale, wallpaper):
         if info is None:
             print(f"  (schema {sid} not installed, {key} skipped)")
             return
+        if key not in info[1]:
+            print(f"  (key {sid} {key} not in schema, skipped)")
+            return
         p = path or info[0]
         if not p:
             raise SystemExit(f"{sid} is relocatable, needs a path")
@@ -646,6 +649,11 @@ def check_overview_backdrops(variant, out, metrics):
         # Allow rounding and screenshot encoding noise, but never a flat bg-0 fill.
         if value["bg0Distance"] <= 5:
             bad.append(f"{variant}: {scene['name']}: backdrop is the flat bg-0 fallback")
+        if value["srgbIntensityRatio"] is not None and value["srgbIntensityRatio"] > 1.0:
+            bad.append(
+                f"{variant}: {scene['name']}: backdrop brightened above wallpaper "
+                f"({value['srgbIntensityRatio']:.2f}x; check blur-my-shell pipeline-auto-mode)"
+            )
     return bad, notes
 
 

@@ -29,12 +29,17 @@ core org.gnome.shell.extensions.blur-my-shell.popup override-background false
 core org.gnome.shell.extensions.blur-my-shell.popup blur false
 core org.gnome.shell.extensions.blur-my-shell.overview blur true
 core org.gnome.shell.extensions.blur-my-shell.overview pipeline 'pipeline_bordeaux_overview'
+core org.gnome.shell.extensions.blur-my-shell.overview pipeline-auto-mode false
+core org.gnome.shell.extensions.blur-my-shell.overview override-overview-component-style false
 core org.gnome.shell.extensions.blur-my-shell.overview style-components 0
 core org.gnome.shell.extensions.blur-my-shell.appfolder blur true
 core org.gnome.shell.extensions.blur-my-shell.appfolder pipeline 'pipeline_bordeaux_folder'
+core org.gnome.shell.extensions.blur-my-shell.appfolder pipeline-auto-mode false
+core org.gnome.shell.extensions.blur-my-shell.appfolder override-background false
 core org.gnome.shell.extensions.blur-my-shell.appfolder style-dialogs 0
 core org.gnome.shell.extensions.blur-my-shell.lockscreen blur true
 core org.gnome.shell.extensions.blur-my-shell.lockscreen pipeline 'pipeline_bordeaux_lockscreen'
+core org.gnome.shell.extensions.blur-my-shell.lockscreen pipeline-auto-mode false
 core org.gnome.shell.extensions.bordeaux-aura accent '#A82A3E'
 core org.gnome.shell.extensions.just-perfection panel-size 56
 core org.gnome.shell.extensions.just-perfection panel-icon-size 22

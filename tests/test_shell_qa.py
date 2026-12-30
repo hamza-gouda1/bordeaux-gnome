@@ -627,6 +627,17 @@ class ShellQARunnerTests(unittest.TestCase):
         self.assertIn("scroll49 jumped or froze label", joined)
         self.assertIn("external44 failed to snap hardware readout", joined)
 
+    def test_overview_backdrop_flags_whitewash(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            Image.new("RGB", (1920, 1200), (235, 226, 220)).save(out / "overview.png")
+            metrics = {"scenes": [{"name": "overview"}]}
+            bad, _ = shell_qa.check_overview_backdrops("Merlot-Day", out, metrics)
+            self.assertTrue(
+                any("brightened above wallpaper" in item for item in bad),
+                f"expected white-wash backdrop failure, got: {bad}",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

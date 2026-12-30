@@ -167,8 +167,14 @@ def render_preset(toks):
         # only inside the rounded workspace box. blur-my-shell's overview component puts the
         # wallpaper full-screen behind it; with a radius-0 pipeline it is a plain dimmed
         # image (no blur passes), drawn once and cached while the overview animates.
+        # Blur my Shell v81+ defaults pipeline-auto-mode and component style overrides to true,
+        # which bypasses Bordeaux's pipelines (using pipeline_default / white-washed
+        # pipeline_default_light) and forces BMS styling. Older schemas lacking these keys skip
+        # them cleanly via install.sh's has_pkey and shell_qa.py's key check.
         ("core", blur + ".overview", "blur", "true"),
         ("core", blur + ".overview", "pipeline", gv_str("pipeline_bordeaux_overview")),
+        ("core", blur + ".overview", "pipeline-auto-mode", "false"),
+        ("core", blur + ".overview", "override-overview-component-style", "false"),
         # Style 0: blur-my-shell leaves the overview's search pill, tiles and labels to the
         # theme. Its automatic style (default 4) repaints them with !important rules, which
         # beat the folder glass and made folder names white on the light Merlot Day tiles.
@@ -179,6 +185,8 @@ def render_preset(toks):
         # the wallpaper at full strength behind a plain blur.
         ("core", blur + ".appfolder", "blur", "true"),
         ("core", blur + ".appfolder", "pipeline", gv_str("pipeline_bordeaux_folder")),
+        ("core", blur + ".appfolder", "pipeline-auto-mode", "false"),
+        ("core", blur + ".appfolder", "override-background", "false"),
         ("core", blur + ".appfolder", "style-dialogs", "0"),
         ("core", blur + ".lockscreen", "blur", "true"),
         # Radius-0 lockscreen pipelines replace GNOME 46's heavy sigma-60 blur with the
@@ -186,6 +194,7 @@ def render_preset(toks):
         # clock typography remains crisp against pale wallpapers).
         ("core", blur + ".lockscreen", "pipeline",
          gv_str("pipeline_bordeaux_lockscreen" if scheme == "dark" else "pipeline_bordeaux_lockscreen_light")),
+        ("core", blur + ".lockscreen", "pipeline-auto-mode", "false"),
         # Bordeaux Aura pulls each glow 15% toward the variant's accent.
         ("core", "org.gnome.shell.extensions.bordeaux-aura", "accent",
          gv_str(hexc(tl.parse_color(toks["accent"])).upper())),

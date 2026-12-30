@@ -198,6 +198,13 @@ if [ "$HAVE_BLUR" = 1 ]; then
     [ "$(blurget $BLUR.overview pipeline)" = "'pipeline_bordeaux_overview'" ] || fail "overview pipeline not set"
     blurget $BLUR pipelines | grep -q pipeline_bordeaux_overview || fail "overview pipeline not merged"
     [ "$(blurget $BLUR.popup blur)" = "false" ] || fail "popup blur not turned off"
+    if GSETTINGS_SCHEMA_DIR=$EXT gsettings writable "$BLUR.overview" pipeline-auto-mode >/dev/null 2>&1; then
+        [ "$(blurget $BLUR.overview pipeline-auto-mode)" = "false" ] || fail "overview pipeline-auto-mode not turned off"
+        [ "$(blurget $BLUR.overview override-overview-component-style)" = "false" ] || fail "overview style override not turned off"
+        [ "$(blurget $BLUR.appfolder pipeline-auto-mode)" = "false" ] || fail "appfolder pipeline-auto-mode not turned off"
+        [ "$(blurget $BLUR.appfolder override-background)" = "false" ] || fail "appfolder override-background not turned off"
+        [ "$(blurget $BLUR.lockscreen pipeline-auto-mode)" = "false" ] || fail "lockscreen pipeline-auto-mode not turned off"
+    fi
     grep -qF "$BLUR.lockscreen pipeline D" "$PB" || fail "backup lacks blur-my-shell default marker"
 fi
 [ "$(gsettings get $PROF visible-name)" = "'Bordeaux'" ] || fail "terminal profile missing or misnamed"
@@ -238,6 +245,10 @@ assert Gio.Settings.new("org.gnome.desktop.interface").get_user_value("icon-them
 PY
 if [ "$HAVE_BLUR" = 1 ]; then
     [ "$(blurget $BLUR.lockscreen pipeline)" = "'pipeline_default'" ] || fail "blur-my-shell key not reset"
+    if GSETTINGS_SCHEMA_DIR=$EXT gsettings writable "$BLUR.overview" pipeline-auto-mode >/dev/null 2>&1; then
+        [ "$(blurget $BLUR.overview pipeline-auto-mode)" = "true" ] || fail "overview pipeline-auto-mode not reset"
+        [ "$(blurget $BLUR.lockscreen pipeline-auto-mode)" = "true" ] || fail "lockscreen pipeline-auto-mode not reset"
+    fi
     blurget $BLUR pipelines | grep -q bordeaux && fail "pipelines not reset"
 fi
 

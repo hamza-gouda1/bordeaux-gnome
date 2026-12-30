@@ -290,6 +290,11 @@ def preset_checks():
             bad.append(f"{variant}: preset panel-size is not the {size}px panel (needs >= 56 for 40px capsules)")
         for need in ("appindicator icon-size 22", "blur-my-shell.appfolder style-dialogs 0",
                      "blur-my-shell.overview style-components 0",
+                     "blur-my-shell.overview pipeline-auto-mode false",
+                     "blur-my-shell.overview override-overview-component-style false",
+                     "blur-my-shell.appfolder pipeline-auto-mode false",
+                     "blur-my-shell.appfolder override-background false",
+                     "blur-my-shell.lockscreen pipeline-auto-mode false",
                      f"just-perfection panel-icon-size {toks['icon-panel'].removesuffix('px')}",
                      f"just-perfection panel-button-padding-size {toks['sp-2'].removesuffix('px')}"):
             if need not in pre:
