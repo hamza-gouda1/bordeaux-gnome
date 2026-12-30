@@ -247,6 +247,9 @@ if [ "$HAVE_BLUR" = 1 ]; then
     [ "$(blurget $BLUR.lockscreen pipeline)" = "'pipeline_default'" ] || fail "blur-my-shell key not reset"
     if GSETTINGS_SCHEMA_DIR=$EXT gsettings writable "$BLUR.overview" pipeline-auto-mode >/dev/null 2>&1; then
         [ "$(blurget $BLUR.overview pipeline-auto-mode)" = "true" ] || fail "overview pipeline-auto-mode not reset"
+        [ "$(blurget $BLUR.overview override-overview-component-style)" = "true" ] || fail "overview style override not reset"
+        [ "$(blurget $BLUR.appfolder pipeline-auto-mode)" = "true" ] || fail "appfolder pipeline-auto-mode not reset"
+        [ "$(blurget $BLUR.appfolder override-background)" = "true" ] || fail "appfolder override-background not reset"
         [ "$(blurget $BLUR.lockscreen pipeline-auto-mode)" = "true" ] || fail "lockscreen pipeline-auto-mode not reset"
     fi
     blurget $BLUR pipelines | grep -q bordeaux && fail "pipelines not reset"

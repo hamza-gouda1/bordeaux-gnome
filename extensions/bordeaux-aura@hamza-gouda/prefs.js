@@ -305,7 +305,7 @@ export default class BordeauxAuraPreferences extends ExtensionPreferences {
         const lockTheme = addBoolRow(lockGroup, 'lock-screen-theme',
             'Theme lock screen dynamically', 'Load active variant stylesheet in unlock-dialog mode');
         const ceremonial = addBoolRow(lockGroup, 'ceremonial-display',
-            'Ceremonial display clock serif', 'Use Georgia, or your system serif, for the lock clock only');
+            'Ceremonial display clock serif', 'Use Bitstream Charter, Georgia, or your system serif, for the lock clock only');
 
         for (const target of [intensityRow, hoverOnly, boost, blur, accentRow, motionGroup, surfacesGroup, liquidGroup])
             enabled.bind_property('active', target, 'sensitive', GObject.BindingFlags.SYNC_CREATE);
