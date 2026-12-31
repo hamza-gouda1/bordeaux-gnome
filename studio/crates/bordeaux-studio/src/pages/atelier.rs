@@ -78,6 +78,7 @@ fn color_dot(hex: &str) -> gtk4::DrawingArea {
     let dot = gtk4::DrawingArea::builder()
         .content_width(16)
         .content_height(16)
+        .focus_on_click(false)
         .css_classes(["swatch-dot"])
         .valign(gtk4::Align::Center)
         .build();
@@ -102,6 +103,7 @@ fn desktop_preview(variant: &VariantCardSpec) -> Option<gtk4::Box> {
     let area = gtk4::DrawingArea::builder()
         .content_width(144)
         .content_height(90)
+        .focus_on_click(false)
         .build();
     area.set_draw_func(move |_, cr, width, height| {
         let scale = (f64::from(width) / f64::from(preview.width()))
@@ -333,6 +335,7 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
             }
             let boxed = gtk4::ListBox::builder()
                 .selection_mode(gtk4::SelectionMode::None)
+                .focusable(false)
                 .css_classes(["boxed-list"])
                 .build();
             for p in list_presets(&ctx_p.paths) {

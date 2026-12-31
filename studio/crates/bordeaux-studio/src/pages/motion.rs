@@ -47,6 +47,7 @@ fn motion_preview(profile: &adw::ComboRow) -> adw::ActionRow {
     let preview = gtk4::DrawingArea::builder()
         .content_width(96)
         .content_height(64)
+        .focus_on_click(false)
         .valign(gtk4::Align::Center)
         .build();
     let replay = gtk4::Button::builder()

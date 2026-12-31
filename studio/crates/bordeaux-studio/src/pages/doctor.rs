@@ -91,6 +91,7 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
 
     let list = gtk4::ListBox::builder()
         .selection_mode(gtk4::SelectionMode::None)
+        .focusable(false)
         .css_classes(["boxed-list"])
         .build();
     let placeholder_row = action_row(

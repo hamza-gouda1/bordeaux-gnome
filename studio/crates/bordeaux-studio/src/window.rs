@@ -159,6 +159,22 @@ fn sync_color_scheme_class(window: &adw::ApplicationWindow, is_dark: bool) {
     }
 }
 
+fn relax_structural_container_focus(root: &gtk4::Widget) {
+    if root.is::<gtk4::Popover>() {
+        return;
+    }
+    if root.type_() == gtk4::ScrolledWindow::static_type()
+        || root.type_() == gtk4::ListBox::static_type()
+    {
+        root.set_focusable(false);
+    }
+    let mut cur = root.first_child();
+    while let Some(child) = cur {
+        relax_structural_container_focus(&child);
+        cur = child.next_sibling();
+    }
+}
+
 pub fn build_window(app: &adw::Application) -> adw::ApplicationWindow {
     let paths = Paths::discover();
     let gs = SchemaRegistry::new(&paths.extension_dirs());
@@ -179,6 +195,7 @@ pub fn build_window(app: &adw::Application) -> adw::ApplicationWindow {
 
     let sidebar_list = gtk4::ListBox::builder()
         .selection_mode(gtk4::SelectionMode::Single)
+        .focusable(false)
         .css_classes(["navigation-sidebar"])
         .build();
     sidebar_list.update_property(&[gtk4::accessible::Property::Label("Sections")]);
@@ -230,6 +247,7 @@ pub fn build_window(app: &adw::Application) -> adw::ApplicationWindow {
     sidebar_header.set_title_widget(Some(&sidebar_title));
     let sidebar_scroll = gtk4::ScrolledWindow::builder()
         .hscrollbar_policy(gtk4::PolicyType::Never)
+        .focusable(false)
         .child(&sidebar_list)
         .build();
     let sidebar_toolbar = adw::ToolbarView::new();
@@ -246,6 +264,7 @@ pub fn build_window(app: &adw::Application) -> adw::ApplicationWindow {
         .min_sidebar_width(220.0)
         .max_sidebar_width(260.0)
         .build();
+    relax_structural_container_focus(split.upcast_ref());
 
     let issues = ctx.setup_issues();
     if let Some((first, _)) = issues.first() {
@@ -426,6 +445,143 @@ mod tests {
         assert_eq!(
             gs.get_string(AURA_SCHEMA, "dark-variant").as_deref(),
             Some("Oxblood-Noir")
+        );
+        drop(gs);
+        assert_structural_containers_are_not_focusable();
+    }
+
+    // GTK4 binds initialization to the first thread that calls adw::init(), so this runs
+    // as a helper inside refresh_after_settings_change_does_not_panic rather than a
+    // second #[test] spawned on another worker thread.
+    fn assert_structural_containers_are_not_focusable() {
+        use libadwaita::prelude::{ActionRowExt, PreferencesRowExt};
+        let app = adw::Application::builder()
+            .application_id(crate::APP_ID)
+            .flags(gio::ApplicationFlags::NON_UNIQUE)
+            .build();
+        app.register(gio::Cancellable::NONE).expect("register app");
+        let win = build_window(&app);
+
+        fn walk(
+            w: &gtk4::Widget,
+            scrolled_windows: &mut usize,
+            listboxes: &mut usize,
+            static_rows: &mut usize,
+            activatable_rows: &mut usize,
+            drawing_areas: &mut usize,
+            flowbox_children: &mut usize,
+        ) {
+            if w.is::<gtk4::Popover>() {
+                return;
+            }
+            if w.type_() == gtk4::ScrolledWindow::static_type() {
+                assert!(
+                    !w.is_focusable() && w.can_focus(),
+                    "ScrolledWindow must be focusable=false, can_focus=true"
+                );
+                *scrolled_windows += 1;
+            }
+            if w.type_() == gtk4::ListBox::static_type()
+                && (w.has_css_class("navigation-sidebar") || w.has_css_class("boxed-list"))
+            {
+                assert!(
+                    !w.is_focusable() && w.can_focus(),
+                    "ListBox {:?} must be focusable=false, can_focus=true",
+                    w.css_classes()
+                );
+                *listboxes += 1;
+            }
+            if w.type_() == adw::ActionRow::static_type() {
+                let row = w
+                    .downcast_ref::<adw::ActionRow>()
+                    .expect("exact ActionRow type");
+                if row.activatable_widget().is_some() {
+                    assert!(
+                        row.is_focusable(),
+                        "activatable ActionRow '{}' must stay focusable",
+                        row.title()
+                    );
+                    *activatable_rows += 1;
+                } else if !row.is_activatable() {
+                    assert!(
+                        !row.is_focusable() && row.can_focus(),
+                        "static ActionRow '{}' must be focusable=false, can_focus=true",
+                        row.title()
+                    );
+                    *static_rows += 1;
+                }
+            }
+            if w.type_() == gtk4::DrawingArea::static_type() {
+                assert!(
+                    !w.is_focusable() && !w.gets_focus_on_click(),
+                    "DrawingArea must be focusable=false, focus_on_click=false"
+                );
+                *drawing_areas += 1;
+            }
+            if w.type_() == gtk4::FlowBoxChild::static_type() {
+                assert!(
+                    !w.is_focusable() && w.can_focus(),
+                    "FlowBoxChild must be focusable=false, can_focus=true"
+                );
+                *flowbox_children += 1;
+            }
+
+            let mut cur = w.first_child();
+            while let Some(child) = cur {
+                walk(
+                    &child,
+                    scrolled_windows,
+                    listboxes,
+                    static_rows,
+                    activatable_rows,
+                    drawing_areas,
+                    flowbox_children,
+                );
+                cur = child.next_sibling();
+            }
+        }
+
+        let (
+            mut scrolled_windows,
+            mut listboxes,
+            mut static_rows,
+            mut activatable_rows,
+            mut drawing_areas,
+            mut flowbox_children,
+        ) = (0, 0, 0, 0, 0, 0);
+        walk(
+            win.upcast_ref(),
+            &mut scrolled_windows,
+            &mut listboxes,
+            &mut static_rows,
+            &mut activatable_rows,
+            &mut drawing_areas,
+            &mut flowbox_children,
+        );
+        win.destroy();
+        assert!(
+            scrolled_windows >= 7,
+            "expected >= 7 ScrolledWindows (sidebar + 6 pages), got {scrolled_windows}"
+        );
+        assert!(
+            listboxes >= 4,
+            "expected >= 4 ListBoxes (sidebar, atelier, doctor, ecosystem), got {listboxes}"
+        );
+        assert!(
+            static_rows >= 10,
+            "expected >= 10 static ActionRows, got {static_rows}"
+        );
+        assert!(
+            activatable_rows >= 1,
+            "expected >= 1 activatable ActionRow (apps_status_row), got {activatable_rows}"
+        );
+        assert!(
+            drawing_areas >= 1,
+            "expected >= 1 DrawingArea, got {drawing_areas}"
+        );
+        assert!(
+            flowbox_children >= 1,
+            "expected >= 1 FlowBoxChild, got {flowbox_children}"
         );
     }
 }

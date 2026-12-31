@@ -216,6 +216,7 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
     apps_status_row.add_suffix(&apps_count_pill);
     apps_status_row.add_suffix(&disclosure_btn);
     apps_status_row.set_activatable_widget(Some(&disclosure_btn));
+    apps_status_row.set_focusable(true);
     apps_group.add(&apps_status_row);
 
     let app_rows_box = gtk4::Box::builder()
@@ -260,6 +261,7 @@ pub fn build(ctx: Rc<AppCtx>) -> gtk4::Widget {
             pill_c.set_label(&format!("{installed}/{total}"));
             let boxed = gtk4::ListBox::builder()
                 .selection_mode(gtk4::SelectionMode::None)
+                .focusable(false)
                 .css_classes(["boxed-list"])
                 .build();
             for item in items {

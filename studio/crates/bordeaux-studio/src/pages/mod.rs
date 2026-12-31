@@ -25,7 +25,10 @@ pub(crate) fn pref_group(title: &str, description: Option<&str>) -> adw::Prefere
 
 /// Build an `adw::ActionRow` with `use_markup(false)` applied before text properties.
 pub(crate) fn action_row(title: &str, subtitle: Option<&str>) -> adw::ActionRow {
-    let row = adw::ActionRow::builder().use_markup(false).build();
+    let row = adw::ActionRow::builder()
+        .use_markup(false)
+        .focusable(false)
+        .build();
     row.set_title(title);
     if let Some(sub) = subtitle {
         row.set_subtitle(sub);
