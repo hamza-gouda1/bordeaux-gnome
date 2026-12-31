@@ -674,6 +674,25 @@ gsettings set org.gnome.desktop.background picture-uri-dark "'file://$XDG_DATA_H
 [ "$(gsettings get org.gnome.desktop.background picture-uri-dark)" = "'file://$XDG_DATA_HOME/backgrounds/bordeaux-gnome/collections/Scarpa-Bordeaux.jpg'" ] \
     || fail "bordeaux-ctl switch clobbered Scarpa collection wallpaper"
 
+# bordeaux-ctl doctor: match [Settings] section and last-wins semantics for prefer-dark
+mkdir -p "$XDG_CONFIG_HOME/gtk-4.0"
+printf '[Settings]\r\ngtk-application-prefer-dark-theme = True\r\n' > "$XDG_CONFIG_HOME/gtk-4.0/settings.ini"
+doc_out=$("$ROOT/bin/bordeaux-ctl" doctor 2>&1 || true)
+grep -q 'legacy gtk-application-prefer-dark-theme' <<<"$doc_out" || fail "doctor missed [Settings] prefer-dark=True"
+grep -q 'Adwaita-WARNING' <<<"$doc_out" || fail "doctor warning omitted Adwaita-WARNING"
+grep -q 'gsettings color-scheme' <<<"$doc_out" || fail "doctor warning omitted gsettings color-scheme"
+printf '[Settings]\ngtk-application-prefer-dark-theme=1\ngtk-application-prefer-dark-theme=0\n' > "$XDG_CONFIG_HOME/gtk-4.0/settings.ini"
+doc_out=$("$ROOT/bin/bordeaux-ctl" doctor 2>&1 || true)
+if grep -q 'legacy gtk-application-prefer-dark-theme' <<<"$doc_out"; then
+    fail "doctor did not apply last-wins semantics for prefer-dark=0"
+fi
+printf '[Other]\ngtk-application-prefer-dark-theme=1\n' > "$XDG_CONFIG_HOME/gtk-4.0/settings.ini"
+doc_out=$("$ROOT/bin/bordeaux-ctl" doctor 2>&1 || true)
+if grep -q 'legacy gtk-application-prefer-dark-theme' <<<"$doc_out"; then
+    fail "doctor falsely matched prefer-dark outside [Settings]"
+fi
+rm -f "$XDG_CONFIG_HOME/gtk-4.0/settings.ini"
+
 "$ROOT/uninstall.sh" >/dev/null 2>&1
 [ "$(cat "$T/dotfiles2/Bordeaux.toml")" = "user-alacritty" ] || fail "pre-existing file inside symlinked app dir was lost"
 [ ! -e "$HOME/.mozilla/firefox/test.default-release/chrome/userChrome.css" ] || fail "firefox userChrome.css left behind"

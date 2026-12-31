@@ -944,6 +944,7 @@ pub fn probe_ram() -> RamSnapshot {
 
 fn gtk4_settings_prefers_dark(contents: &str) -> bool {
     let mut in_settings = false;
+    let mut prefers_dark = false;
     for raw in contents.lines() {
         let line = raw.trim();
         if line.is_empty() || line.starts_with('#') || line.starts_with(';') {
@@ -962,13 +963,11 @@ fn gtk4_settings_prefers_dark(contents: &str) -> bool {
                 .eq_ignore_ascii_case("gtk-application-prefer-dark-theme")
             {
                 let val = value.trim();
-                if val == "1" || val.eq_ignore_ascii_case("true") {
-                    return true;
-                }
+                prefers_dark = val == "1" || val.eq_ignore_ascii_case("true");
             }
         }
     }
-    false
+    prefers_dark
 }
 
 pub fn run_doctor(paths: &Paths) -> Vec<DoctorCheck> {
@@ -1203,6 +1202,46 @@ mod tests {
         assert!(!gtk4_settings_prefers_dark(
             "[Settings]\ngtk-theme-name=Yaru-dark\n"
         ));
+        assert!(!gtk4_settings_prefers_dark(
+            "[Settings]\ngtk-application-prefer-dark-theme=1\ngtk-application-prefer-dark-theme=0\n"
+        ));
+        assert!(gtk4_settings_prefers_dark(
+            "[Settings]\ngtk-application-prefer-dark-theme=0\ngtk-application-prefer-dark-theme=true\n"
+        ));
+        assert!(gtk4_settings_prefers_dark(
+            "[Settings]\r\ngtk-application-prefer-dark-theme = True\r\n"
+        ));
+    }
+
+    #[test]
+    fn test_run_doctor_clean_without_legacy_gtk4_prefer_dark() {
+        let root = std::env::temp_dir().join(format!("bx-doc-clean-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let paths = Paths {
+            repo: None,
+            data_dir: root.join("share"),
+            config_dir: root.join("config"),
+            state_dir: root.join("state"),
+            home_dir: root.clone(),
+        };
+        let absent = run_doctor(&paths);
+        assert!(
+            !absent.iter().any(|c| c.label == "GTK 4 settings.ini"),
+            "missing settings.ini should not emit GTK 4 warning"
+        );
+        let gtk4 = root.join("config/gtk-4.0");
+        fs::create_dir_all(&gtk4).expect("mkdir gtk-4.0");
+        fs::write(
+            gtk4.join("settings.ini"),
+            "[Settings]\ngtk-application-prefer-dark-theme=0\n",
+        )
+        .expect("write settings.ini");
+        let disabled = run_doctor(&paths);
+        let _ = fs::remove_dir_all(&root);
+        assert!(
+            !disabled.iter().any(|c| c.label == "GTK 4 settings.ini"),
+            "prefer-dark=0 should not emit GTK 4 warning"
+        );
     }
 
     #[test]
