@@ -329,12 +329,17 @@ GTK3_DISABLED = ("button", "button.suggested-action", "button.destructive-action
 
 GTK4_FOCUS_SELECTORS = (
     "button:focus:focus-visible",
-    "entry:focus-within:focus-visible",
     "row:focus:focus-visible",
+    "flowboxchild:focus:focus-visible",
     "switch:focus:focus-visible",
     "checkbutton:focus:focus-visible",
-    "scale:focus:focus-visible",
-    "tab:focus:focus-visible",
+    "link:focus:focus-visible",
+    "entry:focus-within:focus-visible",
+    "spinbutton:focus-within:focus-visible",
+    "row.entry.focused:focus-within:focus-visible",
+    "row.spin.focused:focus-within:focus-visible",
+    "tabbar tabbox > tabboxchild:focus-within:focus-visible",
+    "notebook:focus:focus-visible > header > tabs > tab:checked",
 )
 
 
@@ -358,10 +363,23 @@ def gtk_state_checks(name):
                         bad.append(f"{name}: gtk-4.0 uses bare :focus-visible in `{sel}` (ancestor propagation)")
                     if re.search(r"\bentry:focus-within(?!:focus-visible)\b", sel):
                         bad.append(f"{name}: gtk-4.0 uses bare entry:focus-within in `{sel}` (fires on pointer clicks)")
+                    if re.search(r"\bspinbutton:focus-within(?!:focus-visible)\b", sel):
+                        bad.append(f"{name}: gtk-4.0 uses bare spinbutton:focus-within in `{sel}` (fires on pointer clicks)")
+                    if re.search(r"\bscale:focus:focus-visible$", sel):
+                        bad.append(f"{name}: gtk-4.0 uses bare scale:focus:focus-visible in `{sel}` (must target > trough)")
             for sel in GTK4_FOCUS_SELECTORS:
                 decls = decls_for(css, sel)
                 if "outline" not in decls or decls.get("outline-offset") != "-2px":
                     bad.append(f"{name}: gtk-4.0 `{sel}` must define outline and outline-offset: -2px, got {decls}")
+            trough = decls_for(css, "scale:focus:focus-visible > trough")
+            if "outline" not in trough or trough.get("outline-offset") != "2px":
+                bad.append(f"{name}: gtk-4.0 `scale:focus:focus-visible > trough` must define outline and outline-offset: 2px, got {trough}")
+            slider = decls_for(css, "scale:focus:focus-visible > trough > slider")
+            if slider.get("outline") != "none":
+                bad.append(f"{name}: gtk-4.0 `scale:focus:focus-visible > trough > slider` must set outline: none, got {slider}")
+            inner_spin = decls_for(css, "row.spin spinbutton:focus-within:focus-visible")
+            if inner_spin.get("outline") != "none":
+                bad.append(f"{name}: gtk-4.0 `row.spin spinbutton:focus-within:focus-visible` must set outline: none, got {inner_spin}")
     return bad
 
 

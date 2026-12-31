@@ -325,17 +325,35 @@ window.maximized {
 }
 
 /* Gold marks place: hairline focus ring, keyboard only.
-   GTK4 propagates :focus-visible up every ancestor, so interactive leaves must pair
-   :focus:focus-visible. Composite entries keep :focus on their inner text node, so
-   entry:focus-within:focus-visible restricts gold to keyboard focus while pointer
-   clicks fall through to Libadwaita's subtle non-gold entry:focus-within outline. */
+   GTK4 propagates :focus-visible up every ancestor to GtkWindow, so interactive
+   leaves pair :focus:focus-visible with inset -2px offset. Composite inputs keep
+   :focus on an inner child, so they pair :focus-within:focus-visible (restricting
+   gold to keyboard focus while pointer clicks fall through to Libadwaita's subtle
+   non-gold outline). Scales ring > trough at +2px and clear Libadwaita's competing
+   > trough > slider outline; AdwSpinRow clears its inner spinbutton outline so only
+   row.spin.focused rings on text focus. */
 button:focus:focus-visible,
-entry:focus-within:focus-visible,
 row:focus:focus-visible,
+flowboxchild:focus:focus-visible,
 switch:focus:focus-visible,
 checkbutton:focus:focus-visible,
-scale:focus:focus-visible,
-tab:focus:focus-visible {
+link:focus:focus-visible,
+entry:focus-within:focus-visible,
+spinbutton:focus-within:focus-visible,
+row.entry.focused:focus-within:focus-visible,
+row.spin.focused:focus-within:focus-visible,
+tabbar tabbox > tabboxchild:focus-within:focus-visible,
+notebook:focus:focus-visible > header > tabs > tab:checked {
     outline: 2px solid ${focus};
     outline-offset: -2px;
+}
+
+scale:focus:focus-visible > trough {
+    outline: 2px solid ${focus};
+    outline-offset: 2px;
+}
+
+scale:focus:focus-visible > trough > slider,
+row.spin spinbutton:focus-within:focus-visible {
+    outline: none;
 }
