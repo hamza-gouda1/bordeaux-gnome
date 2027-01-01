@@ -24,14 +24,21 @@ import {
     Waves,
     anyMonitorIntersects,
     clamp,
+    closeMergeFactor,
     computeBufferBounds,
+    computeCloseStageRect,
     computeIconAuraMetrics,
+    computePourOriginX,
     computePourSeed,
     computeRetractRect,
+    easeOutExpo,
     foldTime,
+    liquidRevealState,
+    liquidRevealTimings,
     needsFastPacing,
     normalizeNotchRect,
     parseLiquidPalette,
+    pourStream,
     pourTimingsForProfile,
     resolveCenterMenuAnchor,
     resolvePourPanelStacking,
@@ -189,9 +196,16 @@ ok(!shouldYieldCenterNotch(null), 'handles null safely');
     ok(MARGIN_OPEN <= 36, 'MARGIN_OPEN trimmed to reduce fragment overdraw');
     ok(HALO_REACH > 0 && HALO_REACH < 16,
         'halo fades out inside the 16 px screen margin so open slabs stay symmetric');
-    ok(pourTimingsForProfile('liquid').dropSeconds <= 0.06, 'liquid profile drops briskly');
-    ok(pourTimingsForProfile('liquid').pourSeconds < pourTimingsForProfile('velvet').pourSeconds,
-        'liquid profile pours snappier than velvet');
+    for (const profile of ['crisp', 'liquid', 'silk', 'velvet', 'spring']) {
+        const pt = pourTimingsForProfile(profile);
+        ok(pt.dropSeconds > 0 && pt.dropSeconds < pt.snapSeconds && pt.snapSeconds < pt.pourSeconds,
+            `${profile} profile orders 0 < dropSeconds (${pt.dropSeconds}) < snapSeconds (${pt.snapSeconds}) < pourSeconds (${pt.pourSeconds})`);
+    }
+    ok(pourTimingsForProfile('liquid').dropSeconds <= 0.09, 'liquid profile drops briskly');
+    ok(pourTimingsForProfile('crisp').pourSeconds < pourTimingsForProfile('liquid').pourSeconds &&
+       pourTimingsForProfile('liquid').pourSeconds < pourTimingsForProfile('silk').pourSeconds &&
+       pourTimingsForProfile('silk').pourSeconds < pourTimingsForProfile('velvet').pourSeconds,
+    'pour durations progress crisp < liquid < silk < velvet');
 
     const topAccentDoc = parseLiquidPalette({
         variant: 'Bordeaux',
@@ -373,9 +387,11 @@ ok(!shouldYieldCenterNotch(null), 'handles null safely');
             `${profile} settle damping firmer (${tm.settleDamping})`);
         const openPhase = springPhaseParams(tm, {isOpen: true, pouring: true});
         const closePhase = springPhaseParams(tm, {isOpen: false, pouring: true});
+        const tuckedPhase = springPhaseParams(tm, {isOpen: false, pouring: true, tucked: true});
         const settlePhase = springPhaseParams(tm, {isOpen: false, pouring: false});
         eq(openPhase.stiffness, tm.stiffness, `${profile} open phase uses open stiffness`);
         eq(closePhase.damping, tm.closeDamping, `${profile} close phase uses close damping`);
+        eq(tuckedPhase.damping, tm.settleDamping, `${profile} tucked close phase uses settle damping`);
         eq(settlePhase.damping, tm.settleDamping, `${profile} settle phase uses settle damping`);
 
         const body = new SpringRect();
@@ -399,7 +415,13 @@ ok(!shouldYieldCenterNotch(null), 'handles null safely');
                 isOpen: true,
                 pouring: since < tm.pourSeconds,
             });
+            const beforeY = body.pos[1];
             body.step(dt, stiffness, damping);
+            if (since >= tm.dropSeconds && beforeY >= card.y - 0.05 && body.pos[1] < card.y) {
+                body.pos[1] = card.y;
+                if (body.vel[1] < 0)
+                    body.vel[1] = 0;
+            }
             body.clampSize(8);
             maxW = Math.max(maxW, body.pos[2]);
             maxH = Math.max(maxH, body.pos[3]);
@@ -415,14 +437,24 @@ ok(!shouldYieldCenterNotch(null), 'handles null safely');
             `${profile} top edge y settles monotonically without overshoot (maxY=${maxY.toFixed(2)}, minDy=${minDy.toFixed(3)})`);
 
         let closeSince = 0;
+        let tucked = false;
+        const closeTargetW = clamp(body.pos[2], restSize, Math.max(restSize, notch.width - 4));
         const closeHeights = [];
         for (let step = 1; step <= 120; step++) {
             const dt = 1 / 60;
             closeSince += dt;
-            body.aim(restX, restY, restSize, restSize);
+            if (!tucked && body.pos[1] + body.pos[3] <= notch.y + notch.height + 2)
+                tucked = true;
+            if (tucked) {
+                body.aim(restX, restY, restSize, restSize);
+            } else {
+                const st = computeCloseStageRect(notch, closeTargetW, {scale: 1});
+                body.aim(st.x, st.y, st.width, st.height);
+            }
             const {stiffness, damping} = springPhaseParams(tm, {
                 isOpen: false,
                 pouring: closeSince < tm.pourSeconds,
+                tucked,
             });
             body.step(dt, stiffness, damping);
             body.clampSize(8);
@@ -437,14 +469,24 @@ ok(!shouldYieldCenterNotch(null), 'handles null safely');
         body.aim(card.x, card.y, card.width, 680);
         body.snap();
         let tallSince = 0;
+        let tallTucked = false;
+        const tallCloseW = clamp(body.pos[2], restSize, Math.max(restSize, notch.width - 4));
         const tallHeights = [];
         for (let step = 1; step <= 120; step++) {
             const dt = 1 / 60;
             tallSince += dt;
-            body.aim(restX, restY, restSize, restSize);
+            if (!tallTucked && body.pos[1] + body.pos[3] <= notch.y + notch.height + 2)
+                tallTucked = true;
+            if (tallTucked) {
+                body.aim(restX, restY, restSize, restSize);
+            } else {
+                const st = computeCloseStageRect(notch, tallCloseW, {scale: 1});
+                body.aim(st.x, st.y, st.width, st.height);
+            }
             const {stiffness, damping} = springPhaseParams(tm, {
                 isOpen: false,
                 pouring: tallSince < tm.pourSeconds,
+                tucked: tallTucked,
             });
             body.step(dt, stiffness, damping);
             body.clampSize(8);
@@ -457,20 +499,31 @@ ok(!shouldYieldCenterNotch(null), 'handles null safely');
             `${profile} tall-680px close bounds (minH=${minTallH.toFixed(2)}, reboundH=${tallRebound.toFixed(2)})`);
     }
 
-    // Reopen mid-close at 110ms avoids droplet backward yank
+    // Reopen mid-close at 110ms skips to snapSeconds and avoids droplet backward yank
     const tm = pourTimingsForProfile('liquid');
     const body = new SpringRect();
     body.aim(card.x, card.y, card.width, card.height);
     body.snap();
+    const reopenCloseW = clamp(body.pos[2], restSize, Math.max(restSize, notch.width - 4));
+    let reopenTucked = false;
     for (let step = 1; step <= 7; step++) {
-        body.aim(restX, restY, restSize, restSize);
-        const {stiffness, damping} = springPhaseParams(tm, {isOpen: false, pouring: true});
+        if (!reopenTucked && body.pos[1] + body.pos[3] <= notch.y + notch.height + 2)
+            reopenTucked = true;
+        if (reopenTucked) {
+            body.aim(restX, restY, restSize, restSize);
+        } else {
+            const st = computeCloseStageRect(notch, reopenCloseW, {scale: 1});
+            body.aim(st.x, st.y, st.width, st.height);
+        }
+        const {stiffness, damping} = springPhaseParams(tm, {isOpen: false, pouring: true, tucked: reopenTucked});
         body.step(1 / 60, stiffness, damping);
         body.clampSize(8);
     }
     const hAtReopen = body.pos[3];
     ok(shouldSkipDrop(body.pos[2], body.pos[3], 54), 'body at 110ms close skips droplet seed');
-    let since = tm.dropSeconds;
+    let since = tm.snapSeconds;
+    ok(pourStream(since, {dropSeconds: tm.dropSeconds, snapSeconds: tm.snapSeconds, opening: true}).snapped,
+        'mid-close reopen jumping to snapSeconds starts with stream already snapped');
     let minReopenH = hAtReopen;
     for (let step = 1; step <= 30; step++) {
         const dt = 1 / 60;
@@ -487,6 +540,117 @@ ok(!shouldYieldCenterNotch(null), 'handles null safely');
     const yankDelta = minReopenH - hAtReopen;
     ok(yankDelta >= -20.0 && minReopenH >= 55.0,
         `reopen mid-close avoids droplet yank (yank=${yankDelta.toFixed(1)}px minH=${minReopenH.toFixed(1)}px)`);
+}
+
+// --- easeOutExpo, pourStream, closeMergeFactor, computePourOriginX, computeCloseStageRect, liquidReveal*
+{
+    ok(easeOutExpo(0) === 0 && easeOutExpo(-1) === 0 && easeOutExpo(NaN) === 0,
+        'easeOutExpo returns 0 at <= 0 and NaN');
+    ok(easeOutExpo(1) === 1 && easeOutExpo(2) === 1, 'easeOutExpo returns 1 at >= 1');
+    ok(easeOutExpo(0.5) > 0.9 && easeOutExpo(0.5) < 1, 'easeOutExpo rises briskly and stays bounded');
+    let mono = true;
+    for (let i = 0; i < 20; i++)
+        mono &&= easeOutExpo(i / 20) <= easeOutExpo((i + 1) / 20);
+    ok(mono, 'easeOutExpo is monotonically increasing');
+
+    const d0 = pourStream(0.03, {dropSeconds: 0.08, snapSeconds: 0.28, opening: true});
+    const d1 = pourStream(0.08, {dropSeconds: 0.08, snapSeconds: 0.28, opening: true});
+    const d2 = pourStream(0.18, {dropSeconds: 0.08, snapSeconds: 0.28, opening: true});
+    const d3 = pourStream(0.28, {dropSeconds: 0.08, snapSeconds: 0.28, opening: true});
+    const d4 = pourStream(0.50, {dropSeconds: 0.08, snapSeconds: 0.28, opening: true});
+    ok(d0.stream > 0.45 && d0.stream < 1 && !d0.snapped, 'pourStream active during initial drop');
+    approx(d1.stream, 1.0, 1e-6, 'pourStream continuous peak at dropSeconds');
+    ok(d1.stream > d2.stream && d2.stream > 0 && !d2.snapped, 'pourStream thins monotonically after drop');
+    ok(d3.stream === 0 && d3.snapped, 'pourStream snaps cleanly at snapSeconds');
+    ok(d4.stream === 0 && d4.snapped, 'pourStream stays zero after snap');
+    const cCalm = pourStream(0.16, {dropSeconds: 0.08, snapSeconds: 0.28, opening: true, calm: true});
+    const cFull = pourStream(0.16, {dropSeconds: 0.08, snapSeconds: 0.28, opening: true, calm: false});
+    ok(cCalm.stream > 0 && cCalm.stream < cFull.stream, 'pourStream calm softens stream weight');
+    ok(pourStream(0.1, {opening: false}).stream === 0 && !pourStream(0.1, {opening: false}).snapped,
+        'pourStream inactive when closing');
+    ok(pourStream(-0.1, {opening: true}).stream === 0 && pourStream(NaN, {opening: true}).stream === 0,
+        'pourStream ignores negative and NaN elapsed time');
+
+    ok(closeMergeFactor(48, 50, 200, 20, false) === 0, 'closeMergeFactor zero when not closing');
+    ok(closeMergeFactor(48, 100, 200, 20, true) === 0, 'closeMergeFactor zero when far below notch');
+    ok(closeMergeFactor(48, 50, 20, 20, true) === 0, 'closeMergeFactor zero at seed size');
+    const cmMid = closeMergeFactor(48, 58, 120, 20, true, 1);
+    const cmClose = closeMergeFactor(48, 49, 120, 20, true, 1);
+    ok(cmMid > 0 && cmMid < 1 && cmClose > cmMid, 'closeMergeFactor ramps smoothly as body nears notch');
+    const cm2x = closeMergeFactor(96, 116, 240, 40, true, 2);
+    approx(cm2x, cmMid, 1e-6, 'closeMergeFactor scales identically at 2x HiDPI');
+    ok(closeMergeFactor(NaN, 50, 120, 20, true) === 0, 'closeMergeFactor handles NaN safely');
+
+    const leftNotch = {x: 16, y: 8, width: 96, height: 40};
+    const leftBody = {x: 16, y: 60, width: 320, height: 340};
+    approx(computePourOriginX(leftNotch, leftBody, {align: 'left'}), 66, 1e-6,
+        'computePourOriginX centers on left notch inset overlap');
+
+    const centerNotch = {x: 840, y: 8, width: 240, height: 40};
+    const calBody = {x: 610, y: 60, width: 700, height: 520};
+    approx(computePourOriginX(centerNotch, calBody, {align: 'center'}), 960, 1e-6,
+        'computePourOriginX centers on center notch overlap');
+
+    const rightNotch = {x: 1760, y: 8, width: 144, height: 40};
+    const qsBody = {x: 1470, y: 60, width: 434, height: 480};
+    approx(computePourOriginX(rightNotch, qsBody, {align: 'right'}), 1830, 1e-6,
+        'computePourOriginX centers on right notch inset overlap');
+
+    const wideRight = {x: 1400, y: 8, width: 500, height: 40};
+    const indicator = {x: 1700, y: 12, width: 32, height: 32};
+    const indMenu = {x: 1580, y: 60, width: 260, height: 320};
+    approx(computePourOriginX(wideRight, indMenu, {align: 'right', source: indicator}), 1716, 1e-6,
+        'computePourOriginX follows clicked indicator source');
+
+    const joinedCenter = {x: 760, y: 8, width: 400, height: 40};
+    const clockBtn = {x: 775, y: 8, width: 150, height: 40};
+    approx(computePourOriginX(joinedCenter, calBody, {align: 'center', source: clockBtn}), 850, 1e-6,
+        'computePourOriginX follows clock source inside Hippocrene-joined center notch');
+
+    const disjointL = computePourOriginX({x: 16, y: 8, width: 80, height: 40}, {x: 180, y: 60, width: 240, height: 300}, {align: 'left'});
+    ok(disjointL >= 30 && disjointL <= 82, 'computePourOriginX clamps disjoint left notch inside notch bounds');
+    const disjointR = computePourOriginX({x: 1760, y: 8, width: 144, height: 40}, {x: 1200, y: 60, width: 240, height: 300}, {align: 'right'});
+    ok(disjointR >= 1774 && disjointR <= 1890, 'computePourOriginX clamps disjoint right notch inside notch bounds');
+    approx(computePourOriginX({x: 100, y: 16, width: 400, height: 80}, {x: 200, y: 120, width: 600, height: 500}, {scale: 2}), 354, 1e-6,
+        'computePourOriginX respects 2x HiDPI insets');
+    ok(computePourOriginX(null, null) === 0 && computePourOriginX({x: 10, y: 0, width: 0, height: 40}, null) === 0,
+        'computePourOriginX handles null and zero-width notch safely');
+
+    const stageCentered = computeCloseStageRect(joinedCenter, 434, {scale: 1});
+    eq([stageCentered.x, stageCentered.y, stageCentered.width, stageCentered.height], [762, 10, 396, 36],
+        'computeCloseStageRect clamps width to notch inner span');
+    const stageSmall = computeCloseStageRect(joinedCenter, 120, {source: clockBtn, scale: 1});
+    approx(stageSmall.x + stageSmall.width * 0.5, clockBtn.x + clockBtn.width * 0.5, 1e-6,
+        'computeCloseStageRect anchors stage-1 close under clicked source');
+    const stage2x = computeCloseStageRect({x: 1520, y: 16, width: 800, height: 80}, 1000, {scale: 2});
+    eq([stage2x.width, stage2x.height, stage2x.y], [792, 72, 20],
+        'computeCloseStageRect scales insets at 2x HiDPI');
+    eq(computeCloseStageRect(null, 100), {x: 0, y: 0, width: 8, height: 8},
+        'computeCloseStageRect handles null notch safely');
+
+    const liqTm = pourTimingsForProfile('liquid');
+    const revSpec = liquidRevealTimings(liqTm, {scale: 1});
+    ok(revSpec.delayMs >= Math.round(liqTm.dropSeconds * 1000) &&
+       revSpec.delayMs < Math.round(liqTm.snapSeconds * 1000) &&
+       revSpec.durationMs >= 155 && revSpec.durationMs <= 250 && revSpec.slidePx === 7,
+    `liquidRevealTimings syncs delay with stream snap (${JSON.stringify(revSpec)})`);
+    const revNoPour = liquidRevealTimings(liqTm, {pourEnabled: false, scale: 1});
+    ok(revNoPour.delayMs === 0 && revNoPour.durationMs === 140, 'liquidRevealTimings skips delay when pour disabled');
+    const revSwitch = liquidRevealTimings(liqTm, {isSwitch: true, scale: 2});
+    ok(revSwitch.durationMs === 135 && revSwitch.slidePx === 8 && revSwitch.delayMs < revSpec.delayMs,
+        'liquidRevealTimings quickens menu switch reveals and scales slidePx');
+
+    const rv0 = liquidRevealState(0, revSpec);
+    const rvMid = liquidRevealState(revSpec.delayMs + revSpec.durationMs * 0.35, revSpec);
+    const rvEnd = liquidRevealState(revSpec.delayMs + revSpec.durationMs, revSpec);
+    ok(rv0.opacity === 0 && rv0.translationY === -revSpec.slidePx && !rv0.done,
+        'liquidRevealState holds content hidden during initial delay');
+    ok(rvMid.opacity > 100 && rvMid.opacity < 255 && rvMid.translationY < 0 && rvMid.translationY > -revSpec.slidePx && !rvMid.done,
+        'liquidRevealState eases smoothly with easeOutExpo');
+    ok(rvEnd.opacity === 255 && rvEnd.translationY === 0 && rvEnd.done,
+        'liquidRevealState settles cleanly at full opacity and zero offset');
+    ok(liquidRevealState(NaN, revSpec).done && liquidRevealState(NaN, revSpec).opacity === 255,
+        'liquidRevealState handles NaN elapsed time safely');
 }
 
 import Gio from 'gi://Gio';

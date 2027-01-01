@@ -153,6 +153,64 @@ export function clamp(x, lo, hi) {
     return x < lo ? lo : x > hi ? hi : x;
 }
 
+const EXPO_NORM = 1 - Math.pow(2, -10);
+
+/** Normalized exponential ease-out: `easeOutExpo(0) === 0` and `easeOutExpo(1) === 1`. */
+export function easeOutExpo(t) {
+    if (!Number.isFinite(t) || t <= 0)
+        return 0;
+    if (t >= 1)
+        return 1;
+    return (1 - Math.pow(2, -10 * t)) / EXPO_NORM;
+}
+
+/**
+ * Returns the opening pour stream factor (0..1) and whether it has snapped
+ * cleanly. Dropping spawns a narrow waist-pinched stream from the pour origin
+ * that thins down and snaps cleanly by `snapSeconds` with zero lingering film.
+ */
+export function pourStream(since, {
+    dropSeconds = 0.08,
+    snapSeconds = 0.28,
+    opening = true,
+    calm = false,
+} = {}) {
+    if (!opening || !Number.isFinite(since) || since < 0)
+        return {stream: 0, snapped: false};
+    const drop = Number.isFinite(dropSeconds) && dropSeconds > 0 ? dropSeconds : 0.08;
+    const snap = Number.isFinite(snapSeconds) && snapSeconds > drop
+        ? snapSeconds
+        : Math.max(drop + 0.05, 0.28);
+    if (since >= snap)
+        return {stream: 0, snapped: true};
+    const scale = calm ? 0.72 : 1;
+    if (since < drop) {
+        const u = clamp(since / Math.max(drop, 1e-4), 0, 1);
+        const raw = 0.45 + 0.55 * (1 - Math.pow(1 - u, 3));
+        return {stream: raw * scale, snapped: false};
+    }
+    const span = Math.max(snap - drop, 1e-4);
+    const u = clamp((since - drop) / span, 0, 1);
+    return {stream: Math.pow(1 - u, 1.45) * scale, snapped: false};
+}
+
+/**
+ * Smooth-minimum merge weight (0..1) applied only while retracting near the
+ * notch, avoiding a hard seam on close without reintroducing an opening film.
+ */
+export function closeMergeFactor(notchBottom, bodyTop, bodyHeight, seedSize, closing, scale = 1) {
+    if (!closing || !Number.isFinite(notchBottom) || !Number.isFinite(bodyTop) ||
+        !Number.isFinite(bodyHeight) || !Number.isFinite(seedSize) ||
+        bodyHeight <= seedSize)
+        return 0;
+    const sf = Number.isFinite(scale) && scale > 0 ? scale : 1;
+    const gap = bodyTop - notchBottom;
+    const prox = clamp(1 - gap / (28 * sf), 0, 1);
+    const smoothProx = prox * prox * (3 - 2 * prox);
+    const size = clamp((bodyHeight - seedSize) / (24 * sf), 0, 1);
+    return smoothProx * size;
+}
+
 /** Clamps an anchor rect inside panel margins when relayout reads preferred height. */
 export function normalizeNotchRect(rect, {
     panelY = 0,
@@ -426,11 +484,12 @@ export function shouldSkipDrop(bodyWidth, bodyHeight, dropSize) {
     return bodyWidth > dropSize || bodyHeight > dropSize;
 }
 
-function _buildPourProfile({dropSeconds, pourSeconds, stiffness, damping, closeDamping, settleDamping}) {
+function _buildPourProfile({dropSeconds, snapSeconds, pourSeconds, stiffness, damping, closeDamping, settleDamping}) {
     const closeStiffness = Object.freeze(stiffness.map(k => k * 1.45));
     const settleStiffness = Object.freeze(stiffness.map(k => k * 2.5));
     return Object.freeze({
         dropSeconds,
+        snapSeconds,
         pourSeconds,
         stiffness: Object.freeze(stiffness),
         damping: Object.freeze(damping),
@@ -443,42 +502,47 @@ function _buildPourProfile({dropSeconds, pourSeconds, stiffness, damping, closeD
 
 const _POUR_PROFILES = Object.freeze({
     crisp: _buildPourProfile({
-        dropSeconds: 0.035,
-        pourSeconds: 0.22,
-        stiffness: [520, 600, 540, 460],
-        damping: [0.76, 0.99, 0.76, 0.75],
+        dropSeconds: 0.055,
+        snapSeconds: 0.21,
+        pourSeconds: 0.36,
+        stiffness: [480, 560, 500, 420],
+        damping: [0.75, 0.99, 0.75, 0.74],
         closeDamping: 0.89,
         settleDamping: 0.93,
     }),
     liquid: _buildPourProfile({
-        dropSeconds: 0.045,
-        pourSeconds: 0.28,
-        stiffness: [440, 520, 460, 380],
+        dropSeconds: 0.075,
+        snapSeconds: 0.28,
+        pourSeconds: 0.48,
+        stiffness: [400, 500, 410, 350],
         damping: [0.73, 0.99, 0.73, 0.72],
         closeDamping: 0.88,
         settleDamping: 0.92,
     }),
     silk: _buildPourProfile({
-        dropSeconds: 0.055,
-        pourSeconds: 0.34,
-        stiffness: [360, 430, 380, 310],
-        damping: [0.74, 0.99, 0.74, 0.73],
+        dropSeconds: 0.090,
+        snapSeconds: 0.33,
+        pourSeconds: 0.56,
+        stiffness: [360, 460, 360, 305],
+        damping: [0.73, 0.99, 0.73, 0.72],
         closeDamping: 0.88,
         settleDamping: 0.92,
     }),
     velvet: _buildPourProfile({
-        dropSeconds: 0.075,
-        pourSeconds: 0.44,
-        stiffness: [280, 340, 300, 245],
-        damping: [0.71, 0.99, 0.71, 0.70],
+        dropSeconds: 0.115,
+        snapSeconds: 0.40,
+        pourSeconds: 0.68,
+        stiffness: [295, 380, 305, 260],
+        damping: [0.72, 0.99, 0.72, 0.71],
         closeDamping: 0.88,
         settleDamping: 0.92,
     }),
     spring: _buildPourProfile({
-        dropSeconds: 0.05,
-        pourSeconds: 0.32,
-        stiffness: [400, 470, 420, 340],
-        damping: [0.68, 0.99, 0.68, 0.67],
+        dropSeconds: 0.070,
+        snapSeconds: 0.27,
+        pourSeconds: 0.46,
+        stiffness: [410, 490, 420, 355],
+        damping: [0.70, 0.99, 0.70, 0.69],
         closeDamping: 0.88,
         settleDamping: 0.92,
     }),
@@ -490,13 +554,114 @@ export function pourTimingsForProfile(profile = 'liquid') {
     return _POUR_PROFILES[profile] ?? _POUR_PROFILES.spring;
 }
 
-/** Picks phase stiffness and damping for open pour, close retract, or settle tail. */
-export function springPhaseParams(timings, {isOpen = false, pouring = false} = {}) {
+/** Picks phase stiffness and damping for open pour, close retract, or tucked/settle tail. */
+export function springPhaseParams(timings, {isOpen = false, pouring = false, tucked = false} = {}) {
     if (isOpen && pouring)
         return {stiffness: timings.stiffness, damping: timings.damping};
-    if (!isOpen && pouring)
+    if (!isOpen && pouring && !tucked)
         return {stiffness: timings.closeStiffness, damping: timings.closeDamping};
     return {stiffness: timings.settleStiffness, damping: timings.settleDamping};
+}
+
+/** Computes content reveal delay, duration, and vertical micro-settle for a liquid pour. */
+export function liquidRevealTimings(timings, {isSwitch = false, pourEnabled = true, scale = 1} = {}) {
+    const sf = Number.isFinite(scale) && scale > 0 ? scale : 1;
+    const drop = Number.isFinite(timings?.dropSeconds) ? timings.dropSeconds : 0.08;
+    const snap = Number.isFinite(timings?.snapSeconds) ? timings.snapSeconds : Math.max(drop + 0.12, 0.28);
+    const pour = Number.isFinite(timings?.pourSeconds) ? timings.pourSeconds : Math.max(snap + 0.15, 0.48);
+    if (!pourEnabled)
+        return {delayMs: 0, durationMs: 140, slidePx: Math.round(4 * sf)};
+    if (isSwitch)
+        return {delayMs: Math.round(1000 * drop * 0.6), durationMs: 135, slidePx: Math.round(4 * sf)};
+    const delayMs = Math.round(1000 * (drop + (snap - drop) * 0.25));
+    const durationMs = Math.round(clamp((pour - drop) * 440, 155, 250));
+    const slidePx = Math.round(7 * sf);
+    return {delayMs, durationMs, slidePx};
+}
+
+/** Evaluates menu content opacity (0..255) and child micro-settle offset at `elapsedMs`. */
+export function liquidRevealState(elapsedMs, {delayMs = 0, durationMs = 190, slidePx = 7} = {}) {
+    if (!Number.isFinite(elapsedMs))
+        return {opacity: 255, translationY: 0, done: true};
+    const delay = Number.isFinite(delayMs) && delayMs > 0 ? delayMs : 0;
+    const dur = Number.isFinite(durationMs) && durationMs > 0 ? durationMs : 1;
+    const slide = Number.isFinite(slidePx) ? slidePx : 0;
+    const localT = clamp((elapsedMs - delay) / dur, 0, 1);
+    const e = easeOutExpo(localT);
+    return {
+        opacity: Math.round(255 * e),
+        translationY: -slide * (1 - e),
+        done: localT >= 1,
+    };
+}
+
+/** Stage-1 retract rect inside `notchRect` before tucking into `computeRetractRect`. */
+export function computeCloseStageRect(notchRect, closeWidth, {source = null, scale = 1} = {}) {
+    if (!notchRect || !(notchRect.width > 0) || !(notchRect.height > 0))
+        return {x: 0, y: 0, width: 8, height: 8};
+    const sf = Number.isFinite(scale) && scale > 0 ? scale : 1;
+    const pad = 4 * sf;
+    const seedSize = Math.max(8, Math.min(20 * sf, notchRect.height - pad, notchRect.width));
+    const maxW = Math.max(seedSize, notchRect.width - pad);
+    const rawW = Number.isFinite(closeWidth) && closeWidth > 0 ? closeWidth : maxW;
+    const width = clamp(rawW, Math.min(seedSize, notchRect.width), Math.min(maxW, notchRect.width));
+    const height = Math.max(8, Math.min(notchRect.height, notchRect.height - pad));
+    let cx = notchRect.x + notchRect.width * 0.5;
+    if (source && Number.isFinite(source.x) && Number.isFinite(source.width) && source.width > 0) {
+        const halfPad = Math.min(width * 0.5 + pad * 0.5, notchRect.width * 0.5);
+        cx = clamp(
+            source.x + source.width * 0.5,
+            notchRect.x + halfPad,
+            Math.max(notchRect.x + halfPad, notchRect.x + notchRect.width - halfPad),
+        );
+    }
+    return {
+        x: cx - width * 0.5,
+        y: notchRect.y + (notchRect.height - height) * 0.5,
+        width,
+        height,
+    };
+}
+
+/**
+ * Horizontal anchor (stage coords) for the pinched pour stream (`u_stream_x`),
+ * handling left, center, and right notches as well as clicked-indicator `source`.
+ */
+export function computePourOriginX(notchRect, bodyRect = null, {align = 'center', source = null, scale = 1} = {}) {
+    if (!notchRect || !Number.isFinite(notchRect.x) || !(notchRect.width > 0))
+        return 0;
+    const sf = Number.isFinite(scale) && scale > 0 ? scale : 1;
+    const notchInset = Math.min(14 * sf, notchRect.width * 0.5);
+    const notchMinX = notchRect.x + notchInset;
+    const notchMaxX = Math.max(notchMinX, notchRect.x + notchRect.width - notchInset);
+    const hasSource = Boolean(source && Number.isFinite(source.x) && Number.isFinite(source.width) && source.width > 0);
+    const notchCenter = notchRect.x + notchRect.width * 0.5;
+    let cx = hasSource ? source.x + source.width * 0.5 : notchCenter;
+
+    if (bodyRect && Number.isFinite(bodyRect.x) && Number.isFinite(bodyRect.width) && bodyRect.width > 0) {
+        const bodyInset = Math.min(18 * sf, bodyRect.width * 0.5);
+        const bodyMinX = bodyRect.x + bodyInset;
+        const bodyMaxX = Math.max(bodyMinX, bodyRect.x + bodyRect.width - bodyInset);
+        if (!hasSource) {
+            const overlapL = Math.max(notchMinX, bodyMinX);
+            const overlapR = Math.min(notchMaxX, bodyMaxX);
+            if (overlapR > overlapL)
+                cx = (overlapL + overlapR) * 0.5;
+            else if (align === 'right')
+                cx = Math.min(notchMaxX, bodyMaxX);
+            else if (align === 'left')
+                cx = Math.max(notchMinX, bodyMinX);
+            else
+                cx = clamp(notchCenter, bodyMinX, bodyMaxX);
+        }
+        cx = clamp(cx, notchMinX, notchMaxX);
+        const clampedToBody = clamp(cx, bodyMinX, bodyMaxX);
+        if (clampedToBody >= notchMinX && clampedToBody <= notchMaxX)
+            cx = clampedToBody;
+        return cx;
+    }
+
+    return clamp(cx, notchMinX, notchMaxX);
 }
 
 /** Resting/retract target rect inside `notchRect`, centered on `source` when given. */

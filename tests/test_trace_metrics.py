@@ -17,7 +17,7 @@ import shell_qa
 import trace_metrics
 
 
-def _generate_real_liquid_trace():
+def _generate_real_liquid_trace(profile="liquid"):
     """Run real liquidLogic.js math through all 6 NotchLiquidSurface transitions under gjs."""
     logic_uri = (ROOT / "extensions" / "bordeaux-aura@hamza-gouda" / "liquidLogic.js").as_uri()
     script = f"""
@@ -28,9 +28,14 @@ import {{
     MARGIN_CLOSED_Y,
     MARGIN_OPEN,
     SpringRect,
+    clamp,
+    closeMergeFactor,
     computeBufferBounds,
+    computeCloseStageRect,
     computePourSeed,
+    computeRetractRect,
     needsFastPacing,
+    pourStream,
     pourTimingsForProfile,
     shouldSkipDrop,
     springPhaseParams,
@@ -48,12 +53,16 @@ class HeadlessSurface {{
     constructor(notch, align) {{
         this._notch = {{...notch}};
         this._align = align;
-        this._tm = pourTimingsForProfile('liquid');
+        this._tm = pourTimingsForProfile('{profile}');
         this._body = new SpringRect();
         this._pacer = new FramePacer(30);
         this._card = null;
         this._reachRect = null;
         this._since = this._tm.pourSeconds;
+        this._stream = 0;
+        this._merge = 0;
+        this._tucked = false;
+        this._closeTargetW = 20;
         this._bounds = {{x: 0, y: 0, width: 1, height: 1}};
         this._uniforms = {{}};
         this._resetBody();
@@ -62,15 +71,16 @@ class HeadlessSurface {{
     }}
 
     _resetBody() {{
-        const n = this._notch;
-        const size = Math.max(8, Math.min(20, n.height - 4, n.width));
-        this._body.aim(n.x + (n.width - size) * 0.5, n.y + (n.height - size) * 0.5, size, size);
+        this._tucked = false;
+        const r = computeRetractRect(this._notch, {{scale: 1}});
+        this._body.aim(r.x, r.y, r.width, r.height);
         this._body.snap();
     }}
 
     _aim() {{
+        const n = this._notch;
         if (this._card && this._since < this._tm.dropSeconds) {{
-            const seed = computePourSeed(this._notch, this._card, {{
+            const seed = computePourSeed(n, this._card, {{
                 align: this._align,
                 dropSize: DROP_SIZE,
                 dropGap: 12,
@@ -80,9 +90,15 @@ class HeadlessSurface {{
         }} else if (this._card) {{
             this._body.aim(this._card.x, this._card.y, this._card.width, this._card.height);
         }} else {{
-            const n = this._notch;
-            const size = Math.max(8, Math.min(20, n.height - 4, n.width));
-            this._body.aim(n.x + (n.width - size) * 0.5, n.y + (n.height - size) * 0.5, size, size);
+            if (!this._tucked && this._body.pos[1] + this._body.pos[3] <= n.y + n.height + 2)
+                this._tucked = true;
+            if (this._tucked) {{
+                const r = computeRetractRect(n, {{scale: 1}});
+                this._body.aim(r.x, r.y, r.width, r.height);
+            }} else {{
+                const st = computeCloseStageRect(n, this._closeTargetW, {{scale: 1}});
+                this._body.aim(st.x, st.y, st.width, st.height);
+            }}
         }}
     }}
 
@@ -114,6 +130,8 @@ class HeadlessSurface {{
             u_size_x: b.width,
             u_size_y: b.height,
             u_has_body: hasBody ? 1 : 0,
+            u_stream: this._stream,
+            u_merge: this._merge,
             u_notch_x: n.x - b.x,
             u_notch_y: n.y - b.y,
             u_notch_w: n.width,
@@ -136,7 +154,12 @@ class HeadlessSurface {{
     open(rect) {{
         const skip = shouldSkipDrop(this._body.pos[2], this._body.pos[3], DROP_SIZE);
         this._card = {{...rect}};
-        this._since = skip ? this._tm.dropSeconds : 0;
+        this._merge = 0;
+        this._tucked = false;
+        this._stream = 0;
+        if (!skip)
+            this._resetBody();
+        this._since = skip ? this._tm.snapSeconds : 0;
         this._pacer.setRate(60);
         this._pacer.reset();
         this._aim();
@@ -147,6 +170,10 @@ class HeadlessSurface {{
     close() {{
         this._card = null;
         this._since = 0;
+        this._stream = 0;
+        this._tucked = false;
+        const seedSize = Math.max(8, Math.min(20, this._notch.height - 4, this._notch.width));
+        this._closeTargetW = clamp(this._body.pos[2], seedSize, Math.max(seedSize, this._notch.width - 4));
         this._pacer.setRate(this._fast() ? 60 : 30);
         this._aim();
         this._resize();
@@ -160,11 +187,35 @@ class HeadlessSurface {{
         const {{stiffness, damping}} = springPhaseParams(this._tm, {{
             isOpen: this._card !== null,
             pouring,
+            tucked: this._tucked,
         }});
+        const prevY = this._body.pos[1];
         this._body.step(dt, stiffness, damping);
+        if (this._card && this._since >= this._tm.dropSeconds &&
+            prevY >= this._card.y - 0.05 && this._body.pos[1] < this._card.y) {{
+            this._body.pos[1] = this._card.y;
+            if (this._body.vel[1] < 0)
+                this._body.vel[1] = 0;
+        }}
         this._body.clampSize(8);
+        this._merge = this._card || this._tucked ? 0 : closeMergeFactor(
+            this._notch.y + this._notch.height,
+            this._body.pos[1],
+            this._body.pos[3],
+            Math.max(8, this._notch.height - 4),
+            !this._body.settled,
+            1,
+        );
+        const ps = pourStream(this._since, {{
+            dropSeconds: this._tm.dropSeconds,
+            snapSeconds: this._tm.snapSeconds,
+            opening: this._card !== null,
+        }});
+        this._stream = ps.stream;
         if (!this._card && !pouring && this._body.settled && this._reachRect !== null) {{
             this._pacer.setRate(30);
+            this._merge = 0;
+            this._stream = 0;
             this._resetBody();
             this._resize();
         }}
@@ -195,6 +246,8 @@ class HeadlessSurface {{
                 r: 22,
             }},
             hasBody: u.u_has_body >= 0.5,
+            stream: u.u_stream,
+            merge: u.u_merge,
             settled: this._body.settled,
             driver: settled ? 'idle' : (fast ? 'timeline' : 'timer'),
             pacerFps: Math.round((1e6 / this._pacer._interval) * 100) / 100,
@@ -273,6 +326,30 @@ class TraceMetricsTests(unittest.TestCase):
             )
             self.assertEqual(proc.returncode, 0, proc.stderr or proc.stdout)
             self.assertIn("PASS:", proc.stdout)
+
+    def test_silk_default_profile_trace_passes_all_smoothness_gates(self):
+        silk_trace = _generate_real_liquid_trace("silk")
+        failures, _ = trace_metrics.check_trace(silk_trace)
+        self.assertEqual(failures, [], f"silk default trace regressions: {failures}")
+
+    def test_stream_snaps_cleanly_and_merge_is_close_only(self):
+        open_frames = self.trace_data["segments"]["qs-open"]["frames"][1:]
+        self.assertTrue(any(f["bx"]["stream"] > 0 for f in open_frames))
+        self.assertTrue(all(f["bx"]["merge"] == 0 for f in open_frames))
+        self.assertEqual(open_frames[-1]["bx"]["stream"], 0)
+        snapped_idx = next(i for i, f in enumerate(open_frames) if f["tMs"] >= 280.0)
+        self.assertTrue(all(f["bx"]["stream"] == 0 for f in open_frames[snapped_idx:]))
+
+        close_frames = self.trace_data["segments"]["qs-close"]["frames"][1:]
+        self.assertTrue(all(f["bx"]["stream"] == 0 for f in close_frames))
+        self.assertTrue(any(f["bx"]["merge"] > 0 for f in close_frames))
+        self.assertEqual(close_frames[-1]["bx"]["merge"], 0)
+
+        reopen_seg = self.trace_data["segments"]["qs-open-while-closing"]
+        reopen_t = reopen_seg["events"][-1]["tMs"]
+        post_reopen = [f for f in reopen_seg["frames"] if f["tMs"] > reopen_t]
+        self.assertTrue(all(f["bx"]["stream"] == 0 for f in post_reopen))
+        self.assertTrue(all(f["bx"]["merge"] == 0 for f in post_reopen))
 
     def test_alloc_vs_usize_mismatch_is_caught(self):
         broken = json.loads(json.dumps(self.trace_data))
