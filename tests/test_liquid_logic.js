@@ -996,7 +996,11 @@ import {LIQUID_DECLARATIONS, LIQUID_FRAGMENT} from '../extensions/bordeaux-aura@
 
     const [, bytes] = Gio.File.new_for_path('extensions/bordeaux-aura@hamza-gouda/liquidNotch.js').load_contents(null);
     const notchSrc = new TextDecoder().decode(bytes);
-    for (const sym of ['resolvePourPanelStacking', '_syncPanelStacking', '_restorePanelStacking', '_hasActivePour', 'hasPourBody'])
+    for (const sym of [
+        'resolvePourPanelStacking', '_syncPanelStacking', '_restorePanelStacking', '_hasActivePour', 'hasPourBody',
+        'Int32Array', 'Float32Array', 'setStageFrame', 'pourStream', 'closeMergeFactor',
+        'computeCloseStageRect', 'computePourOriginX', 'setRipplesEnabled', '_tucked',
+    ])
         ok(notchSrc.includes(sym), `liquidNotch.js wires ${sym}`);
     ok(notchSrc.includes('rec.activeMenu?.isOpen || rec.surface.hasPourBody'),
         '_hasActivePour() excludes closed-notch ripples so unrelated ripples never raise panelBox');

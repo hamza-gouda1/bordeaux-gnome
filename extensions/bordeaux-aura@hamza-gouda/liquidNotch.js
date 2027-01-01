@@ -26,13 +26,17 @@ import {
     Waves,
     approach,
     clamp,
+    closeMergeFactor,
     computeBufferBounds,
+    computeCloseStageRect,
+    computePourOriginX,
     computePourSeed,
     computeRetractRect,
     foldTime,
     needsFastPacing,
     normalizeNotchRect,
     parseLiquidPalette,
+    pourStream,
     pourTimingsForProfile,
     resolveCenterMenuAnchor,
     resolvePourPanelStacking,
@@ -61,7 +65,8 @@ const CARD_WAVE_UNIFORM_NAMES = Array.from({length: CARD_WAVE_COUNT}, (_, i) =>
     [`u_w${i}x`, `u_w${i}y`, `u_w${i}z`, `u_w${i}w`]).flat();
 
 const UNIFORM_NAMES = [
-    'u_size_x', 'u_size_y', 'u_reach', 'u_slab', 'u_clip_x', 'u_clip_y', 'u_scale', 'u_time', 'u_motion', 'u_gain',
+    'u_size_x', 'u_size_y', 'u_reach', 'u_slab', 'u_clip_x', 'u_clip_y', 'u_scale', 'u_time',
+    'u_motion', 'u_stream', 'u_stream_x', 'u_merge', 'u_gain',
     'u_opacity', 'u_intensity', 'u_is_light', 'u_has_body', 'u_body_only', 'u_has_waves',
     'u_notch_radius', 'u_body_radius',
     'u_clamp_l', 'u_clamp_r', 'u_clamp_t', 'u_clamp_b',
@@ -74,6 +79,10 @@ const UNIFORM_NAMES = [
     'u_body_x', 'u_body_y', 'u_body_w', 'u_body_h',
     ...WAVE_UNIFORM_NAMES,
 ];
+
+const UNIFORM_INDEX = Object.create(null);
+for (let i = 0; i < UNIFORM_NAMES.length; i++)
+    UNIFORM_INDEX[UNIFORM_NAMES[i]] = i;
 
 const CARD_UNIFORM_NAMES = [
     'u_size_x', 'u_size_y', 'u_radius', 'u_seed_x', 'u_seed_y',
@@ -88,6 +97,10 @@ const CARD_UNIFORM_NAMES = [
     'u_acchi_r', 'u_acchi_g', 'u_acchi_b',
     ...CARD_WAVE_UNIFORM_NAMES,
 ];
+
+const CARD_UNIFORM_INDEX = Object.create(null);
+for (let i = 0; i < CARD_UNIFORM_NAMES.length; i++)
+    CARD_UNIFORM_INDEX[CARD_UNIFORM_NAMES[i]] = i;
 
 let _basePipeline = null;
 let _dummyTex = null;
@@ -109,9 +122,9 @@ function _buildLiquidPipeline(decls, frag, uniformNames) {
         fs.set_replace(frag);
         base.add_snippet(fs);
 
-        const locs = Object.create(null);
-        for (const name of uniformNames)
-            locs[name] = base.get_uniform_location(name);
+        const locs = new Int32Array(uniformNames.length);
+        for (let i = 0; i < uniformNames.length; i++)
+            locs[i] = base.get_uniform_location(uniformNames[i]);
         return {base, locs};
     } catch (e) {
         console.warn(`[bordeaux-aura] Liquid shader pipeline unavailable: ${e.message}`);
@@ -199,24 +212,33 @@ function paletteEqual(a, b) {
     return true;
 }
 
-function setPaletteUniforms(setScalar, pal) {
-    setScalar('u_is_light', pal.isLight ? 1 : 0);
-    for (const role of ['base', 'deep', 'vein', 'key', 'rim']) {
-        const c = pal[role];
-        setScalar(`u_${role}_r`, c[0]);
-        setScalar(`u_${role}_g`, c[1]);
-        setScalar(`u_${role}_b`, c[2]);
-    }
+function setPaletteUniforms(fx, pal) {
+    fx.setScalar('u_is_light', pal.isLight ? 1 : 0);
+    fx.setScalar('u_base_r', pal.base[0]);
+    fx.setScalar('u_base_g', pal.base[1]);
+    fx.setScalar('u_base_b', pal.base[2]);
+    fx.setScalar('u_deep_r', pal.deep[0]);
+    fx.setScalar('u_deep_g', pal.deep[1]);
+    fx.setScalar('u_deep_b', pal.deep[2]);
+    fx.setScalar('u_vein_r', pal.vein[0]);
+    fx.setScalar('u_vein_g', pal.vein[1]);
+    fx.setScalar('u_vein_b', pal.vein[2]);
+    fx.setScalar('u_key_r', pal.key[0]);
+    fx.setScalar('u_key_g', pal.key[1]);
+    fx.setScalar('u_key_b', pal.key[2]);
+    fx.setScalar('u_rim_r', pal.rim[0]);
+    fx.setScalar('u_rim_g', pal.rim[1]);
+    fx.setScalar('u_rim_b', pal.rim[2]);
 }
 
-function setCardPaletteUniforms(setScalar, pal) {
-    setPaletteUniforms(setScalar, pal);
-    for (const [role, uni] of [['accent', 'acc'], ['accentHi', 'acchi']]) {
-        const c = pal[role];
-        setScalar(`u_${uni}_r`, c[0]);
-        setScalar(`u_${uni}_g`, c[1]);
-        setScalar(`u_${uni}_b`, c[2]);
-    }
+function setCardPaletteUniforms(fx, pal) {
+    setPaletteUniforms(fx, pal);
+    fx.setScalar('u_acc_r', pal.accent[0]);
+    fx.setScalar('u_acc_g', pal.accent[1]);
+    fx.setScalar('u_acc_b', pal.accent[2]);
+    fx.setScalar('u_acchi_r', pal.accentHi[0]);
+    fx.setScalar('u_acchi_g', pal.accentHi[1]);
+    fx.setScalar('u_acchi_b', pal.accentHi[2]);
 }
 
 const LiquidEffect = GObject.registerClass(
@@ -224,23 +246,60 @@ class BordeauxLiquidEffect extends Clutter.Effect {
     _init() {
         super._init();
         this._pipeline = copyLiquidPipeline();
+        this._locs = this._pipeline ? _uniformLocs : null;
+        this._values = new Float32Array(UNIFORM_NAMES.length);
+        this._pushed = new Float32Array(UNIFORM_NAMES.length).fill(NaN);
+        this._paintBox = new Clutter.ActorBox();
+        this._originX = 0;
+        this._originY = 0;
+        this._bodyX = 0;
+        this._bodyY = 0;
+        this._streamX = NaN;
+        this._trackBody = false;
+        this._waveData = null;
+        this._maxShift = MARGIN_OPEN;
+        this._stageCompensated = false;
     }
 
     setScalar(name, value) {
-        if (!this._pipeline)
+        const idx = UNIFORM_INDEX[name];
+        if (idx === undefined || !this._values || !Number.isFinite(value))
             return;
-        const loc = _uniformLocs?.[name] ?? -1;
-        if (loc >= 0)
-            this._pipeline.set_uniform_1f(loc, value);
+        this._values[idx] = value;
+        const f32 = this._values[idx];
+        if (!this._pipeline || !this._locs || this._pushed[idx] === f32)
+            return;
+        const loc = this._locs[idx];
+        if (loc >= 0) {
+            this._pipeline.set_uniform_1f(loc, f32);
+            this._pushed[idx] = f32;
+        }
+    }
+
+    setStageFrame(originX, originY, bodyX, bodyY, streamX, trackBody, waveData, maxShift = MARGIN_OPEN) {
+        this._originX = originX;
+        this._originY = originY;
+        this._bodyX = bodyX;
+        this._bodyY = bodyY;
+        this._streamX = streamX;
+        this._trackBody = trackBody;
+        this._waveData = waveData;
+        this._maxShift = maxShift;
+        this._stageCompensated = false;
     }
 
     release() {
         this._pipeline = null;
+        this._locs = null;
+        this._values = null;
+        this._pushed = null;
+        this._waveData = null;
+        this._paintBox = null;
     }
 
     vfunc_paint_node(node, _paintContext) {
         const actor = this.get_actor();
-        if (!actor || !this._pipeline)
+        if (!actor || !this._pipeline || !this._values)
             return;
         const alloc = actor.get_allocation_box();
         const width = alloc.get_width();
@@ -251,9 +310,35 @@ class BordeauxLiquidEffect extends Clutter.Effect {
         if (opacity <= 0)
             return;
         this.setScalar('u_opacity', opacity);
+        if (this._trackBody) {
+            const [ax, ay] = actor.get_transformed_position();
+            if (Number.isFinite(ax) && Number.isFinite(ay) &&
+                Math.abs(this._originX - ax) < this._maxShift &&
+                Math.abs(this._originY - ay) < this._maxShift) {
+                const shifted = Math.abs(ax - this._originX) > 1e-3 ||
+                    Math.abs(ay - this._originY) > 1e-3;
+                if (shifted || this._stageCompensated) {
+                    this._stageCompensated = shifted;
+                    this.setScalar('u_body_x', this._bodyX - ax);
+                    this.setScalar('u_body_y', this._bodyY - ay);
+                    if (Number.isFinite(this._streamX))
+                        this.setScalar('u_stream_x', this._streamX - ax);
+                    const waves = this._waveData;
+                    if (waves) {
+                        for (let i = 0; i < WAVE_COUNT; i++) {
+                            const at = i * 4;
+                            if (waves[at + 3] > 0) {
+                                this.setScalar(WAVE_UNIFORM_NAMES[at], waves[at] - ax);
+                                this.setScalar(WAVE_UNIFORM_NAMES[at + 1], waves[at + 1] - ay);
+                            }
+                        }
+                    }
+                }
+            }
+        }
         const pipelineNode = new Clutter.PipelineNode(this._pipeline);
         node.add_child(pipelineNode);
-        const box = new Clutter.ActorBox();
+        const box = this._paintBox;
         box.set_origin(0, 0);
         box.set_size(width, height);
         pipelineNode.add_texture_rectangle(box, 0, 0, 1, 1);
@@ -271,6 +356,11 @@ class BordeauxSlabLiquidEffect extends Clutter.Effect {
     _init({palette, intensity = 0.70, radius = 22, margin = SLAB_MARGIN, dock = false} = {}) {
         super._init();
         this._pipeline = copyLiquidPipeline();
+        this._locs = this._pipeline ? _uniformLocs : null;
+        this._values = new Float32Array(UNIFORM_NAMES.length);
+        this._pushed = new Float32Array(UNIFORM_NAMES.length).fill(NaN);
+        this._paintBox = new Clutter.ActorBox();
+        this._pvBox = new Clutter.ActorBox();
         this._palette = parseLiquidPalette(palette);
         this._intensity = intensity;
         this._radius = radius;
@@ -292,11 +382,18 @@ class BordeauxSlabLiquidEffect extends Clutter.Effect {
     }
 
     setScalar(name, value) {
-        if (!this._pipeline)
+        const idx = UNIFORM_INDEX[name];
+        if (idx === undefined || !this._values || !Number.isFinite(value))
             return;
-        const loc = _uniformLocs?.[name] ?? -1;
-        if (loc >= 0)
-            this._pipeline.set_uniform_1f(loc, value);
+        this._values[idx] = value;
+        const f32 = this._values[idx];
+        if (!this._pipeline || !this._locs || this._pushed[idx] === f32)
+            return;
+        const loc = this._locs[idx];
+        if (loc >= 0) {
+            this._pipeline.set_uniform_1f(loc, f32);
+            this._pushed[idx] = f32;
+        }
     }
 
     setPalette(pal) {
@@ -413,10 +510,15 @@ class BordeauxSlabLiquidEffect extends Clutter.Effect {
         }
         this._frameId = 0;
         this._pipeline = null;
+        this._locs = null;
+        this._values = null;
+        this._pushed = null;
+        this._paintBox = null;
+        this._pvBox = null;
     }
 
     vfunc_modify_paint_volume(pv) {
-        if (!this._pipeline || this._dead)
+        if (!this._pipeline || this._dead || !this._pvBox)
             return true;
         const actor = this.get_actor();
         if (!actor || !actor.has_allocation?.())
@@ -428,7 +530,7 @@ class BordeauxSlabLiquidEffect extends Clutter.Effect {
             return true;
         const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
         const m = Math.round(this._margin * sf);
-        const box = new Clutter.ActorBox();
+        const box = this._pvBox;
         box.set_origin(-m, -m);
         box.set_size(width + 2 * m, height + 2 * m);
         pv.union_box(box);
@@ -481,6 +583,9 @@ class BordeauxSlabLiquidEffect extends Clutter.Effect {
             this.setScalar('u_scale', sf);
             this.setScalar('u_time', foldTime(this._time, TIME_LIMIT));
             this.setScalar('u_motion', 0);
+            this.setScalar('u_stream', 0);
+            this.setScalar('u_stream_x', 0);
+            this.setScalar('u_merge', 0);
             this.setScalar('u_gain', this._gain);
             this.setScalar('u_intensity', this._intensity);
             this.setScalar('u_has_body', 0);
@@ -492,7 +597,7 @@ class BordeauxSlabLiquidEffect extends Clutter.Effect {
             this.setScalar('u_clamp_r', 0);
             this.setScalar('u_clamp_t', 0);
             this.setScalar('u_clamp_b', 0);
-            setPaletteUniforms((n, v) => this.setScalar(n, v), this._palette);
+            setPaletteUniforms(this, this._palette);
             this.setScalar('u_notch_x', m);
             this.setScalar('u_notch_y', m);
             this.setScalar('u_notch_w', width);
@@ -506,10 +611,10 @@ class BordeauxSlabLiquidEffect extends Clutter.Effect {
                 const waves = this._waves.data;
                 for (let i = 0; i < WAVE_COUNT; i++) {
                     const at = i * 4;
-                    this.setScalar(`u_w${i}x`, waves[at]);
-                    this.setScalar(`u_w${i}y`, waves[at + 1]);
-                    this.setScalar(`u_w${i}z`, waves[at + 2]);
-                    this.setScalar(`u_w${i}w`, waves[at + 3]);
+                    this.setScalar(WAVE_UNIFORM_NAMES[at], waves[at]);
+                    this.setScalar(WAVE_UNIFORM_NAMES[at + 1], waves[at + 1]);
+                    this.setScalar(WAVE_UNIFORM_NAMES[at + 2], waves[at + 2]);
+                    this.setScalar(WAVE_UNIFORM_NAMES[at + 3], waves[at + 3]);
                 }
             }
             this._lastW = width;
@@ -523,7 +628,7 @@ class BordeauxSlabLiquidEffect extends Clutter.Effect {
 
         const pipelineNode = new Clutter.PipelineNode(this._pipeline);
         node.add_child(pipelineNode);
-        const box = new Clutter.ActorBox();
+        const box = this._paintBox;
         box.set_origin(-m, -m);
         box.set_size(width + 2 * m, height + 2 * m);
         pipelineNode.add_texture_rectangle(box, 0, 0, 1, 1);
@@ -542,6 +647,10 @@ class BordeauxCardLiquidEffect extends Clutter.Effect {
     _init({palette, intensity = 0.70, radius = 16, kind = 0, checked = false, lighting = 1} = {}) {
         super._init();
         this._pipeline = copyLiquidPipeline(true);
+        this._locs = this._pipeline ? _cardUniformLocs : null;
+        this._values = new Float32Array(CARD_UNIFORM_NAMES.length);
+        this._pushed = new Float32Array(CARD_UNIFORM_NAMES.length).fill(NaN);
+        this._paintBox = new Clutter.ActorBox();
         this._palette = parseLiquidPalette(palette);
         this._intensity = clamp(intensity, 0, 1);
         this._radius = Math.max(0, radius);
@@ -567,11 +676,18 @@ class BordeauxCardLiquidEffect extends Clutter.Effect {
     }
 
     setScalar(name, value) {
-        if (!this._pipeline)
+        const idx = CARD_UNIFORM_INDEX[name];
+        if (idx === undefined || !this._values || !Number.isFinite(value))
             return;
-        const loc = _cardUniformLocs?.[name] ?? -1;
-        if (loc >= 0)
-            this._pipeline.set_uniform_1f(loc, value);
+        this._values[idx] = value;
+        const f32 = this._values[idx];
+        if (!this._pipeline || !this._locs || this._pushed[idx] === f32)
+            return;
+        const loc = this._locs[idx];
+        if (loc >= 0) {
+            this._pipeline.set_uniform_1f(loc, f32);
+            this._pushed[idx] = f32;
+        }
     }
 
     setPalette(pal) {
@@ -718,6 +834,10 @@ class BordeauxCardLiquidEffect extends Clutter.Effect {
         }
         this._frameId = 0;
         this._pipeline = null;
+        this._locs = null;
+        this._values = null;
+        this._pushed = null;
+        this._paintBox = null;
     }
 
     vfunc_paint_node(node, _paintContext) {
@@ -772,16 +892,16 @@ class BordeauxCardLiquidEffect extends Clutter.Effect {
             this.setScalar('u_lighting', this._checked > 0 || this._checkedGoal ? 1 : this._lighting);
             this.setScalar('u_intensity', this._intensity);
             this.setScalar('u_has_waves', wavesActive ? 1 : 0);
-            setCardPaletteUniforms((n, v) => this.setScalar(n, v), this._palette);
+            setCardPaletteUniforms(this, this._palette);
 
             if (wavesActive) {
                 const waves = this._waves.data;
                 for (let i = 0; i < CARD_WAVE_COUNT; i++) {
                     const at = i * 4;
-                    this.setScalar(`u_w${i}x`, waves[at]);
-                    this.setScalar(`u_w${i}y`, waves[at + 1]);
-                    this.setScalar(`u_w${i}z`, waves[at + 2]);
-                    this.setScalar(`u_w${i}w`, waves[at + 3]);
+                    this.setScalar(CARD_WAVE_UNIFORM_NAMES[at], waves[at]);
+                    this.setScalar(CARD_WAVE_UNIFORM_NAMES[at + 1], waves[at + 1]);
+                    this.setScalar(CARD_WAVE_UNIFORM_NAMES[at + 2], waves[at + 2]);
+                    this.setScalar(CARD_WAVE_UNIFORM_NAMES[at + 3], waves[at + 3]);
                 }
             }
             this._lastW = width;
@@ -795,7 +915,7 @@ class BordeauxCardLiquidEffect extends Clutter.Effect {
 
         const pipelineNode = new Clutter.PipelineNode(this._pipeline);
         node.add_child(pipelineNode);
-        const box = new Clutter.ActorBox();
+        const box = this._paintBox;
         box.set_origin(0, 0);
         box.set_size(width, height);
         pipelineNode.add_texture_rectangle(box, 0, 0, 1, 1);
@@ -811,13 +931,14 @@ class BordeauxCardLiquidEffect extends Clutter.Effect {
  */
 class NotchLiquidSurface {
     constructor({parent, effect, align = 'center', palette, profile = 'liquid',
-        ambient = false, intensity = 0.70, pourEnabled = true, onStateChange = null} = {}) {
+        ambient = false, intensity = 0.70, pourEnabled = true, ripplesEnabled = true, onStateChange = null} = {}) {
         this._parent = parent;
         this._align = align;
         this._profile = profile;
         this._ambient = Boolean(ambient);
         this._intensity = clamp(intensity, 0, 1);
         this._pourEnabled = Boolean(pourEnabled);
+        this._ripplesEnabled = Boolean(ripplesEnabled);
         this._onStateChange = onStateChange;
         this._palette = parseLiquidPalette(palette);
         this._paletteGoal = parseLiquidPalette(palette);
@@ -833,9 +954,23 @@ class NotchLiquidSurface {
         this._body = new SpringRect();
         this._waves = new Waves();
         this._pacer = new FramePacer(CLOSED_FPS);
+        this._paceState = {
+            isOpen: false,
+            pouring: false,
+            bodySettled: true,
+            wavesActive: false,
+            highlightActive: false,
+        };
         this._time = 4;
         this._since = 10;
         this._motion = 0;
+        this._stream = 0;
+        this._streamX = 0;
+        this._merge = 0;
+        this._snapRippled = true;
+        this._skipDrop = false;
+        this._tucked = false;
+        this._closeTargetW = 20;
         this._gain = 0.18;
         this._highlight = 0;
         this._highlightGoal = 0;
@@ -931,14 +1066,24 @@ class NotchLiquidSurface {
         this._card = {...rect};
         this._source = sourceRect ? {...sourceRect} : null;
         this._retractSource = sourceRect ? {...sourceRect} : null;
+        this._merge = 0;
+        const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
+        this._streamX = computePourOriginX(this._notch, this._card, {
+            align: this._align,
+            source: this._source,
+            scale: sf,
+        });
         if (opening) {
             const tm = this._timings();
-            const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
             const dropSize = Math.round(DROP_SIZE * sf);
             const skipDrop = shouldSkipDrop(this._body.pos[2], this._body.pos[3], dropSize);
+            this._skipDrop = skipDrop;
+            this._tucked = false;
             if (!skipDrop)
                 this._resetBody();
-            this._since = skipDrop ? tm.dropSeconds : 0;
+            this._since = skipDrop ? tm.snapSeconds : 0;
+            this._stream = 0;
+            this._snapRippled = skipDrop;
             this._pacer.setRate(OPEN_FPS);
             this._pacer.reset();
         } else {
@@ -959,9 +1104,16 @@ class NotchLiquidSurface {
     close() {
         if (this._gone || !this.isOpen)
             return;
+        const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
+        const seedSize = Math.max(8, Math.min(20 * sf, this._notch.height - 4 * sf, this._notch.width));
         this._card = null;
         this._source = null;
         this._since = 0;
+        this._stream = 0;
+        this._snapRippled = true;
+        this._skipDrop = false;
+        this._tucked = false;
+        this._closeTargetW = clamp(this._body.pos[2], seedSize, Math.max(seedSize, this._notch.width - 4 * sf));
         this._aim();
         if (!this._pourEnabled || !this._animated) {
             this._jump();
@@ -985,6 +1137,11 @@ class NotchLiquidSurface {
         this._card = null;
         this._source = null;
         this._retractSource = null;
+        this._stream = 0;
+        this._merge = 0;
+        this._snapRippled = true;
+        this._skipDrop = false;
+        this._tucked = false;
         this._highlight = this._highlightGoal;
         this._gain = clamp(0.18 + this._highlight * 0.45, 0, 1);
         this._snapPalette();
@@ -1019,6 +1176,10 @@ class NotchLiquidSurface {
 
     setPourEnabled(enabled) {
         this._pourEnabled = Boolean(enabled);
+    }
+
+    setRipplesEnabled(enabled) {
+        this._ripplesEnabled = Boolean(enabled);
     }
 
     setBodyOnly(on) {
@@ -1100,6 +1261,7 @@ class NotchLiquidSurface {
     }
 
     _resetBody() {
+        this._tucked = false;
         const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
         const r = computeRetractRect(this._notch, {source: this._retractSource, scale: sf});
         this._body.aim(r.x, r.y, r.width, r.height);
@@ -1121,8 +1283,19 @@ class NotchLiquidSurface {
         } else if (this._card) {
             this._body.aim(this._card.x, this._card.y, this._card.width, this._card.height);
         } else {
-            const r = computeRetractRect(this._notch, {source: this._retractSource, scale: sf});
-            this._body.aim(r.x, r.y, r.width, r.height);
+            const n = this._notch;
+            if (!this._tucked && this._body.pos[1] + this._body.pos[3] <= n.y + n.height + 2 * sf)
+                this._tucked = true;
+            if (this._tucked) {
+                const r = computeRetractRect(n, {source: this._retractSource, scale: sf});
+                this._body.aim(r.x, r.y, r.width, r.height);
+            } else {
+                const st = computeCloseStageRect(n, this._closeTargetW, {
+                    source: this._retractSource,
+                    scale: sf,
+                });
+                this._body.aim(st.x, st.y, st.width, st.height);
+            }
         }
     }
 
@@ -1130,6 +1303,11 @@ class NotchLiquidSurface {
         const tm = this._timings();
         this._since = tm.pourSeconds;
         this._motion = 0;
+        this._stream = 0;
+        this._merge = 0;
+        this._snapRippled = true;
+        this._skipDrop = false;
+        this._tucked = !this._card;
         this._waves.clear();
         this._aim();
         this._body.snap();
@@ -1221,13 +1399,13 @@ class NotchLiquidSurface {
             return;
         }
         const tm = this._timings();
-        const fast = needsFastPacing({
-            isOpen: this._card !== null,
-            pouring: this._since < tm.pourSeconds,
-            bodySettled: this._body.settled,
-            wavesActive: this._waves.active,
-            highlightActive: Math.abs(this._highlight - this._highlightGoal) > 1e-3,
-        });
+        const ps = this._paceState;
+        ps.isOpen = this._card !== null;
+        ps.pouring = this._since < tm.pourSeconds;
+        ps.bodySettled = this._body.settled;
+        ps.wavesActive = this._waves.active;
+        ps.highlightActive = Math.abs(this._highlight - this._highlightGoal) > 1e-3;
+        const fast = needsFastPacing(ps);
         this._pacer.setRate(fast ? OPEN_FPS : CLOSED_FPS);
         if (fast ? this._timeline.is_playing() : this._timerId)
             return;
@@ -1287,20 +1465,63 @@ class NotchLiquidSurface {
         const wasPourBody = this.hasPourBody;
         let notified = false;
         const tm = this._timings();
+        const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
         this._since += dt;
         this._aim();
         const pouring = this._since < tm.pourSeconds;
         const {stiffness, damping} = springPhaseParams(tm, {
             isOpen: this._card !== null,
             pouring,
+            tucked: this._tucked,
         });
+        const prevY = this._body.pos[1];
         this._body.step(dt, stiffness, damping);
+        if (this._card && this._since >= tm.dropSeconds &&
+            prevY >= this._card.y - 0.05 &&
+            this._body.pos[1] < this._card.y) {
+            this._body.pos[1] = this._card.y;
+            if (this._body.vel[1] < 0)
+                this._body.vel[1] = 0;
+        }
         this._body.clampSize(8);
+
+        this._merge = this._card || this._tucked || this._bodyOnly ? 0 : closeMergeFactor(
+            this._notch.y + this._notch.height,
+            this._body.pos[1],
+            this._body.pos[3],
+            Math.max(8, this._notch.height - 4 * sf),
+            !this._body.settled,
+            sf,
+        );
+
+        if (this._card) {
+            this._streamX = computePourOriginX(this._notch, this._card, {
+                align: this._align,
+                source: this._source,
+                scale: sf,
+            });
+        }
+        const {stream, snapped} = pourStream(this._since, {
+            dropSeconds: tm.dropSeconds,
+            snapSeconds: tm.snapSeconds,
+            opening: this._card !== null,
+        });
+        this._stream = stream;
+        if (this._card && !this._snapRippled && snapped) {
+            this._snapRippled = true;
+            if (this._ripplesEnabled) {
+                this._waves.add(
+                    this._streamX,
+                    this._bodyOnly ? this._card.y + 4 * sf : this._card.y,
+                    this._bodyOnly ? 0.30 : 0.38,
+                );
+            }
+        }
 
         const goalMotion = pouring
             ? clamp(this._body.speed / 1200, 0, 1)
             : clamp(this._body.speed / 5000, 0, 0.10);
-        this._motion += (goalMotion - this._motion) * approach(goalMotion > this._motion ? 24 : 7, dt);
+        this._motion += (goalMotion - this._motion) * approach(goalMotion > this._motion ? 22 : 12, dt);
         if (this._motion < 1e-3 && goalMotion < 1e-3)
             this._motion = 0;
 
@@ -1317,11 +1538,14 @@ class NotchLiquidSurface {
         this._easePalette(dt);
         this._waves.step(dt);
 
-        if (this._ambient || pouring || this._waves.active || this._motion > 0)
+        if (this._ambient || pouring || this._waves.active || this._motion > 0 ||
+            this._stream > 0 || this._merge > 0)
             this._time += dt * (this._ambient ? 0.35 : 0.7 * Math.max(this._motion, this._waves.active ? 0.5 : 0));
 
         if (!this._card && !pouring && this._body.settled && this._reachRect !== null) {
             this._pacer.setRate(CLOSED_FPS);
+            this._merge = 0;
+            this._stream = 0;
             this._retractSource = null;
             this._resetBody();
             this._resize();
@@ -1353,7 +1577,8 @@ class NotchLiquidSurface {
         if (this._ambient)
             return false;
         const tm = this._timings();
-        if (this._since < tm.pourSeconds || this._motion > 0 || !this._body.settled || this._waves.active)
+        if (this._since < tm.pourSeconds || this._motion > 0 || this._stream > 0 ||
+            this._merge > 0 || !this._body.settled || this._waves.active)
             return false;
         if (Math.abs(this._highlight - this._highlightGoal) > 1e-3)
             return false;
@@ -1372,7 +1597,17 @@ class NotchLiquidSurface {
         const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
         const tm = this._timings();
         const hasBody = this._card !== null || this._since < tm.pourSeconds || !this._body.settled;
+        const streamX = Number.isFinite(this._streamX) ? this._streamX : n.x + n.width * 0.5;
+        const trackBody = hasBody && (this._since < tm.pourSeconds || !this._body.settled || this._waves.active);
 
+        fx.setStageFrame(
+            b.x, b.y,
+            this._body.pos[0], this._body.pos[1],
+            streamX,
+            trackBody,
+            this._waves.data,
+            Math.round(MARGIN_OPEN * sf),
+        );
         fx.setScalar('u_size_x', b.width);
         fx.setScalar('u_size_y', b.height);
         fx.setScalar('u_reach', b.reach);
@@ -1382,6 +1617,9 @@ class NotchLiquidSurface {
         fx.setScalar('u_scale', sf);
         fx.setScalar('u_time', foldTime(this._time, TIME_LIMIT));
         fx.setScalar('u_motion', this._motion);
+        fx.setScalar('u_stream', this._stream);
+        fx.setScalar('u_stream_x', streamX - b.x);
+        fx.setScalar('u_merge', this._merge);
         fx.setScalar('u_gain', this._gain);
         fx.setScalar('u_intensity', this._intensity);
         fx.setScalar('u_has_body', hasBody ? 1 : 0);
@@ -1393,7 +1631,7 @@ class NotchLiquidSurface {
         fx.setScalar('u_clamp_r', b.clampRight);
         fx.setScalar('u_clamp_t', b.clampTop);
         fx.setScalar('u_clamp_b', b.clampBottom);
-        setPaletteUniforms((name, val) => fx.setScalar(name, val), this._palette);
+        setPaletteUniforms(fx, this._palette);
 
         fx.setScalar('u_notch_x', n.x - b.x);
         fx.setScalar('u_notch_y', n.y - b.y);
@@ -1408,12 +1646,13 @@ class NotchLiquidSurface {
         const waves = this._waves.data;
         for (let i = 0; i < WAVE_COUNT; i++) {
             const at = i * 4;
-            fx.setScalar(`u_w${i}x`, waves[at] - b.x);
-            fx.setScalar(`u_w${i}y`, waves[at + 1] - b.y);
-            fx.setScalar(`u_w${i}z`, waves[at + 2]);
-            fx.setScalar(`u_w${i}w`, waves[at + 3]);
+            fx.setScalar(WAVE_UNIFORM_NAMES[at], waves[at] - b.x);
+            fx.setScalar(WAVE_UNIFORM_NAMES[at + 1], waves[at + 1] - b.y);
+            fx.setScalar(WAVE_UNIFORM_NAMES[at + 2], waves[at + 2]);
+            fx.setScalar(WAVE_UNIFORM_NAMES[at + 3], waves[at + 3]);
         }
-        fx.queue_repaint();
+        if (this.actor?.mapped)
+            fx.queue_repaint();
     }
 }
 
@@ -1719,6 +1958,7 @@ export class LiquidManager {
             rec.surface.setProfile(cfg.animationProfile);
             rec.surface.setAmbient(cfg.liquidAmbient);
             rec.surface.setPourEnabled(cfg.liquidPour);
+            rec.surface.setRipplesEnabled(cfg.liquidRipples);
             rec.surface.setIntensity(intensity);
             rec.surface.setPalette(pal, false);
         }
@@ -1778,6 +2018,7 @@ export class LiquidManager {
             ambient: cfg.liquidAmbient,
             intensity: (cfg.liquidIntensity ?? 70) / 100,
             pourEnabled: cfg.liquidPour,
+            ripplesEnabled: cfg.liquidRipples,
             onStateChange: () => this._onSurfaceStateChange(align),
         });
         if (align === 'center' && this._hippocreneJoined)
