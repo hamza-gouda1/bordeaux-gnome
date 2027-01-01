@@ -392,6 +392,11 @@ eq(lockStylesheetPaths('/themes', 'Merlot-Day', true),
        motionSrc.includes('computeSymmetricOverviewHorizontal') &&
        motionSrc.includes('vfunc_allocate'),
         'motion.js hooks ControlsManagerLayout.vfunc_allocate for symmetric Overview centering');
+    ok(motionSrc.includes('liquidRevealTimings') &&
+       motionSrc.includes('liquidRevealState') &&
+       motionSrc.includes('_runLiquidReveal') &&
+       motionSrc.includes('this.bin.__bxRevealCancel?.()'),
+    'motion.js syncs liquid menu content reveal and cancels cleanly on close');
     ok(!motionSrc.includes("clone.connect('notify::allocation'") &&
        motionSrc.includes('shouldDeferOverviewRelayout') &&
        motionSrc.includes('_scheduleOverviewPreviewFix') &&

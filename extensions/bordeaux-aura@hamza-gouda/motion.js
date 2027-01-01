@@ -17,7 +17,14 @@ import {BoxPointer, PopupAnimation} from 'resource:///org/gnome/shell/ui/boxpoin
 import {OsdWindow} from 'resource:///org/gnome/shell/ui/osdWindow.js';
 import {Workspace} from 'resource:///org/gnome/shell/ui/workspace.js';
 
-import {FramePacer, SpringValue, clamp, pourTimingsForProfile} from './liquidLogic.js';
+import {
+    FramePacer,
+    SpringValue,
+    clamp,
+    liquidRevealState,
+    liquidRevealTimings,
+    pourTimingsForProfile,
+} from './liquidLogic.js';
 import {
     clutterModeFor,
     computePreviewBufferFix,
@@ -182,6 +189,127 @@ export class MotionEngine {
             onStep?.(spring.pos);
         });
         onStep?.(from);
+        timeline.start();
+    }
+
+    _runLiquidReveal(bin, {delayMs = 0, durationMs = 190, slidePx = 7} = {}) {
+        bin?.__bxRevealCancel?.();
+        if (!bin || !this._enabled) {
+            if (bin)
+                bin.opacity = 255;
+            return;
+        }
+        const contentBox = bin.child ?? null;
+        const children = contentBox?.get_children?.() ?? [];
+        const deadChildren = new Set();
+        const childDestroyIds = [];
+        let binDead = false;
+        let done = false;
+        let frameId = 0;
+        let binDestroyId = 0;
+        const pacer = new FramePacer(60);
+        const startUs = GLib.get_monotonic_time();
+        const timeline = new Clutter.Timeline({actor: bin, duration: 1000, repeat_count: -1});
+
+        const restore = () => {
+            if (!binDead) {
+                try {
+                    bin.opacity = 255;
+                } catch {
+                    // Bin already disposed.
+                }
+            }
+            for (const child of children) {
+                if (deadChildren.has(child))
+                    continue;
+                try {
+                    child.translation_y = 0;
+                } catch {
+                    // Child already disposed.
+                }
+            }
+        };
+        const cleanup = () => {
+            if (done)
+                return false;
+            done = true;
+            this._springAnims.delete(cancel);
+            if (bin.__bxRevealCancel === cancel)
+                delete bin.__bxRevealCancel;
+            try {
+                timeline.stop();
+                if (frameId)
+                    timeline.disconnect(frameId);
+                timeline.actor = null;
+            } catch {
+                // Timeline already gone.
+            }
+            if (binDestroyId && !binDead) {
+                try {
+                    bin.disconnect(binDestroyId);
+                } catch {
+                    // Bin already gone.
+                }
+            }
+            for (const [child, id] of childDestroyIds) {
+                if (!id || deadChildren.has(child))
+                    continue;
+                try {
+                    child.disconnect(id);
+                } catch {
+                    // Child already gone.
+                }
+            }
+            return true;
+        };
+        const cancel = () => {
+            if (cleanup())
+                restore();
+        };
+        bin.__bxRevealCancel = cancel;
+        this._springAnims.add(cancel);
+        binDestroyId = bin.connect('destroy', () => {
+            binDead = true;
+            cancel();
+        });
+        for (const child of children) {
+            if (child?.connect) {
+                childDestroyIds.push([child, child.connect('destroy', () => {
+                    deadChildren.add(child);
+                })]);
+            }
+        }
+        const apply = st => {
+            if (!binDead)
+                bin.opacity = st.opacity;
+            for (const child of children) {
+                if (!deadChildren.has(child))
+                    child.translation_y = st.translationY;
+            }
+        };
+        frameId = timeline.connect('new-frame', () => {
+            if (done || binDead || !this._enabled) {
+                cancel();
+                return;
+            }
+            if (!St.Settings.get().enable_animations) {
+                cancel();
+                return;
+            }
+            const dt = pacer.tick(GLib.get_monotonic_time());
+            if (dt === 0)
+                return;
+            const slow = St.Settings.get().slow_down_factor || 1;
+            const elapsedMs = (GLib.get_monotonic_time() - startUs) / (1000 * Math.max(slow, 0.01));
+            const st = liquidRevealState(elapsedMs, {delayMs, durationMs, slidePx});
+            if (st.done) {
+                restore();
+                cleanup();
+                return;
+            }
+            apply(st);
+        });
+        apply(liquidRevealState(0, {delayMs, durationMs, slidePx}));
         timeline.start();
     }
 
@@ -1317,21 +1445,18 @@ export class MotionEngine {
                 this.opacity = 255;
                 engine._origBpOpen.call(this, PopupAnimation.NONE, onComplete);
                 if (this.bin) {
+                    this.bin.__bxRevealCancel?.();
                     this.bin.remove_transition('opacity');
                     if (animate !== PopupAnimation.NONE && St.Settings.get().enable_animations) {
                         const isSwitch = animate === PopupAnimation.FADE;
-                        // Reveal after the neck forms, at the same point in each pour.
                         const timing = pourTimingsForProfile(cfg.animationProfile);
-                        const delay = cfg.liquidPour === false ? 0 : Math.round(1000 *
-                            (isSwitch ? timing.dropSeconds : timing.pourSeconds * 0.375));
-                        const duration = isSwitch ? 120 : 145;
-                        this.bin.opacity = 0;
-                        this.bin.ease({
-                            opacity: 255,
-                            delay,
-                            duration,
-                            mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
+                        const sf = St.ThemeContext.get_for_stage(global.stage)?.scale_factor || 1;
+                        const spec = liquidRevealTimings(timing, {
+                            isSwitch,
+                            pourEnabled: cfg.liquidPour !== false,
+                            scale: sf,
                         });
+                        engine._runLiquidReveal(this.bin, spec);
                     } else {
                         this.bin.opacity = 255;
                     }
@@ -1379,6 +1504,7 @@ export class MotionEngine {
             const isFallbackSlab = Boolean(this.bin?.child?.has_style_class_name?.('bordeaux-liquid-slab'));
             if (isLiquidMenu && !isFallbackSlab) {
                 if (this.bin) {
+                    this.bin.__bxRevealCancel?.();
                     this.bin.remove_transition('opacity');
                     this.bin.opacity = 255;
                 }
