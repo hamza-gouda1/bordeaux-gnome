@@ -314,8 +314,24 @@ eq(lockStylesheetPaths('/themes', 'Merlot-Day', true),
         }
         eq(reversed, [], `${label} uses monotonic edge0 < edge1 in smoothstep`);
     }
-    ok(LIQUID_FRAGMENT.includes('length(g)') && LIQUID_FRAGMENT.includes('gl > 1e-5'),
-        'LIQUID_FRAGMENT guards finite-difference gradient before normalization');
+    const dfIdx = LIQUID_FRAGMENT.indexOf('dFdx(d_base)');
+    const reachBranchIdx = LIQUID_FRAGMENT.indexOf('if (d > reach_safe)');
+    ok(dfIdx > 0 && reachBranchIdx > dfIdx &&
+       LIQUID_FRAGMENT.includes('dFdy(d_base)') &&
+       LIQUID_FRAGMENT.includes('vec2(dFdx(p.x), dFdy(p.y))') &&
+       LIQUID_FRAGMENT.includes('length(grad)') &&
+       LIQUID_FRAGMENT.includes('gl > 1e-5'),
+    'LIQUID_FRAGMENT computes oriented dFdx/dFdy normals in uniform control flow with length guard');
+    ok(!LIQUID_FRAGMENT.includes('liquid_sdf(p + e.xy)'),
+        'LIQUID_FRAGMENT removes 4-tap finite-difference normal loop');
+    ok(LIQUID_DECLARATIONS.includes('u_stream') &&
+       LIQUID_DECLARATIONS.includes('u_stream_x') &&
+       LIQUID_DECLARATIONS.includes('u_merge') &&
+       LIQUID_DECLARATIONS.includes('top_guard') &&
+       !LIQUID_DECLARATIONS.includes('u_motion * 58.0'),
+    'LIQUID_DECLARATIONS adds waist-pinched u_stream/u_stream_x/u_merge and top_guard without wide open merge');
+    ok(LIQUID_FRAGMENT.includes('gap_mask'),
+        'LIQUID_FRAGMENT applies gap_mask to wave displacement');
 
     const root = GLib.path_get_dirname(GLib.path_get_dirname(GLib.filename_from_uri(import.meta.url)[0]));
     const readSrc = rel => new TextDecoder().decode(GLib.file_get_contents(`${root}/${rel}`)[1]);

@@ -110,6 +110,9 @@ uniform float u_clip_y;
 uniform float u_scale;
 uniform float u_time;
 uniform float u_motion;
+uniform float u_stream;
+uniform float u_stream_x;
+uniform float u_merge;
 uniform float u_gain;
 uniform float u_opacity;
 uniform float u_intensity;
@@ -142,16 +145,28 @@ float liquid_sdf(vec2 p) {
         return u_body_only > 0.5 ? 1e4 : notch;
     vec4 body_r = vec4(u_body_x, u_body_y, u_body_w, u_body_h);
     float body = rounded_box(p, body_r, u_body_radius);
+    float sc = max(u_scale, 0.5);
     if (u_motion > 0.001) {
-        float sc = max(u_scale, 0.5);
-        body += sin(p.x * (0.023 / sc) + u_time * 2.1) * cos(p.y * (0.02 / sc) - u_time * 1.6) * (3.5 * sc * u_motion);
-        float kn = u_motion * 58.0 * sc;
-        float merged = smooth_min(notch, body, max(kn, 1.0));
-        return u_body_only > 0.5 ? max(merged, body - kn * 0.70) : merged;
+        float top_guard = smoothstep(u_body_y, u_body_y + 28.0 * sc, p.y);
+        body += sin(p.x * (0.023 / sc) + u_time * 2.3) * cos(p.y * (0.02 / sc) - u_time * 1.7) *
+            (5.5 * sc * u_motion) * top_guard;
     }
-    if (u_body_only > 0.5)
-        return body;
-    return smooth_min(notch, body, 1.0);
+    // smooth_min clamps k to 1e-4, so at u_merge = 0 this reduces to min().
+    float base = u_body_only > 0.5
+        ? body
+        : smooth_min(notch, body, 14.0 * sc * u_merge);
+    if (u_stream > 0.001) {
+        float top_y = u_notch_y + u_notch_h * 0.5;
+        float bot_y = max(top_y + 2.0 * sc, u_body_y + 18.0 * sc);
+        float span = max(bot_y - top_y, 1.0);
+        float t = clamp((p.y - top_y) / span, 0.0, 1.0);
+        float pinch = 1.0 - 0.56 * sin(3.14159265 * t);
+        float radius = 12.0 * sc * u_stream * pinch;
+        float neck = length(vec2(p.x - u_stream_x, p.y - clamp(p.y, top_y, bot_y))) - radius;
+        neck += (1.0 - smoothstep(0.18, 0.72, u_stream)) * 6.5 * sc * sin(3.14159265 * t);
+        return smooth_min(base, neck, 9.0 * sc * u_stream);
+    }
+    return base;
 }
 
 vec3 liquid_flow(vec2 p, vec3 c_base, vec3 c_deep, vec3 c_vein) {
@@ -178,13 +193,24 @@ vec3 c_key = vec3(u_key_r, u_key_g, u_key_b);
 vec3 c_rim = vec3(u_rim_r, u_rim_g, u_rim_b);
 
 float d_base = liquid_sdf(p);
+vec2 df_normal = vec2(0.0, -1.0);
+if (u_has_body > 0.5 && (u_motion > 0.001 || u_stream > 0.001 || u_merge > 0.001)) {
+    // Keep derivatives in uniform control flow and orient with p's screen-space
+    // axes so lighting matches regardless of FBO Y-orientation.
+    vec2 grad = vec2(dFdx(d_base), dFdy(d_base)) * vec2(dFdx(p.x), dFdy(p.y));
+    float gl = length(grad);
+    df_normal = gl > 1e-5 ? grad / gl : vec2(0.0, -1.0);
+}
 vec2 push = vec2(0.0);
 float ring = 0.0;
 if (u_has_waves > 0.5 && d_base <= reach_safe + 18.0 * sc) {
 ${APPLY_WAVES}
 }
 
-float d = d_base - ring * 5.0 * sc;
+float gap_mask = u_has_body > 0.5
+    ? mix(0.25, 1.0, smoothstep(u_body_y - 6.0 * sc, u_body_y + 4.0 * sc, p.y))
+    : 1.0;
+float d = d_base - ring * 5.0 * sc * gap_mask;
 if (d > reach_safe) {
     cogl_color_out = vec4(0.0);
 } else {
@@ -194,7 +220,7 @@ if (d > reach_safe) {
         vec4 notch_r = vec4(u_notch_x, u_notch_y, u_notch_w, u_notch_h);
         if (u_has_body < 0.5) {
             normal = rounded_box_grad(p, notch_r, u_notch_radius);
-        } else if (u_motion <= 0.001) {
+        } else if (u_motion <= 0.001 && u_stream <= 0.001 && u_merge <= 0.001) {
             vec4 body_r = vec4(u_body_x, u_body_y, u_body_w, u_body_h);
             if (u_body_only > 0.5) {
                 normal = rounded_box_grad(p, body_r, u_body_radius);
@@ -206,11 +232,7 @@ if (d > reach_safe) {
                     : rounded_box_grad(p, body_r, u_body_radius);
             }
         } else {
-            vec2 e = vec2(1.5 * sc, 0.0);
-            vec2 g = vec2(liquid_sdf(p + e.xy) - liquid_sdf(p - e.xy),
-                          liquid_sdf(p + e.yx) - liquid_sdf(p - e.yx));
-            float gl = length(g);
-            normal = gl > 1e-5 ? g / gl : vec2(0.0, -1.0);
+            normal = df_normal;
         }
         float depth = min(d / sc, 0.0);
         float edge = exp(depth / 3.8);
