@@ -149,7 +149,7 @@ float liquid_sdf(vec2 p) {
     if (u_motion > 0.001) {
         float top_guard = smoothstep(u_body_y, u_body_y + 28.0 * sc, p.y);
         body += sin(p.x * (0.023 / sc) + u_time * 2.3) * cos(p.y * (0.02 / sc) - u_time * 1.7) *
-            (5.5 * sc * u_motion) * top_guard;
+            (2.0 * sc * u_motion) * top_guard;
     }
     // smooth_min clamps k to 1e-4, so at u_merge = 0 this reduces to min().
     float base = u_body_only > 0.5
@@ -160,11 +160,11 @@ float liquid_sdf(vec2 p) {
         float bot_y = max(top_y + 2.0 * sc, u_body_y + 18.0 * sc);
         float span = max(bot_y - top_y, 1.0);
         float t = clamp((p.y - top_y) / span, 0.0, 1.0);
-        float pinch = 1.0 - 0.56 * sin(3.14159265 * t);
-        float radius = 12.0 * sc * u_stream * pinch;
+        float pinch = 1.0 - 0.48 * sin(3.14159265 * t);
+        float radius = 8.5 * sc * u_stream * pinch;
         float neck = length(vec2(p.x - u_stream_x, p.y - clamp(p.y, top_y, bot_y))) - radius;
-        neck += (1.0 - smoothstep(0.18, 0.72, u_stream)) * 6.5 * sc * sin(3.14159265 * t);
-        return smooth_min(base, neck, 9.0 * sc * u_stream);
+        neck += (1.0 - smoothstep(0.18, 0.72, u_stream)) * 4.5 * sc * sin(3.14159265 * t);
+        return smooth_min(base, neck, 7.0 * sc * u_stream);
     }
     return base;
 }

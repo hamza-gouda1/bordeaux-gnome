@@ -632,12 +632,13 @@ ok(!shouldYieldCenterNotch(null), 'handles null safely');
     const revSpec = liquidRevealTimings(liqTm, {scale: 1});
     ok(revSpec.delayMs >= Math.round(liqTm.dropSeconds * 1000) &&
        revSpec.delayMs < Math.round(liqTm.snapSeconds * 1000) &&
-       revSpec.durationMs >= 155 && revSpec.durationMs <= 250 && revSpec.slidePx === 7,
+       revSpec.durationMs >= 165 && revSpec.durationMs <= 235 && revSpec.slidePx === 3,
     `liquidRevealTimings syncs delay with stream snap (${JSON.stringify(revSpec)})`);
     const revNoPour = liquidRevealTimings(liqTm, {pourEnabled: false, scale: 1});
-    ok(revNoPour.delayMs === 0 && revNoPour.durationMs === 140, 'liquidRevealTimings skips delay when pour disabled');
+    ok(revNoPour.delayMs === 0 && revNoPour.durationMs === 145 && revNoPour.slidePx === 2,
+        'liquidRevealTimings skips delay when pour disabled');
     const revSwitch = liquidRevealTimings(liqTm, {isSwitch: true, scale: 2});
-    ok(revSwitch.durationMs === 135 && revSwitch.slidePx === 8 && revSwitch.delayMs < revSpec.delayMs,
+    ok(revSwitch.durationMs === 145 && revSwitch.slidePx === 4 && revSwitch.delayMs < revSpec.delayMs,
         'liquidRevealTimings quickens menu switch reveals and scales slidePx');
 
     const rv0 = liquidRevealState(0, revSpec);
@@ -646,7 +647,7 @@ ok(!shouldYieldCenterNotch(null), 'handles null safely');
     ok(rv0.opacity === 0 && rv0.translationY === -revSpec.slidePx && !rv0.done,
         'liquidRevealState holds content hidden during initial delay');
     ok(rvMid.opacity > 100 && rvMid.opacity < 255 && rvMid.translationY < 0 && rvMid.translationY > -revSpec.slidePx && !rvMid.done,
-        'liquidRevealState eases smoothly with easeOutExpo');
+        'liquidRevealState eases smoothly with ease-out-cubic');
     ok(rvEnd.opacity === 255 && rvEnd.translationY === 0 && rvEnd.done,
         'liquidRevealState settles cleanly at full opacity and zero offset');
     ok(liquidRevealState(NaN, revSpec).done && liquidRevealState(NaN, revSpec).opacity === 255,

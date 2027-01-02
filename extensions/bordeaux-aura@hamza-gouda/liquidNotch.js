@@ -1513,7 +1513,7 @@ class NotchLiquidSurface {
                 this._waves.add(
                     this._streamX,
                     this._bodyOnly ? this._card.y + 4 * sf : this._card.y,
-                    this._bodyOnly ? 0.30 : 0.38,
+                    this._bodyOnly ? 0.20 : 0.24,
                 );
             }
         }
@@ -2419,7 +2419,7 @@ export class LiquidManager {
                     rec.holder.visible = true;
                 } else {
                     rec.surface.setHighlight(1.0);
-                    if (this._getCfg?.()?.liquidRipples) {
+                    if (this._getCfg?.()?.liquidRipples && this._getCfg?.()?.liquidPour === false) {
                         const r = measureStageRect(menu.sourceActor) ?? measureStageRect(rec.anchor);
                         if (r)
                             rec.surface.ripple(r.x + r.width * 0.5, r.y + r.height * 0.5, 0.5);

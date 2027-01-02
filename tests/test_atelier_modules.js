@@ -60,6 +60,8 @@ ok(MOTION_PROFILES.velvet.map > MOTION_PROFILES.atelier.map &&
    MOTION_PROFILES.atelier.map > MOTION_PROFILES.crisp.map, 'velvet > atelier > crisp duration ordering');
 ok(MOTION_PROFILES.cinema.map > MOTION_PROFILES.spring.map &&
    MOTION_PROFILES.spring.map > MOTION_PROFILES.silk.map, 'cinema > spring > silk duration ordering');
+ok(MOTION_PROFILES.liquid.popupMode === 'quart' && MOTION_PROFILES.liquid.liftMode === 'quart',
+    'liquid profile uses poised quart curves without rubbery back bounce');
 eq(motionTimings('unknown'), motionTimings('silk'), 'unknown profile falls back to silk');
 
 // --- tiled resize seam snapper

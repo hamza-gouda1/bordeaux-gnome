@@ -502,47 +502,47 @@ function _buildPourProfile({dropSeconds, snapSeconds, pourSeconds, stiffness, da
 
 const _POUR_PROFILES = Object.freeze({
     crisp: _buildPourProfile({
+        dropSeconds: 0.045,
+        snapSeconds: 0.18,
+        pourSeconds: 0.32,
+        stiffness: [520, 600, 540, 460],
+        damping: [0.76, 0.99, 0.76, 0.75],
+        closeDamping: 0.90,
+        settleDamping: 0.94,
+    }),
+    liquid: _buildPourProfile({
         dropSeconds: 0.055,
-        snapSeconds: 0.21,
-        pourSeconds: 0.36,
-        stiffness: [480, 560, 500, 420],
-        damping: [0.75, 0.99, 0.75, 0.74],
+        snapSeconds: 0.23,
+        pourSeconds: 0.40,
+        stiffness: [450, 540, 460, 390],
+        damping: [0.755, 0.99, 0.755, 0.745],
         closeDamping: 0.89,
         settleDamping: 0.93,
     }),
-    liquid: _buildPourProfile({
-        dropSeconds: 0.075,
-        snapSeconds: 0.28,
-        pourSeconds: 0.48,
-        stiffness: [400, 500, 410, 350],
-        damping: [0.73, 0.99, 0.73, 0.72],
-        closeDamping: 0.88,
-        settleDamping: 0.92,
-    }),
     silk: _buildPourProfile({
-        dropSeconds: 0.090,
-        snapSeconds: 0.33,
-        pourSeconds: 0.56,
-        stiffness: [360, 460, 360, 305],
-        damping: [0.73, 0.99, 0.73, 0.72],
-        closeDamping: 0.88,
-        settleDamping: 0.92,
+        dropSeconds: 0.065,
+        snapSeconds: 0.27,
+        pourSeconds: 0.48,
+        stiffness: [390, 480, 400, 340],
+        damping: [0.755, 0.99, 0.755, 0.745],
+        closeDamping: 0.89,
+        settleDamping: 0.93,
     }),
     velvet: _buildPourProfile({
-        dropSeconds: 0.115,
-        snapSeconds: 0.40,
-        pourSeconds: 0.68,
-        stiffness: [295, 380, 305, 260],
-        damping: [0.72, 0.99, 0.72, 0.71],
+        dropSeconds: 0.085,
+        snapSeconds: 0.34,
+        pourSeconds: 0.60,
+        stiffness: [310, 390, 320, 275],
+        damping: [0.745, 0.99, 0.745, 0.735],
         closeDamping: 0.88,
         settleDamping: 0.92,
     }),
     spring: _buildPourProfile({
-        dropSeconds: 0.070,
-        snapSeconds: 0.27,
-        pourSeconds: 0.46,
-        stiffness: [410, 490, 420, 355],
-        damping: [0.70, 0.99, 0.70, 0.69],
+        dropSeconds: 0.055,
+        snapSeconds: 0.24,
+        pourSeconds: 0.42,
+        stiffness: [430, 510, 440, 375],
+        damping: [0.71, 0.99, 0.71, 0.70],
         closeDamping: 0.88,
         settleDamping: 0.92,
     }),
@@ -566,28 +566,29 @@ export function springPhaseParams(timings, {isOpen = false, pouring = false, tuc
 /** Computes content reveal delay, duration, and vertical micro-settle for a liquid pour. */
 export function liquidRevealTimings(timings, {isSwitch = false, pourEnabled = true, scale = 1} = {}) {
     const sf = Number.isFinite(scale) && scale > 0 ? scale : 1;
-    const drop = Number.isFinite(timings?.dropSeconds) ? timings.dropSeconds : 0.08;
-    const snap = Number.isFinite(timings?.snapSeconds) ? timings.snapSeconds : Math.max(drop + 0.12, 0.28);
-    const pour = Number.isFinite(timings?.pourSeconds) ? timings.pourSeconds : Math.max(snap + 0.15, 0.48);
+    const drop = Number.isFinite(timings?.dropSeconds) ? timings.dropSeconds : 0.055;
+    const snap = Number.isFinite(timings?.snapSeconds) ? timings.snapSeconds : Math.max(drop + 0.12, 0.23);
+    const pour = Number.isFinite(timings?.pourSeconds) ? timings.pourSeconds : Math.max(snap + 0.12, 0.40);
     if (!pourEnabled)
-        return {delayMs: 0, durationMs: 140, slidePx: Math.round(4 * sf)};
+        return {delayMs: 0, durationMs: 145, slidePx: Math.round(2 * sf)};
     if (isSwitch)
-        return {delayMs: Math.round(1000 * drop * 0.6), durationMs: 135, slidePx: Math.round(4 * sf)};
-    const delayMs = Math.round(1000 * (drop + (snap - drop) * 0.25));
-    const durationMs = Math.round(clamp((pour - drop) * 440, 155, 250));
-    const slidePx = Math.round(7 * sf);
+        return {delayMs: Math.round(1000 * drop * 0.55), durationMs: 145, slidePx: Math.round(2 * sf)};
+    const delayMs = Math.round(1000 * (drop + (snap - drop) * 0.45));
+    const durationMs = Math.round(clamp((pour - drop) * 520, 165, 235));
+    const slidePx = Math.round(3 * sf);
     return {delayMs, durationMs, slidePx};
 }
 
 /** Evaluates menu content opacity (0..255) and child micro-settle offset at `elapsedMs`. */
-export function liquidRevealState(elapsedMs, {delayMs = 0, durationMs = 190, slidePx = 7} = {}) {
+export function liquidRevealState(elapsedMs, {delayMs = 0, durationMs = 180, slidePx = 3} = {}) {
     if (!Number.isFinite(elapsedMs))
         return {opacity: 255, translationY: 0, done: true};
     const delay = Number.isFinite(delayMs) && delayMs > 0 ? delayMs : 0;
     const dur = Number.isFinite(durationMs) && durationMs > 0 ? durationMs : 1;
     const slide = Number.isFinite(slidePx) ? slidePx : 0;
     const localT = clamp((elapsedMs - delay) / dur, 0, 1);
-    const e = easeOutExpo(localT);
+    const inv = 1 - localT;
+    const e = 1 - inv * inv * inv;
     return {
         opacity: Math.round(255 * e),
         translationY: -slide * (1 - e),

@@ -337,7 +337,7 @@ class TraceMetricsTests(unittest.TestCase):
         self.assertTrue(any(f["bx"]["stream"] > 0 for f in open_frames))
         self.assertTrue(all(f["bx"]["merge"] == 0 for f in open_frames))
         self.assertEqual(open_frames[-1]["bx"]["stream"], 0)
-        snapped_idx = next(i for i, f in enumerate(open_frames) if f["tMs"] >= 280.0)
+        snapped_idx = next(i for i, f in enumerate(open_frames) if f["tMs"] >= 230.0)
         self.assertTrue(all(f["bx"]["stream"] == 0 for f in open_frames[snapped_idx:]))
 
         close_frames = self.trace_data["segments"]["qs-close"]["frames"][1:]

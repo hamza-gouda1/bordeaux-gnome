@@ -192,7 +192,7 @@ export class MotionEngine {
         timeline.start();
     }
 
-    _runLiquidReveal(bin, {delayMs = 0, durationMs = 190, slidePx = 7} = {}) {
+    _runLiquidReveal(bin, {delayMs = 0, durationMs = 180, slidePx = 3} = {}) {
         bin?.__bxRevealCancel?.();
         if (!bin || !this._enabled) {
             if (bin)
@@ -1240,8 +1240,8 @@ export class MotionEngine {
 
         actor.set_pivot_point(0.5, 1.0);
         actor.ease({
-            scale_x: 0.88,
-            scale_y: 0.88,
+            scale_x: 0.93,
+            scale_y: 0.93,
             translation_y: Math.round(t.slideY * 1.4),
             opacity: 0,
             duration: t.minimize,
@@ -1268,8 +1268,8 @@ export class MotionEngine {
         this._trackActor(actor);
 
         actor.set_pivot_point(0.5, 1.0);
-        actor.scale_x = 0.90;
-        actor.scale_y = 0.90;
+        actor.scale_x = 0.94;
+        actor.scale_y = 0.94;
         actor.translation_y = Math.round(t.slideY * 1.2);
         actor.opacity = 0;
         actor.ease({
@@ -1579,10 +1579,10 @@ export class MotionEngine {
                 engine._runSpring(this._hbox, {
                     from: 0,
                     to: 1,
-                    stiffness: 340,
-                    damping: 0.68,
+                    stiffness: 420,
+                    damping: 0.90,
                     onStep: v => {
-                        const s = 0.92 + 0.08 * v;
+                        const s = 0.96 + 0.04 * v;
                         this._hbox.set_scale(s, s);
                         this._hbox.translation_y = t.popupSlideY * (1 - v);
                         this._hbox.opacity = Math.round(clamp(v * 255, 0, 255));
@@ -1743,12 +1743,12 @@ export class MotionEngine {
                 engine._runSpring(this.actor, {
                     from: 0,
                     to: 1,
-                    stiffness: 310,
-                    damping: 0.72,
+                    stiffness: 380,
+                    damping: 0.92,
                     onStep: v => {
                         this.actor.height = Math.max(0, Math.round(natHeight * v));
                         this.actor.opacity = Math.round(clamp(v * 255, 0, 255));
-                        this.actor.translation_y = -6 * (1 - v);
+                        this.actor.translation_y = -4 * (1 - v);
                     },
                     onComplete: resetQtActor,
                     onCancel: resetQtActor,
