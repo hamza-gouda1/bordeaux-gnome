@@ -566,9 +566,9 @@ export function springPhaseParams(timings, {isOpen = false, pouring = false, tuc
 /** Computes content reveal delay, duration, and vertical micro-settle for a liquid pour. */
 export function liquidRevealTimings(timings, {isSwitch = false, pourEnabled = true, scale = 1} = {}) {
     const sf = Number.isFinite(scale) && scale > 0 ? scale : 1;
-    const drop = Number.isFinite(timings?.dropSeconds) ? timings.dropSeconds : 0.055;
-    const snap = Number.isFinite(timings?.snapSeconds) ? timings.snapSeconds : Math.max(drop + 0.12, 0.23);
-    const pour = Number.isFinite(timings?.pourSeconds) ? timings.pourSeconds : Math.max(snap + 0.12, 0.40);
+    const drop = Number.isFinite(timings?.dropSeconds) ? Math.max(0, timings.dropSeconds) : 0.055;
+    const snap = Number.isFinite(timings?.snapSeconds) ? Math.max(drop, timings.snapSeconds) : Math.max(drop + 0.12, 0.23);
+    const pour = Number.isFinite(timings?.pourSeconds) ? Math.max(snap, timings.pourSeconds) : Math.max(snap + 0.12, 0.40);
     if (!pourEnabled)
         return {delayMs: 0, durationMs: 145, slidePx: Math.round(2 * sf)};
     if (isSwitch)
@@ -584,9 +584,9 @@ export function liquidRevealState(elapsedMs, {delayMs = 0, durationMs = 180, sli
     if (!Number.isFinite(elapsedMs))
         return {opacity: 255, translationY: 0, done: true};
     const delay = Number.isFinite(delayMs) && delayMs > 0 ? delayMs : 0;
-    const dur = Number.isFinite(durationMs) && durationMs > 0 ? durationMs : 1;
+    const dur = Number.isFinite(durationMs) && durationMs > 0 ? durationMs : 0;
     const slide = Number.isFinite(slidePx) ? slidePx : 0;
-    const localT = clamp((elapsedMs - delay) / dur, 0, 1);
+    const localT = dur > 0 ? clamp((elapsedMs - delay) / dur, 0, 1) : (elapsedMs >= delay ? 1 : 0);
     const inv = 1 - localT;
     const e = 1 - inv * inv * inv;
     return {

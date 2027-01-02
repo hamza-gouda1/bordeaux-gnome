@@ -201,7 +201,7 @@ ok(!shouldYieldCenterNotch(null), 'handles null safely');
         ok(pt.dropSeconds > 0 && pt.dropSeconds < pt.snapSeconds && pt.snapSeconds < pt.pourSeconds,
             `${profile} profile orders 0 < dropSeconds (${pt.dropSeconds}) < snapSeconds (${pt.snapSeconds}) < pourSeconds (${pt.pourSeconds})`);
     }
-    ok(pourTimingsForProfile('liquid').dropSeconds <= 0.09, 'liquid profile drops briskly');
+    ok(pourTimingsForProfile('liquid').dropSeconds <= 0.06, 'liquid profile drops briskly');
     ok(pourTimingsForProfile('crisp').pourSeconds < pourTimingsForProfile('liquid').pourSeconds &&
        pourTimingsForProfile('liquid').pourSeconds < pourTimingsForProfile('silk').pourSeconds &&
        pourTimingsForProfile('silk').pourSeconds < pourTimingsForProfile('velvet').pourSeconds,
@@ -652,6 +652,17 @@ ok(!shouldYieldCenterNotch(null), 'handles null safely');
         'liquidRevealState settles cleanly at full opacity and zero offset');
     ok(liquidRevealState(NaN, revSpec).done && liquidRevealState(NaN, revSpec).opacity === 255,
         'liquidRevealState handles NaN elapsed time safely');
+    const revInv = liquidRevealTimings({dropSeconds: 0.2, snapSeconds: 0.05, pourSeconds: 0.1}, {scale: 1});
+    ok(revInv.delayMs === 200 && revInv.durationMs >= 165,
+        `liquidRevealTimings clamps inverted custom timings (${JSON.stringify(revInv)})`);
+    const revNeg = liquidRevealTimings({dropSeconds: -0.1, snapSeconds: 0.15, pourSeconds: 0.3}, {scale: 1});
+    ok(revNeg.delayMs >= 0, 'liquidRevealTimings clamps negative dropSeconds');
+    const revZeroPre = liquidRevealState(20, {delayMs: 50, durationMs: 0, slidePx: 3});
+    const revZeroAt = liquidRevealState(50, {delayMs: 50, durationMs: 0, slidePx: 3});
+    ok(revZeroPre.opacity === 0 && revZeroPre.translationY === -3 && !revZeroPre.done,
+        'liquidRevealState stays hidden before delay when durationMs <= 0');
+    ok(revZeroAt.opacity === 255 && revZeroAt.translationY === 0 && revZeroAt.done,
+        'liquidRevealState completes immediately at delay when durationMs <= 0');
 }
 
 import Gio from 'gi://Gio';

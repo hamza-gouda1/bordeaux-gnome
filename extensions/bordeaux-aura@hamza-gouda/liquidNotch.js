@@ -312,25 +312,27 @@ class BordeauxLiquidEffect extends Clutter.Effect {
         this.setScalar('u_opacity', opacity);
         if (this._trackBody) {
             const [ax, ay] = actor.get_transformed_position();
-            if (Number.isFinite(ax) && Number.isFinite(ay) &&
+            const inRange = Number.isFinite(ax) && Number.isFinite(ay) &&
                 Math.abs(this._originX - ax) < this._maxShift &&
-                Math.abs(this._originY - ay) < this._maxShift) {
-                const shifted = Math.abs(ax - this._originX) > 1e-3 ||
-                    Math.abs(ay - this._originY) > 1e-3;
-                if (shifted || this._stageCompensated) {
-                    this._stageCompensated = shifted;
-                    this.setScalar('u_body_x', this._bodyX - ax);
-                    this.setScalar('u_body_y', this._bodyY - ay);
-                    if (Number.isFinite(this._streamX))
-                        this.setScalar('u_stream_x', this._streamX - ax);
-                    const waves = this._waveData;
-                    if (waves) {
-                        for (let i = 0; i < WAVE_COUNT; i++) {
-                            const at = i * 4;
-                            if (waves[at + 3] > 0) {
-                                this.setScalar(WAVE_UNIFORM_NAMES[at], waves[at] - ax);
-                                this.setScalar(WAVE_UNIFORM_NAMES[at + 1], waves[at + 1] - ay);
-                            }
+                Math.abs(this._originY - ay) < this._maxShift;
+            const shifted = inRange && (
+                Math.abs(ax - this._originX) > 1e-3 ||
+                Math.abs(ay - this._originY) > 1e-3);
+            if (shifted || this._stageCompensated) {
+                const refX = shifted ? ax : this._originX;
+                const refY = shifted ? ay : this._originY;
+                this._stageCompensated = shifted;
+                this.setScalar('u_body_x', this._bodyX - refX);
+                this.setScalar('u_body_y', this._bodyY - refY);
+                if (Number.isFinite(this._streamX))
+                    this.setScalar('u_stream_x', this._streamX - refX);
+                const waves = this._waveData;
+                if (waves) {
+                    for (let i = 0; i < WAVE_COUNT; i++) {
+                        const at = i * 4;
+                        if (waves[at + 3] > 0) {
+                            this.setScalar(WAVE_UNIFORM_NAMES[at], waves[at] - refX);
+                            this.setScalar(WAVE_UNIFORM_NAMES[at + 1], waves[at + 1] - refY);
                         }
                     }
                 }
@@ -968,7 +970,6 @@ class NotchLiquidSurface {
         this._streamX = 0;
         this._merge = 0;
         this._snapRippled = true;
-        this._skipDrop = false;
         this._tucked = false;
         this._closeTargetW = 20;
         this._gain = 0.18;
@@ -1077,7 +1078,6 @@ class NotchLiquidSurface {
             const tm = this._timings();
             const dropSize = Math.round(DROP_SIZE * sf);
             const skipDrop = shouldSkipDrop(this._body.pos[2], this._body.pos[3], dropSize);
-            this._skipDrop = skipDrop;
             this._tucked = false;
             if (!skipDrop)
                 this._resetBody();
@@ -1111,7 +1111,6 @@ class NotchLiquidSurface {
         this._since = 0;
         this._stream = 0;
         this._snapRippled = true;
-        this._skipDrop = false;
         this._tucked = false;
         this._closeTargetW = clamp(this._body.pos[2], seedSize, Math.max(seedSize, this._notch.width - 4 * sf));
         this._aim();
@@ -1140,7 +1139,6 @@ class NotchLiquidSurface {
         this._stream = 0;
         this._merge = 0;
         this._snapRippled = true;
-        this._skipDrop = false;
         this._tucked = false;
         this._highlight = this._highlightGoal;
         this._gain = clamp(0.18 + this._highlight * 0.45, 0, 1);
@@ -1306,7 +1304,6 @@ class NotchLiquidSurface {
         this._stream = 0;
         this._merge = 0;
         this._snapRippled = true;
-        this._skipDrop = false;
         this._tucked = !this._card;
         this._waves.clear();
         this._aim();
@@ -1509,7 +1506,7 @@ class NotchLiquidSurface {
         this._stream = stream;
         if (this._card && !this._snapRippled && snapped) {
             this._snapRippled = true;
-            if (this._ripplesEnabled) {
+            if (this._ripplesEnabled && !this._waves.active) {
                 this._waves.add(
                     this._streamX,
                     this._bodyOnly ? this._card.y + 4 * sf : this._card.y,
